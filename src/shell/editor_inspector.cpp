@@ -1,5 +1,6 @@
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
+#include "connector_panel.hpp"
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
@@ -88,27 +89,19 @@ void EditorWindow::label(QFormLayout* form,const std::string& key,QWidget* field
               key=="editorConnectorTo"||key=="editorVisibleLevel"||key.find("Widths")!=std::string::npos||
               key.find("Markings")!=std::string::npos) {
         field->setFont(editorDesign::numericFont());field->setProperty("numeric",true);
-        if(key=="editorConnectorWidths")if(auto* widths=qobject_cast<QLineEdit*>(field)) {
-            auto* hint=new ReflowLabel(field->parentWidget());hint->setObjectName("editorConnectorWidthsRange");
-            hint->setWordWrap(true);hint->setProperty("validationState","invalid");hint->hide();form->addRow(QString(),hint);
-            const auto validate=[this,widths,hint]{
-                const auto parts=widths->text().split(',',Qt::KeepEmptyParts);
-                const bool empty=widths->text().trimmed().isEmpty();
-                const int expected=std::max(connectorFromCount_->value(),connectorToCount_->value());
-                bool valid=empty||parts.size()==expected;
-                for(const auto& part:parts){bool ok=false;const double value=part.trimmed().toDouble(&ok);valid=valid&&ok&&std::isfinite(value)&&value>0;}
-                const bool invalid=!empty&&!valid;
-                widths->setProperty("validationState",invalid?QStringLiteral("invalid"):QStringLiteral("valid"));
-                const auto range=text("editorConnectorWidthsRange").arg(expected);
-                hint->setText(range);hint->setVisible(invalid);widths->setToolTip(range);widths->setAccessibleDescription(range);
-                widths->style()->unpolish(widths);widths->style()->polish(widths);widths->update();
-            };
-            QObject::connect(widths,&QLineEdit::textChanged,field,[validate]{validate();});
-            QObject::connect(connectorFromCount_,&QSpinBox::valueChanged,field,[validate]{validate();});
-            QObject::connect(connectorToCount_,&QSpinBox::valueChanged,field,[validate]{validate();});
-            validationRefresh_.push_back(validate);validate();
-        }
     }
+}
+// D688: the Connector Properties page, built over this window's form rows, texts and canvas.
+QWidget* EditorWindow::buildConnectorPanel() {
+    connectorPanel_=new ConnectorPanel(this,objectTabContext(),ConnectorPanelHooks{
+        [this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);},
+        [this](QLabel* l,const std::string& key){texts_[key]=l;},
+        [this](std::function<void()> validate){validationRefresh_.push_back(std::move(validate));},
+        [this](const std::string& id){canvas_->select(id);},
+        [this]{return std::string(tool_->currentIndex()!=5?"editorConnectorCanvasHint":
+                                  canvas_->pickingConnectorTarget()?"editorPickTargetLane":"editorPickSourceLane");},
+        [this](const QString& info){selectionInfo_->setText(info);}});
+    return connectorPanel_;
 }
 void EditorWindow::buildInspector() {
     auto* dock=new QDockWidget(this);dock->setObjectName("editorInspectorDock");texts_["editorInspector"]=dock;
@@ -243,7 +236,7 @@ void EditorWindow::buildInspector() {
     button("editorOpposite",[this]{
         std::string id;if(execute("editorOpposite",[&](auto& d){id=oppositeLink(d,canvas_->selected(),gap_->value());}))canvas_->select(id);
     });
-    addPage(buildConnectorInspector());
+    addPage(buildConnectorPanel());
     auto* imagePage=new QWidget(properties_);form=new QFormLayout(imagePage);
     form->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
     form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);

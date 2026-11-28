@@ -212,3 +212,8 @@ What the sections above describe rests on shared functions, each deciding one th
   attachment named under *Runtime* above.
 - `connectorLaneWidths` is the single place a Connector's width is decided (M1.12.1), read by
   `connectorBoundaries` for drawing and by `connectorShapeIssues` for `TIGHT_CONNECTOR_RADIUS`.
+- `ConnectorPanel` (`src/shell/connector_panel.*`, D688) is the Properties page. It reads the document, the
+  selection and its text through `ObjectTabContext`, and the window's form rows, label registry, validation
+  list, canvas selection, gesture hint and summary line through `ConnectorPanelHooks`; it never sees the
+  window or the canvas. The connector it shows is the selection's last object when that is a connector.
+  `object-tab-panel` tests it over a fake context with no window.

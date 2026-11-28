@@ -53,6 +53,7 @@ class QToolBar;
 namespace multra {
 namespace lab { struct FocusSettings; }
 class BehaviourLabWindow;
+class ConnectorPanel; // D688: the Connector Properties page
 class MacroPanel;
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
@@ -108,11 +109,6 @@ private:
     void refreshHistory();
     void restoreHistory(std::uint64_t revision);
     QComboBox *objectLevel_{},*objectDisplay_{},*visibleLevel_{};
-    QSpinBox *connectorFromCount_{},*connectorToCount_{},*connectorPoints_{};
-    QComboBox* connectorLaneSide_{}; // M3.2.9c: laneChangeSide, one-lane differences only (D73)
-    // Vissim's Lanes tab, as comma-separated text, the same shape the Link lane-width row uses.
-    QLineEdit *connectorWidths_{},*connectorMarkings_{};
-    QDoubleSpinBox *connectorFromPosition_{},*connectorToPosition_{};
     void buildPalette();
     void translatePalette();
     // Applies the palette view (names or icons only) and fits the docked palette to it (B17).
@@ -266,6 +262,8 @@ private:
     StudyPeriodsPanel* periods_{}; // its own panel (study_periods_panel.hpp, D521)
     std::vector<std::pair<std::string, QString>> periodChoices() const;
     ObjectTabContext objectTabContext(); // D521: what an object tab's panel needs from this window
+    ConnectorPanel* connectorPanel_{}; // D688
+    QWidget* buildConnectorPanel();
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to
     // S1.2 (STUDY_PERIODS §8, D269): the Modes tab -- installed modes read-only, owned ones edited.
     ModesPanel* modes_{}; // its own panel (modes_panel.hpp, D521)
@@ -327,7 +325,6 @@ private:
     std::vector<std::function<void()>> validationRefresh_;
     EditorCanvas* canvas_{};
     QComboBox *language_{}, *tool_{}, *side_{};
-    QComboBox *connectorObject_{}, *connectorFrom_{}, *connectorTo_{};
     QTabWidget *properties_{}, *objects_{};
     // Page identity is registered once at construction; tab order is presentation only.
     std::map<std::string,QWidget*> objectPages_, resultPages_;
@@ -346,7 +343,6 @@ private:
     std::vector<Diagnostic> diagnostics_, rejected_;
     std::uint64_t tableRevision_{}, diagnosticRevision_{};
     bool syncing_{};
-    QLabel* connectorHint_{};
     QSpinBox* count_{};
     QDoubleSpinBox *width_{}, *grid_{}, *split_{}, *gap_{}, *bgX_{}, *bgY_{}, *bgScale_{}, *bgAngle_{}, *bgOpacity_{};
     QLineEdit *id_{}, *name_{}, *widths_{}, *linkMarkings_{};
@@ -361,9 +357,6 @@ private:
     void focusCanvas(bool enabled);
     QByteArray workspaceBeforeFocus_;
     bool changingWorkspace_{};
-    QWidget* buildConnectorInspector();
-    void refreshConnector();
-    void refreshConnectorRanges();
     void buildObjectTables();
     void buildDiagnostics();
     void refreshTables(bool modelChanged);
@@ -375,8 +368,6 @@ private:
     void retranslateTables();
     void jumpTo(int row);
     void deleteSelected();
-    void addConnection(const LaneReference& from, const LaneReference& to);
-    void connectorHint();
     void refresh(bool modelChanged = true);
     void translate();
     // The one post-edit path: History, then the run/error/refresh follow-up. Throws on refusal;

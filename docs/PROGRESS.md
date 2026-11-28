@@ -5,6 +5,19 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-11-28 — The Connector Properties page leaves `EditorWindow` (D688)
+
+- **Owner:** "ทำต่อ" twice after the whole-program codebase-design reading, which found `EditorWindow` the shallowest
+  module.
+- **Why:** the Properties page's eleven fields were window members, so testing any of it built the whole window.
+- **Now:** `ConnectorPanel` (`connector_panel.*`) is built over `ObjectTabContext` plus six `ConnectorPanelHooks`. The
+  window loses twelve members and five methods and keeps one pointer. Object names, actions, text keys and behaviour
+  are unchanged. The widths check moved from the window's `label()` into the page.
+- **Tests:** `object-tab-panel` drives the page with no window, including a refused duplicate and an untouched
+  station kept exactly. Breaking that rule fails it.
+- **Verified (Linux only):** `check` passes, `ctest` 383/383, `check_no_pch.py` 698 units 0 failed. Windows appearance is
+  the owner's look; the sanitizer runs on the push.
+
 ## 2026-11-28 — `demand_paths` deepened to one `RoutelessDemand` module (D684)
 
 - **Owner:** asked for a codebase-design reading of routing, then "ทำตามแนะนำ".
@@ -200,35 +213,3 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Found:** on `signalised-node-analysis`, a front resting exactly at a connector's start clamps 4.7 per run
   (prototype, +7 s delay). It is gone at 0.01 m short; a separate defect, not yet diagnosed.
 - **Verified (Linux only):** `multra-cli 42` byte-identical with the patch and after the revert; `check-docs` passes.
-
-## 2026-11-26 — The owner's Windows checks F7, F9, F10 and F11 pass on package #152
-
-- **Owner, on package #152** (`a18a229`, D643–D665):
-  - **F7:** "ข้อความ error ลงท้ายด้วย "· cc0" และเคอร์เซอร์ยังอยู่ที่ช่อง cc0" (D643's fix holds).
-  - **F9:** "ผ่าน".
-  - **F10:** "ผ่านทั้งหมด" (W99 queues at rest, with and without `reactionTime` 0.5 s).
-  - **F11:** "ผ่านทั้งหมด" (the prototype's first car eases into its stop at a red line).
-- **Left in F:** F8, the CC1 table, on the same package. Removed from the
-  [Windows sheet](plans/OWNER_SITTING_WINDOWS.md); its order line is now `… I.5 → F8 → G1 …`.
-- **Also asked:** whether `lineRest` should stop a set distance short of the line. Sources first ("ตามแนะนำ", D668,
-  [evidence](evidence/line-setback-sources.md)): Vissim 0.5 m, SUMO `jmStoplineGap` 1 m, both program defaults
-  without a field source. On NGSIM, using an unverified stop-bar stand-in, first cars rest a median 0.96 m short.
-  Recommendation: a key with default 0. No code.
-- **Docs** cut NEXT to open items (27,890 → 24,163 characters; history in
-  [archive/NEXT-state-2026-11-26](archive/NEXT-state-2026-11-26.md)).
-
-## 2026-11-26 — The approach to a car at rest, measured on NGSIM Lankershim (D666)
-
-- **Owner:** "ทำเรื่องการชะลอเข้าหาแถวรถต่อ หาแหล่งอ้างอิงก่อน", then "ตามแนะนำ" (measure).
-- **Sources** ([queue-approach-sources](evidence/queue-approach-sources.md)): CAMP's last-second braking (DOT HS 809 574),
-  Rittger's simulator, and Treiber et al. None measures the onset toward a standing queue.
-- **Measured** ([evidence](evidence/queue-approach-ngsim.md)): NGSIM Lankershim, 1.6 million rows. Required deceleration at
-  onset:
-  - the first episode toward a car at rest has a median of 1.42 m/s²;
-  - the last braking phase has a median of 1.88;
-  - toward a line it is 2.07.
-
-  Today's law starts at 2.0 and B3 at about 0.77, which is earlier than 84 % of the first onsets.
-- **No code.** The owner kept today's law toward vehicles at rest ("ตามแนะนำ", D667). B is closed with B3P. The staged
-  approach, the higher final braking and the last step to rest are known deviations.
-- **Verified (Linux only):** `check-docs` passes. The scripts are committed beside the evidence; the data is not.

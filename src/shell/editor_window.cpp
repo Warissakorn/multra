@@ -4,6 +4,7 @@
 #include "presentation.hpp"
 #include "automation_server.hpp"
 #include "editor_window.hpp"
+#include "connector_panel.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "study_periods_panel.hpp"
@@ -159,21 +160,15 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
             if (connector) changeConnectorGeometry(d,id,points); else changeGeometry(d,id,points);
         });
     };
-    canvas_->createConnector=[this](const auto& from,const auto& to){addConnection(from,to);};
+    canvas_->createConnector=[this](const auto& from,const auto& to){connectorPanel_->create(from,to);};
     canvas_->moveConnectorEndpoint=[this](bool leading,LaneReference ref){
         const auto* connector=canvas_->selectedConnector();if(!connector)return;
         const auto id=connector->id;
         const LaneReference from=leading?ref:connector->from, to=leading?connector->to:ref;
         execute("editorMoveConnectorEnd",[&](auto& d){changeConnectorEndpoints(d,id,from,to);});
     };
-    canvas_->connectorSourcePicked=[this](const auto& lane){
-        connectorFrom_->setCurrentIndex(connectorFrom_->findData(QString::fromStdString(lane.laneId)));
-        connectorFromPosition_->setValue(attachmentStation(history_.document().network,lane,true));
-        // These boxes double as the creation form. A fresh pick starts at one lane, like the
-        // drag dialog, instead of inheriting the width of whatever Connector was selected.
-        connectorFromCount_->setValue(1);connectorToCount_->setValue(1);
-    };
-    canvas_->connectorDraftChanged=[this]{connectorHint();};
+    canvas_->connectorSourcePicked=[this](const auto& lane){connectorPanel_->pickSource(lane);};
+    canvas_->connectorDraftChanged=[this]{connectorPanel_->updateHint();};
     canvas_->splitAt=[this](const auto& id,double distance){
         std::string created; if(execute("editorSplit",[&](auto& d){created=splitLink(d,id,distance);})) canvas_->select(created);
     };
@@ -341,7 +336,7 @@ void EditorWindow::refresh(bool modelChanged) {
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)
         selectionInfo_->setText(text("editorSelectionCount").arg(canvas_->selection().size()));
-    refreshConnector();refreshAppearance();refreshBehaviourInspector();
+    connectorPanel_->refresh();refreshAppearance();refreshBehaviourInspector();
     // D589: a spin box sets its own text with its editor's signals blocked, so a value the
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.
     for(const auto& validate:validationRefresh_)validate();

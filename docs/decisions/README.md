@@ -156,3 +156,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D685](RECORD.md#d685) — `ObjectTabContext` gets a second adapter: a panel test over a fake context and a real History, with no `EditorWindow` (Queue counters first)
 [D686](RECORD.md#d686) — the Travel-time sections tab tested on the panel alone; its dialog block leaves the window suite
 [D687](RECORD.md#d687) — the Reduced-speed areas tab tested on the panel alone; its window suite keeps canvas selection, shading, translation and Save
+[D688](RECORD.md#d688) — the Connector Properties page leaves `EditorWindow` as `ConnectorPanel` over `ObjectTabContext` plus six hooks; tested with no window
