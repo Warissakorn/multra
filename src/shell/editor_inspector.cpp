@@ -5,6 +5,7 @@
 #include "background_panel.hpp"
 #include "selection_summary.hpp"
 #include "appearance_panel.hpp"
+#include "road_behaviour_panel.hpp"
 #include <QFileDialog>
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -128,7 +129,9 @@ void EditorWindow::buildInspector() {
     appearance_=new AppearancePanel(summary,objectTabContext(),propertiesHooks(),AppearancePanelHooks{
         [this]()->const DisplayCatalog&{return displayCatalog_;},[this]{return language_->currentData().toString().toStdString();}});
     layout->addWidget(appearance_);
-    buildBehaviourInspector(layout);
+    // D695: the road behaviour type.
+    roadBehaviour_=new RoadBehaviourPanel(summary,objectTabContext(),[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);});
+    layout->addWidget(roadBehaviour_);
     properties_=new QTabWidget(body);properties_->setObjectName("editorPropertyTabs");outer->addWidget(properties_,3);
     const auto addPage=[this](QWidget* page){
         auto* scroll=new QScrollArea(properties_);scroll->setWidgetResizable(true);

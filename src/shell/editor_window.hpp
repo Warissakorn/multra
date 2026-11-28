@@ -59,6 +59,7 @@ class LinkPanel; // D689: the Link Properties page
 class BackgroundPanel; // D691: the Background image page
 class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
+class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
@@ -145,11 +146,6 @@ private:
     QString applyLabFocus(const lab::FocusSettings&);
     QPointer<BehaviourLabWindow> lab_;
     std::string labTypeId_, labBehaviourId_; // what Apply writes to, chosen when the lab opens
-    void buildBehaviourInspector(QVBoxLayout*);
-    void refreshBehaviourInspector();
-    std::vector<std::string> selectedRoads() const; // selected Links and Connectors, in selection order
-    QComboBox* behaviourType_{};
-    QLabel* effectiveBehaviour_{};
     void editInput(const std::string& id = {}, const std::string& preselectedRoute = {}, const std::string& preselectedLink = {});
     void editProgram(const std::string& id = {}); // legacy programs only (M2.7b)
     // M2.7b, src/shell/editor_signal.cpp. Returns the id committed, empty on cancel.
@@ -269,6 +265,7 @@ private:
     BackgroundPanel* backgroundPanel_{}; // D691
     SelectionSummary* summary_{}; // D692
     AppearancePanel* appearance_{}; // D693
+    RoadBehaviourPanel* roadBehaviour_{}; // D695
     QWidget* buildConnectorPanel();
     PropertiesHooks propertiesHooks(); // D689: the Properties pages' rows, labels, checks, selection
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to

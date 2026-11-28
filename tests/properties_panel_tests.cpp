@@ -4,6 +4,7 @@
 #include "../src/shell/background_panel.hpp"
 #include "../src/shell/selection_summary.hpp"
 #include "../src/shell/appearance_panel.hpp"
+#include "../src/shell/road_behaviour_panel.hpp"
 #include "../src/project/display.hpp"
 #include <QFile>
 #include <QImage>
@@ -334,6 +335,44 @@ void appearanceSection(const std::filesystem::path& data) {
     fake.history.undo(); fake.refresh();
     require(side->currentIndex() == (before == DrivingSide::left ? 0 : 1), "Refresh does not show the document's side");
 }
+// D695: the road behaviour section: with external catalogs it is disabled and says why; over project-owned
+// ones it lists the project's road types, Apply assigns one to every selected road in one step, and the
+// line below lists the effective behaviours.
+void roadBehaviourSection(const std::filesystem::path& data) {
+    const auto row = [](QFormLayout* form, const std::string& key, QWidget* field) {
+        field->setObjectName(QString::fromStdString(key)); form->addRow(QString::fromStdString(key), field); };
+    {
+        test::FakeObjectTabContext fake(fixture(data), data);
+        RoadBehaviourPanel panel(nullptr, fake.context(), row);
+        fake.selection = {"link-1"}; panel.refresh();
+        auto* effective = panel.findChild<QLabel*>("editorEffectiveBehaviour"); require(effective, "No effective line");
+        const auto& def = fake.history.document().definition;
+        require(!def || def->externalBehaviours || def->externalVehicleTypes, "four-leg-signalised owns its catalogs now");
+        require(!fake.actions.at("editorApplyBehaviourType")->isEnabled() && effective->text() == "EDIT_EXTERNAL_CATALOG",
+                "External catalogs do not disable the section with a reason");
+    }
+    test::FakeObjectTabContext fake(fixture(data, "lateral-lab"), data);
+    RoadBehaviourPanel panel(nullptr, fake.context(), row);
+    fake.refresh = [&] { panel.refresh(); };
+    auto* type = panel.findChild<QComboBox*>("editorBehaviourType"); require(type, "No behaviour type");
+    auto* effective = panel.findChild<QLabel*>("editorEffectiveBehaviour");
+    const auto& n = network(fake);
+    require(n.links.size() >= 2 && fake.history.document().definition->linkBehaviourTypes.size() == 1, "lateral-lab changed shape");
+    panel.refresh();
+    require(!fake.actions.at("editorApplyBehaviourType")->isEnabled() && effective->text().isEmpty(), "Nothing selected still offers Apply");
+    fake.selection = {n.links[0].id, "not-a-road", n.links[1].id}; panel.refresh();
+    require(panel.selectedRoads() == std::vector<std::string>{n.links[0].id, n.links[1].id}, "The selected roads are not the Links, in order");
+    require(type->count() >= 2 && fake.actions.at("editorApplyBehaviourType")->isEnabled(), "The project's road type is not offered");
+    require(effective->text().startsWith("editorEffectiveBehaviour"), "The effective behaviours are not listed");
+    const auto id = fake.history.document().definition->linkBehaviourTypes.front().id;
+    const int index = type->findData(QString::fromStdString(id)); require(index > 0, "The road type is not in the list");
+    const bool already = n.links[0].behaviourTypeId == id && n.links[1].behaviourTypeId == id;
+    type->setCurrentIndex(already ? 0 : index);
+    fake.actions.at("editorApplyBehaviourType")->trigger();
+    const std::optional<std::string> want = already ? std::nullopt : std::optional(id);
+    require(fake.history.undoName() == "editorApplyBehaviourType" && network(fake).links[0].behaviourTypeId == want &&
+            network(fake).links[1].behaviourTypeId == want, "Apply did not reach both roads in one step");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -345,6 +384,7 @@ int main(int argc, char** argv) {
         backgroundPage(data);
         summaryBlock(data);
         appearanceSection(data);
+        roadBehaviourSection(data);
         std::cout << "properties panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {

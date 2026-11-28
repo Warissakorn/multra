@@ -15,8 +15,8 @@
 namespace multra::test {
 inline const Network& network(const FakeObjectTabContext& fake) { return fake.history.document().network; }
 inline void require(bool ok, const char* message) { if (!ok) { std::cerr << message << "\n"; throw std::runtime_error(message); } }
-inline ProjectDocument fixture(const std::filesystem::path& data) {
-    std::ifstream in(data / "projects/four-leg-signalised.traffic.json");
+inline ProjectDocument fixture(const std::filesystem::path& data, const char* project = "four-leg-signalised") {
+    std::ifstream in(data / "projects" / (std::string(project) + ".traffic.json"));
     require(in.good(), "Fixture missing");
     return parseDocument(nlohmann::json::parse(in));
 }

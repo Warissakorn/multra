@@ -26,6 +26,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D694, small):** the timeout was chased and did not recur in about 30 runs, 24 of them under load. Its log stopped
   between Fill defaults and Add route. The sweep now has a 120 s watchdog that names the action or dialog it stopped
   in, and `MULTRA_UI_SWEEP_TRACE=1` traces each action. A forced stall proves the watchdog fires.
+- **Also (D695, small):** the road behaviour type moved to `RoadBehaviourPanel`. That was the last Properties section on the
+  window, which loses two widgets and three methods. It is tested over external and project-owned catalogs, and
+  dropping the owned-catalog rule fails it.
 
 ## 2026-11-28 — The Link Properties page leaves `EditorWindow`; the pages share `PropertiesHooks` (D689)
 

@@ -9,6 +9,7 @@
 #include "background_panel.hpp"
 #include "selection_summary.hpp"
 #include "appearance_panel.hpp"
+#include "road_behaviour_panel.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "study_periods_panel.hpp"
@@ -319,7 +320,7 @@ void EditorWindow::refresh(bool modelChanged) {
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)
         summary_->setInfo(text("editorSelectionCount").arg(canvas_->selection().size()));
-    connectorPanel_->refresh();appearance_->refresh();refreshBehaviourInspector();
+    connectorPanel_->refresh();appearance_->refresh();roadBehaviour_->refresh();
     // D589: a spin box sets its own text with its editor's signals blocked, so a value the
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.
     for(const auto& validate:validationRefresh_)validate();
