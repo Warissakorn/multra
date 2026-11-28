@@ -5,6 +5,17 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
+
+- **Owner:** "ทำต่อ" after D690.
+- **Now:** `BackgroundPanel` (`background_panel.*`) is the page. The window supplies the file dialog and the fit after
+  an import. Five fields and two methods leave the window, and with them the Properties builder's last helpers.
+- **New coverage:** the dialog is now a hook, so an import is tested for the first time. A real PNG is stored and
+  decodes to its size, and a text file is refused.
+- **Tests split** at the 500-line rule: `object-tab-panel` holds the tabs and `properties-panel` holds the three pages.
+  Both share `tests/panel_test_support.hpp`. Dropping Apply's opacity fails `properties-panel`.
+- **Verified (Linux only):** `check` passes, `ctest` 384/384 (one new suite), `check_no_pch.py` 701 units 0 failed.
+
 ## 2026-11-28 — The Link Properties page leaves `EditorWindow`; the pages share `PropertiesHooks` (D689)
 
 - **Owner:** "ทำต่อเลย" after D688.
@@ -195,39 +206,3 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **G1R built and kept out (D675):** callgrind +3.31 % instructions on M2.6 and +1.80 % on node analysis, against a gain
   on M2.6 only. G0 stays as a known limit; the code is [a patch](archive/patches/rule-lookback-g1r.patch).
 - **Verified (Linux only):** `multra-cli 42` byte-identical; `check` passes (378 of 378).
-
-## 2026-11-26 — A set-back at signal heads: `lineSetback`, and a lab for the checks (D670–D671)
-
-- **Owner:** "ตามแนะนำ" (H1 + C1 of [LINE_SETBACK](reference/LINE_SETBACK.md)).
-- **Engine:** a behaviour's optional `lineSetback` (m, [0, 10]) moves the line law's target that far short of a signal
-  head under `lineRest` (`setBackHead`). Give-way, Stop, zone and gate lines, the cap, the amber decision and the
-  observers keep the real line.
-- **File:** schema 88 when an owned behaviour carries it; refused below; absent means 0. The *Driving behaviours*
-  dialog has the field on its junction page for every model.
-- **Rows** BA273–BA277 (`linesetback`, a new file). Two mutations each fail a row: no set-back (BA273), and a set-back
-  at give-way lines too (BA275).
-- **Not changed:** M0 and every shipped project (no file carries the key). The exact-line clamps on
-  `signalised-node-analysis` are partly diagnosed: a turner passes its give-way line and enters 0 m ahead of a
-  straight car. Why is still open.
-- **Verified (Linux only):** `multra-cli 42` byte-identical; `check` passes (378 of 378).
-- **The line-stop lab** (D671, the owner's request for W74 and W99 test profiles): `data/projects/line-stop-lab.traffic.json`
-  on the examples menu. It is the four-leg with `w74-lab`, `w74-sumo` and `w99-lab` ready, and every type on `w99-lab`.
-  Built by `tools/line_stop_lab_network.hpp`.
-- **Owner:** [F12](plans/OWNER_SITTING_WINDOWS.md) on the next package, in the lab.
-
-## 2026-11-26 — A set-back at holding lines: sources and the contract (D668–D669)
-
-- **Owner:** "ให้การหยุดแบบ lineRest หยุดห่างจากเส้นหยุด ด้วยระยะที่เหมาะสม ดีหรือไม่", then "ตามแนะนำ" twice (sources, then
-  a contract for a key with default 0).
-- **Sources** ([evidence](evidence/line-setback-sources.md), D668): Vissim 0.5 m before signal heads, SUMO
-  `jmStoplineGap` 1 m (0 at minor lines). Both are program defaults without a field source. NGSIM, on an unverified
-  stop-bar stand-in, gives a median of 0.96 m.
-- **Contract** ([LINE_SETBACK](reference/LINE_SETBACK.md), D669), measured with a reverted
-  [patch](archive/patches/line-setback-options.patch):
-  - at signal heads, 0.5–1 m passes no red and changes delay by under 0.4 % (W74 on M2.6 +4–6 %);
-  - startup lost time rises about 0.1 s per 0.5 m;
-  - at give-way lines it costs 2–22 % of delay.
-  - Recommendation: a behaviour key at signal heads only, default 0.
-- **Found:** on `signalised-node-analysis`, a front resting exactly at a connector's start clamps 4.7 per run
-  (prototype, +7 s delay). It is gone at 0.01 m short; a separate defect, not yet diagnosed.
-- **Verified (Linux only):** `multra-cli 42` byte-identical with the patch and after the revert; `check-docs` passes.

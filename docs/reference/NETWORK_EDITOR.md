@@ -350,6 +350,11 @@ Import, transform, calibration and removal are undoable. History shares immutabl
 background bytes, and the canvas caches the decoded image. Ctrl+B changes visibility
 without modifying the saved image.
 
+The Properties page is `BackgroundPanel` (`src/shell/background_panel.*`, D691), over `ObjectTabContext`
+and the shared `PropertiesHooks`; the window supplies the file dialog and fits the canvas after an import
+(`BackgroundPanelHooks`). Calibration and measuring stay the window's canvas gestures. `properties-panel`
+tests the page with no window, importing a real PNG and refusing a file that is not an image.
+
 Ctrl+A (View → Wireframe display) draws every Link and Connector as its centre line, as
 Vissim's simple link display. It is view state like Ctrl+B: not saved, and off in a new window.
 What is drawn is what is hit, band-selected and framed; the lane tabs are hidden because their

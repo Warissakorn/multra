@@ -79,23 +79,6 @@ void EditorWindow::closeEvent(QCloseEvent* event) {
     }
     if(confirmDiscard()){clearRecovery();event->accept();}else event->ignore();
 }
-void EditorWindow::importImage() {
-    const auto file=QFileDialog::getOpenFileName(this,text("editorImportImage"),{},text("editorImageFilter"));
-    if(file.isEmpty())return;
-    try {
-        QFile source(file);if(!source.open(QIODevice::ReadOnly)||source.size()>24*1024*1024)throw std::runtime_error("EDIT_BACKGROUND_INVALID");
-        QImageReader reader(&source);const auto size=reader.size();
-        if(!size.isValid()||static_cast<qint64>(size.width())*size.height()>32000000)throw std::runtime_error("EDIT_BACKGROUND_INVALID");
-        const auto image=reader.read();if(image.isNull())throw std::runtime_error("EDIT_BACKGROUND_INVALID");
-        QByteArray png;QBuffer buffer(&png);buffer.open(QIODevice::WriteOnly);
-        if(!image.save(&buffer,"PNG"))throw std::runtime_error("EDIT_BACKGROUND_INVALID");
-        const auto encoded=std::make_shared<const std::string>(png.toBase64().toStdString());
-        execute("editorImportImage",[&](auto& d){d.background={};d.background.pngBase64=encoded;});canvas_->fitNetwork();
-    }catch(const std::exception& e){showError(e);}
-}
-void EditorWindow::applyBackground() {
-    execute("editorApplyImage",[&](auto& d){auto& b=d.background;b.x=bgX_->value();b.y=bgY_->value();b.metresPerPixel=bgScale_->value();b.rotation=bgAngle_->value();b.opacity=bgOpacity_->value();});
-}
 void EditorWindow::measure(Point a,Point b,bool calibrate) {
     const double distance=std::hypot(b.x-a.x,b.y-a.y);
     if(!calibrate){error_->setText(text("editorMeasured").arg(editorDesign::formatValue(distance,3)));return;}

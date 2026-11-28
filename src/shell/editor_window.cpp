@@ -6,6 +6,7 @@
 #include "editor_window.hpp"
 #include "connector_panel.hpp"
 #include "link_panel.hpp"
+#include "background_panel.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "study_periods_panel.hpp"
@@ -330,8 +331,7 @@ void EditorWindow::refresh(bool modelChanged) {
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.
     for(const auto& validate:validationRefresh_)validate();
     {const QSignalBlocker block(side_);side_->setCurrentIndex(history_.document().network.drivingSide==DrivingSide::left?0:1);}
-    const auto& b=history_.document().background;
-    bgX_->setValue(b.x);bgY_->setValue(b.y);bgScale_->setValue(b.metresPerPixel);bgAngle_->setValue(b.rotation);bgOpacity_->setValue(b.opacity);
+    backgroundPanel_->refresh(); // D691
     actions_.at("editorDeleteSelected")->setEnabled(!canvas_->selection().empty());
     actions_.at("editorRotate")->setEnabled(canvas_->rotationPivot().has_value());
     refreshTables(modelChanged);if(modelChanged)refreshDemand();conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();

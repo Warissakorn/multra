@@ -2,6 +2,8 @@
 #include "editor_window.hpp"
 #include "connector_panel.hpp"
 #include "link_panel.hpp"
+#include "background_panel.hpp"
+#include <QFileDialog>
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
@@ -157,15 +159,6 @@ void EditorWindow::buildInspector() {
         auto* scroll=new QScrollArea(properties_);scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);scroll->setWidget(page);properties_->addTab(scroll,QString());
     };
-    QFormLayout* form{};
-    auto number=[&](double min,double max,double value,int decimals=2){
-        auto* s=new QDoubleSpinBox(body);s->setDecimals(decimals);s->setRange(min,max);s->setValue(value);return s;
-    };
-    auto button=[&](const std::string& key,const std::function<void()>& callback){
-        auto* b=new QToolButton(body);
-        b->setToolButtonStyle(Qt::ToolButtonTextOnly);b->setDefaultAction(action(key,{},callback));form->addRow(b);
-    };
-    auto heading=[&](const std::string& key){auto* h=new ReflowLabel(body);h->setObjectName(QString::fromStdString(key));h->setProperty("editorEyebrow",true);texts_[key]=h;form->addRow(h);};
     // D689: the Link page; the drawing preview stays this window's.
     const auto drawingLanes=[this](int lanes,double width){
         canvas_->setNewLinkLanes(lanes,width);
@@ -175,19 +168,11 @@ void EditorWindow::buildInspector() {
     drawingLanes(linkPanel_->laneCount(),linkPanel_->defaultWidth());
     addPage(linkPanel_);
     addPage(buildConnectorPanel());
-    auto* imagePage=new QWidget(properties_);form=new QFormLayout(imagePage);
-    form->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
-    form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
-    form->setRowWrapPolicy(QFormLayout::WrapLongRows);addPage(imagePage);
-    heading("editorBackground");button("editorImportImage",[this]{importImage();});
-    heading("editorPlacementHeading");
-    bgX_=number(-1000000,1000000,0,4);label(form,"editorImageX",bgX_);
-    bgY_=number(-1000000,1000000,0,4);label(form,"editorImageY",bgY_);
-    bgScale_=number(0.000001,10000,1,6);label(form,"editorImageScale",bgScale_);
-    bgAngle_=number(-360,360,0,4);label(form,"editorImageRotation",bgAngle_);
-    bgOpacity_=number(0,1,0.5);bgOpacity_->setSingleStep(0.1);label(form,"editorImageOpacity",bgOpacity_);
-    button("editorApplyImage",[this]{applyBackground();});
-    button("editorRemoveImage",[this]{execute("editorRemoveImage",[](auto& d){d.background={};});});
+    // D691: the Background image page; the file dialog and the fit after an import stay this window's.
+    backgroundPanel_=new BackgroundPanel(properties_,objectTabContext(),propertiesHooks(),BackgroundPanelHooks{
+        [this]{return QFileDialog::getOpenFileName(this,text("editorImportImage"),{},text("editorImageFilter"));},
+        [this]{canvas_->fitNetwork();}});
+    addPage(backgroundPanel_);
 
     actions_["editorInspector"]=dock->toggleViewAction();
     actions_["editorInspector"]->setShortcut(QKeySequence("Ctrl+I"));
