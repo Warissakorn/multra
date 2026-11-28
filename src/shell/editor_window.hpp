@@ -57,6 +57,7 @@ class BehaviourLabWindow;
 class ConnectorPanel; // D688: the Connector Properties page
 class LinkPanel; // D689: the Link Properties page
 class BackgroundPanel; // D691: the Background image page
+class SelectionSummary; // D692: No., Name and the summary line above the pages
 class MacroPanel;
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
@@ -120,7 +121,6 @@ private:
     void buildAppearance(QFormLayout*);
     void refreshAppearance();
     // The Name of whatever is selected, empty when nothing is or the object carries none.
-    std::string selectedName() const;
     void createLinkDialog(const std::vector<Point>&);
     void createRangeDialog(LaneReference,LaneReference,const std::vector<Point>&);
     bool deferRecovery_{};
@@ -268,6 +268,7 @@ private:
     ConnectorPanel* connectorPanel_{}; // D688
     LinkPanel* linkPanel_{}; // D689
     BackgroundPanel* backgroundPanel_{}; // D691
+    SelectionSummary* summary_{}; // D692
     QWidget* buildConnectorPanel();
     PropertiesHooks propertiesHooks(); // D689: the Properties pages' rows, labels, checks, selection
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to
@@ -349,8 +350,7 @@ private:
     std::uint64_t tableRevision_{}, diagnosticRevision_{};
     bool syncing_{};
     QDoubleSpinBox *grid_{};
-    QLineEdit *id_{}, *name_{};
-    class MessageLabel* error_{}; QLabel *coordinates_{}, *selectionInfo_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
+    class MessageLabel* error_{}; QLabel *coordinates_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
     QString text(const std::string& key) const;
     void buildInspector();
     void buildWorkspace();

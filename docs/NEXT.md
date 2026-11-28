@@ -40,11 +40,11 @@ E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (option
 
 ## Editor and tests
 
-- **Thinning `EditorWindow` (D685–D691).** `ObjectTabContext` has a test adapter (`tests/fake_object_tab_context.hpp`).
+- **Thinning `EditorWindow` (D685–D692).** `ObjectTabContext` has a test adapter (`tests/fake_object_tab_context.hpp`).
   The Connector, Link and Background Properties pages are panels over the shared `PropertiesHooks`
   (`properties_page.hpp`). `object-tab-panel` (three tabs) and `properties-panel` (three pages) test them with no
-  window. Next: the summary block above the pages (`id_`, `name_`, `side_`, `grid_` in `buildInspector`) or the
-  appearance and behaviour inspectors, one per session. The owner should look at Properties on Windows in the next
+  window. The summary block is `SelectionSummary` (D692). Next: the appearance form (`buildAppearance`, `side_`,
+  `refreshAppearance`), then the behaviour inspector (`buildBehaviourInspector`), one per session. The owner should look at Properties on Windows in the next
   package.
 - **UI_GEOMETRY ([§5](reference/UI_GEOMETRY.md), D680–D683).** The sweep now selects before it triggers (124 dialog
   views per scale) and checks widgets set on cells; 0 findings. Next: the 34 actions the sweep's "Not reached" line

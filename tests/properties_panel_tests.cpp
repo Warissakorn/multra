@@ -2,6 +2,7 @@
 #include "../src/shell/connector_panel.hpp"
 #include "../src/shell/link_panel.hpp"
 #include "../src/shell/background_panel.hpp"
+#include "../src/shell/selection_summary.hpp"
 #include <QFile>
 #include <QImage>
 #include <QTemporaryDir>
@@ -267,6 +268,35 @@ void backgroundPage(const std::filesystem::path& data) {
     fake.actions.at("editorRemoveImage")->trigger();
     require(fake.history.undoName() == "editorRemoveImage" && background() == BackgroundImage{}, "Remove did not clear the background");
 }
+// D692: the summary block over the fake context: No. and Name follow the last selected object, a changed
+// name is one step on a Link or a Connector, an unchanged one (focus leaving the field) is none.
+void summaryBlock(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    SelectionSummary summary(nullptr, fake.context(), [](QFormLayout* form, const std::string& key, QWidget* field) {
+        field->setObjectName(QString::fromStdString(key)); form->addRow(QString::fromStdString(key), field); });
+    fake.refresh = [&] { summary.refresh(); };
+    auto* id = summary.idField(); auto* name = summary.nameField();
+    require(id->objectName() == "editorId" && name->objectName() == "editorName" && id->isReadOnly(), "The fields are not built through the row hook");
+    summary.refresh();
+    require(id->text().isEmpty() && !name->isEnabled(), "Nothing selected still shows an object");
+
+    fake.selection = {"connector-11", "link-1"}; summary.refresh();
+    require(id->text() == "link-1" && name->isEnabled() && name->text().toStdString() == network(fake).links.front().name,
+            "No. and Name do not follow the last selected object");
+    const auto start = fake.history.revision();
+    emit name->editingFinished();
+    require(fake.history.revision() == start, "An unchanged name made a step");
+    name->setText("Renamed approach"); emit name->editingFinished();
+    require(fake.history.undoName() == "editorName" && network(fake).links.front().name == "Renamed approach", "Renaming a Link was not one step");
+
+    fake.selection = {"connector-11"}; summary.refresh();
+    require(name->text() == "West taper", "A connector's name is not shown");
+    name->setText("Taper"); emit name->editingFinished();
+    require(network(fake).connectors.front().name == "Taper", "Renaming a Connector failed");
+
+    summary.setInfo("12.00 m");
+    require(summary.findChildren<QLabel*>().size() >= 1, "The summary has no line");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -276,6 +306,7 @@ int main(int argc, char** argv) {
         connectorPage(data);
         linkPage(data);
         backgroundPage(data);
+        summaryBlock(data);
         std::cout << "properties panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {

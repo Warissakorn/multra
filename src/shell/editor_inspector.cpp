@@ -3,6 +3,7 @@
 #include "connector_panel.hpp"
 #include "link_panel.hpp"
 #include "background_panel.hpp"
+#include "selection_summary.hpp"
 #include <QFileDialog>
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -107,7 +108,7 @@ PropertiesHooks EditorWindow::propertiesHooks() {
             [this](QLabel* l,const std::string& key){texts_[key]=l;},
             [this](std::function<void()> validate){validationRefresh_.push_back(std::move(validate));},
             [this](const std::string& id){canvas_->select(id);},
-            [this](const QString& info){selectionInfo_->setText(info);}};
+            [this](const QString& info){summary_->setInfo(info);}};
 }
 void EditorWindow::buildInspector() {
     auto* dock=new QDockWidget(this);dock->setObjectName("editorInspectorDock");texts_["editorInspector"]=dock;
@@ -119,22 +120,9 @@ void EditorWindow::buildInspector() {
     summaryScroll->setFrameShape(QFrame::NoFrame);summaryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);outer->addWidget(summaryScroll);
     layout->setContentsMargins(0,0,0,0);
     layout->setSpacing(editorDesign::space1);
-    auto* common=new QFormLayout;common->setContentsMargins(0,0,0,0);
-    common->setHorizontalSpacing(editorDesign::space2);common->setVerticalSpacing(editorDesign::space1);
-    common->setRowWrapPolicy(QFormLayout::WrapLongRows);layout->addLayout(common);
-    id_=new QLineEdit(body);id_->setReadOnly(true);label(common,"editorId",id_);
-    // Vissim's Name sits beside No. on every object dialog, so it lives in the common section
-    // rather than the Link tab: one field names a Link, a Connector or a signal head alike.
-    name_=new QLineEdit(body);name_->setMaxLength(400);label(common,"editorName",name_);
-    connect(name_,&QLineEdit::editingFinished,this,[this]{
-        const auto typed=name_->text().toStdString();
-        // editingFinished also fires on plain focus loss. Committing an unchanged name there
-        // would put an empty entry on the undo stack for every click out of the field.
-        if(canvas_->selected().empty() || typed==selectedName())return;
-        const auto id=canvas_->selected();
-        execute("editorName",[&](auto& d){renameObject(d,id,typed);});
-    });
-    selectionInfo_=new ReflowLabel(body);selectionInfo_->setWordWrap(true);common->addRow(selectionInfo_);
+    // D692: No., Name and the summary line every Properties page writes.
+    summary_=new SelectionSummary(summary,objectTabContext(),[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);});
+    layout->addWidget(summary_);
     auto* appearanceToggle=new ElidingToolButton(body);appearanceToggle->setObjectName("editorAppearanceToggle");
     appearanceToggle->setArrowType(Qt::RightArrow);appearanceToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     auto* appearanceAction=action("editorAppearance",{},[]{});appearanceAction->setCheckable(true);

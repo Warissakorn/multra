@@ -13,6 +13,7 @@
 
 // D685, D691: what the panel suites share: a failing check, the shipped fixture, and an answer to the next dialog.
 namespace multra::test {
+inline const Network& network(const FakeObjectTabContext& fake) { return fake.history.document().network; }
 inline void require(bool ok, const char* message) { if (!ok) { std::cerr << message << "\n"; throw std::runtime_error(message); } }
 inline ProjectDocument fixture(const std::filesystem::path& data) {
     std::ifstream in(data / "projects/four-leg-signalised.traffic.json");

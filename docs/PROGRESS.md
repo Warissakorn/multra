@@ -15,6 +15,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Tests split** at the 500-line rule: `object-tab-panel` holds the tabs and `properties-panel` holds the three pages.
   Both share `tests/panel_test_support.hpp`. Dropping Apply's opacity fails `properties-panel`.
 - **Verified (Linux only):** `check` passes, `ctest` 384/384 (one new suite), `check_no_pch.py` 701 units 0 failed.
+- **Also (D692, small):** No., Name and the summary line moved to `SelectionSummary`, and four window members went. The
+  new test failed once on its own fixture (link-1 is already named "West approach", so the rename was a no-op). A forced
+  first-object read fails it.
 
 ## 2026-11-28 — The Link Properties page leaves `EditorWindow`; the pages share `PropertiesHooks` (D689)
 

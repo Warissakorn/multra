@@ -7,6 +7,7 @@
 #include "connector_panel.hpp"
 #include "link_panel.hpp"
 #include "background_panel.hpp"
+#include "selection_summary.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "study_periods_panel.hpp"
@@ -288,13 +289,6 @@ void EditorWindow::showError(const std::exception& e) {
     refreshDiagnostics();
     if (!rejected_.empty()) revealObjectPage(objectPages_.at("editorProblemTable"));
 }
-std::string EditorWindow::selectedName() const {
-    const auto& network=history_.document().network;const auto& id=canvas_->selected();
-    for(const auto& l:network.links)if(l.id==id)return l.name;
-    for(const auto& c:network.connectors)if(c.id==id)return c.name;
-    for(const auto& h:network.signalHeads)if(h.id==id)return h.name;
-    return {};
-}
 void EditorWindow::refresh(bool modelChanged) {
     // A revision is unique only inside one document; Open/New/Recover start another generation.
     const auto generation=QVariant::fromValue<qulonglong>(history_.generation());
@@ -316,16 +310,14 @@ void EditorWindow::refresh(bool modelChanged) {
     refreshHistory();
     const auto selected=canvas_->selected(); const Link* link=nullptr;
     for(const auto& l:history_.document().network.links) if(l.id==selected) link=&l;
-    id_->setText(QString::fromStdString(selected));
-    name_->setEnabled(!selected.empty());
-    {const QSignalBlocker block(name_);name_->setText(QString::fromStdString(selectedName()));}
+    summary_->refresh(); // D692
     actions_.at("editorDeleteLink")->setEnabled(link);
     actions_.at("editorDeleteVertex")->setEnabled(link || canvas_->selectedConnector());
     linkPanel_->refresh(); // D689: the Link page, and the summary a connector's page may replace below
     // Property edits always act on the primary object, so say so rather than letting a
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)
-        selectionInfo_->setText(text("editorSelectionCount").arg(canvas_->selection().size()));
+        summary_->setInfo(text("editorSelectionCount").arg(canvas_->selection().size()));
     connectorPanel_->refresh();refreshAppearance();refreshBehaviourInspector();
     // D589: a spin box sets its own text with its editor's signals blocked, so a value the
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.

@@ -160,3 +160,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D689](RECORD.md#d689) — the Link Properties page leaves `EditorWindow` as `LinkPanel`; the Properties pages share `PropertiesHooks`
 [D690](RECORD.md#d690) — the Link type and posted-speed rows move into `LinkPanel`; `editor_link_types.cpp` deleted
 [D691](RECORD.md#d691) — the Background image page leaves `EditorWindow` as `BackgroundPanel`; import tested for the first time; panel tests split in two
+[D692](RECORD.md#d692) — the Properties summary block (No., Name, summary line) leaves `EditorWindow` as `SelectionSummary`

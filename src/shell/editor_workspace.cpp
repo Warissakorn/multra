@@ -1,6 +1,7 @@
 #include <QTimer>
 #include <algorithm>
 #include "editor_window.hpp"
+#include "selection_summary.hpp"
 #include "editor_recovery_state.hpp"
 #include "object_export.hpp"
 #include "example_menu.hpp"
@@ -219,7 +220,7 @@ void EditorWindow::buildWorkspace() {
     setTabOrder(findChild<QToolButton*>("editorPaletteViewButton"),palette_);setTabOrder(palette_,visibleLevel_);
     setTabOrder(visibleLevel_,findChild<QToolButton*>("editorBackgroundButton"));
     setTabOrder(findChild<QToolButton*>("editorBackgroundButton"),canvas_);
-    setTabOrder(canvas_,id_);setTabOrder(id_,name_);setTabOrder(name_,properties_);
+    setTabOrder(canvas_,summary_->idField());setTabOrder(summary_->idField(),summary_->nameField());setTabOrder(summary_->nameField(),properties_);
     setTabOrder(properties_,objectGroup_);setTabOrder(objectGroup_,objects_);setTabOrder(objects_,linkTable_);
     setTabOrder(linkTable_,connectorTable_);setTabOrder(connectorTable_,signalTable_);
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))
