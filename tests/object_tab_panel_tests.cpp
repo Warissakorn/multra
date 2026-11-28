@@ -3,6 +3,7 @@
 #include "../src/shell/sections_panel.hpp"
 #include "../src/shell/speed_areas_panel.hpp"
 #include "../src/shell/connector_panel.hpp"
+#include "../src/shell/link_panel.hpp"
 #include "../src/project/document.hpp"
 #include <nlohmann/json.hpp>
 #include <QApplication>
@@ -238,21 +239,30 @@ void speedAreas(const std::filesystem::path& data) {
     fake.actions.at("editorDeleteReducedSpeedArea")->trigger();
     require(areas().empty() && fake.history.undoName() == "editorDeleteReducedSpeedArea" && table->rowCount() == 0, "Delete was not one step");
 }
+// D689: stand-in Properties hooks: a plain labelled row named by its key, and records of what the page
+// registered and reported.
+struct StandIn {
+    std::vector<std::function<void()>> validations; std::vector<std::string> translated; QString info;
+    PropertiesHooks properties(std::function<void(const std::string&)> select) {
+        return {[](QFormLayout* form, const std::string& key, QWidget* field) {
+                    field->setObjectName(QString::fromStdString(key)); form->addRow(QString::fromStdString(key), field); },
+                [this](QLabel*, const std::string& key) { translated.push_back(key); },
+                [this](std::function<void()> validate) { validations.push_back(std::move(validate)); },
+                std::move(select),
+                [this](const QString& text) { info = text; }};
+    }
+};
+
 // D688: the Connector Properties page over the fake context and stand-in hooks: what it shows for the
 // selected connector, Apply's one step that keeps untouched stations, the widths check, intermediate
 // points, the empty creation form, Create from a picked source, and Delete after its question.
 void connectorPage(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto& network = [&]() -> const Network& { return fake.history.document().network; };
-    std::vector<std::function<void()>> validations; std::vector<std::string> translated; QString info;
-    ConnectorPanel panel(nullptr, fake.context(), ConnectorPanelHooks{
-        [](QFormLayout* form, const std::string& key, QWidget* field) {
-            field->setObjectName(QString::fromStdString(key)); form->addRow(QString::fromStdString(key), field); },
-        [&](QLabel*, const std::string& key) { translated.push_back(key); },
-        [&](std::function<void()> validate) { validations.push_back(std::move(validate)); },
-        [&](const std::string& id) { fake.selection = {id}; panel.refresh(); },
-        [] { return std::string("editorConnectorCanvasHint"); },
-        [&](const QString& text) { info = text; }});
+    StandIn hooks;
+    ConnectorPanel panel(nullptr, fake.context(), hooks.properties([&](const std::string& id) { fake.selection = {id}; panel.refresh(); }),
+                         [] { return std::string("editorConnectorCanvasHint"); });
+    auto& validations = hooks.validations; auto& translated = hooks.translated; auto& info = hooks.info;
     fake.refresh = [&] { panel.refresh(); };
     const auto field = [&]<class T>(T*, const char* name) { auto* f = panel.findChild<T*>(name); require(f, name); return f; };
     auto* widths = field((QLineEdit*)nullptr, "editorConnectorWidths");
@@ -323,6 +333,74 @@ void connectorPage(const std::filesystem::path& data) {
     require(panel.shown() && panel.shown()->id == network().connectors.back().id && panel.shown()->fromLaneCount == 1,
             "The created connector is not selected, or not one lane");
 }
+// D689: the Link Properties page over the fake context: the drawing lanes it reports and keeps, what it
+// shows for the selected Link, Apply lanes (one width for every lane, a wrong count refused), a refused
+// marking name, a geometry edit, and a split that selects the new Link.
+void linkPage(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    const auto& network = [&]() -> const Network& { return fake.history.document().network; };
+    StandIn hooks; std::vector<std::pair<int, double>> drawn; int typeRows = 0;
+    LinkPanel panel(nullptr, fake.context(), hooks.properties([&](const std::string& id) { fake.selection = {id}; panel.refresh(); }),
+                    LinkPanelHooks{[&](QFormLayout*) { ++typeRows; }, [&](int lanes, double width) { drawn.push_back({lanes, width}); }});
+    fake.refresh = [&] { panel.refresh(); };
+    const auto field = [&]<class T>(T*, const char* name) { auto* f = panel.findChild<T*>(name); require(f, name); return f; };
+    auto* widths = field((QLineEdit*)nullptr, "editorLaneWidths");
+    auto* markings = field((QLineEdit*)nullptr, "editorLinkMarkings");
+    auto* count = field((QSpinBox*)nullptr, "editorLaneCount");
+    auto* split = field((QDoubleSpinBox*)nullptr, "editorSplitDistance");
+    require(typeRows == 1 && drawn.empty(), "The page did not place the type rows once, or reported lanes while being built");
+    require(panel.laneCount() == 2 && panel.defaultWidth() == 3.5, "The drawing lanes do not start at two of 3.5 m");
+
+    // The drawing lanes: set, kept and reported.
+    panel.setDrawingLanes(3, 3.0);
+    require(panel.laneCount() == 3 && panel.defaultWidth() == 3.0 && !drawn.empty() && drawn.back() == std::pair{3, 3.0},
+            "Setting the drawing lanes was not kept or reported");
+
+    // Nothing selected.
+    panel.refresh();
+    require(!panel.shown() && !fake.actions.at("editorApplyLanes")->isEnabled() && !widths->isEnabled(), "The empty page offers a Link edit");
+    require(hooks.info == "editorNoSelection" && widths->text().isEmpty(), "The empty page is not cleared");
+
+    // link-1 is shown.
+    fake.selection = {"link-1"}; panel.refresh();
+    const auto* link = panel.shown();
+    require(link && link->id == "link-1" && count->value() == static_cast<int>(link->lanes.size()), "The selected Link is not shown");
+    require(!widths->text().isEmpty() && !hooks.info.isEmpty() && hooks.info != "editorNoSelection", "Widths or the summary are not shown");
+    const auto lanes = link->lanes.size();
+    require(lanes >= 2, "link-1 needs two lanes");
+
+    // Apply lanes: one width is every lane's, in one step.
+    widths->setText("3.25");
+    fake.actions.at("editorApplyLanes")->trigger();
+    require(fake.history.undoName() == "editorApplyLanes", "Apply lanes was not one step");
+    for (const auto& lane : network().links.front().lanes) require(lane.width == 3.25, "One width did not reach every lane");
+
+    // A wrong count is marked and refused. The forcing first: the field is marked invalid.
+    const auto kept = fake.history.revision(); auto errors = fake.errors.size();
+    widths->setText("3, 3, 3, 3, 3");
+    require(widths->property("validationState").toString() == "invalid", "Five widths for two lanes are not marked");
+    fake.actions.at("editorApplyLanes")->trigger();
+    require(fake.errors.size() == errors + 1 && fake.errors.back() == "EDIT_LANES" && fake.history.revision() == kept, "A wrong count was not refused");
+
+    // An unknown marking name is refused and changes nothing.
+    errors = fake.errors.size();
+    markings->setText("zigzag");
+    fake.actions.at("editorApplyLinkMarkings")->trigger();
+    require(fake.errors.size() == errors + 1 && fake.history.revision() == kept, "An unknown marking was not refused");
+
+    // A geometry edit on the shown Link: one step.
+    panel.refresh();
+    const auto points = network().links.front().geometry.size();
+    fake.actions.at("editorAddLinkPoint")->trigger();
+    require(fake.history.undoName() == "editorAddLinkPoint" && network().links.front().geometry.size() == points + 1, "Add point was not one step");
+
+    // Split: one step, and the new downstream Link becomes the selection.
+    const auto linkCount = network().links.size();
+    split->setValue(10);
+    fake.actions.at("editorSplitHere")->trigger();
+    require(fake.history.undoName() == "editorSplitHere" && network().links.size() == linkCount + 1, "Split was not one step");
+    require(panel.shown() && panel.shown()->id != "link-1", "The split did not select the new Link");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -333,6 +411,7 @@ int main(int argc, char** argv) {
         sections(data);
         speedAreas(data);
         connectorPage(data);
+        linkPage(data);
         std::cout << "object tab panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {

@@ -14,12 +14,11 @@
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStyle>
-#include <QToolButton>
 #include <algorithm>
 #include <cmath>
 
 // D688: the Connector Properties page, moved off EditorWindow behind ObjectTabContext and
-// ConnectorPanelHooks. Its behaviour is unchanged from editor_connectors.cpp.
+// PropertiesHooks (D689). Its behaviour is unchanged from editor_connectors.cpp.
 namespace multra {
 namespace {
 LaneReference reference(const QComboBox* box) {
@@ -48,23 +47,16 @@ std::vector<MarkingType> markingTypes(const QString& text) {
     return result;
 }
 }
-QAction* ConnectorPanel::action(const std::string& key,const std::function<void()>& run) { return actions_[key]=context_.action(key,run); }
 const Connector* ConnectorPanel::shown() const {
     const auto& selection=context_.selection();
     if(selection.empty())return nullptr;
     for(const auto& c:context_.document().network.connectors)if(c.id==selection.back())return &c;
     return nullptr;
 }
-ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,ConnectorPanelHooks hooks)
-    : QWidget(parent),context_(std::move(context)),hooks_(std::move(hooks)) {
-    auto* page=this;auto* form=new QFormLayout(page);
-    form->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
-    form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
-    form->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    const auto heading=[&](const std::string& key){
-        auto* h=new ReflowLabel(page);h->setObjectName(QString::fromStdString(key));h->setProperty("editorEyebrow",true);
-        hooks_.translated(h,key);form->addRow(h);
-    };
+ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,PropertiesHooks hooks,std::function<std::string()> hintKey)
+    : QWidget(parent),context_(std::move(context)),hooks_(std::move(hooks)),hintKey_(std::move(hintKey)) {
+    auto* page=this;auto* form=propertiesForm(page);
+    const auto heading=[&](const std::string& key){propertiesHeading(form,hooks_,key);};
     heading("editorAttachmentsHeading");
     object_=new QComboBox(page);hooks_.row(form,"editorConnectorObject",object_);
     from_=new QComboBox(page);to_=new QComboBox(page);
@@ -135,10 +127,7 @@ ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,Connecto
     connect(object_,&QComboBox::currentIndexChanged,this,[this]{
         hooks_.select(object_->currentData().toString().toStdString());
     });
-    auto button=[&](const std::string& key,const std::function<void()>& callback){
-        auto* b=new QToolButton(page);b->setToolButtonStyle(Qt::ToolButtonTextOnly);
-        b->setDefaultAction(action(key,callback));form->addRow(b);
-    };
+    auto button=[&](const std::string& key,const std::function<void()>& callback){actions_[key]=propertiesButton(form,context_,key,callback);};
     button("editorCreateConnector",[this]{
         try {create(positioned(true),positioned(false));}
         catch (const std::exception& e) {context_.showError(e);}
@@ -198,7 +187,7 @@ LaneReference ConnectorPanel::positioned(bool outgoing) const {
     if(std::abs(metres-(outgoing?length:0.))>=5e-4)ref.station=metres;
     return ref;
 }
-void ConnectorPanel::updateHint() { hint_->setText(context_.text(hooks_.hintKey())); }
+void ConnectorPanel::updateHint() { hint_->setText(context_.text(hintKey_())); }
 void ConnectorPanel::create(const LaneReference& from,const LaneReference& to) {
     const auto count=[this](const LaneReference& ref,int requested) {
         for(const auto& l:context_.document().network.links)for(std::size_t i=0;i<l.lanes.size();++i)

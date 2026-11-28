@@ -32,6 +32,7 @@
 #include "run_identity.hpp"
 #include "object_tab.hpp"
 #include "object_tab_context.hpp"
+#include "properties_page.hpp"
 #include "object_selection.hpp"
 
 class QTreeWidget;
@@ -54,6 +55,7 @@ namespace multra {
 namespace lab { struct FocusSettings; }
 class BehaviourLabWindow;
 class ConnectorPanel; // D688: the Connector Properties page
+class LinkPanel; // D689: the Link Properties page
 class MacroPanel;
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
@@ -263,7 +265,9 @@ private:
     std::vector<std::pair<std::string, QString>> periodChoices() const;
     ObjectTabContext objectTabContext(); // D521: what an object tab's panel needs from this window
     ConnectorPanel* connectorPanel_{}; // D688
+    LinkPanel* linkPanel_{}; // D689
     QWidget* buildConnectorPanel();
+    PropertiesHooks propertiesHooks(); // D689: the Properties pages' rows, labels, checks, selection
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to
     // S1.2 (STUDY_PERIODS §8, D269): the Modes tab -- installed modes read-only, owned ones edited.
     ModesPanel* modes_{}; // its own panel (modes_panel.hpp, D521)
@@ -343,10 +347,8 @@ private:
     std::vector<Diagnostic> diagnostics_, rejected_;
     std::uint64_t tableRevision_{}, diagnosticRevision_{};
     bool syncing_{};
-    QSpinBox* count_{};
-    QDoubleSpinBox *width_{}, *grid_{}, *split_{}, *gap_{}, *bgX_{}, *bgY_{}, *bgScale_{}, *bgAngle_{}, *bgOpacity_{};
-    QLineEdit *id_{}, *name_{}, *widths_{}, *linkMarkings_{};
-    QDoubleSpinBox* linkPointStation_{};
+    QDoubleSpinBox *grid_{}, *bgX_{}, *bgY_{}, *bgScale_{}, *bgAngle_{}, *bgOpacity_{};
+    QLineEdit *id_{}, *name_{};
     class MessageLabel* error_{}; QLabel *coordinates_{}, *selectionInfo_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
     QString text(const std::string& key) const;
     void buildInspector();

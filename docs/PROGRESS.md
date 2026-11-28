@@ -5,12 +5,27 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-11-28 — The Link Properties page leaves `EditorWindow`; the pages share `PropertiesHooks` (D689)
+
+- **Owner:** "ทำต่อเลย" after D688.
+- **Now:** `LinkPanel` (`link_panel.*`) is the Link page. `PropertiesHooks` (`properties_page.*`) is the five hooks
+  and the form, heading and button that the Link and Connector pages share. The Link type rows and the drawing-lanes
+  preview stay the window's, through `LinkPanelHooks`.
+- **Window:** seven members go. The drawing, the creation dialog and the Default cross-section use `laneCount()`,
+  `defaultWidth()` and `setDrawingLanes()`.
+- **Caught while moving:** the page reported its first lanes from its constructor. The window's handler then read the
+  page pointer before it was set, so the template label would fall back to one lane. The window now applies the first
+  values once the page exists.
+- **Tests:** `object-tab-panel` drives the Link page with no window. Breaking the one-width rule fails it.
+- **Verified (Linux only):** `check` passes, `ctest` 383/383, `check_no_pch.py` 700 units 0 failed. Windows appearance is
+  the owner's look.
+
 ## 2026-11-28 — The Connector Properties page leaves `EditorWindow` (D688)
 
 - **Owner:** "ทำต่อ" twice after the whole-program codebase-design reading, which found `EditorWindow` the shallowest
   module.
 - **Why:** the Properties page's eleven fields were window members, so testing any of it built the whole window.
-- **Now:** `ConnectorPanel` (`connector_panel.*`) is built over `ObjectTabContext` plus six `ConnectorPanelHooks`. The
+- **Now:** `ConnectorPanel` (`connector_panel.*`) is built over `ObjectTabContext` plus six hooks (since D689, `PropertiesHooks` and a hint). The
   window loses twelve members and five methods and keeps one pointer. Object names, actions, text keys and behaviour
   are unchanged. The widths check moved from the window's `label()` into the page.
 - **Tests:** `object-tab-panel` drives the page with no window, including a refused duplicate and an untouched

@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "link_panel.hpp"
 #include "street_segments_panel.hpp"
 #include "../commands/street_segment_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -17,8 +18,8 @@ std::vector<CrossSection> EditorWindow::crossSectionRows() const {
     return rows;
 }
 CrossSection EditorWindow::defaultCrossSection() const {
-    const int lanes = count_ ? count_->value() : 1;
-    const double width = width_ ? width_->value() : 3.5;
+    const int lanes = linkPanel_ ? linkPanel_->laneCount() : 1;
+    const double width = linkPanel_ ? linkPanel_->defaultWidth() : 3.5;
     return CrossSection{"", "Default", 2, lanes, lanes, width, {}, 0, std::nullopt, "Editor default", std::nullopt};
 }
 QString EditorWindow::defaultTemplateLabel() const {

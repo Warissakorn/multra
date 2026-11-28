@@ -5,6 +5,7 @@
 #include "automation_server.hpp"
 #include "editor_window.hpp"
 #include "connector_panel.hpp"
+#include "link_panel.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "study_periods_panel.hpp"
@@ -151,7 +152,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     };
     canvas_->cursorMoved=[this](Point p){coordinates_->setText(QString("x %1 m   y %2 m").arg(editorDesign::formatValue(p.x,2),9).arg(editorDesign::formatValue(p.y,2),9));};
     canvas_->createLink=[this](const auto& points){
-        std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,count_->value(),width_->value());
+        std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,linkPanel_->laneCount(),linkPanel_->defaultWidth());
             changeAppearance(d,created,objectLevel_->currentData().toInt(),objectDisplay_->currentData().toString().toStdString());})) canvas_->select(created);
     };
     canvas_->editGeometry=[this](const auto& id,const auto& points){
@@ -317,21 +318,9 @@ void EditorWindow::refresh(bool modelChanged) {
     id_->setText(QString::fromStdString(selected));
     name_->setEnabled(!selected.empty());
     {const QSignalBlocker block(name_);name_->setText(QString::fromStdString(selectedName()));}
-    widths_->setEnabled(link); actions_.at("editorApplyLanes")->setEnabled(link);
-    linkMarkings_->setEnabled(link);linkPointStation_->setEnabled(link);
-    for(const auto* key:{"editorApplyLinkMarkings","editorInsertLinkPoint","editorAddLinkPoint",
-                         "editorStraightLink","editorReverseLink"})actions_.at(key)->setEnabled(link);
-    QStringList markings;
-    if(link)for(const auto m:link->boundaryMarkings)markings<<markingName(m);
-    linkMarkings_->setText(markings.join(", "));
-    for(const auto* key:{"editorDeleteLink","editorOpposite","editorPocket","editorSplitHere"}) actions_.at(key)->setEnabled(link);
+    actions_.at("editorDeleteLink")->setEnabled(link);
     actions_.at("editorDeleteVertex")->setEnabled(link || canvas_->selectedConnector());
-    if(link) {
-        count_->setValue(static_cast<int>(link->lanes.size()));
-        QStringList widths; for(const auto& lane:link->lanes) widths<<QString::number(lane.width,'g',10);
-        widths_->setText(widths.join(", "));
-        selectionInfo_->setText(text("editorLength").arg(editorDesign::formatValue(polylineLength(link->geometry),2)));
-    } else {widths_->clear();selectionInfo_->setText(text("editorNoSelection"));}
+    linkPanel_->refresh(); // D689: the Link page, and the summary a connector's page may replace below
     // Property edits always act on the primary object, so say so rather than letting a
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)

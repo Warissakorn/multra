@@ -1,6 +1,7 @@
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
 #include "connector_panel.hpp"
+#include "link_panel.hpp"
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
@@ -93,15 +94,18 @@ void EditorWindow::label(QFormLayout* form,const std::string& key,QWidget* field
 }
 // D688: the Connector Properties page, built over this window's form rows, texts and canvas.
 QWidget* EditorWindow::buildConnectorPanel() {
-    connectorPanel_=new ConnectorPanel(this,objectTabContext(),ConnectorPanelHooks{
-        [this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);},
-        [this](QLabel* l,const std::string& key){texts_[key]=l;},
-        [this](std::function<void()> validate){validationRefresh_.push_back(std::move(validate));},
-        [this](const std::string& id){canvas_->select(id);},
-        [this]{return std::string(tool_->currentIndex()!=5?"editorConnectorCanvasHint":
-                                  canvas_->pickingConnectorTarget()?"editorPickTargetLane":"editorPickSourceLane");},
-        [this](const QString& info){selectionInfo_->setText(info);}});
+    connectorPanel_=new ConnectorPanel(this,objectTabContext(),propertiesHooks(),[this]{
+        return std::string(tool_->currentIndex()!=5?"editorConnectorCanvasHint":
+                           canvas_->pickingConnectorTarget()?"editorPickTargetLane":"editorPickSourceLane");});
     return connectorPanel_;
+}
+// D689: what every Properties page needs from this window beyond objectTabContext().
+PropertiesHooks EditorWindow::propertiesHooks() {
+    return {[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);},
+            [this](QLabel* l,const std::string& key){texts_[key]=l;},
+            [this](std::function<void()> validate){validationRefresh_.push_back(std::move(validate));},
+            [this](const std::string& id){canvas_->select(id);},
+            [this](const QString& info){selectionInfo_->setText(info);}};
 }
 void EditorWindow::buildInspector() {
     auto* dock=new QDockWidget(this);dock->setObjectName("editorInspectorDock");texts_["editorInspector"]=dock;
@@ -153,10 +157,7 @@ void EditorWindow::buildInspector() {
         auto* scroll=new QScrollArea(properties_);scroll->setWidgetResizable(true);
         scroll->setFrameShape(QFrame::NoFrame);scroll->setWidget(page);properties_->addTab(scroll,QString());
     };
-    auto* linkPage=new QWidget(properties_);auto* form=new QFormLayout(linkPage);
-    form->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
-    form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
-    form->setRowWrapPolicy(QFormLayout::WrapLongRows);addPage(linkPage);
+    QFormLayout* form{};
     auto number=[&](double min,double max,double value,int decimals=2){
         auto* s=new QDoubleSpinBox(body);s->setDecimals(decimals);s->setRange(min,max);s->setValue(value);return s;
     };
@@ -165,77 +166,14 @@ void EditorWindow::buildInspector() {
         b->setToolButtonStyle(Qt::ToolButtonTextOnly);b->setDefaultAction(action(key,{},callback));form->addRow(b);
     };
     auto heading=[&](const std::string& key){auto* h=new ReflowLabel(body);h->setObjectName(QString::fromStdString(key));h->setProperty("editorEyebrow",true);texts_[key]=h;form->addRow(h);};
-    heading("editorStreetSegmentProperties");
-    count_=new QSpinBox(body);count_->setRange(1,12);count_->setValue(2);label(form,"editorLaneCount",count_);
-    width_=number(0.1,20,3.5);label(form,"editorDefaultWidth",width_);
-    // D433: a Link being drawn previews with these lanes.
-    const auto lanes=[this]{
-        canvas_->setNewLinkLanes(count_->value(),width_->value());
+    // D689: the Link page; its Link type rows and the drawing preview stay this window's.
+    const auto drawingLanes=[this](int lanes,double width){
+        canvas_->setNewLinkLanes(lanes,width);
         if(streetSegments_&&streetSegments_->templateBox()->count()>0){streetSegments_->templateBox()->setItemText(0,defaultTemplateLabel());canvas_->redraw();}
-    };lanes();
-    connect(count_,&QSpinBox::valueChanged,this,lanes);connect(width_,&QDoubleSpinBox::valueChanged,this,lanes);
-    widths_=new QLineEdit(body);label(form,"editorLaneWidths",widths_);
-    auto* widthsHint=new ReflowLabel(body);widthsHint->setObjectName("editorLaneWidthsRange");widthsHint->setWordWrap(true);
-    widthsHint->setProperty("validationState","invalid");form->addRow(QString(),widthsHint);widthsHint->hide();
-    const auto validateWidths=[this,widthsHint]{
-        const auto parts=widths_->text().split(',',Qt::KeepEmptyParts);
-        bool valid=parts.size()==1||parts.size()==count_->value();
-        for(const auto& part:parts){bool ok=false;const double value=part.trimmed().toDouble(&ok);valid=valid&&ok&&std::isfinite(value)&&value>0;}
-        const bool invalid=!widths_->text().trimmed().isEmpty()&&!valid;
-        widths_->setProperty("validationState",invalid?QStringLiteral("invalid"):QStringLiteral("valid"));
-        const auto range=text("editorLaneWidthsRange").arg(count_->value());
-        widthsHint->setText(range);widthsHint->setVisible(invalid);widths_->setToolTip(range);widths_->setAccessibleDescription(range);
-        widths_->style()->unpolish(widths_);widths_->style()->polish(widths_);widths_->update();
     };
-    connect(widths_,&QLineEdit::textChanged,this,[validateWidths]{validateWidths();});
-    connect(count_,&QSpinBox::valueChanged,this,[validateWidths]{validateWidths();});validationRefresh_.push_back(validateWidths);
-    button("editorApplyLanes",[this]{
-        const auto parts=widths_->text().split(',',Qt::KeepEmptyParts);std::vector<double> widths;
-        for(const auto& part:parts){bool ok=false;const double w=part.trimmed().toDouble(&ok);if(!ok){showError(std::runtime_error("EDIT_LANES"));return;}widths.push_back(w);}
-        if(widths.size()==1) widths.resize(static_cast<std::size_t>(count_->value()),widths[0]);
-        if(widths.size()!=static_cast<std::size_t>(count_->value())){showError(std::runtime_error("EDIT_LANES"));return;}
-        execute("editorApplyLanes",[&](auto& d){changeLanes(d,canvas_->selected(),widths);});
-    });
-    buildLinkTypeField(form); // S2.4: the Link's Macro type
-    linkMarkings_=new QLineEdit(body);label(form,"editorLinkMarkings",linkMarkings_);
-    // D463: the label stays short; the format is the field's placeholder and tooltip.
-    widths_->setPlaceholderText(QStringLiteral("3.50, 3.50"));
-    const auto markingsHint=[this]{
-        linkMarkings_->setPlaceholderText(QStringLiteral("solid, dashed, solid"));
-        linkMarkings_->setToolTip(text("editorLinkMarkingsHint"));linkMarkings_->setAccessibleDescription(text("editorLinkMarkingsHint"));
-    };markingsHint();validationRefresh_.push_back(markingsHint);
-    button("editorApplyLinkMarkings",[this]{
-        try {
-            std::vector<MarkingType> markings;
-            if(!linkMarkings_->text().trimmed().isEmpty())
-                for(const auto& part:linkMarkings_->text().split(',',Qt::KeepEmptyParts))
-                    markings.push_back(markingFromName(part.trimmed().toLower().toStdString()));
-            execute("editorApplyLinkMarkings",[&](auto& d){changeLinkMarkings(d,canvas_->selected(),markings);});
-        } catch(const std::exception& e){showError(e);}
-    });
-    heading("editorGeometryHeading");
-    linkPointStation_=number(0,1000000,10,3);linkPointStation_->setSuffix(" m");
-    label(form,"editorLinkPointStation",linkPointStation_);
-    button("editorInsertLinkPoint",[this]{execute("editorInsertLinkPoint",[&](auto& d){
-        insertLinkPoint(d,canvas_->selected(),linkPointStation_->value());});});
-    button("editorAddLinkPoint",[this]{execute("editorAddLinkPoint",[&](auto& d){
-        addLinkIntermediatePoint(d,canvas_->selected());});});
-    button("editorStraightLink",[this]{execute("editorStraightLink",[&](auto& d){
-        straightenLink(d,canvas_->selected());});});
-    button("editorReverseLink",[this]{execute("editorReverseLink",[&](auto& d){
-        reverseLink(d,canvas_->selected());});});
-    heading("editorSplitHeading");
-    split_=number(0.21,100000,30);label(form,"editorSplitDistance",split_);
-    button("editorSplitHere",[this]{
-        std::string id;if(execute("editorSplitHere",[&](auto& d){id=splitLink(d,canvas_->selected(),split_->value());}))canvas_->select(id);
-    });
-    button("editorPocket",[this]{
-        std::string id;if(execute("editorPocket",[&](auto& d){id=splitLink(d,canvas_->selected(),split_->value(),true);}))canvas_->select(id);
-    });
-    gap_=number(0,100,2);label(form,"editorMedianGap",gap_);
-    button("editorOpposite",[this]{
-        std::string id;if(execute("editorOpposite",[&](auto& d){id=oppositeLink(d,canvas_->selected(),gap_->value());}))canvas_->select(id);
-    });
+    linkPanel_=new LinkPanel(properties_,objectTabContext(),propertiesHooks(),LinkPanelHooks{[this](QFormLayout* f){buildLinkTypeField(f);},drawingLanes});
+    drawingLanes(linkPanel_->laneCount(),linkPanel_->defaultWidth());
+    addPage(linkPanel_);
     addPage(buildConnectorPanel());
     auto* imagePage=new QWidget(properties_);form=new QFormLayout(imagePage);
     form->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
