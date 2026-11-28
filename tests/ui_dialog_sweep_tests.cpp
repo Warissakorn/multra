@@ -19,10 +19,39 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <atomic>
+#include <chrono>
+#include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <mutex>
+#include <string>
+#include <thread>
 using namespace multra;
 namespace {
+// D694: a run that stops making progress names where it stopped. One full check once timed out here (300 s
+// against about 14 s) and could not be reproduced; the watchdog turns the next such hang into a failure that
+// says which action and which dialog it was in, instead of a silent ctest timeout.
+struct Watchdog {
+    std::mutex mutex; std::string where{"start-up"}; std::atomic<unsigned> beats{0}; std::atomic<bool> done{false};
+    std::thread thread;
+    void at(std::string place) { { std::lock_guard<std::mutex> lock(mutex); where = std::move(place); } ++beats; }
+    void start(int seconds) {
+        thread = std::thread([this, seconds] {
+            unsigned last = beats; auto since = std::chrono::steady_clock::now();
+            while (!done) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(200));
+                if (beats != last) { last = beats; since = std::chrono::steady_clock::now(); continue; }
+                if (std::chrono::steady_clock::now() - since < std::chrono::seconds(seconds)) continue;
+                std::lock_guard<std::mutex> lock(mutex);
+                std::cerr << "FAIL: the sweep made no progress for " << seconds << " s at " << where << std::endl;
+                std::_Exit(2);
+            }
+        });
+    }
+    ~Watchdog() { done = true; if (thread.joinable()) thread.join(); }
+};
+Watchdog watchdog;
 // Actions that run, save, close, open another project (an example) or switch the whole window are not dialogs to check; tools and toggles neither.
 bool skipped(const QAction* a) {
     const QString n = a->objectName();
@@ -48,6 +77,7 @@ struct Sweep {
     void inspect(QDialog& d, int depth) {
         if (qobject_cast<QFileDialog*>(&d)) { d.reject(); return; }
         const QString key = d.objectName() + "|" + d.windowTitle();
+        watchdog.at(tag.toStdString() + " dialog " + d.objectName().toStdString() + " at depth " + std::to_string(depth));
         if (!seen.contains(key)) {
             seen.insert(key); ++dialogs;
             for (const auto& f : uiGeometry::findings(d)) findings.push_back((tag + " " + d.objectName()).toStdString() + " " + f);
@@ -79,6 +109,9 @@ void sweepActions(EditorWindow& w, Sweep& sweep, QSet<QString>& triggered) {
     for (auto* a : w.findChildren<QAction*>()) {
         if (!a->isEnabled() || skipped(a) || triggered.contains(a->objectName())) continue;
         triggered.insert(a->objectName());
+        // D694: the watchdog's place; MULTRA_UI_SWEEP_TRACE also prints it, so a log ends at the action it stopped in.
+        watchdog.at(sweep.tag.toStdString() + ' ' + a->objectName().toStdString());
+        if (qEnvironmentVariableIsSet("MULTRA_UI_SWEEP_TRACE")) std::cerr << "sweep: " << sweep.tag.toStdString() << ' ' << a->objectName().toStdString() << std::endl;
         const auto revision = w.history().revision();
         sweep.open([a] { a->trigger(); }, 0);
         for (int k = 0; k < 20 && w.history().revision() != revision && w.history().canUndo(); ++k) {
@@ -130,6 +163,7 @@ int main(int argc, char** argv) {
     try {
         if (argc < 3) throw std::runtime_error("Expected a data directory and project files");
         QTemporaryDir temp; if (!temp.isValid()) throw std::runtime_error("No temporary directory");
+        watchdog.start(120);
         Sweep sweep; sweep.png = qEnvironmentVariable("MULTRA_UI_SWEEP_PNG");
         if (!sweep.png.isEmpty()) QDir().mkpath(sweep.png);
         EditorWindow w{std::filesystem::path(argv[1])}; w.show(); QTest::qWait(30);

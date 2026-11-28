@@ -162,3 +162,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D691](RECORD.md#d691) — the Background image page leaves `EditorWindow` as `BackgroundPanel`; import tested for the first time; panel tests split in two
 [D692](RECORD.md#d692) — the Properties summary block (No., Name, summary line) leaves `EditorWindow` as `SelectionSummary`
 [D693](RECORD.md#d693) — the Network and appearance section leaves `EditorWindow` as `AppearancePanel`
+[D694](RECORD.md#d694) — the sweep timeout chased, not reproduced in 30-odd runs; the sweep gains a watchdog that names where it stopped
