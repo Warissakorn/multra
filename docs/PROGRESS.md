@@ -17,6 +17,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Callers:** `run.cpp` (diagnostics now walks once), `definition.cpp`, `diagnostics.cpp`, `meso_input.cpp`, and ten
   test call sites.
 - **Verified (Linux only):** `check` passes, `ctest` 382/382, `multra-cli 42` byte-identical. No timing is claimed for the single walk; the sanitizer runs on the push.
+- **Also (D685, small):** the whole-program codebase-design reading found `EditorWindow` the shallowest module and
+  `ObjectTabContext` (D521) a one-adapter seam. `tests/fake_object_tab_context.hpp` is its second adapter, and
+  `object-tab-panel` tests the Queue counters tab over it with no window. No product code changed.
 
 ## 2026-11-27 — Dialog geometry checked on Linux: UI_GEOMETRY U1 and U2, and a crash it found (D680–D681)
 

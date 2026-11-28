@@ -153,3 +153,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D682](RECORD.md#d682) — the tree trimmed (R1–R5): 26 files and 3.0 MB out, NEXT cut to about 5,900 characters, small changes recorded small
 [D683](RECORD.md#d683) — the sweep selects before it triggers (124 dialog views); fields set on cells fill them; a clamped decision position is kept; Compare and recovery warn about `lineRest` off
 [D684](RECORD.md#d684) — `demand_paths` deepened: one `RoutelessDemand` (`issues`, `expand`) replaces `RoutelessWalks` and four free overloads; diagnostics walk once
+[D685](RECORD.md#d685) — `ObjectTabContext` gets a second adapter: a panel test over a fake context and a real History, with no `EditorWindow` (Queue counters first)

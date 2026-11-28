@@ -40,6 +40,10 @@ E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (option
 
 ## Editor and tests
 
+- **Thinning `EditorWindow` (D685).** `ObjectTabContext` now has a second adapter (`tests/fake_object_tab_context.hpp`),
+  and `object-tab-panel` tests the Queue counters tab without a window. Next, one per session: move a panel's
+  window-built suite to it (Sections, then Speed areas), then a Properties form that is still window members
+  (the connector fields) into a panel over the same context.
 - **UI_GEOMETRY ([§5](reference/UI_GEOMETRY.md), D680–D683).** The sweep now selects before it triggers (124 dialog
   views per scale) and checks widgets set on cells; 0 findings. Next: the 34 actions the sweep's "Not reached" line
   lists (Edit conflict area is among them on a project that has one: diagnose why a table's first row does not enable

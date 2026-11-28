@@ -356,6 +356,8 @@ target_precompile_headers(multra-gesture-tests REUSE_FROM ${MULTRA_UI_PCH})
     add_test(NAME queue-counter-ui COMMAND multra-queue-counter-ui-tests "${PROJECT_SOURCE_DIR}/data")
     set_tests_properties(queue-counter-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 90)
     add_dependencies(check multra-queue-counter-ui-tests)
+    # D685: an object tab's panel over FakeObjectTabContext, with no EditorWindow (the D521 seam's second adapter).
+    multra_ui_test(object-tab-panel multra-object-tab-panel-tests object_tab_panel_tests.cpp 30)
     # M5.4b: travel-time sections in the editor.
     add_executable(multra-section-ui-tests ../../tests/section_ui_tests.cpp)
     target_link_libraries(multra-section-ui-tests PRIVATE multra_shell Qt6::Test multra_options)
