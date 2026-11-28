@@ -166,12 +166,12 @@ void EditorWindow::buildInspector() {
         b->setToolButtonStyle(Qt::ToolButtonTextOnly);b->setDefaultAction(action(key,{},callback));form->addRow(b);
     };
     auto heading=[&](const std::string& key){auto* h=new ReflowLabel(body);h->setObjectName(QString::fromStdString(key));h->setProperty("editorEyebrow",true);texts_[key]=h;form->addRow(h);};
-    // D689: the Link page; its Link type rows and the drawing preview stay this window's.
+    // D689: the Link page; the drawing preview stays this window's.
     const auto drawingLanes=[this](int lanes,double width){
         canvas_->setNewLinkLanes(lanes,width);
         if(streetSegments_&&streetSegments_->templateBox()->count()>0){streetSegments_->templateBox()->setItemText(0,defaultTemplateLabel());canvas_->redraw();}
     };
-    linkPanel_=new LinkPanel(properties_,objectTabContext(),propertiesHooks(),LinkPanelHooks{[this](QFormLayout* f){buildLinkTypeField(f);},drawingLanes});
+    linkPanel_=new LinkPanel(properties_,objectTabContext(),propertiesHooks(),LinkPanelHooks{drawingLanes});
     drawingLanes(linkPanel_->laneCount(),linkPanel_->defaultWidth());
     addPage(linkPanel_);
     addPage(buildConnectorPanel());

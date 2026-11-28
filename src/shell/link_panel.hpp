@@ -6,22 +6,23 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <vector>
 
 class QAction;
+class QComboBox;
 class QDoubleSpinBox;
 class QLineEdit;
 class QSpinBox;
 namespace multra {
-// D689: what the Link page needs from the window beyond the shared Properties hooks. The Link type and
-// posted-speed rows stay the window's (editor_link_types.cpp) and are placed in the form by it; a change
-// to the drawing lanes is the window's to pass on (the canvas preview and the Default template's label).
+// D689: what the Link page needs from the window beyond the shared Properties hooks: a change to the
+// drawing lanes is the window's to pass on (the canvas preview and the Default template's label).
 struct LinkPanelHooks {
-    std::function<void(QFormLayout*)> typeRows;
     std::function<void(int lanes, double width)> drawingLanesChanged; // on each change, not at construction
 };
 // D689 (EDITOR_WORKFLOW, AUTHORING_EXTENSIONS): the Link Properties page -- lane count and default
 // width (which double as the next drawn Link's lanes), lane widths, boundary markings, geometry points,
-// split, pocket and opposite. Every edit is one History step on the shown Link through the context.
+// split, pocket and opposite, which edit the shown Link; and its Macro type and posted speed (D690), which
+// edit every selected Link. Every edit is one History step through the context.
 class LinkPanel final : public QWidget {
 public:
     LinkPanel(QWidget* parent, ObjectTabContext, PropertiesHooks, LinkPanelHooks);
@@ -36,6 +37,9 @@ public:
 private:
     void applyLanes();
     void applyMarkings();
+    void buildTypeRows(QFormLayout*);
+    void refreshTypeRows();
+    std::vector<std::string> selectedLinks(const std::function<bool(const Link&)>& keep) const;
     // One History step on the shown Link; a split that makes a new Link selects it.
     void onShown(const std::string& key, const std::function<std::string(ProjectDocument&, const std::string&)>& edit);
     ObjectTabContext context_;
@@ -44,6 +48,7 @@ private:
     std::map<std::string, QAction*> actions_;
     QSpinBox* count_{};
     QDoubleSpinBox *width_{}, *pointStation_{}, *split_{}, *gap_{};
-    QLineEdit *widths_{}, *markings_{};
+    QLineEdit *widths_{}, *markings_{}, *speed_{};
+    QComboBox* type_{};
 };
 }

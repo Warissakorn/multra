@@ -2,6 +2,11 @@
 #include "editor_interaction.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/network_commands.hpp"
+#include "../commands/catalog_commands.hpp"
+#include "link_types_panel.hpp"
+#include <QComboBox>
+#include <QSignalBlocker>
+#include <algorithm>
 #include <QAction>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -12,7 +17,8 @@
 #include <stdexcept>
 
 // D689: the Link Properties page, moved off EditorWindow (editor_inspector.cpp, editor_window.cpp's
-// refresh) behind ObjectTabContext, PropertiesHooks and LinkPanelHooks. Its behaviour is unchanged.
+// refresh) behind ObjectTabContext, PropertiesHooks and LinkPanelHooks; D690 brought the type and
+// posted-speed rows (editor_link_types.cpp). Its behaviour is unchanged.
 namespace multra {
 namespace {
 QDoubleSpinBox* number(QWidget* page,double min,double max,double value,int decimals=2) {
@@ -64,7 +70,7 @@ LinkPanel::LinkPanel(QWidget* parent,ObjectTabContext context,PropertiesHooks ho
     connect(widths_,&QLineEdit::textChanged,this,validateWidths);
     connect(count_,&QSpinBox::valueChanged,this,validateWidths);hooks_.validation(validateWidths);
     button("editorApplyLanes",[this]{applyLanes();});
-    linkHooks_.typeRows(form); // S2.4: the Link's Macro type
+    buildTypeRows(form); // S2.4: the Link's Macro type
     markings_=new QLineEdit(page);hooks_.row(form,"editorLinkMarkings",markings_);
     // D463: the label stays short; the format is the field's placeholder and tooltip.
     widths_->setPlaceholderText(QStringLiteral("3.50, 3.50"));
@@ -122,5 +128,56 @@ void LinkPanel::refresh() {
         widths_->setText(widths.join(", "));
         hooks_.selectionInfo(context_.text("editorLength").arg(editorDesign::formatValue(polylineLength(link->geometry),2)));
     } else {widths_->clear();hooks_.selectionInfo(context_.text("editorNoSelection"));}
+    refreshTypeRows();
+}
+// S2.4 (MACRO_NETWORK §20, D277), J1 (D390): the Link's Macro type and posted speed. Unlike the rest
+// of the page, both act on every selected Link at once, as one Undo step.
+void LinkPanel::buildTypeRows(QFormLayout* form) {
+    type_ = new QComboBox(this);
+    // D463: a long type name must not widen Properties past its panel; the field shrinks and
+    // the list still shows each name in full.
+    type_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon); type_->setMinimumContentsLength(8); hooks_.row(form, "editorLinkType", type_);
+    // "(none)" clears it (Macro then refuses the Link).
+    connect(type_, &QComboBox::activated, this, [this] {
+        const auto chosen = type_->currentData().toString().toStdString();
+        const auto links = selectedLinks([](const Link&) { return true; });
+        if (links.empty()) return;
+        context_.execute("editorApplyLinkType", [&](auto& d) { for (const auto& id : links) setLinkType(d, id, chosen.empty() ? std::nullopt : std::optional(chosen)); });
+    });
+    // The posted speed, km/h; empty clears it.
+    speed_ = new QLineEdit(this); hooks_.row(form, "editorLinkSpeed", speed_);
+    connect(speed_, &QLineEdit::editingFinished, this, [this] {
+        const auto typed = speed_->text().trimmed();
+        bool ok = typed.isEmpty();
+        const auto speed = ok ? std::nullopt : std::optional(typed.toDouble(&ok));
+        const auto links = selectedLinks([&](const Link& l) { return l.speedLimit != speed; });
+        if (!ok) { context_.showError(std::invalid_argument("INVALID_LINK_SPEED")); refreshTypeRows(); return; }
+        if (links.empty()) return;
+        context_.execute("editorApplyLinkSpeed", [&](auto& d) { for (const auto& id : links) setLinkSpeedLimit(d, id, speed); });
+    });
+}
+std::vector<std::string> LinkPanel::selectedLinks(const std::function<bool(const Link&)>& keep) const {
+    std::vector<std::string> links;
+    const auto& n = context_.document().network;
+    for (const auto& id : context_.selection())
+        if (std::any_of(n.links.begin(), n.links.end(), [&](const auto& l) { return l.id == id && keep(l); })) links.push_back(id);
+    return links;
+}
+void LinkPanel::refreshTypeRows() {
+    const auto& d = context_.document();
+    const Link* first = nullptr;
+    for (const auto& id : context_.selection())
+        for (const auto& l : d.network.links) if (l.id == id && !first) first = &l;
+    const QSignalBlocker block(type_);
+    type_->clear(); type_->addItem(context_.text("editorLinkTypeNone"), QString());
+    for (const auto& t : linkTypeRowsOf(d, context_.data))
+        type_->addItem(t.name.empty() ? QString::fromStdString(t.id) : QString::fromStdString(t.name + " (" + t.id + ")"), QString::fromStdString(t.id));
+    const auto value = QString::fromStdString(first ? first->linkTypeId.value_or("") : std::string{});
+    if (type_->findData(value) < 0) type_->addItem(value + " " + context_.text("editorBehaviourMissing"), value);
+    type_->setCurrentIndex(type_->findData(value));
+    type_->setEnabled(first);
+    const QSignalBlocker blockSpeed(speed_);
+    speed_->setText(first && first->speedLimit ? QString::number(*first->speedLimit) : QString());
+    speed_->setEnabled(first);
 }
 }

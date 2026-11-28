@@ -339,16 +339,16 @@ void connectorPage(const std::filesystem::path& data) {
 void linkPage(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto& network = [&]() -> const Network& { return fake.history.document().network; };
-    StandIn hooks; std::vector<std::pair<int, double>> drawn; int typeRows = 0;
+    StandIn hooks; std::vector<std::pair<int, double>> drawn;
     LinkPanel panel(nullptr, fake.context(), hooks.properties([&](const std::string& id) { fake.selection = {id}; panel.refresh(); }),
-                    LinkPanelHooks{[&](QFormLayout*) { ++typeRows; }, [&](int lanes, double width) { drawn.push_back({lanes, width}); }});
+                    LinkPanelHooks{[&](int lanes, double width) { drawn.push_back({lanes, width}); }});
     fake.refresh = [&] { panel.refresh(); };
     const auto field = [&]<class T>(T*, const char* name) { auto* f = panel.findChild<T*>(name); require(f, name); return f; };
     auto* widths = field((QLineEdit*)nullptr, "editorLaneWidths");
     auto* markings = field((QLineEdit*)nullptr, "editorLinkMarkings");
     auto* count = field((QSpinBox*)nullptr, "editorLaneCount");
     auto* split = field((QDoubleSpinBox*)nullptr, "editorSplitDistance");
-    require(typeRows == 1 && drawn.empty(), "The page did not place the type rows once, or reported lanes while being built");
+    require(drawn.empty(), "The page reported lanes while being built");
     require(panel.laneCount() == 2 && panel.defaultWidth() == 3.5, "The drawing lanes do not start at two of 3.5 m");
 
     // The drawing lanes: set, kept and reported.
@@ -393,6 +393,32 @@ void linkPage(const std::filesystem::path& data) {
     const auto points = network().links.front().geometry.size();
     fake.actions.at("editorAddLinkPoint")->trigger();
     require(fake.history.undoName() == "editorAddLinkPoint" && network().links.front().geometry.size() == points + 1, "Add point was not one step");
+
+    // D690: the posted speed and Macro type act on every selected Link, as one step.
+    auto* speed = field((QLineEdit*)nullptr, "editorLinkSpeed");
+    auto* type = field((QComboBox*)nullptr, "editorLinkType");
+    fake.selection = {"link-1", "link-20"}; panel.refresh();
+    require(speed->isEnabled() && type->isEnabled(), "The type rows are disabled with Links selected");
+    speed->setText("50"); emit speed->editingFinished();
+    const auto speedOf = [&](const char* id) { for (const auto& l : network().links) if (l.id == id) return l.speedLimit; return std::optional<double>{}; };
+    require(fake.history.undoName() == "editorApplyLinkSpeed" && speedOf("link-1") == 50 && speedOf("link-20") == 50,
+            "The speed did not reach both Links in one step");
+    errors = fake.errors.size(); const auto speedKept = fake.history.revision();
+    speed->setText("fast"); emit speed->editingFinished();
+    require(fake.errors.size() == errors + 1 && fake.errors.back() == "INVALID_LINK_SPEED" && fake.history.revision() == speedKept,
+            "A speed that is not a number was not refused");
+    require(speed->text() == "50", "A refused speed was not put back");
+    require(type->count() >= 1 && type->itemData(0).toString().isEmpty(), "The type list does not start with none");
+    require(type->count() > 1, "The installed link types are not listed"); // data/link-types ships several
+    {
+        type->setCurrentIndex(1); emit type->activated(1);
+        const auto chosen = type->itemData(1).toString().toStdString();
+        for (const auto* id : {"link-1", "link-20"})
+            require(std::any_of(network().links.begin(), network().links.end(), [&](const auto& l) { return l.id == id && l.linkTypeId == chosen; }),
+                    "The type did not reach both Links");
+        require(fake.history.undoName() == "editorApplyLinkType", "The type was not one step");
+    }
+    fake.selection = {"link-1"}; panel.refresh();
 
     // Split: one step, and the new downstream Link becomes the selection.
     const auto linkCount = network().links.size();

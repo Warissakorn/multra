@@ -17,6 +17,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   page pointer before it was set, so the template label would fall back to one lane. The window now applies the first
   values once the page exists.
 - **Tests:** `object-tab-panel` drives the Link page with no window. Breaking the one-width rule fails it.
+- **Also (D690):** the Link type and posted-speed rows moved into `LinkPanel`, and `editor_link_types.cpp` is gone. They are
+  tested over two selected Links, including a speed that is not a number. `check` passes, `ctest` is 383/383 and
+  `check_no_pch.py` reports 0 failed (Linux).
 - **Verified (Linux only):** `check` passes, `ctest` 383/383, `check_no_pch.py` 700 units 0 failed. Windows appearance is
   the owner's look.
 

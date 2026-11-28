@@ -273,8 +273,7 @@ private:
     ModesPanel* modes_{}; // its own panel (modes_panel.hpp, D521)
     std::vector<std::pair<std::string, QString>> modeChoices() const;
     // S2.4 (MACRO_NETWORK §20, D277), editor_link_types.cpp: the Link types tab and the Link's type field.
-    LinkTypesPanel* linkTypes_{}; QComboBox* linkType_{}; QLineEdit* linkSpeed_{}; // the tab is its own panel (D521)
-    void buildLinkTypeField(QFormLayout*); void refreshLinkTypeField();
+    LinkTypesPanel* linkTypes_{}; // the tab is its own panel (D521); the Link's type field is LinkPanel's (D690)
     // S2.4: Run Macro on its own worker, in stages (§19 a); the result stays after an edit, marked stale.
     std::unique_ptr<MacroPanel> macro_; // its functions are its own (macro_panel.hpp, D524)
 public:
