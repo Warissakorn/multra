@@ -231,7 +231,9 @@ A manual choice remains through task switches and window resizing (D432, amendin
   Expand **Network and appearance** for drivingSide, level and display type. drivingSide
   applies at once; level and display type wait for their Apply button, below a divider. Labels
   share one column and wrap; a narrow panel puts every field under its label (D195).
-- In code, the common section's No., Name and summary line are `SelectionSummary` (`selection_summary.*`, D692), and
+- In code, the common section's No., Name and summary line are `SelectionSummary` (`selection_summary.*`, D692), the
+  Network and appearance section is `AppearancePanel` (`appearance_panel.*`, D693; its level and display type also go
+  to a newly drawn Link), and
   the Link, Connector and Background tabs are `LinkPanel`, `ConnectorPanel` and `BackgroundPanel` (D688–D691). All of
   them are built over `ObjectTabContext` and the shared `PropertiesHooks`. They show the selection's last object, and
   `properties-panel` tests them with no window.

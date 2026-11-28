@@ -18,6 +18,11 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D692, small):** No., Name and the summary line moved to `SelectionSummary`, and four window members went. The
   new test failed once on its own fixture (link-1 is already named "West approach", so the rename was a no-op). A forced
   first-object read fails it.
+- **Also (D693, small):** the Network and appearance section moved to `AppearancePanel`. The window loses three combos and
+  two methods, and keeps the display catalog and the language behind two hooks. Swapping the side mapping fails
+  `properties-panel`.
+  The first full `check` after it timed out once in `ui-dialog-sweep-1.5x`. Six runs alone and the next full run passed.
+  This is not explained yet and is noted in NEXT.
 
 ## 2026-11-28 — The Link Properties page leaves `EditorWindow`; the pages share `PropertiesHooks` (D689)
 

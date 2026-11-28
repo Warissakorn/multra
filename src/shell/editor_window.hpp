@@ -58,6 +58,7 @@ class ConnectorPanel; // D688: the Connector Properties page
 class LinkPanel; // D689: the Link Properties page
 class BackgroundPanel; // D691: the Background image page
 class SelectionSummary; // D692: No., Name and the summary line above the pages
+class AppearancePanel; // D693: the Network and appearance section
 class MacroPanel;
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
@@ -112,14 +113,12 @@ private:
     void rotateSelection();
     void refreshHistory();
     void restoreHistory(std::uint64_t revision);
-    QComboBox *objectLevel_{},*objectDisplay_{},*visibleLevel_{};
+    QComboBox *visibleLevel_{};
     void buildPalette();
     void translatePalette();
     // Applies the palette view (names or icons only) and fits the docked palette to it (B17).
     void showPaletteView();
     void showCommandPalette();
-    void buildAppearance(QFormLayout*);
-    void refreshAppearance();
     // The Name of whatever is selected, empty when nothing is or the object carries none.
     void createLinkDialog(const std::vector<Point>&);
     void createRangeDialog(LaneReference,LaneReference,const std::vector<Point>&);
@@ -269,6 +268,7 @@ private:
     LinkPanel* linkPanel_{}; // D689
     BackgroundPanel* backgroundPanel_{}; // D691
     SelectionSummary* summary_{}; // D692
+    AppearancePanel* appearance_{}; // D693
     QWidget* buildConnectorPanel();
     PropertiesHooks propertiesHooks(); // D689: the Properties pages' rows, labels, checks, selection
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to
@@ -330,7 +330,7 @@ private:
     std::map<std::string,QWidget*> texts_;
     std::vector<std::function<void()>> validationRefresh_;
     EditorCanvas* canvas_{};
-    QComboBox *language_{}, *tool_{}, *side_{};
+    QComboBox *language_{}, *tool_{};
     QTabWidget *properties_{}, *objects_{};
     // Page identity is registered once at construction; tab order is presentation only.
     std::map<std::string,QWidget*> objectPages_, resultPages_;

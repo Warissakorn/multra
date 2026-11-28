@@ -209,9 +209,7 @@ void EditorWindow::buildWorkspace() {
     for(const auto* key:{"editorNetworkObjects","editorInspector","editorObjects","editorHistory","editorFocusCanvas","editorShortcuts"}) {
         actions_.at(key)->setObjectName(key);addAction(actions_.at(key));
     }
-    for(auto* combo:{objectLevel_,objectDisplay_,side_,visibleLevel_}) {
-        combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);combo->setMinimumContentsLength(10);
-    }
+    visibleLevel_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);visibleLevel_->setMinimumContentsLength(10);
     buildObjectGroups();
     for(auto* tabs:{properties_,objects_}){tabs->setDocumentMode(true);tabs->setUsesScrollButtons(true);tabs->setElideMode(Qt::ElideRight);}
     for(auto* number:findChildren<QAbstractSpinBox*>()) {

@@ -4,6 +4,7 @@
 #include "link_panel.hpp"
 #include "background_panel.hpp"
 #include "selection_summary.hpp"
+#include "appearance_panel.hpp"
 #include <QFileDialog>
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -123,24 +124,10 @@ void EditorWindow::buildInspector() {
     // D692: No., Name and the summary line every Properties page writes.
     summary_=new SelectionSummary(summary,objectTabContext(),[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);});
     layout->addWidget(summary_);
-    auto* appearanceToggle=new ElidingToolButton(body);appearanceToggle->setObjectName("editorAppearanceToggle");
-    appearanceToggle->setArrowType(Qt::RightArrow);appearanceToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    auto* appearanceAction=action("editorAppearance",{},[]{});appearanceAction->setCheckable(true);
-    appearanceToggle->setDefaultAction(appearanceAction);layout->addWidget(appearanceToggle);
-    auto* appearance=new QWidget(body);auto* appearanceForm=new QFormLayout(appearance);
-    appearanceForm->setContentsMargins(0,0,0,0);appearanceForm->setHorizontalSpacing(editorDesign::space2);
-    appearanceForm->setVerticalSpacing(editorDesign::space1);appearanceForm->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    layout->addWidget(appearance);appearance->hide();
-    connect(appearanceAction,&QAction::toggled,this,[appearance,appearanceToggle](bool open){
-        appearance->setVisible(open);appearanceToggle->setArrowType(open?Qt::DownArrow:Qt::RightArrow);
-    });
-    side_=new QComboBox(body);side_->addItems({"",""});label(appearanceForm,"editorDrivingSide",side_);
-    connect(side_,&QComboBox::currentIndexChanged,this,[this](int index){execute("editorDrivingSide",[&](auto& d){changeDrivingSide(d,index==0?DrivingSide::left:DrivingSide::right);});});
-    // drivingSide commits on change; level and display wait for Apply, so a rule keeps them apart.
-    auto* divider=new QFrame(appearance);divider->setObjectName("editorApplyDivider");
-    divider->setFrameShape(QFrame::HLine);divider->setFrameShadow(QFrame::Plain);divider->setFixedHeight(editorDesign::space2+1);
-    appearanceForm->addRow(divider);
-    buildAppearance(appearanceForm);
+    // D693: the Network and appearance section.
+    appearance_=new AppearancePanel(summary,objectTabContext(),propertiesHooks(),AppearancePanelHooks{
+        [this]()->const DisplayCatalog&{return displayCatalog_;},[this]{return language_->currentData().toString().toStdString();}});
+    layout->addWidget(appearance_);
     buildBehaviourInspector(layout);
     properties_=new QTabWidget(body);properties_->setObjectName("editorPropertyTabs");outer->addWidget(properties_,3);
     const auto addPage=[this](QWidget* page){

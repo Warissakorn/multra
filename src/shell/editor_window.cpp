@@ -8,6 +8,7 @@
 #include "link_panel.hpp"
 #include "background_panel.hpp"
 #include "selection_summary.hpp"
+#include "appearance_panel.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "study_periods_panel.hpp"
@@ -155,7 +156,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     canvas_->cursorMoved=[this](Point p){coordinates_->setText(QString("x %1 m   y %2 m").arg(editorDesign::formatValue(p.x,2),9).arg(editorDesign::formatValue(p.y,2),9));};
     canvas_->createLink=[this](const auto& points){
         std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,linkPanel_->laneCount(),linkPanel_->defaultWidth());
-            changeAppearance(d,created,objectLevel_->currentData().toInt(),objectDisplay_->currentData().toString().toStdString());})) canvas_->select(created);
+            changeAppearance(d,created,appearance_->level(),appearance_->displayType());})) canvas_->select(created);
     };
     canvas_->editGeometry=[this](const auto& id,const auto& points){
         const bool connector=canvas_->selectedConnector()!=nullptr;
@@ -239,7 +240,7 @@ void EditorWindow::translate() {
     for(int i=0;i<16;++i) tool_->setItemText(i,text(modes[i]));
     const char* tabs[]={"editorLinksTab","editorConnectorsTab","editorBackgroundTab"};
     for (int i=0;i<3;++i) properties_->setTabText(i,text(tabs[i]));
-    side_->setItemText(0,text("editorLeft"));side_->setItemText(1,text("editorRight"));
+    appearance_->translate();
     translateObjectPages();retranslateTables();
     const bool english=language_->currentData().toString()=="en";
     for(auto* table:findChildren<QTableWidget*>()) {
@@ -318,11 +319,10 @@ void EditorWindow::refresh(bool modelChanged) {
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)
         summary_->setInfo(text("editorSelectionCount").arg(canvas_->selection().size()));
-    connectorPanel_->refresh();refreshAppearance();refreshBehaviourInspector();
+    connectorPanel_->refresh();appearance_->refresh();refreshBehaviourInspector();
     // D589: a spin box sets its own text with its editor's signals blocked, so a value the
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.
     for(const auto& validate:validationRefresh_)validate();
-    {const QSignalBlocker block(side_);side_->setCurrentIndex(history_.document().network.drivingSide==DrivingSide::left?0:1);}
     backgroundPanel_->refresh(); // D691
     actions_.at("editorDeleteSelected")->setEnabled(!canvas_->selection().empty());
     actions_.at("editorRotate")->setEnabled(canvas_->rotationPivot().has_value());

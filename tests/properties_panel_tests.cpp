@@ -3,6 +3,8 @@
 #include "../src/shell/link_panel.hpp"
 #include "../src/shell/background_panel.hpp"
 #include "../src/shell/selection_summary.hpp"
+#include "../src/shell/appearance_panel.hpp"
+#include "../src/project/display.hpp"
 #include <QFile>
 #include <QImage>
 #include <QTemporaryDir>
@@ -297,6 +299,41 @@ void summaryBlock(const std::filesystem::path& data) {
     summary.setInfo("12.00 m");
     require(summary.findChildren<QLabel*>().size() >= 1, "The summary has no line");
 }
+// D693: the Network and appearance section over the fake context and the installed display catalog:
+// drivingSide is one step on change, Apply sets the shown Link's level and display type in one step,
+// and the chosen values are what a newly drawn Link would get.
+void appearanceSection(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    const auto catalog = loadDisplayCatalog(data);
+    require(catalog.types.size() > 1, "The installed catalog needs two display types");
+    StandIn hooks;
+    AppearancePanel panel(nullptr, fake.context(), hooks.properties([](const std::string&) {}),
+                          AppearancePanelHooks{[&]() -> const DisplayCatalog& { return catalog; }, [] { return std::string("en"); }});
+    fake.refresh = [&] { panel.refresh(); };
+    auto* side = panel.findChild<QComboBox*>("editorDrivingSide"); require(side, "No driving side");
+    auto* display = panel.findChild<QComboBox*>("editorDisplayType"); require(display, "No display type");
+    auto* apply = fake.actions.at("editorApplyDisplay");
+    panel.translate(); panel.refresh();
+    require(side->itemText(0) == "editorLeft" && side->itemText(1) == "editorRight", "The sides are not translated by key");
+    require(display->count() == static_cast<int>(catalog.types.size()) && !apply->isEnabled(), "The catalog is not listed, or Apply is offered for nothing");
+
+    // Apply: the shown Link's display type in one step; it is also what a new Link would get.
+    fake.selection = {"link-1"}; panel.refresh();
+    require(apply->isEnabled() && panel.displayType() == network(fake).links.front().displayType, "The shown Link's appearance is not shown");
+    const int other = display->currentIndex() == 0 ? 1 : 0;
+    display->setCurrentIndex(other);
+    const auto chosen = display->itemData(other).toString().toStdString();
+    require(panel.displayType() == chosen, "The chosen type is not what a new Link would get");
+    apply->trigger();
+    require(fake.history.undoName() == "editorApplyDisplay" && network(fake).links.front().displayType == chosen, "Apply was not one step");
+
+    // drivingSide: one step on change.
+    const auto before = network(fake).drivingSide;
+    side->setCurrentIndex(before == DrivingSide::left ? 1 : 0);
+    require(fake.history.undoName() == "editorDrivingSide" && network(fake).drivingSide != before, "Changing the side was not one step");
+    fake.history.undo(); fake.refresh();
+    require(side->currentIndex() == (before == DrivingSide::left ? 0 : 1), "Refresh does not show the document's side");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -307,6 +344,7 @@ int main(int argc, char** argv) {
         linkPage(data);
         backgroundPage(data);
         summaryBlock(data);
+        appearanceSection(data);
         std::cout << "properties panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {
