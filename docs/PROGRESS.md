@@ -20,6 +20,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D685, small):** the whole-program codebase-design reading found `EditorWindow` the shallowest module and
   `ObjectTabContext` (D521) a one-adapter seam. `tests/fake_object_tab_context.hpp` is its second adapter, and
   `object-tab-panel` tests the Queue counters tab over it with no window. No product code changed.
+- **Also (D686, small):** the Travel-time sections tab's dialog, commit and Delete moved to `object-tab-panel`; the window
+  suite keeps the tool, drawing, run, translation and Save. A forced break of the control type fails the new test.
+- **Also (D687, small):** the Reduced-speed areas dialog, enable rules and refusals moved to `object-tab-panel` (two
+  refusals newly covered: two selected Links, no lane); the window suite keeps selection, shading, translation and Save.
 
 ## 2026-11-27 — Dialog geometry checked on Linux: UI_GEOMETRY U1 and U2, and a crash it found (D680–D681)
 

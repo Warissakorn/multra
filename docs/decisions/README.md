@@ -154,3 +154,5 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D683](RECORD.md#d683) — the sweep selects before it triggers (124 dialog views); fields set on cells fill them; a clamped decision position is kept; Compare and recovery warn about `lineRest` off
 [D684](RECORD.md#d684) — `demand_paths` deepened: one `RoutelessDemand` (`issues`, `expand`) replaces `RoutelessWalks` and four free overloads; diagnostics walk once
 [D685](RECORD.md#d685) — `ObjectTabContext` gets a second adapter: a panel test over a fake context and a real History, with no `EditorWindow` (Queue counters first)
+[D686](RECORD.md#d686) — the Travel-time sections tab tested on the panel alone; its dialog block leaves the window suite
+[D687](RECORD.md#d687) — the Reduced-speed areas tab tested on the panel alone; its window suite keeps canvas selection, shading, translation and Save

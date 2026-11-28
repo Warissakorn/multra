@@ -5,11 +5,9 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
-#include <QDialog>
 #include <QFile>
 #include <QGraphicsItem>
 #include <QGraphicsPathItem>
-#include <QLineEdit>
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -20,8 +18,8 @@
 #include <set>
 using namespace multra;
 // M5.4b (D133, TT11) and M5.5 (D134, L7): travel-time sections in the editor. Two Ctrl+right-clicks with the Section
-// tool make one section in one Undo step; the tab renames and deletes it through History; a run
-// accepts it; Save and reopen keep it.
+// tool make one section in one Undo step; the tab deletes it through History; a run accepts it; Save and
+// reopen keep it. The dialog's name and control type are tested on the panel alone (object_tab_panel_tests.cpp, D686).
 namespace {
 // Printed before the throw: a window left with unsaved edits can abort while it unwinds.
 void require(bool ok, const char* message) { if (!ok) { std::cerr << message << "\n"; throw std::runtime_error(message); } }
@@ -124,27 +122,6 @@ int main(int argc, char** argv) {
         require(table->rowCount() == 1 && table->currentRow() == 0, "The new section's row is not selected");
         act(w, "editorUndo")->trigger(); QApplication::processEvents();
         require(network().travelTimeSections.empty() && w.history().revision() == revision, "Placing was not one Undo step");
-        act(w, "editorRedo")->trigger(); QApplication::processEvents();
-
-        // Rename through the dialog: one Undo step.
-        table->setFocus(); table->selectRow(0);
-        bool ran = false;
-        QTimer::singleShot(0, [&] {
-            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-            require(dialog && dialog->objectName() == "editorSectionDialog", "No section dialog");
-            dialog->findChild<QLineEdit*>("editorSectionName")->setText("West through");
-            auto* control = dialog->findChild<QComboBox*>("editorSectionControl"); require(control, "No control type field");
-            require(control->currentData().toInt() == -1, "A new section already has a control type");
-            control->setCurrentIndex(control->findData(static_cast<int>(SectionControl::signalised)));
-            dialog->accept(); ran = true;
-        });
-        act(w, "editorEditSection")->trigger(); QApplication::processEvents();
-        require(ran && network().travelTimeSections.front().name == "West through", "The section was not renamed");
-        require(network().travelTimeSections.front().controlType == SectionControl::signalised, "The control type was not set");
-        require(table->item(0, 2)->text() == "Signalised", "The tab does not show the control type");
-        act(w, "editorUndo")->trigger(); QApplication::processEvents();
-        require(network().travelTimeSections.front().name.empty() && !network().travelTimeSections.front().controlType,
-                "Rename and control type were not one Undo step");
         act(w, "editorRedo")->trigger(); QApplication::processEvents();
 
         // A run accepts the section. The Results tab is rebuilt only while it can be seen.
