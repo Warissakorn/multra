@@ -31,7 +31,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   `ctest` 385/385, `check_no_pch.py` 710 units 0 failed (Linux only).
 - **Also (D701, small):** the Links, Connectors and Signal heads tables moved together to `NetworkTables`, with the canvas
   selection sync they share. Mutating the no-echo guard passed: the signal blockers over the refresh hold the same rule.
-  Removing both fails `object-tab-panel`. Both are kept; whether to drop one is noted in NEXT.
+  Removing both fails `object-tab-panel`. Both are kept; whether to drop one is noted in NEXT. `check` passes, `ctest`
+  385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
 
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 
