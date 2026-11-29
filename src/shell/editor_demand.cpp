@@ -2,6 +2,7 @@
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
 #include "controllers_panel.hpp"
+#include "signal_head_editor.hpp"
 #include "decisions_panel.hpp"
 #include "inputs_panel.hpp"
 #include "routes_panel.hpp"
@@ -55,8 +56,10 @@ void EditorWindow::buildDemandTables() {
     decisions_=new DecisionsPanel(objects_,objectTabContext(),[this](const auto& id){deleteDemand("decision",id);}); // D698
     addObjectPage(decisions_,"editorDecisionTable");
     auto* bar=new QToolBar(objects_); // Head editing acts on the selected signal row.
-    bar->addAction(action("editorAddHead",{},[this]{editHead();}));
-    bar->addAction(action("editorEditHead",{},[this]{auto id=selectedId(signalTable_);if(!id.empty())editHead(id);}));
+    // D700: the head dialog, with the controllers tab's dialog as its "new controller".
+    heads_=std::make_shared<SignalHeadEditor>(this,objectTabContext(),[this]{return controllers_->editController();});
+    bar->addAction(action("editorAddHead",{},[this]{heads_->edit();}));
+    bar->addAction(action("editorEditHead",{},[this]{auto id=selectedId(signalTable_);if(!id.empty())heads_->edit(id);}));
     bar->addAction(action("editorDeleteHead",{},[this]{auto id=selectedId(signalTable_);if(!id.empty())deleteDemand("head",id);}));
     action("editorRunSettings",{},[this]{editRunSettings();});
     // The toolbar belongs to the containing dock layout, not the table viewport.

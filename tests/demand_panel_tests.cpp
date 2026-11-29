@@ -4,6 +4,7 @@
 #include "../src/shell/decisions_panel.hpp"
 #include "../src/shell/inputs_panel.hpp"
 #include "../src/shell/routes_panel.hpp"
+#include "../src/shell/signal_head_editor.hpp"
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
@@ -20,7 +21,8 @@
 #include <stdexcept>
 using namespace multra;
 using namespace multra::test;
-// D696-D699: the demand object tabs (Routes, Inputs, Routing decisions, Signal controllers) built over
+// D696-D700: the demand object tabs (Routes, Inputs, Routing decisions, Signal controllers) and the Signal
+// head dialog, built over
 // FakeObjectTabContext with no EditorWindow, each read through its table, actions and dialogs and the
 // History it commits to. The window's part -- the shared delete confirmation, the Routes/Inputs row
 // exclusion, the highlighted route and the canvas selection -- is a hook here and stays in the window suites.
@@ -274,6 +276,67 @@ void controllers(const std::filesystem::path& data) {
     panel.selectRow(made); fake.actions.at("editorDeleteController")->trigger();
     require(removed == std::vector<std::string>{made}, "Delete did not hand the selected controller to the window");
 }
+// The Signal head dialog (D700): an edit as one step, a placed head opening on its lane and station and
+// taking the group the last head took, "new controller" selecting that controller's first group, Cancel,
+// and the label a head's group reads as.
+void heads(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    const auto heads = [&]() -> const std::vector<NetworkSignalHead>& { return fake.history.document().network.signalHeads; };
+    const auto label = [&](const std::string& c, int g) { return signalLabel(fake.history.document(), [](const char* k) { return QString(k); }, c, g, {}); };
+    require(label("controller-61", 1) == QString::fromUtf8("Four-leg · 1 West"), "A group's label is not controller, number and name");
+    require(label({}, 0).startsWith("editorLegacyProgram"), "A legacy program's label is wrong");
+    std::string made;
+    SignalHeadEditor editor(nullptr, fake.context(), [&] {
+        fake.context().execute("editorEditController", [&](auto& d) {
+            made = putSignalController(d, {{}, "Ramp", 60, 0, {{1, "Ramp", 0, 25, 3}, {2, "Main", 30, 55, 3}}}); });
+        return made;
+    });
+    const auto ok = [](QDialog* d) { d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click(); };
+
+    // Edit head-62 (link-4 / lane-5, controller-61 group 1): its station and group (2, so the next head's
+// default is not the list's first entry), one step.
+    const auto revision = fake.history.revision();
+    bool ran = false;
+    onDialog("editorHeadDialog", [&](QDialog* d) {
+        require(d->findChild<QComboBox*>("editorHeadLane")->currentData().toString() == "lane-5", "Edit did not open on the head's lane");
+        require(d->findChild<QComboBox*>("editorHeadSignal")->currentData().toString() == "c:controller-61#1", "Edit did not open on its group");
+        d->findChild<QDoubleSpinBox*>("editorHeadPosition")->setValue(40);
+        auto* group = d->findChild<QComboBox*>("editorHeadSignal"); group->setCurrentIndex(group->findData("c:controller-61#2"));
+        ok(d);
+    }, ran);
+    editor.edit("head-62");
+    require(ran && heads().front().position == 40 && heads().front().groupNumber == 2 && fake.history.revision() == revision + 1 && fake.history.undoName() == "editorEditHead",
+            "Edit was not one History step");
+
+    // A placed head opens on the clicked lane and station, with the group the last head took.
+    const auto count = heads().size(); ran = false;
+    onDialog("editorHeadDialog", [&](QDialog* d) {
+        require(d->findChild<QComboBox*>("editorHeadLane")->currentData().toString() == "lane-3", "A placed head did not open on its lane");
+        require(d->findChild<QDoubleSpinBox*>("editorHeadPosition")->value() == 200, "A placed head did not open on its station");
+        require(d->findChild<QComboBox*>("editorHeadSignal")->currentData().toString() == "c:controller-61#2", "The last head's group was not kept");
+        ok(d);
+    }, ran);
+    HeadPlacement placed; placed.slot.lane = {"link-1", "lane-3"}; placed.station = 200;
+    editor.edit({}, placed);
+    require(ran && heads().size() == count + 1 && heads().back().lane.laneId == "lane-3" && heads().back().groupNumber == 2, "The placed head was not made");
+
+    // "New signal controller..." selects the new controller's first group.
+    ran = false;
+    onDialog("editorHeadDialog", [&](QDialog* d) {
+        d->findChild<QPushButton*>("editorHeadNewController")->click();
+        require(d->findChild<QComboBox*>("editorHeadSignal")->currentData().toString() == QString::fromStdString("c:" + made + "#1"),
+                "The new controller's first group is not selected");
+        ok(d);
+    }, ran);
+    editor.edit();
+    require(ran && heads().back().controllerId == made && heads().back().groupNumber == 1, "The head did not take the new controller");
+
+    // Cancel writes nothing.
+    const auto kept = fake.history.revision(); ran = false;
+    onDialog("editorHeadDialog", [](QDialog* d) { d->findChild<QDoubleSpinBox*>("editorHeadPosition")->setValue(1); d->reject(); }, ran);
+    editor.edit("head-62");
+    require(ran && fake.history.revision() == kept, "A cancelled dialog changed the head");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -284,6 +347,7 @@ int main(int argc, char** argv) {
         inputs(data);
         decisions(data);
         controllers(data);
+        heads(data);
         std::cout << "demand panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {

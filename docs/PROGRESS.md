@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-11-29 — The four demand tabs leave `EditorWindow` (D696–D699)
+## 2026-11-29 — The four demand tabs and the head dialog leave `EditorWindow` (D696–D700)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
 - **Now:** `RoutesPanel` (`routes_panel.*`) is the Routes object tab: its rows, Add/Edit/Delete and the route dialog. The
@@ -25,6 +25,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   dialogs. The head dialog's "new controller" now asks the panel. Every demand tab is a panel, and their tests are a new
   suite, `demand-panel`. Opening a legacy program with the controller dialog fails it. `check` passes, `ctest` 385/385
   (one new suite), `check_no_pch.py` 709 units 0 failed (Linux only).
+- **Also (D700, small):** the Signal head dialog moved to `SignalHeadEditor`. The heads table stays on the window with the
+  Links and Connectors tables, which share its canvas selection sync. The first mutation (drop the kept group) passed,
+  because the kept group was also the list's first; the test now edits to group 2 and catches it.
 
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 

@@ -168,3 +168,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D697](RECORD.md#d697) — the Inputs object tab and its dialog leave `EditorWindow` as `InputsPanel`
 [D698](RECORD.md#d698) — the Routing decisions object tab and its dialog leave `EditorWindow` as `DecisionsPanel`
 [D699](RECORD.md#d699) — the Signal controllers tab and its dialogs leave `EditorWindow` as `ControllersPanel`; every demand tab is a panel
+[D700](RECORD.md#d700) — the Signal head dialog leaves `EditorWindow` as `SignalHeadEditor`; the heads table stays with the network tables

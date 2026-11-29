@@ -4,6 +4,7 @@
 #include "presentation.hpp"
 #include "automation_server.hpp"
 #include "editor_window.hpp"
+#include "signal_head_editor.hpp"
 #include "connector_panel.hpp"
 #include "link_panel.hpp"
 #include "background_panel.hpp"
@@ -200,7 +201,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         const auto ids=canvas_->selection();
         execute("editorRotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});
     };
-    canvas_->headPlaced=[this](const HeadPlacement& placed){editHead({},placed);};
+    canvas_->headPlaced=[this](const HeadPlacement& placed){heads_->edit({},placed);};
     canvas_->headMoved=[this](const std::string& id,double station){
         execute("editorMoveHead",[&](auto& d){moveSignalHead(d,id,station);});
     };

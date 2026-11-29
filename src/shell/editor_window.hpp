@@ -61,7 +61,7 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -147,7 +147,6 @@ private:
     // M2.7b, editor_control.cpp: what a head shows, in words.
     QString signalLabel(const std::string& controllerId, int groupNumber, const std::string& programId) const;
     // `placed` is the canvas click: the dialog opens on that lane and station.
-    void editHead(const std::string& id = {}, const std::optional<HeadPlacement>& placed = {});
     void editRunSettings();
     void deleteDemand(const std::string& kind, const std::string& id);
     void selectDemand(const std::string& id);
@@ -372,7 +371,7 @@ private:
     // execute() shows the error instead, automation returns it.
     bool commitChange(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
     bool execute(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
-    std::string lastHeadSignal_; // "c:<controller>#<group>" or "p:<program>" the last head took; the next defaults to it
+    std::shared_ptr<SignalHeadEditor> heads_; // the Signal head dialog (signal_head_editor.hpp, D700); shared: its deleter is set where it is made
     void showError(const std::exception& error);
     bool confirmDiscard();
     bool saveDialog(bool as = false);
