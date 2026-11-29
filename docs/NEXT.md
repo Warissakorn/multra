@@ -27,8 +27,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - one package per owner sitting, at most five owner items a round;
   - one pull request per topic;
   - a small fix is recorded as in AGENTS' working rules (D682).
-- **PR [#232](https://github.com/Warissakorn/multra/pull/232)** carries this branch (D635–D682) and waits for the
-  owner to merge.
+- **PR [#235](https://github.com/Warissakorn/multra/pull/235)** carries this branch (D685–D701, thinning `EditorWindow`) and
+  waits for the owner to merge; #232 (D635–D682) is merged.
 
 ## Owner (Windows sheet, in order)
 
