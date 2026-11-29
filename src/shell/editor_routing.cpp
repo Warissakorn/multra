@@ -26,13 +26,7 @@ std::string routeStartingOn(const AuthoringDefinition& definition,const std::str
 }
 void EditorWindow::buildRouting() {
     canvas_->selectionCleared=[this]{
-        // Clear both selection and current row: table commands must not revive an old target.
-        for(auto* table:{programTable_}) {
-            if(!table)continue;
-            const QSignalBlocker block(table);
-            table->clearSelection();table->setCurrentItem(nullptr);
-        }
-        objectSelection_.clear(); // D522: every object panel clears its own
+        objectSelection_.clear(); // D522, D696-D699: every object panel clears its own
     };
     canvas_->routeDestinationCommitted=[this](const auto& segments,auto position,auto destination){commitDrawnRoute(segments,position,destination);};
     canvas_->decisionMoved=[this](const auto& id,double position){

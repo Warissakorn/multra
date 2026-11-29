@@ -1,6 +1,7 @@
 #include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
+#include "controllers_panel.hpp"
 #include "decisions_panel.hpp"
 #include "inputs_panel.hpp"
 #include "routes_panel.hpp"
@@ -30,32 +31,8 @@ std::string selectedId(QTableWidget* table) {
     const auto* cell=table->item(table->currentRow(),0);
     return cell && !table->selectedItems().isEmpty()?cell->data(Qt::UserRole).toString().toStdString():std::string{};
 }
-void row(QTableWidget* t,int r,const QStringList& values,const std::string& id) {
-    for (int c=0;c<values.size();++c) {
-        auto* cell=new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole,QString::fromStdString(id));
-        if(c==0||c==2)editorDesign::setNumericText(cell,c==2);
-        t->setItem(r,c,cell);
-    }
-}
 }
 void EditorWindow::buildDemandTables() {
-    const auto page=[&](QTableWidget*& view,const char* name,const char* add,const char* edit,const char* remove,
-                        const std::function<void(const std::string&)>& open,const char* kind) {
-        auto* body=new QWidget(objects_); auto* layout=new QVBoxLayout(body);
-        layout->setContentsMargins(0,0,0,0);layout->setSpacing(editorDesign::space1);
-        auto* bar=new QToolBar(body); layout->addWidget(bar);
-        view=new QTableWidget(0,3,body); view->setObjectName(name);
-        view->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        view->setSelectionBehavior(QAbstractItemView::SelectRows);
-        view->setSelectionMode(QAbstractItemView::SingleSelection);
-        view->horizontalHeader()->setStretchLastSection(true); view->verticalHeader()->hide();
-        layout->addWidget(view); addObjectPage(body,name);
-        auto* table=view;
-        bar->addAction(action(add,{},[open]{open({});}));
-        bar->addAction(action(edit,{},[table,open]{const auto id=selectedId(table); if(!id.empty()) open(id);}));
-        bar->addAction(action(remove,{},[this,table,kind]{const auto id=selectedId(table); if(!id.empty()) deleteDemand(kind,id);}));
-        connect(table,&QTableWidget::cellDoubleClicked,this,[table,open](int,int){open(selectedId(table));});
-    };
     // D696: the Routes tab is its own panel; the window keeps what a route row means elsewhere.
     routes_=new RoutesPanel(objects_,objectTabContext(),{[this](const auto& id){deleteDemand("route",id);},
         [this](const std::vector<std::string>& ids,bool chosen){
@@ -71,14 +48,9 @@ void EditorWindow::buildDemandTables() {
     inputs_->toolbar()->addAction(action("editorDemandPreview",{},[this]{showDemandPreview();}));
     inputs_->toolbar()->addAction(action("editorDemandCatalog",{},[this]{editDemandCatalog();}));
     inputs_->toolbar()->addAction(action("editorBehaviourLibrary",{},[this]{openBehaviourLibrary();}));
-    // M2.7b: signal controllers, and below them any legacy program an older file still carries.
-    page(programTable_,"editorProgramTable","editorAddController","editorEditController","editorDeleteController",
-        [this](const auto& id){
-            const auto& def=history_.document().definition;
-            if(!id.empty() && def && std::any_of(def->signalPrograms.begin(),def->signalPrograms.end(),[&](const auto& p){return p.id==id;}))
-                editProgram(id);
-            else editController(id);
-        },"signal");
+    // M2.7b: signal controllers, and below them any legacy program an older file still carries (D699).
+    controllers_=new ControllersPanel(objects_,objectTabContext(),[this](const auto& id){deleteDemand("signal",id);});
+    addObjectPage(controllers_,"editorProgramTable");
     // Preserve the existing presentation order; page identity does not depend on it.
     decisions_=new DecisionsPanel(objects_,objectTabContext(),[this](const auto& id){deleteDemand("decision",id);}); // D698
     addObjectPage(decisions_,"editorDecisionTable");
@@ -96,42 +68,17 @@ void EditorWindow::translateDemand() {
     routes_->translate();
     decisions_->translate();
     inputs_->translate();
-    programTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorControllerTiming")});
+    controllers_->translate();
 }
 void EditorWindow::refreshDemand() {
     if (!routes_) return;
-    routes_->refresh();inputs_->refresh();decisions_->refresh();
-    const QSignalBlocker c(programTable_);
-    const auto programId=selectedId(programTable_);
-    programTable_->setRowCount(0);
-    if(history_.document().definition) {
-        const auto& def=*history_.document().definition;
-        for(const auto& c:def.signalControllers) {
-            const int n=programTable_->rowCount();programTable_->insertRow(n);
-            row(programTable_,n,{QString::fromStdString(c.id),QString::fromStdString(c.name),
-                text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))},c.id);
-        }
-        for(const auto& p:def.signalPrograms) {
-            double cycle=0;for(const auto& f:p.phases)cycle+=f.duration;
-            const int n=programTable_->rowCount();programTable_->insertRow(n);
-            row(programTable_,n,{QString::fromStdString(p.id),text("editorLegacyProgram").arg(QString::fromStdString(p.id)),
-                text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)},p.id);
-        }
-    }
-    for(const auto& entry:std::vector<std::pair<QTableWidget*,std::string>>{{programTable_,programId}}) {
-        auto* t=entry.first;
-        for(int r=0;r<t->rowCount();++r)if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==entry.second)t->selectRow(r);
-        fitTableColumns(t);
-    }
+    routes_->refresh();inputs_->refresh();controllers_->refresh();decisions_->refresh();
 }
+// The tab whose row has `id` comes forward with that row selected (D696–D699: each tab is a panel).
 void EditorWindow::selectDemand(const std::string& id) {
-    for(ObjectTabPanel* panel:std::initializer_list<ObjectTabPanel*>{routes_,inputs_,decisions_})
+    for(ObjectTabPanel* panel:std::initializer_list<ObjectTabPanel*>{routes_,inputs_,controllers_,decisions_})
         for(auto* t=panel->table();int r:std::views::iota(0,t->rowCount()))
             if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==id){revealObjectPage(panel);t->selectRow(r);return;}
-    for(auto* table:{programTable_})
-        for(int r=0;r<table->rowCount();++r)if(table->item(r,0)->data(Qt::UserRole).toString().toStdString()==id) {
-            revealObjectPage(objectPages_.at(table->objectName().toStdString()));table->selectRow(r);return;
-        }
 }
 void EditorWindow::deleteDemand(const std::string& kind,const std::string& id) {
     QMessageBox box(QMessageBox::Question,text("editorDeleteSelected"),text("editorDeleteDemandWarning"),

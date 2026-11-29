@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "controllers_panel.hpp"
 #include "form_values.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/demand_commands.hpp"
@@ -72,40 +73,6 @@ void EditorWindow::editRunSettings() {
         changeClampRules(d,{leaderTravel->isChecked(),sideEntry->isChecked(),redLineStop->isChecked(),joinAnticipation->isChecked(),standingStopFloor->isChecked(),def.clampRules.lineRest});});},[this](const char* key){return text(key);});
     dialog.exec();
 }
-void EditorWindow::editProgram(const std::string& id) {
-    SignalProgram value{id,0,{{30,SignalColor::red},{30,SignalColor::green},{3,SignalColor::amber}}};
-    if(history_.document().definition)for(const auto& p:history_.document().definition->signalPrograms)if(p.id==id)value=p;
-    FormDialog dialog(this);dialog.setObjectName("editorProgramDialog");dialog.setWindowTitle(text("editorEditProgram"));
-    auto* layout=new QVBoxLayout(&dialog);layout->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);layout->setSpacing(editorDesign::space2);
-    auto* form=new QFormLayout;form->setContentsMargins(0,0,0,0);form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);layout->addLayout(form);
-    auto* offset=number(dialog,-10000000,10000000,value.offset,"editorProgramOffset");form->addRow(text("editorProgramOffset"),offset);
-    auto* phases=new QTableWidget(0,2,&dialog);phases->setObjectName("editorPhases");
-    phases->setHorizontalHeaderLabels({text("editorPhaseDuration"),text("editorPhaseColor")});
-    phases->horizontalHeader()->setStretchLastSection(true);layout->addWidget(phases);
-    const auto append=[&](SignalPhase phase){
-        const int row=phases->rowCount();phases->insertRow(row);
-        phases->setCellWidget(row,0,number(dialog,0.001,10000000,phase.duration,"editorPhaseDuration"));
-        auto* color=new QComboBox(phases);color->addItem(text("editorRed"),static_cast<int>(SignalColor::red));
-        color->addItem(text("editorAmber"),static_cast<int>(SignalColor::amber));color->addItem(text("editorGreen"),static_cast<int>(SignalColor::green));
-        color->setCurrentIndex(color->findData(static_cast<int>(phase.color)));phases->setCellWidget(row,1,color);
-    };
-    for(const auto& phase:value.phases)append(phase);
-    auto* add=new QPushButton(text("editorAddPhase"),&dialog);layout->addWidget(add);
-    connect(add,&QPushButton::clicked,&dialog,[&]{append({10,SignalColor::red});});
-    auto* remove=new QPushButton(text("editorRemoveLast"),&dialog);layout->addWidget(remove);
-    connect(remove,&QPushButton::clicked,&dialog,[&]{if(phases->rowCount())phases->removeRow(phases->rowCount()-1);});
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
-    buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
-    std::string created;
-    validateDialog(dialog,buttons,[&]{
-        auto candidate=value;candidate.offset=formNumber(offset);candidate.phases.clear();
-        for(int row=0;row<phases->rowCount();++row)candidate.phases.push_back({
-            formNumber(qobject_cast<QDoubleSpinBox*>(phases->cellWidget(row,0))),
-            static_cast<SignalColor>(qobject_cast<QComboBox*>(phases->cellWidget(row,1))->currentData().toInt())});
-        commitChange("editorEditProgram",[&](auto& d){created=putProgram(d,candidate);});
-    },[this](const char* key){return text(key);});
-    if(dialog.exec()==QDialog::Accepted)selectDemand(created);
-}
 void EditorWindow::editHead(const std::string& id,const std::optional<HeadPlacement>& placed) {
     const auto& network=history_.document().network;
     NetworkSignalHead value{id,{},0,{}};
@@ -177,7 +144,7 @@ void EditorWindow::editHead(const std::string& id,const std::optional<HeadPlacem
     const auto enable=[&]{buttons->button(QDialogButtonBox::Ok)->setEnabled(lane->count()>0 && program->count()>0);};
     enable();
     connect(create,&QPushButton::clicked,&dialog,[&]{
-        const auto made=editController();
+        const auto made=controllers_->editController();
         if(made.empty())return;
         // The new controller's first group: the head is placed for it, so select it.
         std::string first;
@@ -200,5 +167,15 @@ void EditorWindow::editHead(const std::string& id,const std::optional<HeadPlacem
         commitChange("editorEditHead",[&](auto& d){putSignalHead(d,candidate);});lastHeadSignal_=chosen;
     },[this](const char* key){return text(key);});
     dialog.exec();
+}
+// What a head shows, in words: "Main · 2 East" for a signal group, "Legacy program p" otherwise.
+QString EditorWindow::signalLabel(const std::string& controllerId,int groupNumber,const std::string& programId) const {
+    if(controllerId.empty())return text("editorLegacyProgram").arg(QString::fromStdString(programId));
+    QString controller=QString::fromStdString(controllerId),group;
+    if(const auto& def=history_.document().definition)for(const auto& c:def->signalControllers)if(c.id==controllerId) {
+        if(!c.name.empty())controller=QString::fromStdString(c.name);
+        for(const auto& g:c.groups)if(g.number==groupNumber)group=QString::fromStdString(g.name);
+    }
+    return controller+" \u00b7 "+QString::number(groupNumber)+(group.isEmpty()?QString():" "+group);
 }
 }

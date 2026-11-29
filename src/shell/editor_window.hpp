@@ -61,7 +61,7 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -132,7 +132,6 @@ private:
     void startAutosave();
     void clearRecovery();
     void recoverDialog(bool startup = false);
-    QTableWidget *programTable_{};
     void buildDemandTables();
     void refreshDemand();
     void translateDemand();
@@ -145,9 +144,7 @@ private:
     QString applyLabFocus(const lab::FocusSettings&);
     QPointer<BehaviourLabWindow> lab_;
     std::string labTypeId_, labBehaviourId_; // what Apply writes to, chosen when the lab opens
-    void editProgram(const std::string& id = {}); // legacy programs only (M2.7b)
-    // M2.7b, src/shell/editor_signal.cpp. Returns the id committed, empty on cancel.
-    std::string editController(const std::string& id = {});
+    // M2.7b, editor_control.cpp: what a head shows, in words.
     QString signalLabel(const std::string& controllerId, int groupNumber, const std::string& programId) const;
     // `placed` is the canvas click: the dialog opens on that lane and station.
     void editHead(const std::string& id = {}, const std::optional<HeadPlacement>& placed = {});
@@ -228,6 +225,7 @@ private:
     RoutesPanel* routes_{}; // its own panel (routes_panel.hpp, D696)
     InputsPanel* inputs_{}; // its own panel (inputs_panel.hpp, D697)
     DecisionsPanel* decisions_{}; // its own panel (decisions_panel.hpp, D698)
+    ControllersPanel* controllers_{}; // its own panel (controllers_panel.hpp, D699)
     CountersPanel* counters_{}; // its own panel (counters_panel.hpp, D521)
     // M5.4b, src/shell/editor_sections.cpp: the Travel-time sections tab and the tool's commit.
     SectionsPanel* sections_{}; // its own panel (sections_panel.hpp, D521)

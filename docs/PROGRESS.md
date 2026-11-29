@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-11-29 — The Routes, Inputs and decisions tabs leave `EditorWindow` (D696–D698)
+## 2026-11-29 — The four demand tabs leave `EditorWindow` (D696–D699)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
 - **Now:** `RoutesPanel` (`routes_panel.*`) is the Routes object tab: its rows, Add/Edit/Delete and the route dialog. The
@@ -21,6 +21,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D698, small):** the Routing decisions tab moved to `DecisionsPanel`, with its dialog (`decisions_panel_dialog.cpp`).
   It is tested with no window for the first time; dropping the unequal-counts rule fails it. `check` passes, `ctest`
   384/384, `check_no_pch.py` 707 units 0 failed (Linux only).
+- **Also (D699, small):** the Signal controllers tab moved to `ControllersPanel`, with the controller and legacy program
+  dialogs. The head dialog's "new controller" now asks the panel. Every demand tab is a panel, and their tests are a new
+  suite, `demand-panel`. Opening a legacy program with the controller dialog fails it. `check` passes, `ctest` 385/385
+  (one new suite), `check_no_pch.py` 709 units 0 failed (Linux only).
 
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 
