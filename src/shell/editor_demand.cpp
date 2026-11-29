@@ -1,6 +1,7 @@
 #include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
+#include "inputs_panel.hpp"
 #include "routes_panel.hpp"
 #include "../project/counted_volumes.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -57,16 +58,18 @@ void EditorWindow::buildDemandTables() {
     // D696: the Routes tab is its own panel; the window keeps what a route row means elsewhere.
     routes_=new RoutesPanel(objects_,objectTabContext(),{[this](const auto& id){deleteDemand("route",id);},
         [this](const std::vector<std::string>& ids,bool chosen){
-            if(!syncing_&&chosen){const QSignalBlocker block(inputTable_);inputTable_->clearSelection();inputTable_->setCurrentItem(nullptr);}
+            if(!syncing_&&chosen)inputs_->clearSelection();
             syncHighlightedRoute();
             if(!syncing_&&history_.document().definition&&chosen&&!ids.empty())canvas_->setSelection(ids);
         }});
     addObjectPage(routes_,"editorRouteTable");
-    page(inputTable_,"editorInputTable","editorAddInput","editorEditInput","editorDeleteInput",
-        [this](const auto& id){editInput(id);},"input");
-    inputTable_->parentWidget()->findChild<QToolBar*>()->addAction(action("editorDemandPreview",{},[this]{showDemandPreview();}));
-    inputTable_->parentWidget()->findChild<QToolBar*>()->addAction(action("editorDemandCatalog",{},[this]{editDemandCatalog();}));
-    inputTable_->parentWidget()->findChild<QToolBar*>()->addAction(action("editorBehaviourLibrary",{},[this]{openBehaviourLibrary();}));
+    // D697: so is the Inputs tab; its toolbar also carries the window's preview, catalog and library.
+    inputs_=new InputsPanel(objects_,objectTabContext(),{[this](const auto& id){deleteDemand("input",id);},
+        [this](bool chosen){if(!syncing_&&chosen)routes_->clearSelection();syncHighlightedRoute();}});
+    addObjectPage(inputs_,"editorInputTable");
+    inputs_->toolbar()->addAction(action("editorDemandPreview",{},[this]{showDemandPreview();}));
+    inputs_->toolbar()->addAction(action("editorDemandCatalog",{},[this]{editDemandCatalog();}));
+    inputs_->toolbar()->addAction(action("editorBehaviourLibrary",{},[this]{openBehaviourLibrary();}));
     // M2.7b: signal controllers, and below them any legacy program an older file still carries.
     page(programTable_,"editorProgramTable","editorAddController","editorEditController","editorDeleteController",
         [this](const auto& id){
@@ -78,10 +81,6 @@ void EditorWindow::buildDemandTables() {
     // Preserve the existing presentation order; page identity does not depend on it.
     page(decisionTable_,"editorDecisionTable","editorAddDecision","editorEditDecision","editorDeleteDecision",
         [this](const auto& id){editDecision(id);},"decision");
-    connect(inputTable_,&QTableWidget::itemSelectionChanged,this,[this]{
-        if(!syncing_&&inputTable_->selectionModel()->hasSelection())routes_->clearSelection();
-        syncHighlightedRoute();
-    });
     auto* bar=new QToolBar(objects_); // Head editing acts on the selected signal row.
     bar->addAction(action("editorAddHead",{},[this]{editHead();}));
     bar->addAction(action("editorEditHead",{},[this]{auto id=selectedId(signalTable_);if(!id.empty())editHead(id);}));
@@ -95,57 +94,18 @@ void EditorWindow::buildDemandTables() {
 void EditorWindow::translateDemand() {
     routes_->translate();
     decisionTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorDecisionName"),text("editorDecisionRoutes")});
-    inputTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorInputRoute"),text("editorInputVolume")});
+    inputs_->translate();
     programTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorControllerTiming")});
 }
 void EditorWindow::refreshDemand() {
     if (!routes_) return;
-    routes_->refresh();
-    const QSignalBlocker b(inputTable_), c(programTable_), e(decisionTable_);
-    const auto inputId=selectedId(inputTable_),programId=selectedId(programTable_);
+    routes_->refresh();inputs_->refresh();
+    const QSignalBlocker c(programTable_), e(decisionTable_);
+    const auto programId=selectedId(programTable_);
     const auto decisionId=selectedId(decisionTable_);
-    inputTable_->setRowCount(0);programTable_->setRowCount(0);decisionTable_->setRowCount(0);
+    programTable_->setRowCount(0);decisionTable_->setRowCount(0);
     if(history_.document().definition) {
         const auto& def=*history_.document().definition;
-        for(const auto& i:def.inputs) {
-            // The authored number is the Link total. What the run receives is that total divided
-            // across the Link's lanes (M3.2.8b: a lane that cannot reach the end changes lanes), so
-            // the row says both -- an author reading only the total would not know what each gets.
-            // The split is laneSplit's, the compiler's own rule, so weights show as they are set.
-            std::vector<std::size_t> chainLanes;std::size_t shareCount=0;
-            for(const auto& r:def.routes)if(r.id==i.routeId) {
-                for(const auto& c:routeLaneFamily(history_.document().network,r.segmentIds))if(!c.joined)chainLanes.push_back(c.lane); // D459
-                shareCount=routeLaneShareCount(history_.document().network,r.segmentIds);
-            }
-            // M2.1.1: a routeless input names its Link, and splits across that Link's lanes.
-            auto target=QString::fromStdString(i.routeId.empty()?i.routingDecisionId:i.routeId);
-            if(!i.linkId.empty()) {
-                target=text("editorInputLinkItem").arg(QString::fromStdString(i.linkId));
-                chainLanes.clear();
-                for(const auto& l:history_.document().network.links)if(l.id==i.linkId)
-                    for(std::size_t k=0;k<l.lanes.size();++k)chainLanes.push_back(k);
-                shareCount=chainLanes.size();
-                // A decision placed on this Link chooses the lanes by destination, so no split to show.
-                for(const auto& x:def.routingDecisions)if(x.linkId==i.linkId)chainLanes.clear();
-            }
-            auto volume=QString::number(i.vehiclesPerHour);
-            // B-7 (D234): an owned type's kerbLanes limit, as the compiler applies it.
-            const auto split=laneSplit(chainLanes,shareCount,i.laneShares,entryKerbLanes(history_.document().network,def,i));
-            const auto lanes=split.fraction.size();
-            if(lanes>1&&!split.weighted)volume+=" = "+QString::number(lanes)+QString::fromUtf8(" \u00d7 ")+
-                editorDesign::formatValue(i.vehiclesPerHour/static_cast<double>(lanes),1);
-            else if(lanes>1) {
-                QStringList perLane;
-                for(const double f:split.fraction)perLane<<editorDesign::formatValue(i.vehiclesPerHour*f,1);
-                volume+=" = "+perLane.join(" + ");
-            }
-            const int n=inputTable_->rowCount();inputTable_->insertRow(n);
-            // With counted intervals (M2.2) the figure is their mean over the span; say so.
-            auto period=" ["+QString::number(i.startTime)+", "+QString::number(i.endTime)+"]";
-            if(!i.intervals.empty())period+=" · "+text("editorInputIntervalCount").arg(static_cast<int>(i.intervals.size()));
-            if(i.volumeFromCounts)period+=" · "+text("editorInputFromCountsTag"); // D142
-            row(inputTable_,n,{QString::fromStdString(i.id),target,volume+period},i.id);
-        }
         for(const auto& x:def.routingDecisions) {
             QStringList flows;
             for(const auto& r:x.routes)flows<<QString::fromStdString(r.destinationLinkId.empty()?r.routeId:"\u2192 "+r.destinationLinkId)
@@ -172,16 +132,17 @@ void EditorWindow::refreshDemand() {
                 text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)},p.id);
         }
     }
-    for(const auto& entry:std::vector<std::pair<QTableWidget*,std::string>>{{inputTable_,inputId},{programTable_,programId},{decisionTable_,decisionId}}) {
+    for(const auto& entry:std::vector<std::pair<QTableWidget*,std::string>>{{programTable_,programId},{decisionTable_,decisionId}}) {
         auto* t=entry.first;
         for(int r=0;r<t->rowCount();++r)if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==entry.second)t->selectRow(r);
         fitTableColumns(t);
     }
 }
 void EditorWindow::selectDemand(const std::string& id) {
-    for(auto* t=routes_->table();int r:std::views::iota(0,t->rowCount()))
-        if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==id){revealObjectPage(routes_);t->selectRow(r);return;}
-    for(auto* table:{inputTable_,programTable_,decisionTable_})
+    for(ObjectTabPanel* panel:std::initializer_list<ObjectTabPanel*>{routes_,inputs_})
+        for(auto* t=panel->table();int r:std::views::iota(0,t->rowCount()))
+            if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==id){revealObjectPage(panel);t->selectRow(r);return;}
+    for(auto* table:{programTable_,decisionTable_})
         for(int r=0;r<table->rowCount();++r)if(table->item(r,0)->data(Qt::UserRole).toString().toStdString()==id) {
             revealObjectPage(objectPages_.at(table->objectName().toStdString()));table->selectRow(r);return;
         }

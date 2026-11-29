@@ -1,5 +1,6 @@
 #include "panel_test_support.hpp"
 #include "../src/shell/counters_panel.hpp"
+#include "../src/shell/inputs_panel.hpp"
 #include "../src/shell/routes_panel.hpp"
 #include "../src/shell/sections_panel.hpp"
 #include "../src/shell/speed_areas_panel.hpp"
@@ -12,9 +13,11 @@
 #include <QSpinBox>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTimer>
+#include <QToolBar>
 #include <algorithm>
 #include <fstream>
 #include <iostream>
@@ -281,6 +284,74 @@ void routes(const std::filesystem::path& data) {
     panel.selectRow(made.id); fake.actions.at("editorDeleteRoute")->trigger();
     require(removed == std::vector<std::string>{made.id}, "Delete did not hand the selected route to the window");
 }
+// Inputs (D697): the rows with their per-lane split, what a row change tells the window, the dialog's edit
+// as one step, an input placed on a Link with no route, refused counts kept in the dialog, and Delete
+// handed to the window's confirmed delete.
+void inputs(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    const auto inputs = [&]() -> const std::vector<VehicleInput>& { return fake.history.document().definition->inputs; };
+    std::vector<std::string> removed; std::vector<bool> changes;
+    InputsPanel panel(nullptr, fake.context(), {[&](const std::string& id) { removed.push_back(id); },
+        [&](bool chosen) { changes.push_back(chosen); }});
+    fake.refresh = [&] { panel.refresh(); };
+    panel.translate(); panel.refresh();
+    auto* table = panel.table();
+    require(table->rowCount() == 12 && inputs().size() == 12, "The rows are not the fixture's twelve inputs");
+    require(table->horizontalHeaderItem(1)->text() == "editorInputRoute", "Headers are not the context's text");
+    require(table->item(0, 1)->text() == "route-77", "A row does not name its route");
+    require(table->item(0, 2)->text().startsWith("500") && table->item(0, 2)->text().contains("[0, 900]"), "A row lost its volume or period");
+    for (const auto* key : {"editorAddInput", "editorEditInput", "editorDeleteInput"})
+        require(fake.actions.count(key) == 1, "A panel action was not registered through the context");
+    require(panel.toolbar() && panel.toolbar()->actions().size() == 3, "The toolbar is not the window's to extend");
+
+    // A row tells the window it is chosen; the canvas-clear hub clears it.
+    panel.selectRow("input-78");
+    require(changes == std::vector<bool>{true}, "Choosing a row did not tell the window");
+    fake.hub.clear();
+    require(panel.selected().empty(), "Clearing the canvas left the row selected");
+
+    // Edit: the volume, one History step, shown in the row.
+    panel.selectRow("input-78");
+    const auto revision = fake.history.revision();
+    bool ran = false;
+    onDialog("editorInputDialog", [](QDialog* d) {
+        require(d->findChild<QComboBox*>("editorInputRoute")->currentData().toString() == "route:route-77", "Edit did not open on the route");
+        d->findChild<QDoubleSpinBox*>("editorInputVolume")->setValue(640);
+        d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+    }, ran);
+    fake.actions.at("editorEditInput")->trigger();
+    require(ran && inputs().front().vehiclesPerHour == 640 && fake.history.revision() == revision + 1 &&
+            fake.history.undoName() == "editorEditInput", "Edit was not one History step");
+    require(table->item(0, 2)->text().startsWith("640") && fake.shown.size() == 1, "The row does not show the new volume, or the page was not shown");
+
+    // Placed on a Link with no route: the dialog opens on following the network from it.
+    ran = false;
+    onDialog("editorInputDialog", [](QDialog* d) {
+        require(d->findChild<QComboBox*>("editorInputRoute")->currentData().toString() == "link:link-13", "The dialog did not open on the Link");
+        d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+    }, ran);
+    panel.edit({}, {}, "link-13");
+    require(ran && inputs().size() == 13 && inputs().back().linkId == "link-13" && inputs().back().routeId.empty(), "The Link input was not made");
+    require(fake.shown.size() == 2 && fake.shown.back() == &panel && panel.selected() == inputs().back().id, "The new input is not shown and selected");
+
+    // Refused counts: the dialog stays open with its error, and nothing is written.
+    const auto kept = fake.history.revision(); ran = false; bool stayed = false;
+    onDialog("editorInputDialog", [&](QDialog* d) {
+        d->findChild<QPlainTextEdit*>("editorInputCounts")->setPlainText("12 abc");
+        d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        stayed = d->isVisible() && !d->findChild<QWidget*>("editorFormError")->isHidden();
+        d->reject();
+    }, ran);
+    fake.actions.at("editorEditInput")->trigger();
+    require(ran && stayed && fake.history.revision() == kept, "Refused counts closed the dialog or changed the input");
+
+    // Delete is the window's, for the selected input only.
+    const auto made = inputs().back().id;
+    panel.clearSelection(); fake.actions.at("editorDeleteInput")->trigger();
+    require(removed.empty(), "Delete with no row asked the window");
+    panel.selectRow(made); fake.actions.at("editorDeleteInput")->trigger();
+    require(removed == std::vector<std::string>{made}, "Delete did not hand the selected input to the window");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -291,6 +362,7 @@ int main(int argc, char** argv) {
         sections(data);
         speedAreas(data);
         routes(data);
+        inputs(data);
         std::cout << "object tab panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {

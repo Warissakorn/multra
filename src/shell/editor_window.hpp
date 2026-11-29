@@ -61,7 +61,7 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -132,7 +132,7 @@ private:
     void startAutosave();
     void clearRecovery();
     void recoverDialog(bool startup = false);
-    QTableWidget *inputTable_{}, *programTable_{}, *decisionTable_{};
+    QTableWidget *programTable_{}, *decisionTable_{};
     void buildDemandTables();
     void refreshDemand();
     void translateDemand();
@@ -145,7 +145,6 @@ private:
     QString applyLabFocus(const lab::FocusSettings&);
     QPointer<BehaviourLabWindow> lab_;
     std::string labTypeId_, labBehaviourId_; // what Apply writes to, chosen when the lab opens
-    void editInput(const std::string& id = {}, const std::string& preselectedRoute = {}, const std::string& preselectedLink = {});
     void editProgram(const std::string& id = {}); // legacy programs only (M2.7b)
     // M2.7b, src/shell/editor_signal.cpp. Returns the id committed, empty on cancel.
     std::string editController(const std::string& id = {});
@@ -228,6 +227,7 @@ private:
     bool automaticShown() const; // the automatic areas are derived only while this holds (D68)
     // M3.2.6c, src/shell/editor_counters.cpp: the Queue counters tab and the tool's commit.
     RoutesPanel* routes_{}; // its own panel (routes_panel.hpp, D696)
+    InputsPanel* inputs_{}; // its own panel (inputs_panel.hpp, D697)
     CountersPanel* counters_{}; // its own panel (counters_panel.hpp, D521)
     // M5.4b, src/shell/editor_sections.cpp: the Travel-time sections tab and the tool's commit.
     SectionsPanel* sections_{}; // its own panel (sections_panel.hpp, D521)

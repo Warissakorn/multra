@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-11-29 — The Routes tab leaves `EditorWindow` (D696)
+## 2026-11-29 — The Routes and Inputs tabs leave `EditorWindow` (D696–D697)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
 - **Now:** `RoutesPanel` (`routes_panel.*`) is the Routes object tab: its rows, Add/Edit/Delete and the route dialog. The
@@ -14,6 +14,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **New coverage:** `object-tab-panel` drives the route dialog with no window (append, remove last, OK, Cancel), the
   row report and Delete. Dropping the canvas ids fails it.
 - **Verified (Linux only):** `check` passes, `ctest` 384/384, `check_no_pch.py` 705 units 0 failed. A mutation (no canvas ids) fails `object-tab-panel`.
+- **Also (D697, small):** the Inputs tab moved to `InputsPanel`, with the vehicle input dialog (`inputs_panel_dialog.cpp`).
+  The window keeps the shared delete, the Routes/Inputs row exclusion and the toolbar's preview, catalog and library.
+  The dialog is now tested with no window, including counts it refuses; dropping the counts parse fails it.
+  `check` passes, `ctest` 384/384, `check_no_pch.py` 706 units 0 failed (Linux only).
 
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 
