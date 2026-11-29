@@ -2,6 +2,74 @@
 
 Whole entries moved from the live PROGRESS log, newest first.
 
+## 2026-11-26 — A set-back at signal heads: `lineSetback`, and a lab for the checks (D670–D671)
+
+- **Owner:** "ตามแนะนำ" (H1 + C1 of [LINE_SETBACK](../reference/LINE_SETBACK.md)).
+- **Engine:** a behaviour's optional `lineSetback` (m, [0, 10]) moves the line law's target that far short of a signal
+  head under `lineRest` (`setBackHead`). Give-way, Stop, zone and gate lines, the cap, the amber decision and the
+  observers keep the real line.
+- **File:** schema 88 when an owned behaviour carries it; refused below; absent means 0. The *Driving behaviours*
+  dialog has the field on its junction page for every model.
+- **Rows** BA273–BA277 (`linesetback`, a new file). Two mutations each fail a row: no set-back (BA273), and a set-back
+  at give-way lines too (BA275).
+- **Not changed:** M0 and every shipped project (no file carries the key). The exact-line clamps on
+  `signalised-node-analysis` are partly diagnosed: a turner passes its give-way line and enters 0 m ahead of a
+  straight car. Why is still open.
+- **Verified (Linux only):** `multra-cli 42` byte-identical; `check` passes (378 of 378).
+- **The line-stop lab** (D671, the owner's request for W74 and W99 test profiles): `data/projects/line-stop-lab.traffic.json`
+  on the examples menu. It is the four-leg with `w74-lab`, `w74-sumo` and `w99-lab` ready, and every type on `w99-lab`.
+  Built by `tools/line_stop_lab_network.hpp`.
+- **Owner:** [F12](../plans/OWNER_SITTING_WINDOWS.md) on the next package, in the lab.
+
+## 2026-11-26 — A set-back at holding lines: sources and the contract (D668–D669)
+
+- **Owner:** "ให้การหยุดแบบ lineRest หยุดห่างจากเส้นหยุด ด้วยระยะที่เหมาะสม ดีหรือไม่", then "ตามแนะนำ" twice (sources, then
+  a contract for a key with default 0).
+- **Sources** ([evidence](../evidence/line-setback-sources.md), D668): Vissim 0.5 m before signal heads, SUMO
+  `jmStoplineGap` 1 m (0 at minor lines). Both are program defaults without a field source. NGSIM, on an unverified
+  stop-bar stand-in, gives a median of 0.96 m.
+- **Contract** ([LINE_SETBACK](../reference/LINE_SETBACK.md), D669), measured with a reverted
+  [patch](patches/line-setback-options.patch):
+  - at signal heads, 0.5–1 m passes no red and changes delay by under 0.4 % (W74 on M2.6 +4–6 %);
+  - startup lost time rises about 0.1 s per 0.5 m;
+  - at give-way lines it costs 2–22 % of delay.
+  - Recommendation: a behaviour key at signal heads only, default 0.
+- **Found:** on `signalised-node-analysis`, a front resting exactly at a connector's start clamps 4.7 per run
+  (prototype, +7 s delay). It is gone at 0.01 m short; a separate defect, not yet diagnosed.
+- **Verified (Linux only):** `multra-cli 42` byte-identical with the patch and after the revert; `check-docs` passes.
+
+## 2026-11-26 — The owner's Windows checks F7, F9, F10 and F11 pass on package #152
+
+- **Owner, on package #152** (`a18a229`, D643–D665):
+  - **F7:** "ข้อความ error ลงท้ายด้วย "· cc0" และเคอร์เซอร์ยังอยู่ที่ช่อง cc0" (D643's fix holds).
+  - **F9:** "ผ่าน".
+  - **F10:** "ผ่านทั้งหมด" (W99 queues at rest, with and without `reactionTime` 0.5 s).
+  - **F11:** "ผ่านทั้งหมด" (the prototype's first car eases into its stop at a red line).
+- **Left in F:** F8, the CC1 table, on the same package. Removed from the
+  [Windows sheet](../plans/OWNER_SITTING_WINDOWS.md); its order line is now `… I.5 → F8 → G1 …`.
+- **Also asked:** whether `lineRest` should stop a set distance short of the line. Sources first ("ตามแนะนำ", D668,
+  [evidence](../evidence/line-setback-sources.md)): Vissim 0.5 m, SUMO `jmStoplineGap` 1 m, both program defaults
+  without a field source. On NGSIM, using an unverified stop-bar stand-in, first cars rest a median 0.96 m short.
+  Recommendation: a key with default 0. No code.
+- **Docs** cut NEXT to open items (27,890 → 24,163 characters; history in
+  [archive/NEXT-state-2026-11-26](NEXT-state-2026-11-26.md)).
+
+## 2026-11-26 — The approach to a car at rest, measured on NGSIM Lankershim (D666)
+
+- **Owner:** "ทำเรื่องการชะลอเข้าหาแถวรถต่อ หาแหล่งอ้างอิงก่อน", then "ตามแนะนำ" (measure).
+- **Sources** ([queue-approach-sources](../evidence/queue-approach-sources.md)): CAMP's last-second braking (DOT HS 809 574),
+  Rittger's simulator, and Treiber et al. None measures the onset toward a standing queue.
+- **Measured** ([evidence](../evidence/queue-approach-ngsim.md)): NGSIM Lankershim, 1.6 million rows. Required deceleration at
+  onset:
+  - the first episode toward a car at rest has a median of 1.42 m/s²;
+  - the last braking phase has a median of 1.88;
+  - toward a line it is 2.07.
+
+  Today's law starts at 2.0 and B3 at about 0.77, which is earlier than 84 % of the first onsets.
+- **No code.** The owner kept today's law toward vehicles at rest ("ตามแนะนำ", D667). B is closed with B3P. The staged
+  approach, the higher final braking and the last step to rest are known deviations.
+- **Verified (Linux only):** `check-docs` passes. The scripts are committed beside the evidence; the data is not.
+
 ## 2026-11-25 — The prototype eases into its stop at a line: B3P (D665)
 
 - **Owner:** "ตามแนะนำ" (B3P).

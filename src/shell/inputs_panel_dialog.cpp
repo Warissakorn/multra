@@ -1,5 +1,7 @@
+#include "inputs_panel.hpp"
 #include "editor_interaction.hpp"
-#include "editor_window.hpp"
+#include "../commands/demand_commands.hpp"
+#include "../model/network/network.hpp"
 #include "dialog_fit.hpp"
 #include "form_values.hpp"
 #include "../project/counted_volumes.hpp"
@@ -24,17 +26,20 @@
 #include <vector>
 
 namespace multra {
-// The vehicle-input dialog, split from editor_demand.cpp when M2.2 gave it counted intervals.
-void EditorWindow::editInput(const std::string& id,const std::string& preselectedRoute,const std::string& preselectedLink) {
-    VehicleInput value{id,{},{},600,0,history_.document().definition?history_.document().definition->duration:180};
-    if(history_.document().definition)for(const auto& i:history_.document().definition->inputs)if(i.id==id)value=i;
+// The vehicle-input dialog, split from editor_demand.cpp when M2.2 gave it counted intervals, and moved
+// with the Inputs tab into InputsPanel (D697).
+void InputsPanel::edit(const std::string& id,const std::string& preselectedRoute,const std::string& preselectedLink) {
+    // Read through the context each time: a refused commit leaves the dialog open over the History.
+    const auto document=[this]()->const ProjectDocument&{return context_.document();};
+    VehicleInput value{id,{},{},600,0,document().definition?document().definition->duration:180};
+    if(document().definition)for(const auto& i:document().definition->inputs)if(i.id==id)value=i;
     DemandCatalog catalog;
     std::vector<Composition> compositions;
     try {
-        catalog=resolveDemandCatalog(history_.document().definition.value_or(AuthoringDefinition{}),data_);
+        catalog=resolveDemandCatalog(document().definition.value_or(AuthoringDefinition{}),context_.data);
         compositions=catalog.compositions;
     }
-    catch(const std::exception& e){showError(e);return;}
+    catch(const std::exception& e){context_.showError(e);return;}
     if(value.vehicleTypeId.empty() && value.compositionId.empty())
         if(const auto* type=preferredVehicleType(catalog.vehicleTypes))value.vehicleTypeId=type->id; // a new input
     FormDialog dialog(this);dialog.setObjectName("editorInputDialog");dialog.setWindowTitle(text("editorEditInput"));
@@ -44,12 +49,12 @@ void EditorWindow::editInput(const std::string& id,const std::string& preselecte
     auto* route=new QComboBox(&dialog);route->setObjectName("editorInputRoute");
     // Routes, then routing decisions (M2.4): an input follows one route, or is split across the
     // routes of a decision by its turning proportions. Item data says which.
-    if(history_.document().definition)for(const auto& r:history_.document().definition->routes)route->addItem(QString::fromStdString(r.id),"route:"+QString::fromStdString(r.id));
-    if(history_.document().definition)for(const auto& x:history_.document().definition->routingDecisions)
+    if(document().definition)for(const auto& r:document().definition->routes)route->addItem(QString::fromStdString(r.id),"route:"+QString::fromStdString(r.id));
+    if(document().definition)for(const auto& x:document().definition->routingDecisions)
         route->addItem(text("editorInputDecisionItem").arg(QString::fromStdString(x.name.empty()?x.id:x.name)),
                        "decision:"+QString::fromStdString(x.id));
     // M2.1.1: no route at all -- the vehicles follow the network from a Link, as in Vissim.
-    for(const auto& l:history_.document().network.links)
+    for(const auto& l:document().network.links)
         route->addItem(text("editorInputLinkItem").arg(QString::fromStdString(l.name.empty()?l.id:l.name)),
                        "link:"+QString::fromStdString(l.id));
     // A route placed by pointer names the route it was dropped on; the dialog opens on it. A Link
@@ -77,7 +82,7 @@ void EditorWindow::editInput(const std::string& id,const std::string& preselecte
         return chosen;
     };
     const auto countedTarget=[&]()->std::optional<std::vector<VolumeInterval>>{
-        const auto& definition=history_.document().definition;
+        const auto& definition=document().definition;
         if(!definition)return std::nullopt;
         const auto* decision=countedDecision(*definition,chosenTarget());
         if(!decision||decision->position)return std::nullopt;
@@ -129,7 +134,7 @@ void EditorWindow::editInput(const std::string& id,const std::string& preselecte
         chosen.routeId=key.startsWith("route:")?id:std::string{};
         chosen.linkId=key.startsWith("link:")?id:std::string{};
         chosen.routingDecisionId=key.startsWith("decision:")?id:std::string{};
-        return inputLanePolicy(history_.document().network,history_.document().definition.value_or(AuthoringDefinition{}),chosen);
+        return inputLanePolicy(document().network,document().definition.value_or(AuthoringDefinition{}),chosen);
     };
     const auto rebuildShares=[&,sharesDirty,shareFields]{
         while(sharesForm->count()>0){auto* item=sharesForm->takeAt(0);delete item->widget();delete item;}
@@ -256,7 +261,7 @@ void EditorWindow::editInput(const std::string& id,const std::string& preselecte
         }
         candidate.volumeFromCounts=fromCounts->isChecked()&&fromCounts->isEnabled();
         const auto rawCounts=counts->toPlainText();const double length=minutes->value()*60;
-        commitChange("editorEditInput",[&](auto& d){
+        context_.commitChange("editorEditInput",[&](auto& d){
             if(*countsDirty && !candidate.volumeFromCounts) {
                 candidate.intervals.clear();
                 const auto items=rawCounts.split(QRegularExpression("[\\s,;]+"),Qt::SkipEmptyParts);
@@ -270,6 +275,6 @@ void EditorWindow::editInput(const std::string& id,const std::string& preselecte
             created=putInput(d,candidate);
         });
     },[this](const char* key){return text(key);});
-    if(dialog.exec()==QDialog::Accepted)selectDemand(created);
+    if(dialog.exec()==QDialog::Accepted){context_.show(this);selectRow(created);}
 }
 }

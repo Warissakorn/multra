@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "link_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QComboBox>
 #include <QDialog>
@@ -14,13 +15,13 @@ void EditorWindow::createLinkDialog(const std::vector<Point>& points) {
     auto* form=new QFormLayout(&dialog);auto* count=new QSpinBox(&dialog);count->setObjectName("editorGestureLaneCount");
     form->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);
     form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
-    count->setFont(editorDesign::numericFont());count->setRange(1,12);count->setValue(count_->value());form->addRow(text("editorLaneCount"),count);
-    auto* width=new QDoubleSpinBox(&dialog);width->setRange(.1,20);width->setValue(width_->value());form->addRow(text("editorDefaultWidth"),width);
+    count->setFont(editorDesign::numericFont());count->setRange(1,12);count->setValue(linkPanel_->laneCount());form->addRow(text("editorLaneCount"),count);
+    auto* width=new QDoubleSpinBox(&dialog);width->setRange(.1,20);width->setValue(linkPanel_->defaultWidth());form->addRow(text("editorDefaultWidth"),width);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);form->addRow(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     if(dialog.exec()!=QDialog::Accepted)return;
-    count_->setValue(count->value());width_->setValue(width->value());
+    linkPanel_->setDrawingLanes(count->value(),width->value());
     auto geometry=points;geometry.erase(std::unique(geometry.begin(),geometry.end()),geometry.end());
     if(canvas_->createLink)canvas_->createLink(geometry);
 }

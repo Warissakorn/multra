@@ -191,28 +191,4 @@ void EditorWindow::showPaletteView() {
     const bool compact=actions_.at("editorPaletteIconsOnly")->isChecked();
     resizePalette(*this,compact?editorDesign::compactPaletteWidth:editorDesign::namedPaletteWidth+24*editorDesign::presentationDensity());
 }
-void EditorWindow::buildAppearance(QFormLayout* form) {
-    objectLevel_=new QComboBox(this);objectDisplay_=new QComboBox(this);
-    label(form,"editorObjectLevel",objectLevel_);label(form,"editorDisplayType",objectDisplay_);
-    auto* apply=new ElidingToolButton(this);apply->setDefaultAction(action("editorApplyDisplay",{},[this]{
-        execute("editorApplyDisplay",[&](auto& d){changeAppearance(d,canvas_->selected(),objectLevel_->currentData().toInt(),objectDisplay_->currentData().toString().toStdString());});
-    }));form->addRow(apply);
-}
-void EditorWindow::refreshAppearance() {
-    int level=objectLevel_->currentData().isValid()?objectLevel_->currentData().toInt():0;
-    auto type=objectDisplay_->currentData().isValid()?objectDisplay_->currentData().toString().toStdString():std::string("default");
-    bool chosen=false;
-    for(const auto& l:history_.document().network.links)if(l.id==canvas_->selected()){level=l.level;type=l.displayType;chosen=true;}
-    if(const auto* c=canvas_->selectedConnector()){level=c->level;type=c->displayType;chosen=true;}
-    const QSignalBlocker a(objectLevel_),b(objectDisplay_);objectLevel_->clear();objectDisplay_->clear();
-    const auto lang=language_->currentData().toString().toStdString();
-    for(const auto& l:displayCatalog_.levels)objectLevel_->addItem(QString::number(l.order)+" · "+QString::fromStdString(l.name.at(lang)),l.order);
-    if(objectLevel_->findData(level)<0)objectLevel_->addItem(QString::number(level),level);
-    objectLevel_->setCurrentIndex(objectLevel_->findData(level));
-    for(const auto& t:displayCatalog_.types)objectDisplay_->addItem(QString::fromStdString(t.name.at(lang)),QString::fromStdString(t.id));
-    if(objectDisplay_->findData(QString::fromStdString(type))<0)
-        objectDisplay_->addItem(QString::fromStdString(type)+" "+text("editorMissingStyle"),QString::fromStdString(type));
-    objectDisplay_->setCurrentIndex(objectDisplay_->findData(QString::fromStdString(type)));
-    actions_.at("editorApplyDisplay")->setEnabled(chosen);
-}
 }

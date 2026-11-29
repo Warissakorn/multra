@@ -32,6 +32,7 @@
 #include "run_identity.hpp"
 #include "object_tab.hpp"
 #include "object_tab_context.hpp"
+#include "properties_page.hpp"
 #include "object_selection.hpp"
 
 class QTreeWidget;
@@ -53,8 +54,14 @@ class QToolBar;
 namespace multra {
 namespace lab { struct FocusSettings; }
 class BehaviourLabWindow;
+class ConnectorPanel; // D688: the Connector Properties page
+class LinkPanel; // D689: the Link Properties page
+class BackgroundPanel; // D691: the Background image page
+class SelectionSummary; // D692: No., Name and the summary line above the pages
+class AppearancePanel; // D693: the Network and appearance section
+class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -107,21 +114,13 @@ private:
     void rotateSelection();
     void refreshHistory();
     void restoreHistory(std::uint64_t revision);
-    QComboBox *objectLevel_{},*objectDisplay_{},*visibleLevel_{};
-    QSpinBox *connectorFromCount_{},*connectorToCount_{},*connectorPoints_{};
-    QComboBox* connectorLaneSide_{}; // M3.2.9c: laneChangeSide, one-lane differences only (D73)
-    // Vissim's Lanes tab, as comma-separated text, the same shape the Link lane-width row uses.
-    QLineEdit *connectorWidths_{},*connectorMarkings_{};
-    QDoubleSpinBox *connectorFromPosition_{},*connectorToPosition_{};
+    QComboBox *visibleLevel_{};
     void buildPalette();
     void translatePalette();
     // Applies the palette view (names or icons only) and fits the docked palette to it (B17).
     void showPaletteView();
     void showCommandPalette();
-    void buildAppearance(QFormLayout*);
-    void refreshAppearance();
     // The Name of whatever is selected, empty when nothing is or the object carries none.
-    std::string selectedName() const;
     void createLinkDialog(const std::vector<Point>&);
     void createRangeDialog(LaneReference,LaneReference,const std::vector<Point>&);
     bool deferRecovery_{};
@@ -133,11 +132,9 @@ private:
     void startAutosave();
     void clearRecovery();
     void recoverDialog(bool startup = false);
-    QTableWidget *routeTable_{}, *inputTable_{}, *programTable_{}, *decisionTable_{};
     void buildDemandTables();
     void refreshDemand();
     void translateDemand();
-    void editRoute(const std::string& id = {}, const std::vector<std::string>& initial = {});
     void showDemandPreview();
     void editDemandCatalog();
     // M3.3.2c (D128): driving-behaviour library dialog and Link/Connector assignment.
@@ -147,19 +144,9 @@ private:
     QString applyLabFocus(const lab::FocusSettings&);
     QPointer<BehaviourLabWindow> lab_;
     std::string labTypeId_, labBehaviourId_; // what Apply writes to, chosen when the lab opens
-    void buildBehaviourInspector(QVBoxLayout*);
-    void refreshBehaviourInspector();
-    std::vector<std::string> selectedRoads() const; // selected Links and Connectors, in selection order
-    QComboBox* behaviourType_{};
-    QLabel* effectiveBehaviour_{};
-    void editInput(const std::string& id = {}, const std::string& preselectedRoute = {}, const std::string& preselectedLink = {});
-    void editProgram(const std::string& id = {}); // legacy programs only (M2.7b)
-    // M2.7b, src/shell/editor_signal.cpp. Returns the id committed, empty on cancel.
-    std::string editController(const std::string& id = {});
+    // M2.7b, editor_control.cpp: what a head shows, in words.
     QString signalLabel(const std::string& controllerId, int groupNumber, const std::string& programId) const;
-    void editDecision(const std::string& id = {}); // M2.4, src/shell/editor_decision.cpp
     // `placed` is the canvas click: the dialog opens on that lane and station.
-    void editHead(const std::string& id = {}, const std::optional<HeadPlacement>& placed = {});
     void editRunSettings();
     void deleteDemand(const std::string& kind, const std::string& id);
     void selectDemand(const std::string& id);
@@ -234,6 +221,10 @@ private:
     PriorityDefaults priorityDefaults() const; // data/priority-rules, as Run reads them
     bool automaticShown() const; // the automatic areas are derived only while this holds (D68)
     // M3.2.6c, src/shell/editor_counters.cpp: the Queue counters tab and the tool's commit.
+    RoutesPanel* routes_{}; // its own panel (routes_panel.hpp, D696)
+    InputsPanel* inputs_{}; // its own panel (inputs_panel.hpp, D697)
+    DecisionsPanel* decisions_{}; // its own panel (decisions_panel.hpp, D698)
+    ControllersPanel* controllers_{}; // its own panel (controllers_panel.hpp, D699)
     CountersPanel* counters_{}; // its own panel (counters_panel.hpp, D521)
     // M5.4b, src/shell/editor_sections.cpp: the Travel-time sections tab and the tool's commit.
     SectionsPanel* sections_{}; // its own panel (sections_panel.hpp, D521)
@@ -266,13 +257,20 @@ private:
     StudyPeriodsPanel* periods_{}; // its own panel (study_periods_panel.hpp, D521)
     std::vector<std::pair<std::string, QString>> periodChoices() const;
     ObjectTabContext objectTabContext(); // D521: what an object tab's panel needs from this window
+    ConnectorPanel* connectorPanel_{}; // D688
+    LinkPanel* linkPanel_{}; // D689
+    BackgroundPanel* backgroundPanel_{}; // D691
+    SelectionSummary* summary_{}; // D692
+    AppearancePanel* appearance_{}; // D693
+    RoadBehaviourPanel* roadBehaviour_{}; // D695
+    QWidget* buildConnectorPanel();
+    PropertiesHooks propertiesHooks(); // D689: the Properties pages' rows, labels, checks, selection
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to
     // S1.2 (STUDY_PERIODS §8, D269): the Modes tab -- installed modes read-only, owned ones edited.
     ModesPanel* modes_{}; // its own panel (modes_panel.hpp, D521)
     std::vector<std::pair<std::string, QString>> modeChoices() const;
     // S2.4 (MACRO_NETWORK §20, D277), editor_link_types.cpp: the Link types tab and the Link's type field.
-    LinkTypesPanel* linkTypes_{}; QComboBox* linkType_{}; QLineEdit* linkSpeed_{}; // the tab is its own panel (D521)
-    void buildLinkTypeField(QFormLayout*); void refreshLinkTypeField();
+    LinkTypesPanel* linkTypes_{}; // the tab is its own panel (D521); the Link's type field is LinkPanel's (D690)
     // S2.4: Run Macro on its own worker, in stages (§19 a); the result stays after an edit, marked stale.
     std::unique_ptr<MacroPanel> macro_; // its functions are its own (macro_panel.hpp, D524)
 public:
@@ -326,8 +324,7 @@ private:
     std::map<std::string,QWidget*> texts_;
     std::vector<std::function<void()>> validationRefresh_;
     EditorCanvas* canvas_{};
-    QComboBox *language_{}, *tool_{}, *side_{};
-    QComboBox *connectorObject_{}, *connectorFrom_{}, *connectorTo_{};
+    QComboBox *language_{}, *tool_{};
     QTabWidget *properties_{}, *objects_{};
     // Page identity is registered once at construction; tab order is presentation only.
     std::map<std::string,QWidget*> objectPages_, resultPages_;
@@ -340,18 +337,14 @@ private:
     std::string objectGroupOf(const QWidget* page) const;
     void showObjectPage(QWidget* page);
     void revealObjectPage(QWidget* page); // also shows the Objects dock, leaving focus mode
-    QTableWidget *linkTable_{}, *connectorTable_{}, *signalTable_{}, *problemTable_{};
+    QTableWidget *problemTable_{};
+    NetworkTables* networkTables_{}; // Links, Connectors, Signal heads and their canvas sync (network_tables.hpp, D701)
     // Diagnostics of the current revision, plus the issues of the most recent rejected edit.
     // Both are derived views; the document stays the single source of truth.
     std::vector<Diagnostic> diagnostics_, rejected_;
-    std::uint64_t tableRevision_{}, diagnosticRevision_{};
-    bool syncing_{};
-    QLabel* connectorHint_{};
-    QSpinBox* count_{};
-    QDoubleSpinBox *width_{}, *grid_{}, *split_{}, *gap_{}, *bgX_{}, *bgY_{}, *bgScale_{}, *bgAngle_{}, *bgOpacity_{};
-    QLineEdit *id_{}, *name_{}, *widths_{}, *linkMarkings_{};
-    QDoubleSpinBox* linkPointStation_{};
-    class MessageLabel* error_{}; QLabel *coordinates_{}, *selectionInfo_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
+    std::uint64_t diagnosticRevision_{};
+    QDoubleSpinBox *grid_{};
+    class MessageLabel* error_{}; QLabel *coordinates_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
     QString text(const std::string& key) const;
     void buildInspector();
     void buildWorkspace();
@@ -361,12 +354,8 @@ private:
     void focusCanvas(bool enabled);
     QByteArray workspaceBeforeFocus_;
     bool changingWorkspace_{};
-    QWidget* buildConnectorInspector();
-    void refreshConnector();
-    void refreshConnectorRanges();
     void buildObjectTables();
     void buildDiagnostics();
-    void refreshTables(bool modelChanged);
     void refreshDiagnostics();
     void recheck(); // S4.2 (D313): the chosen level's readiness
     void fillDefaultsDialog(); // S4.3 (D316): editor_fill.cpp
@@ -375,20 +364,16 @@ private:
     void retranslateTables();
     void jumpTo(int row);
     void deleteSelected();
-    void addConnection(const LaneReference& from, const LaneReference& to);
-    void connectorHint();
     void refresh(bool modelChanged = true);
     void translate();
     // The one post-edit path: History, then the run/error/refresh follow-up. Throws on refusal;
     // execute() shows the error instead, automation returns it.
     bool commitChange(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
     bool execute(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
-    std::string lastHeadSignal_; // "c:<controller>#<group>" or "p:<program>" the last head took; the next defaults to it
+    std::shared_ptr<SignalHeadEditor> heads_; // the Signal head dialog (signal_head_editor.hpp, D700); shared: its deleter is set where it is made
     void showError(const std::exception& error);
     bool confirmDiscard();
     bool saveDialog(bool as = false);
-    void importImage();
-    void applyBackground();
     void measure(Point a, Point b, bool calibrate);
     QAction* action(const std::string& key, const QKeySequence& shortcut, const std::function<void()>& run);
     void label(QFormLayout* form, const std::string& key, QWidget* field);

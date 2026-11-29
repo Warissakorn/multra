@@ -1,4 +1,7 @@
 #include "editor_window.hpp"
+#include "decisions_panel.hpp"
+#include "inputs_panel.hpp"
+#include "routes_panel.hpp"
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QMenu>
@@ -23,13 +26,7 @@ std::string routeStartingOn(const AuthoringDefinition& definition,const std::str
 }
 void EditorWindow::buildRouting() {
     canvas_->selectionCleared=[this]{
-        // Clear both selection and current row: table commands must not revive an old target.
-        for(auto* table:{routeTable_,inputTable_,programTable_,decisionTable_}) {
-            if(!table)continue;
-            const QSignalBlocker block(table);
-            table->clearSelection();table->setCurrentItem(nullptr);
-        }
-        objectSelection_.clear(); // D522: every object panel clears its own
+        objectSelection_.clear(); // D522, D696-D699: every object panel clears its own
     };
     canvas_->routeDestinationCommitted=[this](const auto& segments,auto position,auto destination){commitDrawnRoute(segments,position,destination);};
     canvas_->decisionMoved=[this](const auto& id,double position){
@@ -79,23 +76,18 @@ void EditorWindow::placeInputOnLink(const std::string& linkId) {
     const auto existing=history_.document().definition
         ?routeStartingOn(*history_.document().definition,linkId):std::string{};
     const bool positioned=history_.document().definition && std::any_of(history_.document().definition->routingDecisions.begin(),history_.document().definition->routingDecisions.end(),[&](const auto& x){return x.linkId==linkId && x.position;});
-    if(!existing.empty() && !positioned) {editInput({},existing);return;}
+    if(!existing.empty() && !positioned) {inputs_->edit({},existing);return;}
     // No route starts here: as in Vissim, the input needs none (M2.1.1). Its vehicles follow the
     // network from this Link -- equal shares at each branch, a placed routing decision's flows
     // where they meet one -- so the dialog opens on exactly that.
-    editInput({},{},linkId);
+    inputs_->edit({},{},linkId);
 }
 void EditorWindow::syncHighlightedRoute() {
-    if(!routeTable_)return;
-    std::string route;
-    const auto* cell=routeTable_->item(routeTable_->currentRow(),0);
-    if(cell && routeTable_->selectionModel() && routeTable_->selectionModel()->hasSelection())
-        route=cell->data(Qt::UserRole).toString().toStdString();
-    if(route.empty() && inputTable_) {
+    if(!routes_)return;
+    std::string route=routes_->selected();
+    if(route.empty() && inputs_) {
         // An input row highlights the route it feeds: that is the thing drawn on the canvas.
-        const auto* input=inputTable_->item(inputTable_->currentRow(),0);
-        if(input && inputTable_->selectionModel() && inputTable_->selectionModel()->hasSelection()) {
-            const auto id=input->data(Qt::UserRole).toString().toStdString();
+        if(const auto id=inputs_->selected();!id.empty()) {
             if(history_.document().definition)
                 for(const auto& value:history_.document().definition->inputs)
                     if(value.id==id)route=value.routeId;
@@ -114,7 +106,7 @@ void EditorWindow::showDemandMenu(QPoint position) {
     auto* reveal=menu.addAction(text("editorDemandMenuReveal"));
     reveal->setObjectName("editorDemandMenuReveal");
     const auto* chosen=menu.exec(canvas_->viewport()->mapToGlobal(position));
-    if(chosen==edit) {if(kind=="input")editInput(id);else if(kind=="decision")editDecision(id);else editRoute(id);}
+    if(chosen==edit) {if(kind=="input")inputs_->edit(id);else if(kind=="decision")decisions_->edit(id);else routes_->edit(id);}
     else if(chosen==remove)deleteDemand(kind,id);
     else if(chosen==reveal)selectDemand(id);
 }

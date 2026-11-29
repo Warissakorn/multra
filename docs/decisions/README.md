@@ -153,3 +153,20 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D682](RECORD.md#d682) — the tree trimmed (R1–R5): 26 files and 3.0 MB out, NEXT cut to about 5,900 characters, small changes recorded small
 [D683](RECORD.md#d683) — the sweep selects before it triggers (124 dialog views); fields set on cells fill them; a clamped decision position is kept; Compare and recovery warn about `lineRest` off
 [D684](RECORD.md#d684) — `demand_paths` deepened: one `RoutelessDemand` (`issues`, `expand`) replaces `RoutelessWalks` and four free overloads; diagnostics walk once
+[D685](RECORD.md#d685) — `ObjectTabContext` gets a second adapter: a panel test over a fake context and a real History, with no `EditorWindow` (Queue counters first)
+[D686](RECORD.md#d686) — the Travel-time sections tab tested on the panel alone; its dialog block leaves the window suite
+[D687](RECORD.md#d687) — the Reduced-speed areas tab tested on the panel alone; its window suite keeps canvas selection, shading, translation and Save
+[D688](RECORD.md#d688) — the Connector Properties page leaves `EditorWindow` as `ConnectorPanel` over `ObjectTabContext` plus six hooks; tested with no window
+[D689](RECORD.md#d689) — the Link Properties page leaves `EditorWindow` as `LinkPanel`; the Properties pages share `PropertiesHooks`
+[D690](RECORD.md#d690) — the Link type and posted-speed rows move into `LinkPanel`; `editor_link_types.cpp` deleted
+[D691](RECORD.md#d691) — the Background image page leaves `EditorWindow` as `BackgroundPanel`; import tested for the first time; panel tests split in two
+[D692](RECORD.md#d692) — the Properties summary block (No., Name, summary line) leaves `EditorWindow` as `SelectionSummary`
+[D693](RECORD.md#d693) — the Network and appearance section leaves `EditorWindow` as `AppearancePanel`
+[D694](RECORD.md#d694) — the sweep timeout chased, not reproduced in 30-odd runs; the sweep gains a watchdog that names where it stopped
+[D695](RECORD.md#d695) — the road behaviour type leaves `EditorWindow` as `RoadBehaviourPanel`; every Properties section is now a panel
+[D696](RECORD.md#d696) — the Routes object tab leaves `EditorWindow` as `RoutesPanel`
+[D697](RECORD.md#d697) — the Inputs object tab and its dialog leave `EditorWindow` as `InputsPanel`
+[D698](RECORD.md#d698) — the Routing decisions object tab and its dialog leave `EditorWindow` as `DecisionsPanel`
+[D699](RECORD.md#d699) — the Signal controllers tab and its dialogs leave `EditorWindow` as `ControllersPanel`; every demand tab is a panel
+[D700](RECORD.md#d700) — the Signal head dialog leaves `EditorWindow` as `SignalHeadEditor`; the heads table stays with the network tables
+[D701](RECORD.md#d701) — the Links, Connectors and Signal heads tables leave `EditorWindow` together as `NetworkTables`

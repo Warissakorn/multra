@@ -8,10 +8,8 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
-#include <QDoubleSpinBox>
 #include <QFile>
 #include <QGraphicsItem>
-#include <QLineEdit>
 #include <QPushButton>
 #include <QStandardPaths>
 #include <QTabWidget>
@@ -19,13 +17,13 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
-#include <algorithm>
 #include <iostream>
 using namespace multra;
 // B-6 §7 (docs/reference/SPEED_DECISIONS.md §7.4, D225): reduced-speed areas in the editor. Select a
-// Link, Add opens the dialog (stretch, optional deceleration, lanes, one min/max row per vehicle
-// type); the area is one Undo step, shaded on each covered lane, listed in its tab, edited and
-// deleted through History.
+// Link, Add opens the dialog; the area is shaded on each covered lane, listed in its tab and deleted
+// through History. The dialog's fields, refusals and steps are tested on the panel alone
+// (object_tab_panel_tests.cpp, D687); this suite keeps what needs the window: canvas selection, drawing,
+// translation and Save.
 namespace {
 void require(bool ok, const char* message) { if (!ok) { std::cerr << message << "\n"; throw std::runtime_error(message); } }
 QAction* act(EditorWindow& w, const char* name) { auto* a = w.findChild<QAction*>(name); require(a, name); return a; }
@@ -69,53 +67,24 @@ int main(int argc, char** argv) {
         require(act(w, "editorAddReducedSpeedArea")->isEnabled(), "Add is not offered for a selected Link");
         const auto lanes = w.history().document().network.links.front().lanes;
         require(lanes.size() >= 2, "link-1 needs two lanes");
-        const auto revision = w.history().revision();
+        // Add over link-1 without its first lane: one area, shaded on each covered lane and listed.
         dialog([&] { act(w, "editorAddReducedSpeedArea")->trigger(); }, [&](QDialog& d) {
-            in<QLineEdit>(d, "editorReducedSpeedAreaName")->setText("School zone");
-            in<QDoubleSpinBox>(d, "editorReducedSpeedAreaFrom")->setValue(20);
-            in<QDoubleSpinBox>(d, "editorReducedSpeedAreaTo")->setValue(60);
-            require(!in<QCheckBox>(d, "editorReducedSpeedAreaDecelerationOn")->isChecked(), "Deceleration is pre-ticked");
-            in<QCheckBox>(d, "editorReducedSpeedAreaDecelerationOn")->setChecked(true);
-            in<QDoubleSpinBox>(d, "editorReducedSpeedAreaDeceleration")->setValue(1.5);
-            for (const auto& lane : lanes) require(in<QCheckBox>(d, ("lane." + lane.id).c_str())->isChecked(), "A lane is not pre-ticked");
             in<QCheckBox>(d, ("lane." + lanes.front().id).c_str())->setChecked(false);
-            require(!in<QCheckBox>(d, "speed.car.on")->isChecked(), "A type row is pre-ticked");
-            in<QCheckBox>(d, "speed.car.on")->setChecked(true);
-            in<QDoubleSpinBox>(d, "speed.car.min")->setValue(8);
-            in<QDoubleSpinBox>(d, "speed.car.max")->setValue(9);
+            in<QCheckBox>(d, "speed.car.on")->setChecked(true); // an area sets at least one type's speed
         });
-        require(areas().size() == 1 && w.history().revision() == revision + 1, "Add did not make one area in one step");
-        const auto made = areas().front();
-        require(made.linkId == "link-1" && made.from == 20 && made.to == 60 && made.name == "School zone", "Placement or name lost");
-        require(made.deceleration == 1.5, "Deceleration lost");
-        require(made.speeds == std::vector<TypeSpeed>{{"car", 8, 9}}, "Speeds lost");
-        require(made.laneIds.size() == lanes.size() - 1 && std::find(made.laneIds.begin(), made.laneIds.end(), lanes.front().id) == made.laneIds.end(),
-                "The lanes were not kept");
+        require(areas().size() == 1, "Add did not make an area");
         require(marks(w) == static_cast<int>(lanes.size() - 1), "The area is not drawn on each covered lane");
         require(table->rowCount() == 1, "The tab does not list it");
         act(w, "editorUndo")->trigger(); QApplication::processEvents();
-        require(areas().empty() && marks(w) == 0, "Add was not one Undo step");
+        require(areas().empty() && marks(w) == 0, "Undo left the area drawn");
         act(w, "editorRedo")->trigger(); QApplication::processEvents();
-        // Edit: ticking every lane writes no lane list (every lane), one Undo step.
+        // Every lane ticked: every lane is drawn.
         table->setFocus(); table->selectRow(0);
         dialog([&] { act(w, "editorEditReducedSpeedArea")->trigger(); }, [&](QDialog& d) {
-            require(in<QCheckBox>(d, "speed.car.on")->isChecked() && in<QDoubleSpinBox>(d, "speed.car.max")->value() == 9, "Edit does not show the values");
-            require(!in<QCheckBox>(d, ("lane." + lanes.front().id).c_str())->isChecked(), "Edit does not show the lanes");
             in<QCheckBox>(d, ("lane." + lanes.front().id).c_str())->setChecked(true);
-            in<QCheckBox>(d, "editorReducedSpeedAreaDecelerationOn")->setChecked(false);
         });
-        require(areas().front().laneIds.empty() && !areas().front().deceleration, "Edit lost");
         require(marks(w) == static_cast<int>(lanes.size()), "Every lane is not drawn");
-        act(w, "editorUndo")->trigger(); QApplication::processEvents();
-        require(areas().front().laneIds.size() == lanes.size() - 1, "Edit was not one Undo step");
-        // An inverted stretch is refused and changes nothing.
-        const auto before = w.history().revision();
-        table->selectRow(0);
-        dialog([&] { act(w, "editorEditReducedSpeedArea")->trigger(); }, [](QDialog& d) {
-            in<QDoubleSpinBox>(d, "editorReducedSpeedAreaTo")->setValue(10);
-        });
-        require(w.history().revision() == before && areas().front().to == 60, "An inverted stretch was accepted");
-        // Delete is one Undo step.
+        // Delete removes the shading.
         table->selectRow(0); act(w, "editorDeleteReducedSpeedArea")->trigger(); QApplication::processEvents();
         require(areas().empty() && marks(w) == 0, "Delete did not remove it");
         act(w, "editorUndo")->trigger(); QApplication::processEvents();

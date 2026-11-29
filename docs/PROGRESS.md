@@ -5,6 +5,91 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
+
+- **Owner:** "ทำขั้นถัดไป" after D695.
+- **Now:** `RoutesPanel` (`routes_panel.*`) is the Routes object tab: its rows, Add/Edit/Delete and the route dialog. The
+  window keeps the shared delete confirmation and what a row means elsewhere (the Inputs row, the highlighted route,
+  the canvas selection), behind two hooks. `routeTable_` and `editRoute` leave the window.
+- **New coverage:** `object-tab-panel` drives the route dialog with no window (append, remove last, OK, Cancel), the
+  row report and Delete. Dropping the canvas ids fails it.
+- **Verified (Linux only):** `check` passes, `ctest` 384/384, `check_no_pch.py` 705 units 0 failed. A mutation (no canvas ids) fails `object-tab-panel`.
+- **Also (D697, small):** the Inputs tab moved to `InputsPanel`, with the vehicle input dialog (`inputs_panel_dialog.cpp`).
+  The window keeps the shared delete, the Routes/Inputs row exclusion and the toolbar's preview, catalog and library.
+  The dialog is now tested with no window, including counts it refuses; dropping the counts parse fails it.
+  `check` passes, `ctest` 384/384, `check_no_pch.py` 706 units 0 failed (Linux only).
+- **Also (D698, small):** the Routing decisions tab moved to `DecisionsPanel`, with its dialog (`decisions_panel_dialog.cpp`).
+  It is tested with no window for the first time; dropping the unequal-counts rule fails it. `check` passes, `ctest`
+  384/384, `check_no_pch.py` 707 units 0 failed (Linux only).
+- **Also (D699, small):** the Signal controllers tab moved to `ControllersPanel`, with the controller and legacy program
+  dialogs. The head dialog's "new controller" now asks the panel. Every demand tab is a panel, and their tests are a new
+  suite, `demand-panel`. Opening a legacy program with the controller dialog fails it. `check` passes, `ctest` 385/385
+  (one new suite), `check_no_pch.py` 709 units 0 failed (Linux only).
+- **Also (D700, small):** the Signal head dialog moved to `SignalHeadEditor`. The heads table stays on the window with the
+  Links and Connectors tables, which share its canvas selection sync. The first mutation (drop the kept group) passed,
+  because the kept group was also the list's first; the test now edits to group 2 and catches it. `check` passes,
+  `ctest` 385/385, `check_no_pch.py` 710 units 0 failed (Linux only).
+- **Also (D701, small):** the Links, Connectors and Signal heads tables moved together to `NetworkTables`, with the canvas
+  selection sync they share. Mutating the no-echo guard passed: the signal blockers over the refresh hold the same rule.
+  Removing both fails `object-tab-panel`. Both are kept; whether to drop one is noted in NEXT. `check` passes, `ctest`
+  385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
+
+## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
+
+- **Owner:** "ทำต่อ" after D690.
+- **Now:** `BackgroundPanel` (`background_panel.*`) is the page. The window supplies the file dialog and the fit after
+  an import. Five fields and two methods leave the window, and with them the Properties builder's last helpers.
+- **New coverage:** the dialog is now a hook, so an import is tested for the first time. A real PNG is stored and
+  decodes to its size, and a text file is refused.
+- **Tests split** at the 500-line rule: `object-tab-panel` holds the tabs and `properties-panel` holds the three pages.
+  Both share `tests/panel_test_support.hpp`. Dropping Apply's opacity fails `properties-panel`.
+- **Verified (Linux only):** `check` passes, `ctest` 384/384 (one new suite), `check_no_pch.py` 701 units 0 failed.
+- **Also (D692, small):** No., Name and the summary line moved to `SelectionSummary`, and four window members went. The
+  new test failed once on its own fixture (link-1 is already named "West approach", so the rename was a no-op). A forced
+  first-object read fails it.
+- **Also (D693, small):** the Network and appearance section moved to `AppearancePanel`. The window loses three combos and
+  two methods, and keeps the display catalog and the language behind two hooks. Swapping the side mapping fails
+  `properties-panel`.
+  The first full `check` after it timed out once in `ui-dialog-sweep-1.5x`. Six runs alone and the next full run passed.
+  This is not explained yet and is noted in NEXT.
+- **Also (D694, small):** the timeout was chased and did not recur in about 30 runs, 24 of them under load. Its log stopped
+  between Fill defaults and Add route. The sweep now has a 120 s watchdog that names the action or dialog it stopped
+  in, and `MULTRA_UI_SWEEP_TRACE=1` traces each action. A forced stall proves the watchdog fires.
+- **Also (D695, small):** the road behaviour type moved to `RoadBehaviourPanel`. That was the last Properties section on the
+  window, which loses two widgets and three methods. It is tested over external and project-owned catalogs, and
+  dropping the owned-catalog rule fails it.
+
+## 2026-11-28 — The Link Properties page leaves `EditorWindow`; the pages share `PropertiesHooks` (D689)
+
+- **Owner:** "ทำต่อเลย" after D688.
+- **Now:** `LinkPanel` (`link_panel.*`) is the Link page. `PropertiesHooks` (`properties_page.*`) is the five hooks
+  and the form, heading and button that the Link and Connector pages share. The Link type rows and the drawing-lanes
+  preview stay the window's, through `LinkPanelHooks`.
+- **Window:** seven members go. The drawing, the creation dialog and the Default cross-section use `laneCount()`,
+  `defaultWidth()` and `setDrawingLanes()`.
+- **Caught while moving:** the page reported its first lanes from its constructor. The window's handler then read the
+  page pointer before it was set, so the template label would fall back to one lane. The window now applies the first
+  values once the page exists.
+- **Tests:** `object-tab-panel` drives the Link page with no window. Breaking the one-width rule fails it.
+- **Also (D690):** the Link type and posted-speed rows moved into `LinkPanel`, and `editor_link_types.cpp` is gone. They are
+  tested over two selected Links, including a speed that is not a number. `check` passes, `ctest` is 383/383 and
+  `check_no_pch.py` reports 0 failed (Linux).
+- **Verified (Linux only):** `check` passes, `ctest` 383/383, `check_no_pch.py` 700 units 0 failed. Windows appearance is
+  the owner's look.
+
+## 2026-11-28 — The Connector Properties page leaves `EditorWindow` (D688)
+
+- **Owner:** "ทำต่อ" twice after the whole-program codebase-design reading, which found `EditorWindow` the shallowest
+  module.
+- **Why:** the Properties page's eleven fields were window members, so testing any of it built the whole window.
+- **Now:** `ConnectorPanel` (`connector_panel.*`) is built over `ObjectTabContext` plus six hooks (since D689, `PropertiesHooks` and a hint). The
+  window loses twelve members and five methods and keeps one pointer. Object names, actions, text keys and behaviour
+  are unchanged. The widths check moved from the window's `label()` into the page.
+- **Tests:** `object-tab-panel` drives the page with no window, including a refused duplicate and an untouched
+  station kept exactly. Breaking that rule fails it.
+- **Verified (Linux only):** `check` passes, `ctest` 383/383, `check_no_pch.py` 698 units 0 failed. Windows appearance is
+  the owner's look; the sanitizer runs on the push.
+
 ## 2026-11-28 — `demand_paths` deepened to one `RoutelessDemand` module (D684)
 
 - **Owner:** asked for a codebase-design reading of routing, then "ทำตามแนะนำ".
@@ -17,6 +102,13 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Callers:** `run.cpp` (diagnostics now walks once), `definition.cpp`, `diagnostics.cpp`, `meso_input.cpp`, and ten
   test call sites.
 - **Verified (Linux only):** `check` passes, `ctest` 382/382, `multra-cli 42` byte-identical. No timing is claimed for the single walk; the sanitizer runs on the push.
+- **Also (D685, small):** the whole-program codebase-design reading found `EditorWindow` the shallowest module and
+  `ObjectTabContext` (D521) a one-adapter seam. `tests/fake_object_tab_context.hpp` is its second adapter, and
+  `object-tab-panel` tests the Queue counters tab over it with no window. No product code changed.
+- **Also (D686, small):** the Travel-time sections tab's dialog, commit and Delete moved to `object-tab-panel`; the window
+  suite keeps the tool, drawing, run, translation and Save. A forced break of the control type fails the new test.
+- **Also (D687, small):** the Reduced-speed areas dialog, enable rules and refusals moved to `object-tab-panel` (two
+  refusals newly covered: two selected Links, no lane); the window suite keeps selection, shading, translation and Save.
 
 ## 2026-11-27 — Dialog geometry checked on Linux: UI_GEOMETRY U1 and U2, and a crash it found (D680–D681)
 
@@ -157,71 +249,3 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **G1R built and kept out (D675):** callgrind +3.31 % instructions on M2.6 and +1.80 % on node analysis, against a gain
   on M2.6 only. G0 stays as a known limit; the code is [a patch](archive/patches/rule-lookback-g1r.patch).
 - **Verified (Linux only):** `multra-cli 42` byte-identical; `check` passes (378 of 378).
-
-## 2026-11-26 — A set-back at signal heads: `lineSetback`, and a lab for the checks (D670–D671)
-
-- **Owner:** "ตามแนะนำ" (H1 + C1 of [LINE_SETBACK](reference/LINE_SETBACK.md)).
-- **Engine:** a behaviour's optional `lineSetback` (m, [0, 10]) moves the line law's target that far short of a signal
-  head under `lineRest` (`setBackHead`). Give-way, Stop, zone and gate lines, the cap, the amber decision and the
-  observers keep the real line.
-- **File:** schema 88 when an owned behaviour carries it; refused below; absent means 0. The *Driving behaviours*
-  dialog has the field on its junction page for every model.
-- **Rows** BA273–BA277 (`linesetback`, a new file). Two mutations each fail a row: no set-back (BA273), and a set-back
-  at give-way lines too (BA275).
-- **Not changed:** M0 and every shipped project (no file carries the key). The exact-line clamps on
-  `signalised-node-analysis` are partly diagnosed: a turner passes its give-way line and enters 0 m ahead of a
-  straight car. Why is still open.
-- **Verified (Linux only):** `multra-cli 42` byte-identical; `check` passes (378 of 378).
-- **The line-stop lab** (D671, the owner's request for W74 and W99 test profiles): `data/projects/line-stop-lab.traffic.json`
-  on the examples menu. It is the four-leg with `w74-lab`, `w74-sumo` and `w99-lab` ready, and every type on `w99-lab`.
-  Built by `tools/line_stop_lab_network.hpp`.
-- **Owner:** [F12](plans/OWNER_SITTING_WINDOWS.md) on the next package, in the lab.
-
-## 2026-11-26 — A set-back at holding lines: sources and the contract (D668–D669)
-
-- **Owner:** "ให้การหยุดแบบ lineRest หยุดห่างจากเส้นหยุด ด้วยระยะที่เหมาะสม ดีหรือไม่", then "ตามแนะนำ" twice (sources, then
-  a contract for a key with default 0).
-- **Sources** ([evidence](evidence/line-setback-sources.md), D668): Vissim 0.5 m before signal heads, SUMO
-  `jmStoplineGap` 1 m (0 at minor lines). Both are program defaults without a field source. NGSIM, on an unverified
-  stop-bar stand-in, gives a median of 0.96 m.
-- **Contract** ([LINE_SETBACK](reference/LINE_SETBACK.md), D669), measured with a reverted
-  [patch](archive/patches/line-setback-options.patch):
-  - at signal heads, 0.5–1 m passes no red and changes delay by under 0.4 % (W74 on M2.6 +4–6 %);
-  - startup lost time rises about 0.1 s per 0.5 m;
-  - at give-way lines it costs 2–22 % of delay.
-  - Recommendation: a behaviour key at signal heads only, default 0.
-- **Found:** on `signalised-node-analysis`, a front resting exactly at a connector's start clamps 4.7 per run
-  (prototype, +7 s delay). It is gone at 0.01 m short; a separate defect, not yet diagnosed.
-- **Verified (Linux only):** `multra-cli 42` byte-identical with the patch and after the revert; `check-docs` passes.
-
-## 2026-11-26 — The owner's Windows checks F7, F9, F10 and F11 pass on package #152
-
-- **Owner, on package #152** (`a18a229`, D643–D665):
-  - **F7:** "ข้อความ error ลงท้ายด้วย "· cc0" และเคอร์เซอร์ยังอยู่ที่ช่อง cc0" (D643's fix holds).
-  - **F9:** "ผ่าน".
-  - **F10:** "ผ่านทั้งหมด" (W99 queues at rest, with and without `reactionTime` 0.5 s).
-  - **F11:** "ผ่านทั้งหมด" (the prototype's first car eases into its stop at a red line).
-- **Left in F:** F8, the CC1 table, on the same package. Removed from the
-  [Windows sheet](plans/OWNER_SITTING_WINDOWS.md); its order line is now `… I.5 → F8 → G1 …`.
-- **Also asked:** whether `lineRest` should stop a set distance short of the line. Sources first ("ตามแนะนำ", D668,
-  [evidence](evidence/line-setback-sources.md)): Vissim 0.5 m, SUMO `jmStoplineGap` 1 m, both program defaults
-  without a field source. On NGSIM, using an unverified stop-bar stand-in, first cars rest a median 0.96 m short.
-  Recommendation: a key with default 0. No code.
-- **Docs** cut NEXT to open items (27,890 → 24,163 characters; history in
-  [archive/NEXT-state-2026-11-26](archive/NEXT-state-2026-11-26.md)).
-
-## 2026-11-26 — The approach to a car at rest, measured on NGSIM Lankershim (D666)
-
-- **Owner:** "ทำเรื่องการชะลอเข้าหาแถวรถต่อ หาแหล่งอ้างอิงก่อน", then "ตามแนะนำ" (measure).
-- **Sources** ([queue-approach-sources](evidence/queue-approach-sources.md)): CAMP's last-second braking (DOT HS 809 574),
-  Rittger's simulator, and Treiber et al. None measures the onset toward a standing queue.
-- **Measured** ([evidence](evidence/queue-approach-ngsim.md)): NGSIM Lankershim, 1.6 million rows. Required deceleration at
-  onset:
-  - the first episode toward a car at rest has a median of 1.42 m/s²;
-  - the last braking phase has a median of 1.88;
-  - toward a line it is 2.07.
-
-  Today's law starts at 2.0 and B3 at about 0.77, which is earlier than 84 % of the first onsets.
-- **No code.** The owner kept today's law toward vehicles at rest ("ตามแนะนำ", D667). B is closed with B3P. The staged
-  approach, the higher final braking and the last step to rest are known deviations.
-- **Verified (Linux only):** `check-docs` passes. The scripts are committed beside the evidence; the data is not.

@@ -51,6 +51,17 @@ the applicable markings. Reversing reverses boundary order. Undo restores exact 
 Connector range-count changes retain their previous reset-to-derived policy; retargeting
 that narrows the path count now also clears stale widths/dividers.
 
+## Properties page
+
+`LinkPanel` (`src/shell/link_panel.*`, D689) is the Link Properties page: lane count and default width,
+lane widths, boundary markings, the geometry actions above, split, pocket and opposite. It reads the
+document, selection and text through `ObjectTabContext` and the window's form rows, labels, checks,
+canvas selection and summary through `PropertiesHooks` (`properties_page.hpp`, shared with the Connector
+page). The Link type and posted-speed rows stay the window's and are placed by `LinkPanelHooks::typeRows`.
+The lane count and default width double as the next drawn Link's lanes (D433): `laneCount()`,
+`defaultWidth()` and `setDrawingLanes()` are the window's way to read and set them, and
+`drawingLanesChanged` reports each change. `object-tab-panel` tests the page over a fake context with no window.
+
 ## Persistence and validation
 
 The [project codec contract](NETWORK_EDITOR.md#save-recovery-and-formats) owns supported

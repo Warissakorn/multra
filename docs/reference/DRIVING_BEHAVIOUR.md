@@ -296,3 +296,6 @@ default, or inherited from the vehicle type) come from `effectiveRoadBehaviours`
 the function the compiler uses (§8), so the display cannot disagree with the run.
 Assignment is disabled while the catalogs are external. EN and TH texts are in
 `data/locales`; the owner's visual review of the dialog is a separate gate.
+In code the assignment is `RoadBehaviourPanel` (`src/shell/road_behaviour_panel.*`, D695), over
+`ObjectTabContext` and the window's row hook; `properties-panel` tests it with no window, external and
+project-owned catalogs both.

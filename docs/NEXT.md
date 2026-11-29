@@ -27,8 +27,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - one package per owner sitting, at most five owner items a round;
   - one pull request per topic;
   - a small fix is recorded as in AGENTS' working rules (D682).
-- **PR [#232](https://github.com/Warissakorn/multra/pull/232)** carries this branch (D635–D682) and waits for the
-  owner to merge.
+- **PR [#235](https://github.com/Warissakorn/multra/pull/235)** carries this branch (D685–D701, thinning `EditorWindow`) and
+  waits for the owner to merge; #232 (D635–D682) is merged.
 
 ## Owner (Windows sheet, in order)
 
@@ -40,6 +40,20 @@ E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (option
 
 ## Editor and tests
 
+- **Thinning `EditorWindow` (D685–D701).** `ObjectTabContext` has a test adapter (`tests/fake_object_tab_context.hpp`).
+  The Connector, Link and Background Properties pages are panels over the shared `PropertiesHooks`
+  (`properties_page.hpp`). `object-tab-panel` (three tabs) and `properties-panel` (three pages) test them with no
+  window. The summary block is `SelectionSummary` (D692). The appearance section is
+  `AppearancePanel` (D693) and the road behaviour type `RoadBehaviourPanel` (D695). Every Properties section is now a
+  panel. The four demand tabs are panels with their dialogs (D696–D699), tested in `demand-panel`. The head dialog is
+  `SignalHeadEditor` (D700). The Links, Connectors and Signal heads tables are
+  `NetworkTables` (D701). Its no-echo rule is held twice (`syncing_` and the signal blockers); dropping one is a
+  separate, small decision. Every tab of authored objects is now a panel; the Objects dock itself, Problems and
+  Results stay on the window.
+  Open (D694): one sweep timeout after D693 did not recur in about 30 runs. If the sweep's watchdog ever reports
+  "no progress … at <place>", start there. "at start-up" points at the startup recovery prompt (`recoverDialog(true)`)
+  offering a sibling scale's draft. The owner should look at Properties on Windows in the next
+  package.
 - **UI_GEOMETRY ([§5](reference/UI_GEOMETRY.md), D680–D683).** The sweep now selects before it triggers (124 dialog
   views per scale) and checks widgets set on cells; 0 findings. Next: the 34 actions the sweep's "Not reached" line
   lists (Edit conflict area is among them on a project that has one: diagnose why a table's first row does not enable

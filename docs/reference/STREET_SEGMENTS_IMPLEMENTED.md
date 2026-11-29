@@ -26,7 +26,7 @@ What each slice of [STREET_SEGMENTS](STREET_SEGMENTS.md) built, kept apart from 
     - a source naming its exhibits and pages.
 
   Macro therefore refuses them until an `ultimate` VDF is cited, as chosen (6b).
-- **The editor** (`src/shell/editor_link_types.cpp`): the Link types tab gains a Capacity basis
+- **The editor** (`src/shell/link_types_panel.*`; the Link's type field is `link_panel.cpp`, D690): the Link types tab gains a Capacity basis
   column. A project with no owned types lists the eleven HCM types read-only. The dialog keeps a
   type's basis, and a new type has none.
 - **Rows:** RD1's capacity-basis part, RD2 and RD3, in `tests/street_segment_catalog_tests.cpp` (ctest

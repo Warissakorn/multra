@@ -1,5 +1,6 @@
 #include "editor_interaction.hpp"
-#include "editor_window.hpp"
+#include "controllers_panel.hpp"
+#include "../commands/demand_commands.hpp"
 #include "form_values.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "signal_timing_view.hpp"
@@ -35,8 +36,9 @@ SignalController fromTemplate(int phases, double green, const std::function<std:
     return c;
 }
 }
-std::string EditorWindow::editController(const std::string& id) {
-    const auto& def=history_.document().definition;
+// Moved with the Signal controllers tab into ControllersPanel (D699).
+std::string ControllersPanel::editController(const std::string& id) {
+    const auto& def=context_.document().definition;
     const auto label=[this](int k){return text("editorGroupDefaultName").arg(k).toStdString();};
     SignalController value=fromTemplate(2,25,label);
     bool existing=false;
@@ -141,18 +143,8 @@ std::string EditorWindow::editController(const std::string& id) {
     load(value);
     dialog.resize(640,480);
     std::string created;
-    validateDialog(dialog,buttons,[&]{const auto result=read();commitChange("editorEditController",[&](auto& d){created=putSignalController(d,result);});},[this](const char* key){return text(key);});
+    validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};
-    selectDemand(created);return created;
-}
-// What a head shows, in words: "Main · 2 East" for a signal group, "Legacy program p" otherwise.
-QString EditorWindow::signalLabel(const std::string& controllerId,int groupNumber,const std::string& programId) const {
-    if(controllerId.empty())return text("editorLegacyProgram").arg(QString::fromStdString(programId));
-    QString controller=QString::fromStdString(controllerId),group;
-    if(const auto& def=history_.document().definition)for(const auto& c:def->signalControllers)if(c.id==controllerId) {
-        if(!c.name.empty())controller=QString::fromStdString(c.name);
-        for(const auto& g:c.groups)if(g.number==groupNumber)group=QString::fromStdString(g.name);
-    }
-    return controller+" \u00b7 "+QString::number(groupNumber)+(group.isEmpty()?QString():" "+group);
+    context_.show(this);selectRow(created);return created;
 }
 }

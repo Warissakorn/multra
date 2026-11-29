@@ -4,6 +4,14 @@
 #include "presentation.hpp"
 #include "automation_server.hpp"
 #include "editor_window.hpp"
+#include "network_tables.hpp"
+#include "signal_head_editor.hpp"
+#include "connector_panel.hpp"
+#include "link_panel.hpp"
+#include "background_panel.hpp"
+#include "selection_summary.hpp"
+#include "appearance_panel.hpp"
+#include "road_behaviour_panel.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "study_periods_panel.hpp"
@@ -150,8 +158,8 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     };
     canvas_->cursorMoved=[this](Point p){coordinates_->setText(QString("x %1 m   y %2 m").arg(editorDesign::formatValue(p.x,2),9).arg(editorDesign::formatValue(p.y,2),9));};
     canvas_->createLink=[this](const auto& points){
-        std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,count_->value(),width_->value());
-            changeAppearance(d,created,objectLevel_->currentData().toInt(),objectDisplay_->currentData().toString().toStdString());})) canvas_->select(created);
+        std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,linkPanel_->laneCount(),linkPanel_->defaultWidth());
+            changeAppearance(d,created,appearance_->level(),appearance_->displayType());})) canvas_->select(created);
     };
     canvas_->editGeometry=[this](const auto& id,const auto& points){
         const bool connector=canvas_->selectedConnector()!=nullptr;
@@ -159,21 +167,15 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
             if (connector) changeConnectorGeometry(d,id,points); else changeGeometry(d,id,points);
         });
     };
-    canvas_->createConnector=[this](const auto& from,const auto& to){addConnection(from,to);};
+    canvas_->createConnector=[this](const auto& from,const auto& to){connectorPanel_->create(from,to);};
     canvas_->moveConnectorEndpoint=[this](bool leading,LaneReference ref){
         const auto* connector=canvas_->selectedConnector();if(!connector)return;
         const auto id=connector->id;
         const LaneReference from=leading?ref:connector->from, to=leading?connector->to:ref;
         execute("editorMoveConnectorEnd",[&](auto& d){changeConnectorEndpoints(d,id,from,to);});
     };
-    canvas_->connectorSourcePicked=[this](const auto& lane){
-        connectorFrom_->setCurrentIndex(connectorFrom_->findData(QString::fromStdString(lane.laneId)));
-        connectorFromPosition_->setValue(attachmentStation(history_.document().network,lane,true));
-        // These boxes double as the creation form. A fresh pick starts at one lane, like the
-        // drag dialog, instead of inheriting the width of whatever Connector was selected.
-        connectorFromCount_->setValue(1);connectorToCount_->setValue(1);
-    };
-    canvas_->connectorDraftChanged=[this]{connectorHint();};
+    canvas_->connectorSourcePicked=[this](const auto& lane){connectorPanel_->pickSource(lane);};
+    canvas_->connectorDraftChanged=[this]{connectorPanel_->updateHint();};
     canvas_->splitAt=[this](const auto& id,double distance){
         std::string created; if(execute("editorSplit",[&](auto& d){created=splitLink(d,id,distance);})) canvas_->select(created);
     };
@@ -200,7 +202,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         const auto ids=canvas_->selection();
         execute("editorRotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});
     };
-    canvas_->headPlaced=[this](const HeadPlacement& placed){editHead({},placed);};
+    canvas_->headPlaced=[this](const HeadPlacement& placed){heads_->edit({},placed);};
     canvas_->headMoved=[this](const std::string& id,double station){
         execute("editorMoveHead",[&](auto& d){moveSignalHead(d,id,station);});
     };
@@ -241,7 +243,7 @@ void EditorWindow::translate() {
     for(int i=0;i<16;++i) tool_->setItemText(i,text(modes[i]));
     const char* tabs[]={"editorLinksTab","editorConnectorsTab","editorBackgroundTab"};
     for (int i=0;i<3;++i) properties_->setTabText(i,text(tabs[i]));
-    side_->setItemText(0,text("editorLeft"));side_->setItemText(1,text("editorRight"));
+    appearance_->translate();
     translateObjectPages();retranslateTables();
     const bool english=language_->currentData().toString()=="en";
     for(auto* table:findChildren<QTableWidget*>()) {
@@ -291,19 +293,12 @@ void EditorWindow::showError(const std::exception& e) {
     refreshDiagnostics();
     if (!rejected_.empty()) revealObjectPage(objectPages_.at("editorProblemTable"));
 }
-std::string EditorWindow::selectedName() const {
-    const auto& network=history_.document().network;const auto& id=canvas_->selected();
-    for(const auto& l:network.links)if(l.id==id)return l.name;
-    for(const auto& c:network.connectors)if(c.id==id)return c.name;
-    for(const auto& h:network.signalHeads)if(h.id==id)return h.name;
-    return {};
-}
 void EditorWindow::refresh(bool modelChanged) {
     // A revision is unique only inside one document; Open/New/Recover start another generation.
     const auto generation=QVariant::fromValue<qulonglong>(history_.generation());
     if(property("editorViewGeneration")!=generation) {
         const bool replacing=property("editorViewGeneration").isValid();setProperty("editorViewGeneration",generation);
-        tableRevision_=diagnosticRevision_=UINT64_MAX;conflicts_->invalidate();counters_->invalidate();sections_->invalidate();
+        diagnosticRevision_=UINT64_MAX;networkTables_->invalidate();conflicts_->invalidate();counters_->invalidate();sections_->invalidate();
         speedDecisions_->invalidate();speedAreas_->invalidate();zones_->invalidate();crossSections_->invalidate();streetSegments_->invalidate();nodes_->invalidate();
         periods_->invalidate();modes_->invalidate();od_->invalidate();linkTypes_->invalidate();
         diagnostics_.clear();rejected_.clear();readiness_.clear();readinessChecked_=false;
@@ -319,37 +314,21 @@ void EditorWindow::refresh(bool modelChanged) {
     refreshHistory();
     const auto selected=canvas_->selected(); const Link* link=nullptr;
     for(const auto& l:history_.document().network.links) if(l.id==selected) link=&l;
-    id_->setText(QString::fromStdString(selected));
-    name_->setEnabled(!selected.empty());
-    {const QSignalBlocker block(name_);name_->setText(QString::fromStdString(selectedName()));}
-    widths_->setEnabled(link); actions_.at("editorApplyLanes")->setEnabled(link);
-    linkMarkings_->setEnabled(link);linkPointStation_->setEnabled(link);
-    for(const auto* key:{"editorApplyLinkMarkings","editorInsertLinkPoint","editorAddLinkPoint",
-                         "editorStraightLink","editorReverseLink"})actions_.at(key)->setEnabled(link);
-    QStringList markings;
-    if(link)for(const auto m:link->boundaryMarkings)markings<<markingName(m);
-    linkMarkings_->setText(markings.join(", "));
-    for(const auto* key:{"editorDeleteLink","editorOpposite","editorPocket","editorSplitHere"}) actions_.at(key)->setEnabled(link);
+    summary_->refresh(); // D692
+    actions_.at("editorDeleteLink")->setEnabled(link);
     actions_.at("editorDeleteVertex")->setEnabled(link || canvas_->selectedConnector());
-    if(link) {
-        count_->setValue(static_cast<int>(link->lanes.size()));
-        QStringList widths; for(const auto& lane:link->lanes) widths<<QString::number(lane.width,'g',10);
-        widths_->setText(widths.join(", "));
-        selectionInfo_->setText(text("editorLength").arg(editorDesign::formatValue(polylineLength(link->geometry),2)));
-    } else {widths_->clear();selectionInfo_->setText(text("editorNoSelection"));}
+    linkPanel_->refresh(); // D689: the Link page, and the summary a connector's page may replace below
     // Property edits always act on the primary object, so say so rather than letting a
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)
-        selectionInfo_->setText(text("editorSelectionCount").arg(canvas_->selection().size()));
-    refreshConnector();refreshAppearance();refreshBehaviourInspector();
+        summary_->setInfo(text("editorSelectionCount").arg(canvas_->selection().size()));
+    connectorPanel_->refresh();appearance_->refresh();roadBehaviour_->refresh();
     // D589: a spin box sets its own text with its editor's signals blocked, so a value the
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.
     for(const auto& validate:validationRefresh_)validate();
-    {const QSignalBlocker block(side_);side_->setCurrentIndex(history_.document().network.drivingSide==DrivingSide::left?0:1);}
-    const auto& b=history_.document().background;
-    bgX_->setValue(b.x);bgY_->setValue(b.y);bgScale_->setValue(b.metresPerPixel);bgAngle_->setValue(b.rotation);bgOpacity_->setValue(b.opacity);
+    backgroundPanel_->refresh(); // D691
     actions_.at("editorDeleteSelected")->setEnabled(!canvas_->selection().empty());
     actions_.at("editorRotate")->setEnabled(canvas_->rotationPivot().has_value());
-    refreshTables(modelChanged);if(modelChanged)refreshDemand();conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();refreshLinkTypeField();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
+    networkTables_->refresh(modelChanged);if(modelChanged)refreshDemand();conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
 }
 }
