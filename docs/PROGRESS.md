@@ -27,7 +27,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   (one new suite), `check_no_pch.py` 709 units 0 failed (Linux only).
 - **Also (D700, small):** the Signal head dialog moved to `SignalHeadEditor`. The heads table stays on the window with the
   Links and Connectors tables, which share its canvas selection sync. The first mutation (drop the kept group) passed,
-  because the kept group was also the list's first; the test now edits to group 2 and catches it.
+  because the kept group was also the list's first; the test now edits to group 2 and catches it. `check` passes,
+  `ctest` 385/385, `check_no_pch.py` 710 units 0 failed (Linux only).
 
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 
