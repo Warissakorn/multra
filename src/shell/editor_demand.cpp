@@ -2,6 +2,7 @@
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
 #include "controllers_panel.hpp"
+#include "network_tables.hpp"
 #include "signal_head_editor.hpp"
 #include "decisions_panel.hpp"
 #include "inputs_panel.hpp"
@@ -27,24 +28,18 @@
 #include <vector>
 
 namespace multra {
-namespace {
-std::string selectedId(QTableWidget* table) {
-    const auto* cell=table->item(table->currentRow(),0);
-    return cell && !table->selectedItems().isEmpty()?cell->data(Qt::UserRole).toString().toStdString():std::string{};
-}
-}
 void EditorWindow::buildDemandTables() {
     // D696: the Routes tab is its own panel; the window keeps what a route row means elsewhere.
     routes_=new RoutesPanel(objects_,objectTabContext(),{[this](const auto& id){deleteDemand("route",id);},
         [this](const std::vector<std::string>& ids,bool chosen){
-            if(!syncing_&&chosen)inputs_->clearSelection();
+            if(!networkTables_->syncing()&&chosen)inputs_->clearSelection();
             syncHighlightedRoute();
-            if(!syncing_&&history_.document().definition&&chosen&&!ids.empty())canvas_->setSelection(ids);
+            if(!networkTables_->syncing()&&history_.document().definition&&chosen&&!ids.empty())canvas_->setSelection(ids);
         }});
     addObjectPage(routes_,"editorRouteTable");
     // D697: so is the Inputs tab; its toolbar also carries the window's preview, catalog and library.
     inputs_=new InputsPanel(objects_,objectTabContext(),{[this](const auto& id){deleteDemand("input",id);},
-        [this](bool chosen){if(!syncing_&&chosen)routes_->clearSelection();syncHighlightedRoute();}});
+        [this](bool chosen){if(!networkTables_->syncing()&&chosen)routes_->clearSelection();syncHighlightedRoute();}});
     addObjectPage(inputs_,"editorInputTable");
     inputs_->toolbar()->addAction(action("editorDemandPreview",{},[this]{showDemandPreview();}));
     inputs_->toolbar()->addAction(action("editorDemandCatalog",{},[this]{editDemandCatalog();}));
@@ -59,13 +54,13 @@ void EditorWindow::buildDemandTables() {
     // D700: the head dialog, with the controllers tab's dialog as its "new controller".
     heads_=std::make_shared<SignalHeadEditor>(this,objectTabContext(),[this]{return controllers_->editController();});
     bar->addAction(action("editorAddHead",{},[this]{heads_->edit();}));
-    bar->addAction(action("editorEditHead",{},[this]{auto id=selectedId(signalTable_);if(!id.empty())heads_->edit(id);}));
-    bar->addAction(action("editorDeleteHead",{},[this]{auto id=selectedId(signalTable_);if(!id.empty())deleteDemand("head",id);}));
+    bar->addAction(action("editorEditHead",{},[this]{auto id=networkTables_->selectedHead();if(!id.empty())heads_->edit(id);}));
+    bar->addAction(action("editorDeleteHead",{},[this]{auto id=networkTables_->selectedHead();if(!id.empty())deleteDemand("head",id);}));
     action("editorRunSettings",{},[this]{editRunSettings();});
     // The toolbar belongs to the containing dock layout, not the table viewport.
     qobject_cast<QVBoxLayout*>(objects_->parentWidget()->layout())->insertWidget(0,bar);
-    bar->setVisible(objects_->currentWidget()==signalTable_);
-    connect(objects_,&QTabWidget::currentChanged,bar,[this,bar](int index){bar->setVisible(objects_->widget(index)==signalTable_);});
+    bar->setVisible(objects_->currentWidget()==networkTables_->heads());
+    connect(objects_,&QTabWidget::currentChanged,bar,[this,bar](int index){bar->setVisible(objects_->widget(index)==networkTables_->heads());});
 }
 void EditorWindow::translateDemand() {
     routes_->translate();

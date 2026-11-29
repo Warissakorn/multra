@@ -1,5 +1,7 @@
 #include "panel_test_support.hpp"
+#include "../src/shell/table_grid.hpp"
 #include "../src/shell/counters_panel.hpp"
+#include "../src/shell/network_tables.hpp"
 #include "../src/shell/sections_panel.hpp"
 #include "../src/shell/speed_areas_panel.hpp"
 #include <QApplication>
@@ -219,6 +221,40 @@ void speedAreas(const std::filesystem::path& data) {
     fake.actions.at("editorDeleteReducedSpeedArea")->trigger();
     require(areas().empty() && fake.history.undoName() == "editorDeleteReducedSpeedArea" && table->rowCount() == 0, "Delete was not one step");
 }
+// The network tables (D701): their rows, a chosen row selecting its object on the canvas, the canvas
+// selection followed back without echoing, a commit rebuilding the rows, and the selected head.
+void networkTables(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    std::vector<std::vector<std::string>> selected;
+    NetworkTables tables(nullptr, fake.context(), [&](const std::vector<std::string>& ids) { selected.push_back(ids); });
+    fake.refresh = [&] { tables.refresh(false); };
+    tables.translate(); tables.refresh(true);
+    const auto& n = network(fake);
+    require(tables.links()->rowCount() == static_cast<int>(n.links.size()) && tables.connectors()->rowCount() == static_cast<int>(n.connectors.size()) &&
+            tables.heads()->rowCount() == static_cast<int>(n.signalHeads.size()), "The rows are not the network's");
+    require(tables.links()->horizontalHeaderItem(4)->text() == "editorColumnHeads", "Headers are not the context's text");
+    require(tables.links()->item(0, 1)->text() == "West approach", "A Link row does not show its name");
+    require(tables.heads()->item(0, 4)->text() == QString::fromUtf8("Four-leg · 1 West"), "A head row does not show its group");
+    require(selected.empty() && tables.selectedHead().empty(), "Building the rows selected something");
+
+    // A chosen row selects its object on the canvas.
+    tables.links()->selectRow(0);
+    require(selected.size() == 1 && selected.back() == std::vector<std::string>{"link-1"}, "Choosing a Link row did not select it on the canvas");
+    tables.heads()->selectRow(0);
+    require(tables.selectedHead() == "head-62" && selected.back() == std::vector<std::string>{"head-62"}, "The head row is not the selected head");
+
+    // The canvas selection is followed back, and following it selects nothing on the canvas again.
+    const auto before = selected.size();
+    fake.selection = {"connector-11"}; tables.refresh(false);
+    require(selected.size() == before && !tables.syncing(), "Following the canvas echoed back to it");
+    const auto rows = selectedTableRows(tables.connectors());
+    require(rows.size() == 1 && tables.connectors()->item(rows.front(), 0)->text() == "connector-11", "The Connector row does not follow the canvas");
+    require(selectedTableRows(tables.links()).empty() && tables.selectedHead().empty(), "Rows the canvas left are still selected");
+
+    // A commit rebuilds the rows.
+    fake.context().execute("rename", [](auto& d) { d.network.links.front().name = "Renamed"; });
+    require(tables.links()->item(0, 1)->text() == "Renamed", "A commit did not rebuild the rows");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -228,6 +264,7 @@ int main(int argc, char** argv) {
         counters(data);
         sections(data);
         speedAreas(data);
+        networkTables(data);
         std::cout << "object tab panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {

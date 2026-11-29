@@ -21,7 +21,7 @@ replaced atomically (`QSaveFile`).
 
 | Area | Sources |
 |---|---|
-| Window, workspace, tables, inspector | `editor_window.cpp`, `editor_workspace.cpp`, `editor_tables.cpp`, `editor_inspector.cpp`, `editor_palette.cpp` (command palette), `editor_commands.cpp`, `editor_history.cpp`, `editor_modes.cpp` (the window's mode choices; the tab is `modes_panel.*`) |
+| Window, workspace, tables, inspector | `editor_window.cpp`, `editor_workspace.cpp`, `editor_tables.cpp`, `network_tables.*` (Links, Connectors, Signal heads, D701), `editor_inspector.cpp`, `editor_palette.cpp` (command palette), `editor_commands.cpp`, `editor_history.cpp`, `editor_modes.cpp` (the window's mode choices; the tab is `modes_panel.*`) |
 | Files and recovery | `editor_files.cpp`, `editor_recovery.cpp` (state: `RecoverySession` in `editor_recovery_state.hpp`, D518), `editor_side_files.cpp`, `editor_storage.cpp` |
 | Drawing | `editor_creation.cpp`, `connector_panel.*` (the Connector Properties page, D688), `link_panel.*` (the Link Properties page, D689), `background_panel.*` (the Background image page, D691), `selection_summary.*` (No., Name and the summary line, D692), `appearance_panel.*` (Network and appearance, D693), `road_behaviour_panel.*` (the road behaviour type, D695), `properties_page.*` (their shared hooks and form, D689), `editor_rotation.cpp`, `cross_sections_panel.*` (D521), `editor_appearance.cpp`, `editor_diagnostics.cpp` |
 | Control | `editor_conflicts.cpp` (the Conflict areas tab's hooks and canvas gestures; the tab is `conflicts_panel.*`), `editor_control.cpp` (Run settings), `signal_head_editor.*` (the Signal head dialog and its labels, D700), `controllers_panel.*` and `controllers_panel_dialog.cpp` (Signal controllers tab and its dialogs, D699) |
@@ -65,6 +65,7 @@ The other headers:
 | `decisions_panel.*` | `DecisionsPanel`: the Routing decisions object tab and its rows; the decision dialog is `decisions_panel_dialog.cpp` (D698) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `controllers_panel.*` | `ControllersPanel`: the Signal controllers object tab, its rows and the legacy program dialog; the controller dialog, also the head dialog's "new controller", is `controllers_panel_dialog.cpp` (D699) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `signal_head_editor.*` | `SignalHeadEditor`: the Signal head dialog and the group the last head took; `signalLabel`, what a head shows in words (D700) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
+| `network_tables.*` | `NetworkTables`: the Links, Connectors and Signal heads tables and the canvas selection sync they share (D701) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `counters_panel.*` | `CountersPanel`: the Queue counters object tab, its dialog and the counter tool's commit (D521) | [M3_CONTRACT](../../docs/reference/M3_CONTRACT.md) |
 | `sections_panel.*` | `SectionsPanel`: the Travel-time sections object tab, its dialog and the section tool's commit (D521) | [TRAVEL_TIME_SECTIONS](../../docs/reference/TRAVEL_TIME_SECTIONS.md) |
 | `speed_decisions_panel.*` | `SpeedDecisionsPanel`: the Speed decisions object tab and its dialog (D521) | [SPEED_DECISIONS](../../docs/reference/SPEED_DECISIONS.md) |

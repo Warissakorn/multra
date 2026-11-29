@@ -4,6 +4,7 @@
 #include "presentation.hpp"
 #include "automation_server.hpp"
 #include "editor_window.hpp"
+#include "network_tables.hpp"
 #include "signal_head_editor.hpp"
 #include "connector_panel.hpp"
 #include "link_panel.hpp"
@@ -297,7 +298,7 @@ void EditorWindow::refresh(bool modelChanged) {
     const auto generation=QVariant::fromValue<qulonglong>(history_.generation());
     if(property("editorViewGeneration")!=generation) {
         const bool replacing=property("editorViewGeneration").isValid();setProperty("editorViewGeneration",generation);
-        tableRevision_=diagnosticRevision_=UINT64_MAX;conflicts_->invalidate();counters_->invalidate();sections_->invalidate();
+        diagnosticRevision_=UINT64_MAX;networkTables_->invalidate();conflicts_->invalidate();counters_->invalidate();sections_->invalidate();
         speedDecisions_->invalidate();speedAreas_->invalidate();zones_->invalidate();crossSections_->invalidate();streetSegments_->invalidate();nodes_->invalidate();
         periods_->invalidate();modes_->invalidate();od_->invalidate();linkTypes_->invalidate();
         diagnostics_.clear();rejected_.clear();readiness_.clear();readinessChecked_=false;
@@ -328,6 +329,6 @@ void EditorWindow::refresh(bool modelChanged) {
     backgroundPanel_->refresh(); // D691
     actions_.at("editorDeleteSelected")->setEnabled(!canvas_->selection().empty());
     actions_.at("editorRotate")->setEnabled(canvas_->rotationPivot().has_value());
-    refreshTables(modelChanged);if(modelChanged)refreshDemand();conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
+    networkTables_->refresh(modelChanged);if(modelChanged)refreshDemand();conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
 }
 }

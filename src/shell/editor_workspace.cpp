@@ -1,6 +1,7 @@
 #include <QTimer>
 #include <algorithm>
 #include "editor_window.hpp"
+#include "network_tables.hpp"
 #include "selection_summary.hpp"
 #include "editor_recovery_state.hpp"
 #include "object_export.hpp"
@@ -219,8 +220,8 @@ void EditorWindow::buildWorkspace() {
     setTabOrder(visibleLevel_,findChild<QToolButton*>("editorBackgroundButton"));
     setTabOrder(findChild<QToolButton*>("editorBackgroundButton"),canvas_);
     setTabOrder(canvas_,summary_->idField());setTabOrder(summary_->idField(),summary_->nameField());setTabOrder(summary_->nameField(),properties_);
-    setTabOrder(properties_,objectGroup_);setTabOrder(objectGroup_,objects_);setTabOrder(objects_,linkTable_);
-    setTabOrder(linkTable_,connectorTable_);setTabOrder(connectorTable_,signalTable_);
+    setTabOrder(properties_,objectGroup_);setTabOrder(objectGroup_,objects_);setTabOrder(objects_,networkTables_->links());
+    setTabOrder(networkTables_->links(),networkTables_->connectors());setTabOrder(networkTables_->connectors(),networkTables_->heads());
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))
         connect(dock,&QDockWidget::visibilityChanged,this,[this,dock](bool visible){
             if(visible&&!changingWorkspace_&&actions_.at("editorFocusCanvas")->isChecked()) {

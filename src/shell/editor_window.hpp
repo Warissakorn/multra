@@ -61,7 +61,7 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -337,12 +337,12 @@ private:
     std::string objectGroupOf(const QWidget* page) const;
     void showObjectPage(QWidget* page);
     void revealObjectPage(QWidget* page); // also shows the Objects dock, leaving focus mode
-    QTableWidget *linkTable_{}, *connectorTable_{}, *signalTable_{}, *problemTable_{};
+    QTableWidget *problemTable_{};
+    NetworkTables* networkTables_{}; // Links, Connectors, Signal heads and their canvas sync (network_tables.hpp, D701)
     // Diagnostics of the current revision, plus the issues of the most recent rejected edit.
     // Both are derived views; the document stays the single source of truth.
     std::vector<Diagnostic> diagnostics_, rejected_;
-    std::uint64_t tableRevision_{}, diagnosticRevision_{};
-    bool syncing_{};
+    std::uint64_t diagnosticRevision_{};
     QDoubleSpinBox *grid_{};
     class MessageLabel* error_{}; QLabel *coordinates_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
     QString text(const std::string& key) const;
@@ -356,7 +356,6 @@ private:
     bool changingWorkspace_{};
     void buildObjectTables();
     void buildDiagnostics();
-    void refreshTables(bool modelChanged);
     void refreshDiagnostics();
     void recheck(); // S4.2 (D313): the chosen level's readiness
     void fillDefaultsDialog(); // S4.3 (D316): editor_fill.cpp

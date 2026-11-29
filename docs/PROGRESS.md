@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-11-29 — The four demand tabs and the head dialog leave `EditorWindow` (D696–D700)
+## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
 - **Now:** `RoutesPanel` (`routes_panel.*`) is the Routes object tab: its rows, Add/Edit/Delete and the route dialog. The
@@ -29,6 +29,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   Links and Connectors tables, which share its canvas selection sync. The first mutation (drop the kept group) passed,
   because the kept group was also the list's first; the test now edits to group 2 and catches it. `check` passes,
   `ctest` 385/385, `check_no_pch.py` 710 units 0 failed (Linux only).
+- **Also (D701, small):** the Links, Connectors and Signal heads tables moved together to `NetworkTables`, with the canvas
+  selection sync they share. Mutating the no-echo guard passed: the signal blockers over the refresh hold the same rule.
+  Removing both fails `object-tab-panel`. Both are kept; whether to drop one is noted in NEXT.
 
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 
