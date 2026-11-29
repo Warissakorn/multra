@@ -1,5 +1,6 @@
 #include "panel_test_support.hpp"
 #include "../src/shell/counters_panel.hpp"
+#include "../src/shell/routes_panel.hpp"
 #include "../src/shell/sections_panel.hpp"
 #include "../src/shell/speed_areas_panel.hpp"
 #include <QApplication>
@@ -10,6 +11,7 @@
 #include <QDoubleSpinBox>
 #include <QSpinBox>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QTimer>
@@ -219,6 +221,66 @@ void speedAreas(const std::filesystem::path& data) {
     fake.actions.at("editorDeleteReducedSpeedArea")->trigger();
     require(areas().empty() && fake.history.undoName() == "editorDeleteReducedSpeedArea" && table->rowCount() == 0, "Delete was not one step");
 }
+// Routes (D696): the rows, the dialog's path (append and remove last) as one step, Cancel, what a row
+// change tells the window, the canvas-clear hub, and Delete handed to the window's confirmed delete.
+void routes(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    const auto routes = [&]() -> const std::vector<Route>& { return fake.history.document().definition->routes; };
+    std::vector<std::string> removed, lastCanvas; int changes = 0; bool lastChosen = false;
+    RoutesPanel panel(nullptr, fake.context(), {[&](const std::string& id) { removed.push_back(id); },
+        [&](const std::vector<std::string>& canvas, bool chosen) { ++changes; lastCanvas = canvas; lastChosen = chosen; }});
+    fake.refresh = [&] { panel.refresh(); };
+    panel.translate(); panel.refresh();
+    auto* table = panel.table();
+    require(table->rowCount() == static_cast<int>(routes().size()) && routes().size() == 12, "The rows are not the fixture's twelve routes");
+    require(table->horizontalHeaderItem(2)->text() == "editorColumnLength", "Headers are not the context's text");
+    require(table->item(0, 1)->text().startsWith("link-1 → connector-11"), "A row does not show the authored ids");
+    require(table->item(0, 2)->text().toDouble() > 0, "A row shows no compiled length");
+    for (const auto* key : {"editorAddRoute", "editorEditRoute", "editorDeleteRoute"})
+        require(fake.actions.count(key) == 1, "A panel action was not registered through the context");
+
+    // A row tells the window what to select on the canvas: the route's Links and Connectors.
+    panel.selectRow("route-77");
+    require(changes == 1 && lastChosen && !lastCanvas.empty(), "Choosing a row did not tell the window");
+    require(std::find(lastCanvas.begin(), lastCanvas.end(), "link-1") != lastCanvas.end(), "The canvas selection misses link-1");
+
+    // Add: a path built in the dialog, with the last step taken back, is one History step; its row is selected.
+    const auto revision = fake.history.revision();
+    std::vector<std::string> path;
+    bool ran = false;
+    onDialog("editorRouteDialog", [&](QDialog* d) {
+        auto* next = d->findChild<QComboBox*>("editorRouteNext"); auto* append = d->findChild<QPushButton*>("editorAppendSegment");
+        auto* back = d->findChild<QPushButton*>("editorRemoveLast"); auto* list = d->findChild<QListWidget*>("editorRoutePath");
+        require(list->count() == 0 && !back->isEnabled() && next->count() > 0, "A new route's dialog is not empty");
+        next->setCurrentIndex(next->findData("link-1")); append->click();
+        for (int i = 0; i < 3 && next->count() > 0; ++i) append->click();
+        require(list->count() == 4, "Append did not grow the path");
+        back->click(); require(list->count() == 3, "Remove last did not shorten the path");
+        for (int i = 0; i < list->count(); ++i) path.push_back(list->item(i)->text().toStdString());
+        d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+    }, ran);
+    fake.actions.at("editorAddRoute")->trigger();
+    require(ran && routes().size() == 13 && fake.history.revision() == revision + 1 && fake.history.undoName() == "editorEditRoute",
+            "Add was not one History step");
+    const auto made = routes().back();
+    require(made.segmentIds == path && path.front() == "link-1", "The route is not the dialog's path");
+    require(fake.shown.size() == 1 && fake.shown.front() == &panel && panel.selected() == made.id, "The new route is not shown and selected");
+
+    // Cancel writes nothing.
+    ran = false;
+    onDialog("editorRouteDialog", [](QDialog* d) { d->findChild<QPushButton*>("editorRemoveLast")->click(); d->reject(); }, ran);
+    fake.actions.at("editorEditRoute")->trigger();
+    require(ran && fake.history.revision() == revision + 1 && routes().back().segmentIds == path, "A cancelled dialog changed the route");
+
+    // D522: the canvas-clear hub clears the row, and the window hears no row is chosen.
+    fake.hub.clear();
+    require(panel.selected().empty(), "Clearing the canvas left the row selected");
+    // Delete is the window's (its confirmation is shared by every demand tab), for the selected route only.
+    fake.actions.at("editorDeleteRoute")->trigger();
+    require(removed.empty(), "Delete with no row asked the window");
+    panel.selectRow(made.id); fake.actions.at("editorDeleteRoute")->trigger();
+    require(removed == std::vector<std::string>{made.id}, "Delete did not hand the selected route to the window");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -228,6 +290,7 @@ int main(int argc, char** argv) {
         counters(data);
         sections(data);
         speedAreas(data);
+        routes(data);
         std::cout << "object tab panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {

@@ -5,6 +5,16 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-11-29 — The Routes tab leaves `EditorWindow` (D696)
+
+- **Owner:** "ทำขั้นถัดไป" after D695.
+- **Now:** `RoutesPanel` (`routes_panel.*`) is the Routes object tab: its rows, Add/Edit/Delete and the route dialog. The
+  window keeps the shared delete confirmation and what a row means elsewhere (the Inputs row, the highlighted route,
+  the canvas selection), behind two hooks. `routeTable_` and `editRoute` leave the window.
+- **New coverage:** `object-tab-panel` drives the route dialog with no window (append, remove last, OK, Cancel), the
+  row report and Delete. Dropping the canvas ids fails it.
+- **Verified (Linux only):** `check` passes, `ctest` 384/384, `check_no_pch.py` 705 units 0 failed. A mutation (no canvas ids) fails `object-tab-panel`.
+
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 
 - **Owner:** "ทำต่อ" after D690.

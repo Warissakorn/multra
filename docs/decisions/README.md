@@ -164,3 +164,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D693](RECORD.md#d693) — the Network and appearance section leaves `EditorWindow` as `AppearancePanel`
 [D694](RECORD.md#d694) — the sweep timeout chased, not reproduced in 30-odd runs; the sweep gains a watchdog that names where it stopped
 [D695](RECORD.md#d695) — the road behaviour type leaves `EditorWindow` as `RoadBehaviourPanel`; every Properties section is now a panel
+[D696](RECORD.md#d696) — the Routes object tab leaves `EditorWindow` as `RoutesPanel`

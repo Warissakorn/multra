@@ -1,26 +1,24 @@
 #include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
+#include "routes_panel.hpp"
 #include "../project/counted_volumes.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
-#include <QComboBox>
 #include <QDialog>
-#include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QLabel>
-#include <QListWidget>
 #include <QMessageBox>
 #include <QAbstractButton>
-#include <QPushButton>
 #include <QSignalBlocker>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <ranges>
 #include <memory>
 #include <vector>
 
@@ -56,8 +54,14 @@ void EditorWindow::buildDemandTables() {
         bar->addAction(action(remove,{},[this,table,kind]{const auto id=selectedId(table); if(!id.empty()) deleteDemand(kind,id);}));
         connect(table,&QTableWidget::cellDoubleClicked,this,[table,open](int,int){open(selectedId(table));});
     };
-    page(routeTable_,"editorRouteTable","editorAddRoute","editorEditRoute","editorDeleteRoute",
-        [this](const auto& id){editRoute(id);},"route");
+    // D696: the Routes tab is its own panel; the window keeps what a route row means elsewhere.
+    routes_=new RoutesPanel(objects_,objectTabContext(),{[this](const auto& id){deleteDemand("route",id);},
+        [this](const std::vector<std::string>& ids,bool chosen){
+            if(!syncing_&&chosen){const QSignalBlocker block(inputTable_);inputTable_->clearSelection();inputTable_->setCurrentItem(nullptr);}
+            syncHighlightedRoute();
+            if(!syncing_&&history_.document().definition&&chosen&&!ids.empty())canvas_->setSelection(ids);
+        }});
+    addObjectPage(routes_,"editorRouteTable");
     page(inputTable_,"editorInputTable","editorAddInput","editorEditInput","editorDeleteInput",
         [this](const auto& id){editInput(id);},"input");
     inputTable_->parentWidget()->findChild<QToolBar*>()->addAction(action("editorDemandPreview",{},[this]{showDemandPreview();}));
@@ -74,22 +78,9 @@ void EditorWindow::buildDemandTables() {
     // Preserve the existing presentation order; page identity does not depend on it.
     page(decisionTable_,"editorDecisionTable","editorAddDecision","editorEditDecision","editorDeleteDecision",
         [this](const auto& id){editDecision(id);},"decision");
-    connect(routeTable_,&QTableWidget::itemSelectionChanged,this,[this]{
-        if(!syncing_&&routeTable_->selectionModel()->hasSelection()){const QSignalBlocker block(inputTable_);inputTable_->clearSelection();inputTable_->setCurrentItem(nullptr);}
-        syncHighlightedRoute();
-    });
     connect(inputTable_,&QTableWidget::itemSelectionChanged,this,[this]{
-        if(!syncing_&&inputTable_->selectionModel()->hasSelection()){const QSignalBlocker block(routeTable_);routeTable_->clearSelection();routeTable_->setCurrentItem(nullptr);}
+        if(!syncing_&&inputTable_->selectionModel()->hasSelection())routes_->clearSelection();
         syncHighlightedRoute();
-    });
-    connect(routeTable_,&QTableWidget::itemSelectionChanged,this,[this]{
-        if(syncing_ || !history_.document().definition) return;
-        const auto id=selectedId(routeTable_);
-        for(const auto& r:history_.document().definition->routes) if(r.id==id) {
-            std::vector<std::string> ids;
-            for(const auto& s:r.segmentIds) {auto found=selectableFor(history_.document().network,s); if(!found.empty()) ids.push_back(found);}
-            canvas_->setSelection(ids);
-        }
     });
     auto* bar=new QToolBar(objects_); // Head editing acts on the selected signal row.
     bar->addAction(action("editorAddHead",{},[this]{editHead();}));
@@ -102,32 +93,20 @@ void EditorWindow::buildDemandTables() {
     connect(objects_,&QTabWidget::currentChanged,bar,[this,bar](int index){bar->setVisible(objects_->widget(index)==signalTable_);});
 }
 void EditorWindow::translateDemand() {
+    routes_->translate();
     decisionTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorDecisionName"),text("editorDecisionRoutes")});
-    routeTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorRouteSegments"),text("editorColumnLength")});
     inputTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorInputRoute"),text("editorInputVolume")});
     programTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorControllerTiming")});
 }
 void EditorWindow::refreshDemand() {
-    if (!routeTable_) return;
-    const QSignalBlocker a(routeTable_), b(inputTable_), c(programTable_), e(decisionTable_);
-    const auto routeId=selectedId(routeTable_),inputId=selectedId(inputTable_),programId=selectedId(programTable_);
+    if (!routes_) return;
+    routes_->refresh();
+    const QSignalBlocker b(inputTable_), c(programTable_), e(decisionTable_);
+    const auto inputId=selectedId(inputTable_),programId=selectedId(programTable_);
     const auto decisionId=selectedId(decisionTable_);
-    routeTable_->setRowCount(0);inputTable_->setRowCount(0);programTable_->setRowCount(0);decisionTable_->setRowCount(0);
+    inputTable_->setRowCount(0);programTable_->setRowCount(0);decisionTable_->setRowCount(0);
     if(history_.document().definition) {
         const auto& def=*history_.document().definition;
-        CompiledRouteOrigins origins;
-        const auto scenario=buildScenario(history_.document().network,def,&origins);
-        for(const auto& r:def.routes) {
-            QStringList ids;
-            for(const auto& id:r.segmentIds)ids<<QString::fromStdString(id);
-            // The author sees the ids they stored; the length comes from the COMPILED route,
-            // which is the expanded chain of sections. Summing the authored ids instead would
-            // charge a route that turns off part way along a lane for the whole lane. One full
-            // lane chain's distance, never a stub's (authoredRouteLength).
-            const double length=authoredRouteLength(scenario,origins,r.id);
-            const int n=routeTable_->rowCount();routeTable_->insertRow(n);
-            row(routeTable_,n,{QString::fromStdString(r.id),ids.join(" → "),editorDesign::formatValue(length,2)},r.id);
-        }
         for(const auto& i:def.inputs) {
             // The authored number is the Link total. What the run receives is that total divided
             // across the Link's lanes (M3.2.8b: a lane that cannot reach the end changes lanes), so
@@ -193,14 +172,16 @@ void EditorWindow::refreshDemand() {
                 text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)},p.id);
         }
     }
-    for(const auto& entry:std::vector<std::pair<QTableWidget*,std::string>>{{routeTable_,routeId},{inputTable_,inputId},{programTable_,programId},{decisionTable_,decisionId}}) {
+    for(const auto& entry:std::vector<std::pair<QTableWidget*,std::string>>{{inputTable_,inputId},{programTable_,programId},{decisionTable_,decisionId}}) {
         auto* t=entry.first;
         for(int r=0;r<t->rowCount();++r)if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==entry.second)t->selectRow(r);
         fitTableColumns(t);
     }
 }
 void EditorWindow::selectDemand(const std::string& id) {
-    for(auto* table:{routeTable_,inputTable_,programTable_,decisionTable_})
+    for(auto* t=routes_->table();int r:std::views::iota(0,t->rowCount()))
+        if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==id){revealObjectPage(routes_);t->selectRow(r);return;}
+    for(auto* table:{inputTable_,programTable_,decisionTable_})
         for(int r=0;r<table->rowCount();++r)if(table->item(r,0)->data(Qt::UserRole).toString().toStdString()==id) {
             revealObjectPage(objectPages_.at(table->objectName().toStdString()));table->selectRow(r);return;
         }
@@ -219,37 +200,5 @@ void EditorWindow::deleteDemand(const std::string& kind,const std::string& id) {
         }else if(kind=="decision")deleteRoutingDecision(d,id);
         else deleteSignalHead(d,id);
     });
-}
-void EditorWindow::editRoute(const std::string& id,const std::vector<std::string>& initial) {
-    Route value{id,initial};
-    if(history_.document().definition)for(const auto& r:history_.document().definition->routes)if(r.id==id)value=r;
-    QDialog dialog(this);dialog.setObjectName("editorRouteDialog");dialog.setWindowTitle(text("editorEditRoute"));
-    auto* layout=new QVBoxLayout(&dialog);
-    layout->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);
-    layout->setSpacing(editorDesign::space2);
-    auto* help=new ReflowLabel(text("editorRouteHelp"),&dialog);help->setWordWrap(true);layout->addWidget(help);
-    auto* list=new QListWidget(&dialog);list->setObjectName("editorRoutePath");layout->addWidget(list);
-    auto* next=new QComboBox(&dialog);next->setObjectName("editorRouteNext");layout->addWidget(next);
-    auto* add=new QPushButton(text("editorAppendSegment"),&dialog);add->setObjectName("editorAppendSegment");layout->addWidget(add);
-    auto* back=new QPushButton(text("editorRemoveLast"),&dialog);back->setObjectName("editorRemoveLast");layout->addWidget(back);
-    // Whole lanes and connector paths, never a derived section id: a route is stored in the
-    // project file, and offering a section would put a copy of derived data in it.
-    const auto refresh=[&] {
-        list->clear();next->clear();
-        for(const auto& s:value.segmentIds)list->addItem(QString::fromStdString(s));
-        // Links and Connectors, never a lane and never a derived section id: a route is stored
-        // in the project file and belongs to the carriageway, so narrowing a Connector must not
-        // be able to invalidate it. The rule lives in the model, where the canvas reads the same one.
-        for(const auto& id:routeContinuations(history_.document().network,value.segmentIds))
-            next->addItem(QString::fromStdString(id),QString::fromStdString(id));
-        add->setEnabled(next->count()>0);back->setEnabled(!value.segmentIds.empty());
-    };
-    connect(add,&QPushButton::clicked,&dialog,[&]{value.segmentIds.push_back(next->currentData().toString().toStdString());refresh();});
-    connect(back,&QPushButton::clicked,&dialog,[&]{if(!value.segmentIds.empty())value.segmentIds.pop_back();refresh();});
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
-    buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
-    connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
-    refresh();dialog.resize(500,430);if(dialog.exec()!=QDialog::Accepted)return;
-    std::string created;if(execute("editorEditRoute",[&](auto& d){created=putRoute(d,value);}))selectDemand(created);
 }
 }

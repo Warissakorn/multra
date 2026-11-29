@@ -61,7 +61,7 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -132,11 +132,10 @@ private:
     void startAutosave();
     void clearRecovery();
     void recoverDialog(bool startup = false);
-    QTableWidget *routeTable_{}, *inputTable_{}, *programTable_{}, *decisionTable_{};
+    QTableWidget *inputTable_{}, *programTable_{}, *decisionTable_{};
     void buildDemandTables();
     void refreshDemand();
     void translateDemand();
-    void editRoute(const std::string& id = {}, const std::vector<std::string>& initial = {});
     void showDemandPreview();
     void editDemandCatalog();
     // M3.3.2c (D128): driving-behaviour library dialog and Link/Connector assignment.
@@ -228,6 +227,7 @@ private:
     PriorityDefaults priorityDefaults() const; // data/priority-rules, as Run reads them
     bool automaticShown() const; // the automatic areas are derived only while this holds (D68)
     // M3.2.6c, src/shell/editor_counters.cpp: the Queue counters tab and the tool's commit.
+    RoutesPanel* routes_{}; // its own panel (routes_panel.hpp, D696)
     CountersPanel* counters_{}; // its own panel (counters_panel.hpp, D521)
     // M5.4b, src/shell/editor_sections.cpp: the Travel-time sections tab and the tool's commit.
     SectionsPanel* sections_{}; // its own panel (sections_panel.hpp, D521)

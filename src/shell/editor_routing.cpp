@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "routes_panel.hpp"
 #include <QAbstractButton>
 #include <QComboBox>
 #include <QMenu>
@@ -24,7 +25,7 @@ std::string routeStartingOn(const AuthoringDefinition& definition,const std::str
 void EditorWindow::buildRouting() {
     canvas_->selectionCleared=[this]{
         // Clear both selection and current row: table commands must not revive an old target.
-        for(auto* table:{routeTable_,inputTable_,programTable_,decisionTable_}) {
+        for(auto* table:{inputTable_,programTable_,decisionTable_}) {
             if(!table)continue;
             const QSignalBlocker block(table);
             table->clearSelection();table->setCurrentItem(nullptr);
@@ -86,11 +87,8 @@ void EditorWindow::placeInputOnLink(const std::string& linkId) {
     editInput({},{},linkId);
 }
 void EditorWindow::syncHighlightedRoute() {
-    if(!routeTable_)return;
-    std::string route;
-    const auto* cell=routeTable_->item(routeTable_->currentRow(),0);
-    if(cell && routeTable_->selectionModel() && routeTable_->selectionModel()->hasSelection())
-        route=cell->data(Qt::UserRole).toString().toStdString();
+    if(!routes_)return;
+    std::string route=routes_->selected();
     if(route.empty() && inputTable_) {
         // An input row highlights the route it feeds: that is the thing drawn on the canvas.
         const auto* input=inputTable_->item(inputTable_->currentRow(),0);
@@ -114,7 +112,7 @@ void EditorWindow::showDemandMenu(QPoint position) {
     auto* reveal=menu.addAction(text("editorDemandMenuReveal"));
     reveal->setObjectName("editorDemandMenuReveal");
     const auto* chosen=menu.exec(canvas_->viewport()->mapToGlobal(position));
-    if(chosen==edit) {if(kind=="input")editInput(id);else if(kind=="decision")editDecision(id);else editRoute(id);}
+    if(chosen==edit) {if(kind=="input")editInput(id);else if(kind=="decision")editDecision(id);else routes_->edit(id);}
     else if(chosen==remove)deleteDemand(kind,id);
     else if(chosen==reveal)selectDemand(id);
 }
