@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-11-29 — The Routes and Inputs tabs leave `EditorWindow` (D696–D697)
+## 2026-11-29 — The Routes, Inputs and decisions tabs leave `EditorWindow` (D696–D698)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
 - **Now:** `RoutesPanel` (`routes_panel.*`) is the Routes object tab: its rows, Add/Edit/Delete and the route dialog. The
@@ -18,6 +18,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   The window keeps the shared delete, the Routes/Inputs row exclusion and the toolbar's preview, catalog and library.
   The dialog is now tested with no window, including counts it refuses; dropping the counts parse fails it.
   `check` passes, `ctest` 384/384, `check_no_pch.py` 706 units 0 failed (Linux only).
+- **Also (D698, small):** the Routing decisions tab moved to `DecisionsPanel`, with its dialog (`decisions_panel_dialog.cpp`).
+  It is tested with no window for the first time; dropping the unequal-counts rule fails it. `check` passes, `ctest`
+  384/384, `check_no_pch.py` 707 units 0 failed (Linux only).
 
 ## 2026-11-28 — The Background image page leaves `EditorWindow` (D691)
 

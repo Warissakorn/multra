@@ -40,13 +40,14 @@ E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (option
 
 ## Editor and tests
 
-- **Thinning `EditorWindow` (D685–D697).** `ObjectTabContext` has a test adapter (`tests/fake_object_tab_context.hpp`).
+- **Thinning `EditorWindow` (D685–D698).** `ObjectTabContext` has a test adapter (`tests/fake_object_tab_context.hpp`).
   The Connector, Link and Background Properties pages are panels over the shared `PropertiesHooks`
   (`properties_page.hpp`). `object-tab-panel` (three tabs) and `properties-panel` (three pages) test them with no
   window. The summary block is `SelectionSummary` (D692). The appearance section is
   `AppearancePanel` (D693) and the road behaviour type `RoadBehaviourPanel` (D695). Every Properties section is now a
-  panel. The Routes tab is `RoutesPanel` (D696) and Inputs `InputsPanel` with its dialog (D697). Next, if the owner wants
-  more: the controllers and decisions tabs still built in `editor_demand.cpp`, one per session.
+  panel. Routes, Inputs and Routing decisions are `RoutesPanel`, `InputsPanel` and `DecisionsPanel` with their dialogs
+  (D696–D698). Next, if the owner wants more: the controllers tab, the last one built in `editor_demand.cpp`. Its
+  dialogs (`editor_signal.cpp`, `editor_control.cpp`) also serve the Signal heads toolbar, so check those first.
   Open (D694): one sweep timeout after D693 did not recur in about 30 runs. If the sweep's watchdog ever reports
   "no progress … at <place>", start there. "at start-up" points at the startup recovery prompt (`recoverDialog(true)`)
   offering a sibling scale's draft. The owner should look at Properties on Windows in the next

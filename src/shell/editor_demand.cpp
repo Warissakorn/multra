@@ -1,6 +1,7 @@
 #include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
+#include "decisions_panel.hpp"
 #include "inputs_panel.hpp"
 #include "routes_panel.hpp"
 #include "../project/counted_volumes.hpp"
@@ -79,8 +80,8 @@ void EditorWindow::buildDemandTables() {
             else editController(id);
         },"signal");
     // Preserve the existing presentation order; page identity does not depend on it.
-    page(decisionTable_,"editorDecisionTable","editorAddDecision","editorEditDecision","editorDeleteDecision",
-        [this](const auto& id){editDecision(id);},"decision");
+    decisions_=new DecisionsPanel(objects_,objectTabContext(),[this](const auto& id){deleteDemand("decision",id);}); // D698
+    addObjectPage(decisions_,"editorDecisionTable");
     auto* bar=new QToolBar(objects_); // Head editing acts on the selected signal row.
     bar->addAction(action("editorAddHead",{},[this]{editHead();}));
     bar->addAction(action("editorEditHead",{},[this]{auto id=selectedId(signalTable_);if(!id.empty())editHead(id);}));
@@ -93,33 +94,18 @@ void EditorWindow::buildDemandTables() {
 }
 void EditorWindow::translateDemand() {
     routes_->translate();
-    decisionTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorDecisionName"),text("editorDecisionRoutes")});
+    decisions_->translate();
     inputs_->translate();
     programTable_->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorControllerTiming")});
 }
 void EditorWindow::refreshDemand() {
     if (!routes_) return;
-    routes_->refresh();inputs_->refresh();
-    const QSignalBlocker c(programTable_), e(decisionTable_);
+    routes_->refresh();inputs_->refresh();decisions_->refresh();
+    const QSignalBlocker c(programTable_);
     const auto programId=selectedId(programTable_);
-    const auto decisionId=selectedId(decisionTable_);
-    programTable_->setRowCount(0);decisionTable_->setRowCount(0);
+    programTable_->setRowCount(0);
     if(history_.document().definition) {
         const auto& def=*history_.document().definition;
-        for(const auto& x:def.routingDecisions) {
-            QStringList flows;
-            for(const auto& r:x.routes)flows<<QString::fromStdString(r.destinationLinkId.empty()?r.routeId:"\u2192 "+r.destinationLinkId)
-                +" \u00d7 "+QString::number(r.relativeFlow);
-            // A placed decision (M2.1.1) says where it sits.
-            if(!x.linkId.empty())flows.prepend(text("editorDecisionAtLink").arg(QString::fromStdString(x.linkId)));
-            if(!x.intervals.empty())flows<<text("editorDecisionIntervalCount").arg(static_cast<int>(x.intervals.size())); // M2.1.2
-            // D142: these counts are also the volume of every input that takes it from them.
-            const auto feeds=std::count_if(def.inputs.begin(),def.inputs.end(),[&](const auto& i){
-                const auto* counted=i.volumeFromCounts?countedDecision(def,i):nullptr;return counted&&counted->id==x.id;});
-            if(feeds>0)flows<<text("editorDecisionFeedsVolume").arg(static_cast<int>(feeds));
-            const int n=decisionTable_->rowCount();decisionTable_->insertRow(n);
-            row(decisionTable_,n,{QString::fromStdString(x.id),QString::fromStdString(x.name),flows.join(", ")},x.id);
-        }
         for(const auto& c:def.signalControllers) {
             const int n=programTable_->rowCount();programTable_->insertRow(n);
             row(programTable_,n,{QString::fromStdString(c.id),QString::fromStdString(c.name),
@@ -132,17 +118,17 @@ void EditorWindow::refreshDemand() {
                 text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)},p.id);
         }
     }
-    for(const auto& entry:std::vector<std::pair<QTableWidget*,std::string>>{{programTable_,programId},{decisionTable_,decisionId}}) {
+    for(const auto& entry:std::vector<std::pair<QTableWidget*,std::string>>{{programTable_,programId}}) {
         auto* t=entry.first;
         for(int r=0;r<t->rowCount();++r)if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==entry.second)t->selectRow(r);
         fitTableColumns(t);
     }
 }
 void EditorWindow::selectDemand(const std::string& id) {
-    for(ObjectTabPanel* panel:std::initializer_list<ObjectTabPanel*>{routes_,inputs_})
+    for(ObjectTabPanel* panel:std::initializer_list<ObjectTabPanel*>{routes_,inputs_,decisions_})
         for(auto* t=panel->table();int r:std::views::iota(0,t->rowCount()))
             if(t->item(r,0)->data(Qt::UserRole).toString().toStdString()==id){revealObjectPage(panel);t->selectRow(r);return;}
-    for(auto* table:{programTable_,decisionTable_})
+    for(auto* table:{programTable_})
         for(int r=0;r<table->rowCount();++r)if(table->item(r,0)->data(Qt::UserRole).toString().toStdString()==id) {
             revealObjectPage(objectPages_.at(table->objectName().toStdString()));table->selectRow(r);return;
         }

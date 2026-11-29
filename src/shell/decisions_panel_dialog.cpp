@@ -1,6 +1,9 @@
 #include "field_memory.hpp"
 #include "editor_interaction.hpp"
-#include "editor_window.hpp"
+#include "decisions_panel.hpp"
+#include "../commands/demand_commands.hpp"
+#include "../model/network/network.hpp"
+#include "../project/demand_catalog.hpp"
 #include "dialog_fit.hpp"
 #include "form_values.hpp"
 #include "demand_period_editor.hpp"
@@ -30,10 +33,11 @@ namespace multra {
 // M2.1.1: the decision can be PLACED on a Link, as in Vissim. Then every routeless vehicle
 // reaching that Link takes it, and a row may be a destination Link instead of a route -- counted
 // turning volumes typed straight into the destinations, with no route drawn at all.
-void EditorWindow::editDecision(const std::string& id) {
+// Moved with the Routing decisions tab into DecisionsPanel (D698).
+void DecisionsPanel::edit(const std::string& id) {
     RoutingDecision value{id,{},{},{}};
-    const auto& def=history_.document().definition;
-    const auto& network=history_.document().network;
+    const auto& def=context_.document().definition;
+    const auto& network=context_.document().network;
     if(def)for(const auto& x:def->routingDecisions)if(x.id==id)value=x;
     FormDialog dialog(this);dialog.setObjectName("editorDecisionDialog");dialog.setWindowTitle(text("editorEditDecision"));
     auto* layout=new QVBoxLayout(scrollingBody(dialog)); // the buttons stay on screen however many routes
@@ -142,9 +146,9 @@ void EditorWindow::editDecision(const std::string& id) {
     };
     connect(typeRules,&QPushButton::clicked,&dialog,[&]{
         try {
-            const auto catalog=resolveDemandCatalog(def.value_or(AuthoringDefinition{}),data_,false);
+            const auto catalog=resolveDemandCatalog(def.value_or(AuthoringDefinition{}),context_.data,false);
             if(editDemandTypeRules(&dialog,value,catalog.vehicleTypes,[this](const char* key){return text(key);}))protectTypeTargets();
-        }catch(const std::exception& e){showError(e);}
+        }catch(const std::exception& e){context_.showError(e);}
     });protectTypeTargets();
     auto* periods=new QPushButton(text("editorDemandPeriods"),&dialog);periods->setObjectName("editorDecisionPeriods");
     periods->setEnabled(!value.routes.empty());layout->addWidget(periods);
@@ -211,7 +215,7 @@ void EditorWindow::editDecision(const std::string& id) {
         std::vector<std::pair<const Row*,QStringList>> typed;
         for(const auto& row:rows)if(row.field->isEnabled())
             typed.push_back({&row,row.counts->text().split(QRegularExpression("[\\s,;]+"),Qt::SkipEmptyParts)});
-        commitChange("editorEditDecision",[&](auto& d){
+        context_.commitChange("editorEditDecision",[&](auto& d){
             if(!countsDirty) {
                 if(flowsDirty || targetChanged) {
                     candidate.routes.clear();
@@ -241,6 +245,6 @@ void EditorWindow::editDecision(const std::string& id) {
             created=putRoutingDecision(d,candidate);
         });
     },[this](const char* key){return text(key);});
-    dialog.resize(640,480);if(dialog.exec()==QDialog::Accepted)selectDemand(created);
+    dialog.resize(640,480);if(dialog.exec()==QDialog::Accepted){context_.show(this);selectRow(created);}
 }
 }

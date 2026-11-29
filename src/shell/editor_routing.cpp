@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "decisions_panel.hpp"
 #include "inputs_panel.hpp"
 #include "routes_panel.hpp"
 #include <QAbstractButton>
@@ -26,7 +27,7 @@ std::string routeStartingOn(const AuthoringDefinition& definition,const std::str
 void EditorWindow::buildRouting() {
     canvas_->selectionCleared=[this]{
         // Clear both selection and current row: table commands must not revive an old target.
-        for(auto* table:{programTable_,decisionTable_}) {
+        for(auto* table:{programTable_}) {
             if(!table)continue;
             const QSignalBlocker block(table);
             table->clearSelection();table->setCurrentItem(nullptr);
@@ -111,7 +112,7 @@ void EditorWindow::showDemandMenu(QPoint position) {
     auto* reveal=menu.addAction(text("editorDemandMenuReveal"));
     reveal->setObjectName("editorDemandMenuReveal");
     const auto* chosen=menu.exec(canvas_->viewport()->mapToGlobal(position));
-    if(chosen==edit) {if(kind=="input")inputs_->edit(id);else if(kind=="decision")editDecision(id);else routes_->edit(id);}
+    if(chosen==edit) {if(kind=="input")inputs_->edit(id);else if(kind=="decision")decisions_->edit(id);else routes_->edit(id);}
     else if(chosen==remove)deleteDemand(kind,id);
     else if(chosen==reveal)selectDemand(id);
 }

@@ -1,5 +1,6 @@
 #include "panel_test_support.hpp"
 #include "../src/shell/counters_panel.hpp"
+#include "../src/shell/decisions_panel.hpp"
 #include "../src/shell/inputs_panel.hpp"
 #include "../src/shell/routes_panel.hpp"
 #include "../src/shell/sections_panel.hpp"
@@ -352,6 +353,61 @@ void inputs(const std::filesystem::path& data) {
     panel.selectRow(made); fake.actions.at("editorDeleteInput")->trigger();
     require(removed == std::vector<std::string>{made}, "Delete did not hand the selected input to the window");
 }
+// Routing decisions (D698): Add with two route flows as one step and its row, counts of unequal length
+// refused inside the dialog, Cancel, the canvas-clear hub, and Delete handed to the window.
+void decisions(const std::filesystem::path& data) {
+    test::FakeObjectTabContext fake(fixture(data), data);
+    const auto decisions = [&]() -> const std::vector<RoutingDecision>& { return fake.history.document().definition->routingDecisions; };
+    require(decisions().empty(), "The fixture already has a decision");
+    std::vector<std::string> removed;
+    DecisionsPanel panel(nullptr, fake.context(), [&](const std::string& id) { removed.push_back(id); });
+    fake.refresh = [&] { panel.refresh(); };
+    panel.translate(); panel.refresh();
+    auto* table = panel.table();
+    require(table->rowCount() == 0 && table->horizontalHeaderItem(2)->text() == "editorDecisionRoutes", "The empty tab is wrong");
+    for (const auto* key : {"editorAddDecision", "editorEditDecision", "editorDeleteDecision"})
+        require(fake.actions.count(key) == 1, "A panel action was not registered through the context");
+
+    // Add: rows 0 and 1 are route-77 and route-79, both leaving link-1.
+    const auto revision = fake.history.revision();
+    bool ran = false;
+    onDialog("editorDecisionDialog", [](QDialog* d) {
+        d->findChild<QLineEdit*>("editorDecisionNameField")->setText("West split");
+        auto* flows = d->findChild<QTableWidget*>("editorDecisionFlows");
+        require(flows->item(0, 0)->text() == "route-77" && flows->item(1, 0)->text() == "route-79", "The flow rows are not the routes");
+        d->findChild<QDoubleSpinBox*>("editorDecisionFlow0")->setValue(2);
+        d->findChild<QDoubleSpinBox*>("editorDecisionFlow1")->setValue(1);
+        d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+    }, ran);
+    fake.actions.at("editorAddDecision")->trigger();
+    require(ran && decisions().size() == 1 && fake.history.revision() == revision + 1 && fake.history.undoName() == "editorEditDecision",
+            "Add was not one History step");
+    const auto made = decisions().front();
+    require(made.name == "West split" && made.routes.size() == 2 && made.routes[0].routeId == "route-77" && made.routes[0].relativeFlow == 2,
+            "The decision is not the dialog's");
+    require(fake.shown.size() == 1 && panel.selected() == made.id, "The new decision is not shown and selected");
+    require(table->item(0, 1)->text() == "West split" && table->item(0, 2)->text().contains("route-77 × 2"), "The row does not show the flows");
+
+    // Counts of unequal length are refused inside the dialog, which stays open; nothing is written.
+    const auto kept = fake.history.revision(); ran = false; bool stayed = false;
+    onDialog("editorDecisionDialog", [&](QDialog* d) {
+        d->findChild<QLineEdit*>("editorDecisionCounts0")->setText("10 20");
+        d->findChild<QLineEdit*>("editorDecisionCounts1")->setText("5");
+        d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        stayed = d->isVisible() && !d->findChild<QWidget*>("editorFormError")->isHidden();
+        d->reject();
+    }, ran);
+    fake.actions.at("editorEditDecision")->trigger();
+    require(ran && stayed && fake.history.revision() == kept && decisions().front().intervals.empty(), "Unequal counts were accepted");
+
+    // The canvas-clear hub clears the row; Delete is the window's, for the selected decision only.
+    fake.hub.clear();
+    require(panel.selected().empty(), "Clearing the canvas left the row selected");
+    fake.actions.at("editorDeleteDecision")->trigger();
+    require(removed.empty(), "Delete with no row asked the window");
+    panel.selectRow(made.id); fake.actions.at("editorDeleteDecision")->trigger();
+    require(removed == std::vector<std::string>{made.id}, "Delete did not hand the selected decision to the window");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -363,6 +419,7 @@ int main(int argc, char** argv) {
         speedAreas(data);
         routes(data);
         inputs(data);
+        decisions(data);
         std::cout << "object tab panel tests passed\n";
         return 0;
     } catch (const std::exception& e) {
