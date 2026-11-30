@@ -91,7 +91,7 @@ bool editVehicleColors(QWidget* parent,DisplayCatalog& catalog,const std::vector
     auto* remove=button("editorVehicleColorRemove","editorVehicleColorRemove");
     auto* defaults=new QPushButton(tr("editorVehicleColorsPalette"),body);defaults->setObjectName("editorVehicleColorPalette");layout->addWidget(defaults);
     auto* reset=new QPushButton(tr("editorVehicleColorsReset"),body);reset->setObjectName("editorVehicleColorReset");layout->addWidget(reset);
-    auto* error=new ReflowLabel(body);error->setObjectName("editorVehicleColorError");error->setWordWrap(true);
+    auto* error=new ReflowLabel(body);error->setObjectName("editorVehicleColorError");reserveMessageLines(error);
     setReflowPolicy(error,QSizePolicy::Ignored);layout->addWidget(error);
     auto* footer=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);
     footer->button(QDialogButtonBox::Ok)->setText(tr("editorConfirm"));footer->button(QDialogButtonBox::Cancel)->setText(tr("editorCancel"));addFooter(dialog,footer);

@@ -14,7 +14,9 @@
 #include <QHBoxLayout>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QStyle>
 #include <QTableWidget>
+#include <algorithm>
 #include <iostream>
 #include <stdexcept>
 namespace {
@@ -95,7 +97,16 @@ int main(int argc, char** argv) {
             t->setHorizontalHeaderLabels({"Movement", "Current volume (veh/h)", "Name of the signal group"});
             auto* header = t->horizontalHeader();
             header->setSectionResizeMode(2, QHeaderView::Stretch);
-            d.resize(640, 200); d.show(); QApplication::processEvents(); // room for all three headers with CI fonts
+            d.resize(380, 200); d.show(); QApplication::processEvents();
+            const int headerMargin = header->style()->pixelMetric(QStyle::PM_HeaderMargin, nullptr, header);
+            int needed = 0;
+            for (int column = 0; column < t->columnCount(); ++column) {
+                const int textWidth = header->fontMetrics().horizontalAdvance(t->horizontalHeaderItem(column)->text());
+                needed += std::max(header->defaultSectionSize(), textWidth + 2 * headerMargin + 16);
+            }
+            // The fixed columns still start at their default widths, but the Stretch column has room after fitting.
+            d.resize(d.width() + std::max(0, needed - t->viewport()->width()), d.height());
+            QApplication::processEvents();
             require(has(uiGeometry::findings(d), "G5"), "UG8: a cut column header not caught");
             multra::fitHeaderWidths(t); QApplication::processEvents();
             const int stretchTextWidth = header->fontMetrics().horizontalAdvance(t->horizontalHeaderItem(2)->text());

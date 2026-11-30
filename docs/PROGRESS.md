@@ -33,13 +33,15 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D707, small):** new check G5 (a column header shows its whole text) and `fitHeaderWidths`. It found 54 more
   cut headers per scale in five dialogs, and `junction-recipe-ui` a seventh (the junction leg's lane table); all seven
   fixed, 0 findings at 1, 1.5 and 2; forcing row UG8. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
-  PR #237 widens the UG8 fixture for the CI font and asserts the Stretch minimum separately.
+  PR #237 sizes the UG8 fixture from the active header font and asserts the Stretch minimum separately.
 
 - **Owner, on package #157:** "B46 ผ่าน"; "item 42 Macro dialogs ปุ่มไม่อยู่ที่เดิมเมื่อมีข้อความแจ้งเตือน"; "ตารางเข้าสถานะแก้ไขเอง
   ขณะที่ชี้เฉยๆ เป็นหลายจุดในโปรแกรม ช่วยตรวจสอบจุดที่ผิดพลาดแบบเดียวกันทั้งหมด", with pictures of the Procedures dialog.
 - **Also (D708, small):** the wheel no longer focuses a field (it made a table's cell current, read as editing; 9 dialogs
   reproduced). A message line keeps room for two lines (buttons moved in 9 dialogs). New sweep checks W1 and M1; 0 findings
   at 1, 1.25, 1.5 and 2. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
+  PR #237 applies the same reservation to the Macro run definitions and Vehicle Colors dialogs after M1 found
+  their buttons moving on Windows CI.
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
