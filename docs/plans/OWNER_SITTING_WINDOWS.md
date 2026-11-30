@@ -6,7 +6,7 @@ Older looks were carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) (ROAD
 `git log -p` on this file before D602); I.1, I.3, I.4, F2, D2 and E22 closed. Item names are unchanged
 and never reused; an item that took in an older one says so.
 
-**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → OWNER_SITTING B46 with item 42, B48 and item 50 → C16 → C17, C18 →
+**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → OWNER_SITTING item 42, B48 and item 50 → C16 → C17, C18 →
 I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS](../PROGRESS.md): C14, C15,
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
@@ -14,7 +14,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed.
 
 
 **Package for the next sitting: #157** ([run](https://github.com/Warissakorn/multra/actions/runs/46354525274), `d748b45`,
-main after PR #236; built 2026-11-30). Four items, in order:
+main after PR #236; built 2026-11-30). Artifact `multra-windows-x64` expires 2026-12-14. Four items, in order:
 
 1. **E32** (below), on the four files sent in chat on 2026-11-30 (D707), not `signalised-node-analysis`: its routing
    decisions make Fill from model refuse by design. They are the tests' fixture (`tests/node_model_demand_fixture.hpp`,
@@ -23,11 +23,11 @@ main after PR #236; built 2026-11-30). Four items, in order:
    by side. `e32-manual-left`/`-right`: hand counts with T = 60 s; confirm the window 30–90 (31–91 must disable Confirm).
    The full pass once at 100 %, English, left-hand; the other eleven as a layout pass.
    Known on #157 and fixed after it (D707): Fill from model's preview headers are cut until Preview.
-2. **The Procedures dialog (D706):** Results → Procedure → the procedures button, at 125 % and 150 %. It now scrolls on a
+2. **[F14, the Procedures dialog](#f--dialogs) (D706):** Results → Procedure → the procedures button, at 125 % and 150 %. It now scrolls on a
    short screen with Confirm/Cancel always below. Is everything reachable and readable?
-3. **Fields in tables (D683):** in decision flows, the OD grid, junction template roles, a controller and a parking lot,
+3. **[F13, fields in tables](#f--dialogs) (D683):** in decision flows, the OD grid, junction template roles, a controller and a parking lot,
    does each field fill its cell, and does a narrow column widen to its field?
-4. **Properties after the panels (D685–D701):** select a Link, a Connector and nothing in turn: does every Properties
+4. **[J1, Properties after the panels](#j--panels-moved-out-of-the-window-d685d701) (D685–D701):** select a Link, a Connector and nothing in turn: does every Properties
    section show and edit as before?
 
 ---
@@ -71,7 +71,18 @@ main after PR #236; built 2026-11-30). Four items, in order:
 
 ## F — Dialogs
 
-None open: F7–F12 passed on 2026-11-26 and 2026-11-27 (words in [PROGRESS](../PROGRESS.md)).
+F7–F12 passed on 2026-11-26 and 2026-11-27 (words in [PROGRESS](../PROGRESS.md)).
+
+13. **Fields in tables** (listed 2026-11-27, D683; package #157). At 100, 150 and 200 %, open each table that holds a
+    field: a routing decision's flows, an OD matrix's grid, a junction template's roles, a signal controller and a
+    parking lot. Does every combo, field and spin box fill its cell's height, square with the grid, and does a narrow
+    column widen to show its field whole? Is any column now too wide, or a field you preferred at its old 24 px look?
+    *Owner:*
+
+14. **The Procedures dialog** (listed 2026-11-30, D706; package #157). Open `macro-four-step`, then *Results →
+    Procedure →* the procedures button. At 150 and 200 % (a short screen): does the dialog scroll, with its buttons
+    always visible in the footer, and does the steps table no longer overlap the Feedback box? At 100 % on a wide
+    screen, does it show whole, as before? *Owner:*
 
 ## G — Object interchange
 
@@ -104,3 +115,21 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 2. **Synchro import** (listed 2026-10-28; revised by D438). Can Synchro import UTDF? If so, import
    `u0-vistro.csv`. Does it take the lanes, pockets, volumes and timing as drawn? *Owner:* Optional.
+
+## J — Panels moved out of the window (D685–D701)
+
+1. **Properties and the object tabs on Windows** (listed 2026-11-29, D692–D701; package #157). The code behind them
+   moved, and nothing is meant to look or act differently from #155. At 100 and 150 %, in Thai and English, open
+   `four-leg-signalised`:
+   - Select a Link, a Connector and a signal head: are No., Name and the summary line right, and is a rename one Undo
+     step?
+   - Change the driving side (one Undo step); change level or display type and press Apply. Does it apply to the
+     last selected Link or Connector only?
+   - Here (external catalogs), is the road behaviour section greyed with its message? In `lateral-lab` (owned
+     catalogs), does Apply on two selected Links make one Undo step?
+   - On the Routes, Inputs, Routing decisions and Signal controllers tabs, Add, Edit and Delete a row, and open the
+     signal head dialog from the Signal heads table. Do the dialogs open, fit and Undo as before?
+   - Click rows in the Links, Connectors and Signal heads tables, then with Ctrl and Shift. Does the canvas select
+     and frame them, and does a canvas selection select the rows back?
+
+   Is anything clipped, missing, or different from #155? *Owner:*

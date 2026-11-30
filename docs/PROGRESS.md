@@ -25,6 +25,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D706, small):** the sweep presses the panel buttons that open dialogs (six Macro set editors, the manual
   analysis window). It found the Procedures dialog's steps table over its Feedback box at scales 1.5 and 2; the dialog
   now scrolls with its buttons in the footer. 426 views, 49 distinct dialogs, 0 findings. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
+- **Windows sheet:** package #157 (`d748b45`) carries F13 for fields in tables, F14 for Procedures and J1 for
+  Properties and the object tabs.
 - **Owner, on package #157:** a screenshot of Fill from model refused on `signalised-node-analysis`
   (NODE_MODEL_RUNTIME_DEMAND) with the preview headers cut. The refusal is by design: that project's routing decisions
   are runtime demand; the session's E32 steps had named it in error, and the sheet now uses the tests' fixture.
