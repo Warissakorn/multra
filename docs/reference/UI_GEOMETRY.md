@@ -105,9 +105,16 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
     of opening is triggered once more. `editorConflictDialog` is checked (from `macro-four-step`; `four-leg-signalised`'s
     first group is branching, where Edit is disabled). Measured: 226 actions, 126 dialog views per scale, 0 findings,
     32 not reached.
-  - The 32 left: most tables are empty in both projects (counters, sections, speed decisions, reduced speed areas,
-    cross sections, street segments, OD matrices, nodes), the projects do not own their modes, and
-    `editorRestorePriority` needs an authored area selected. A sweep fixture holding one of each would reach them.
+  - D703: the sweep also opens `signalised-node-analysis` and `t-junction-priority`, the only shipped projects that
+    reach more (each of the twelve was swept alone). 464 actions, 260 dialog views per scale, 0 findings, 20 not
+    reached; Counter, Section, Street segment, Node, Node junction, Junction cross section and Node analysis are checked.
+  - D704: with a table's first row kept, the sweep also selects the first row of each other table on the same tab, then
+    the first canvas Link: a zone's connectors are listed only for a selected zone, and Add origin/destination connector
+    need a zone and a Link. 478 actions, 270 dialog views per scale, 0 findings, 17 not reached;
+    `editorZoneConnectorDialog` is checked.
+  - The 17 left need what no shipped project has: speed decisions, reduced speed areas, an owned OD matrix and modes,
+    zone connectors on street segments; or a finished run (results copy/export, gate flows), a map, or several Nodes
+    (merge, number).
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.

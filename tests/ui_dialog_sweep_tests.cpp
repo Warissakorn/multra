@@ -136,6 +136,12 @@ void reveal(QWidget* widget) {
             tabs->setCurrentWidget(child);
     QApplication::processEvents();
 }
+// The tab page that holds a widget, or the widget's window when it is on no tab.
+QWidget* page(QWidget* widget) {
+    for (QWidget* child = widget; child && child->parentWidget(); child = child->parentWidget())
+        if (auto* tabs = qobject_cast<QTabWidget*>(child->parentWidget()->parentWidget()); tabs && tabs->indexOf(child) >= 0) return child;
+    return widget->window();
+}
 // D683 (UI_GEOMETRY §5): about 40 actions need a selected object. After the actions enabled with nothing
 // selected, the sweep selects on the canvas the first Link, the first Connector and the first two Links, then in
 // each table of the window, its tab shown (D702), its first row and, where several rows may be selected, its first
@@ -169,6 +175,21 @@ void sweepSelections(EditorWindow& w, Sweep& sweep) {
             t->selectionModel()->select(chosen, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
             QApplication::processEvents();
             sweepActions(w, sweep, triggered);
+            if (rows > 1) continue;
+            // D704: with this row kept, what a second choice enables. A table that lists the chosen row's parts
+            // fills only now (a zone's connectors), and some actions need a row and a canvas Link together (a
+            // zone's origin and destination connectors).
+            for (auto* other : page(t)->findChildren<QTableView*>()) {
+                if (other == t || !other->model() || !other->selectionModel() || other->model()->rowCount() == 0) continue;
+                other->setCurrentIndex(other->model()->index(0, 0));
+                other->selectionModel()->select(other->model()->index(0, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+                QApplication::processEvents();
+                sweepActions(w, sweep, triggered);
+            }
+            if (!network.links.empty()) {
+                w.canvas()->setSelection({network.links.front().id}); QApplication::processEvents();
+                sweepActions(w, sweep, triggered);
+            }
         }
     }
     clear();

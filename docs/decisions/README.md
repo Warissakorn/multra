@@ -171,3 +171,5 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D700](RECORD.md#d700) — the Signal head dialog leaves `EditorWindow` as `SignalHeadEditor`; the heads table stays with the network tables
 [D701](RECORD.md#d701) — the Links, Connectors and Signal heads tables leave `EditorWindow` together as `NetworkTables`
 [D702](RECORD.md#d702) — the dialog sweep shows a table's tab before selecting its row and triggers an authoring Edit twice; the conflict-area dialog is checked
+[D703](RECORD.md#d703) — the dialog sweep also opens `signalised-node-analysis` and `t-junction-priority`; 20 actions left unreached
+[D704](RECORD.md#d704) — the dialog sweep keeps a row and makes a second choice on the same tab and the canvas; 17 actions left unreached
