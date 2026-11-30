@@ -202,7 +202,7 @@ void ZonesPanel::edit(const std::string& id) {
     connect(addAttribute, &QPushButton::clicked, &dialog, [&] { addRow({}, "0"); attributes->selectRow(attributes->rowCount() - 1); });
     connect(removeAttribute, &QPushButton::clicked, &dialog, [&] { if (attributes->currentRow() >= 0) attributes->removeRow(attributes->currentRow()); });
     auto* attributeError = new QLabel(&dialog); attributeError->setObjectName("editorZoneAttributeError"); reserveMessageLines(attributeError); // D708
-   
+
     form->addRow(attributeError);
     std::map<std::string, double> edited;
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);

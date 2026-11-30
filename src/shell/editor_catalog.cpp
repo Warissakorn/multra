@@ -34,7 +34,7 @@ void EditorWindow::editDemandCatalog() {
     auto* help=new ReflowLabel(text("editorCatalogHelp"),&dialog);help->setWordWrap(true);layout->addWidget(help);
     auto* tabs=new QTabWidget(&dialog);layout->addWidget(tabs);
     auto* error=new ReflowLabel(&dialog);error->setObjectName("editorCatalogError");reserveMessageLines(error); // D708
-    
+
     QTableWidget* typeTable=nullptr;QTableWidget* compositionTable=nullptr;
     const auto refresh=[&]{
         typeTable->setRowCount(0);compositionTable->setRowCount(0);
