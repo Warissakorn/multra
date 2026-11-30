@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-11-30 — The dialog sweep reaches all but 8 actions (D702–D705, small)
+## 2026-11-30 — The dialog sweep reaches all but 8 actions and the panel buttons (D702–D706, small)
 
 - **Owner:** chose "UI_GEOMETRY sweep" from the session's list of NEXT's items.
 - **Now:** the sweep shows a table's tab before selecting its first row, and triggers an authoring Edit once more. The
@@ -22,6 +22,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D705, small):** the sweep builds its own fixture at run time from `macro-four-step` (speed decision, reduced
   speed area, OD matrix with a mode, two Nodes, a Street segment). 640 actions, 366 views, 0 findings, 8 not reached;
   the Coarse, Mode and Street segment zone connector dialogs are checked. `check` passes, `ctest` 385/385 (Linux only).
+- **Also (D706, small):** the sweep presses the panel buttons that open dialogs (six Macro set editors, the manual
+  analysis window). It found the Procedures dialog's steps table over its Feedback box at scales 1.5 and 2; the dialog
+  now scrolls with its buttons in the footer. 426 views, 49 distinct dialogs, 0 findings. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
 
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 

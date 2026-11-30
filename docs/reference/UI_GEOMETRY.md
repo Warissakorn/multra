@@ -117,6 +117,12 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
     640 actions, 366 dialog views per scale, 0 findings, 8 not reached, 43 distinct dialogs.
   - The 8 left need a finished run (results copy and export), a map (go to, retry, remove) or a study area (gate
     flows), or are the automation server's lifecycle (disable, endpoint).
+- **Panel buttons (D706):** the sweep also presses the buttons that open a dialog without an action: the six Macro set
+  editors (`…Open`, on Results tabs) and the manual analysis window, each on its tab shown. A probe of every window
+  button under every selection found no other. 426 dialog views per scale, 49 distinct dialogs, 0 findings; 6 of 7
+  pressed (the manual window needs a Node analysis report).
+  - Found: at scales 1.5 and 2 the Procedures dialog's steps table overlapped its Feedback box (G3), the dialog squeezed
+    below its minimum on a short screen. It now scrolls (`scrollingBody`, sideways too) with its buttons in the footer.
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.

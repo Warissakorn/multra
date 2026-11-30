@@ -1,5 +1,5 @@
 // UI_GEOMETRY U2 (D680): every dialog the editor's actions open, and the Add/Edit dialogs those open in turn
-// (two levels), checked by ui_geometry_support.hpp in English and Thai, as opened and with every box ticked. argv: data dir, project files;
+// (two levels), and the dialogs panel buttons open (D706), checked by ui_geometry_support.hpp in English and Thai, as opened and with every box ticked. argv: data dir, project files;
 // the sweep's own fixture (ui_sweep_fixture.hpp, D705) is swept after them.
 // A file dialog is closed unchecked (Qt's own). MULTRA_UI_SWEEP_PNG=<dir> also saves each dialog as a PNG.
 #include "ui_test_storage.hpp"
@@ -75,6 +75,7 @@ bool opener(const QPushButton* b) {
 struct Sweep {
     int dialogs = 0, actions = 0;
     QSet<QString> reached; // every action triggered under any tag
+    QSet<QString> buttons, pressed; // D706: the panel buttons that open a dialog, and those pressed under any tag
     std::vector<std::string> findings;
     QString png, tag;
     QSet<QString> seen;
@@ -109,6 +110,20 @@ struct Sweep {
         return *opened;
     }
 };
+// Presses one control: whatever modal it opens is inspected, and an edit it makes is undone, so every later
+// choice sees the project as opened.
+void press(EditorWindow& w, Sweep& sweep, const QString& name, const std::function<void()>& act, const std::function<bool()>& enabled) {
+    const auto revision = w.history().revision();
+    // D702: an Edit that opened nothing but changed the project made the object it edits: Edit on an automatic
+    // conflict area authors it and selects it. Triggered once more, as a second Enter, it opens that dialog.
+    const bool edit = name.startsWith("editorEdit");
+    if (!sweep.open(act, 0) && edit && w.history().revision() != revision && enabled())
+        sweep.open(act, 0);
+    for (int k = 0; k < 20 && w.history().revision() != revision && w.history().canUndo(); ++k) {
+        w.findChild<QAction*>("editorUndo")->trigger(); QApplication::processEvents();
+    }
+    if (w.history().revision() != revision) throw std::runtime_error("Could not undo " + name.toStdString());
+}
 // Triggers every enabled action not triggered yet under this tag. An action that edits instead of opening a dialog
 // (Reverse, Opposite, Number nodes and the like) is undone, so every selection below sees the project as opened.
 void sweepActions(EditorWindow& w, Sweep& sweep, QSet<QString>& triggered) {
@@ -118,16 +133,7 @@ void sweepActions(EditorWindow& w, Sweep& sweep, QSet<QString>& triggered) {
         // D694: the watchdog's place; MULTRA_UI_SWEEP_TRACE also prints it, so a log ends at the action it stopped in.
         watchdog.at(sweep.tag.toStdString() + ' ' + a->objectName().toStdString());
         if (qEnvironmentVariableIsSet("MULTRA_UI_SWEEP_TRACE")) std::cerr << "sweep: " << sweep.tag.toStdString() << ' ' << a->objectName().toStdString() << std::endl;
-        const auto revision = w.history().revision();
-        // D702: an Edit that opened nothing but changed the project made the object it edits: Edit on an automatic
-        // conflict area authors it and selects it. Triggered once more, as a second Enter, it opens that dialog.
-        const bool edit = a->objectName().startsWith("editorEdit");
-        if (!sweep.open([a] { a->trigger(); }, 0) && edit && w.history().revision() != revision && a->isEnabled())
-            sweep.open([a] { a->trigger(); }, 0);
-        for (int k = 0; k < 20 && w.history().revision() != revision && w.history().canUndo(); ++k) {
-            w.findChild<QAction*>("editorUndo")->trigger(); QApplication::processEvents();
-        }
-        if (w.history().revision() != revision) throw std::runtime_error("Could not undo " + a->objectName().toStdString());
+        press(w, sweep, a->objectName(), [a] { a->trigger(); }, [a] { return a->isEnabled(); });
     }
 }
 // A user clicks a table's tab before its row. Some tables fill only while shown: the Conflict areas tab
@@ -156,6 +162,17 @@ void sweepSelections(EditorWindow& w, Sweep& sweep) {
         QApplication::processEvents();
     };
     sweepActions(w, sweep, triggered);
+    // D706: a panel button that opens a dialog rather than an action: the Macro set editors (`…Open`) and the
+    // manual analysis window, on Results tabs. Run, Cancel, Apply, Save and Write buttons compute or write.
+    for (auto* b : w.findChildren<QPushButton*>()) {
+        const QString n = b->objectName();
+        if (b->window() != &w || !(n.endsWith("Open") || n == "editorAnalysisManualWindow")) continue;
+        sweep.buttons.insert(n); reveal(b);
+        if (!b->isEnabled() || !b->isVisible()) continue;
+        watchdog.at(sweep.tag.toStdString() + ' ' + n.toStdString());
+        sweep.pressed.insert(n);
+        press(w, sweep, n, [b] { b->click(); }, [b] { return b->isEnabled(); });
+    }
     const auto& network = w.history().document().network;
     std::vector<std::vector<std::string>> picks;
     if (!network.links.empty()) picks.push_back({network.links.front().id});
@@ -232,6 +249,10 @@ int main(int argc, char** argv) {
         for (auto* a : w.findChildren<QAction*>()) if (!skipped(a) && !sweep.reached.contains(a->objectName())) unreached << a->objectName();
         unreached.sort(); unreached.removeDuplicates();
         std::cout << "Not reached (" << unreached.size() << "): " << unreached.join(' ').toStdString() << '\n';
+        QStringList idle(sweep.buttons.begin(), sweep.buttons.end()); // D706: panel buttons never enabled and shown
+        for (const auto& n : sweep.pressed) idle.removeAll(n);
+        idle.sort();
+        std::cout << "Panel buttons: " << sweep.pressed.size() << " of " << sweep.buttons.size() << " pressed; not reached: " << idle.join(' ').toStdString() << '\n';
         for (const auto& f : sweep.findings) std::cout << f << '\n';
         if (sweep.dialogs < 10) throw std::runtime_error("Fewer than ten dialogs reached");
         if (!sweep.findings.empty() && !qEnvironmentVariableIsSet("MULTRA_UI_GEOMETRY_REPORT")) throw std::runtime_error(sweep.findings.front());
