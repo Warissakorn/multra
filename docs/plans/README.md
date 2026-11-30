@@ -10,7 +10,6 @@ the live queue. Owner observations are distinct from automated checks.
 | [UI_PRESENTATION_SLICES.md](UI_PRESENTATION_SLICES.md) | UI presentation sessions, mandatory stable-tab slice 0 and acceptance tests |
 | [CANVAS_STYLE.md](CANVAS_STYLE.md) | Owner-directed Aimsun-like canvas drawing: grill answers Q1–Q12 and slices A–E (2026-11-01; A is D423) |
 | [OSM_BACKGROUND.md](OSM_BACKGROUND.md) | OSM raster map implementation and delivery order (2026-10-12) |
-| [MICRO_CHECKLIST.md](MICRO_CHECKLIST.md) | What to check before, during and after a Micro engine change, each item linked to its rule (D707) — 2026-11-30 |
 | [OWNER_SITTING.md](OWNER_SITTING.md) | Every item waiting on the owner, for one sitting (D143) |
 | [OWNER_SITTING_WINDOWS.md](OWNER_SITTING_WINDOWS.md) | OWNER_SITTING's sections C–I, the checks on the owner's Windows machine |
 | [OWNER_LOOKS_CARVED.md](OWNER_LOOKS_CARVED.md) | Owner looks carved out of the sitting after 14 days (D201, D602); open, closing nothing |
