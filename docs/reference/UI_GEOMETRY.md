@@ -51,7 +51,7 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
     must not have changed. In `junction-recipe-ui`, G1 also met `EditorInteraction`'s focus rule (an editor's
     focus sets its table's current cell) in a loop; the sweep sets the current cell first, as a click does.
   - The rules exempt:
-    - Qt's own parts: scroll bars, headers, tab, combo and spin internals;
+    - Qt's own parts: scroll bars, headers, tab, combo and spin internals (G5 checks a header's text, D707);
     - the direct children of a scroll area's viewport, which is scrolling;
     - a label's mnemonic `&`, which is not drawn.
   - G1 makes the first editable cell of each enabled table current, opens its editor and reverts it with `closeEditor`.
@@ -123,6 +123,10 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
   pressed (the manual window needs a Node analysis report).
   - Found: at scales 1.5 and 2 the Procedures dialog's steps table overlapped its Feedback box (G3), the dialog squeezed
     below its minimum on a short screen. It now scrolls (`scrollingBody`, sideways too) with its buttons in the footer.
+- **G5, column headers (D707):** a table's column header must show its whole text. The owner found Fill from model's
+  preview headers cut on package #157 (an empty table keeps Qt's default 100 px); the exemption of Qt's headers had
+  hidden it. G5 found 54 more per scale in five dialogs; `fitHeaderWidths` (`table_layout.*`) fixes all six, 0 findings.
+  Forcing row UG8.
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.

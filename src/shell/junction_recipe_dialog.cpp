@@ -1,4 +1,5 @@
 #include "junction_recipe_dialog.hpp"
+#include "table_layout.hpp"
 #include "dialog_fit.hpp"
 #include "../commands/junction_commands.hpp"
 #include "../model/network/coarse_nodes.hpp"
@@ -28,7 +29,7 @@ std::optional<JunctionRecipeEdit> editJunctionRecipe(QWidget* parent,const Proje
     auto* legBar=new QHBoxLayout;layout->addLayout(legBar);auto* edit=new QPushButton(text("editorJunctionLegValues"),body);edit->setObjectName("editorJunctionLegValues");auto* clear=new QPushButton(text("editorJunctionClearLeg"),body);clear->setObjectName("editorJunctionClearLeg");legBar->addWidget(edit);legBar->addWidget(clear);
     auto* signalBar=new QHBoxLayout;layout->addLayout(signalBar);auto* timing=new QPushButton(text("editorJunctionTiming"),body);timing->setObjectName("editorJunctionTiming");auto* clearSignal=new QPushButton(text("editorJunctionClearSignal"),body);clearSignal->setObjectName("editorJunctionClearSignal");signalBar->addWidget(timing);signalBar->addWidget(clearSignal);
     auto* required=new QLabel(body);required->setObjectName("editorJunctionRequiredPhases");required->setWordWrap(true);layout->addWidget(required);
-    auto* bearing=new QTableWidget(0,2,body);bearing->setObjectName("editorJunctionDirections");bearing->setHorizontalHeaderLabels({text("editorColumnId"),text("editorJunctionDirection")});bearing->setEditTriggers(QAbstractItemView::NoEditTriggers);layout->addWidget(bearing);
+    auto* bearing=new QTableWidget(0,2,body);bearing->setObjectName("editorJunctionDirections");bearing->setHorizontalHeaderLabels({text("editorColumnId"),text("editorJunctionDirection")});bearing->setEditTriggers(QAbstractItemView::NoEditTriggers);layout->addWidget(bearing);fitHeaderWidths(bearing); // D707
     auto* issues=new QLabel(body);issues->setObjectName("editorJunctionRecipeIssues");issues->setWordWrap(true);layout->addWidget(issues);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);addFooter(dialog,buttons);buttons->button(QDialogButtonBox::Ok)->setText(text("editorJunctionSaveDraft"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     const auto selected=[&]{const auto* cell=legs->item(legs->currentRow(),0);return cell?cell->data(Qt::UserRole).toString().toStdString():std::string{};};

@@ -1,7 +1,7 @@
 #pragma once
 // UI_GEOMETRY U1 (D680): what a dialog lays out, checked on Linux. G1 a cell editor or cell widget covers its cell (the sweep only); G2 a visible
 // widget stays inside its visible parent (outside scroll areas); G3 visible siblings in one layout do not overlap;
-// G4 a label or button shows its whole text. With MULTRA_UI_GEOMETRY_REPORT set to a file, findings are appended
+// G4 a label or button shows its whole text; G5 a table's column header shows its whole text (D707). With MULTRA_UI_GEOMETRY_REPORT set to a file, findings are appended
 // there and the check passes (the measuring mode of UI_GEOMETRY §3); otherwise the first finding throws.
 #include <QAbstractButton>
 #include <QAbstractItemDelegate>
@@ -10,6 +10,7 @@
 #include <QApplication>
 #include <QFile>
 #include <QHeaderView>
+#include <QStyle>
 #include <QLabel>
 #include <QLayout>
 #include <QLineEdit>
@@ -94,6 +95,21 @@ inline std::vector<std::string> findings(QWidget& root, bool editCells = true) {
                 const QRect x = items[a]->geometry().intersected(items[b]->geometry());
                 if (x.width() > 1 && x.height() > 1) add("G3", items[a], "overlaps " + pathOf(items[b]));
             }
+    }
+    // G5 (D707): each shown column header shows its whole text. Qt elides a header's text to its section less the
+    // style's header margin on each side; the header font is the header's own (tracked capitals, D490).
+    for (auto* view : root.findChildren<QTableView*>()) {
+        auto* header = view->horizontalHeader();
+        if (!view->isVisibleTo(&root) || !view->model() || !header || header->isHidden()) continue;
+        const int margin = header->style()->pixelMetric(QStyle::PM_HeaderMargin, nullptr, header);
+        for (int c = 0; c < view->model()->columnCount(); ++c) {
+            if (header->isSectionHidden(c)) continue;
+            const QString text = view->model()->headerData(c, Qt::Horizontal).toString().split('\n').first();
+            if (text.isEmpty()) continue;
+            const int need = QFontMetrics(header->font()).horizontalAdvance(text) + 2 * margin;
+            if (header->sectionSize(c) + 1 < need)
+                add("G5", view, QString("header %1 \"%2\" %3 px of %4").arg(c).arg(text).arg(header->sectionSize(c)).arg(need));
+        }
     }
     // G1: the first editable cell of each visible table gets an editor on exactly its cell; it is then reverted.
     for (auto* view : editCells ? root.findChildren<QTableView*>() : QList<QTableView*>{}) {

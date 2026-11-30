@@ -16,10 +16,13 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed.
 **Package for the next sitting: #157** ([run](https://github.com/Warissakorn/multra/actions/runs/46354525274), `d748b45`,
 main after PR #236; built 2026-11-30). Four items, in order:
 
-1. **E32** (below), on `signalised-node-analysis`, Save as a copy first. The full pass once at 100 %, English, left-hand;
-   the other eleven (100/150/200 % × Thai/English × left/right) as a layout pass of the Analysis dialog, Fill from
-   model and the Micro side by side tab. Right-hand: Save as a second copy and set *drivingSide* in Properties with
-   nothing selected.
+1. **E32** (below), on the four files sent in chat on 2026-11-30 (D707), not `signalised-node-analysis`: its routing
+   decisions make Fill from model refuse by design. They are the tests' fixture (`tests/node_model_demand_fixture.hpp`,
+   a signalised four-leg with routes) as `node-analysis-micro-ui` prepares it: evaluation 30–90 s, StudyPeriod AM = run
+   30–90 s. `e32-left`/`e32-right`: Fill from model (start 30, end 90, or the AM shortcut), Analyse, Run seeds, Micro side
+   by side. `e32-manual-left`/`-right`: hand counts with T = 60 s; confirm the window 30–90 (31–91 must disable Confirm).
+   The full pass once at 100 %, English, left-hand; the other eleven as a layout pass.
+   Known on #157 and fixed after it (D707): Fill from model's preview headers are cut until Preview.
 2. **The Procedures dialog (D706):** Results → Procedure → the procedures button, at 125 % and 150 %. It now scrolls on a
    short screen with Confirm/Cancel always below. Is everything reachable and readable?
 3. **Fields in tables (D683):** in decision flows, the OD grid, junction template roles, a controller and a parking lot,

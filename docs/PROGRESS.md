@@ -25,6 +25,11 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D706, small):** the sweep presses the panel buttons that open dialogs (six Macro set editors, the manual
   analysis window). It found the Procedures dialog's steps table over its Feedback box at scales 1.5 and 2; the dialog
   now scrolls with its buttons in the footer. 426 views, 49 distinct dialogs, 0 findings. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
+- **Owner, on package #157:** a screenshot of Fill from model refused on `signalised-node-analysis`
+  (NODE_MODEL_RUNTIME_DEMAND) with the preview headers cut. The refusal is by design: that project's routing decisions
+  are runtime demand; the session's E32 steps had named it in error, and the sheet now uses the tests' fixture.
+- **Also (D707, small):** new check G5 (a column header shows its whole text) and `fitHeaderWidths`. It found 54 more
+  cut headers per scale in five dialogs; all six fixed, 0 findings at 1, 1.5 and 2; forcing row UG8. `ui-dialog-sweep` (all scales), `ui-geometry` and `node-analysis-fill-ui` pass; the full `check` and `ctest` are recorded in the next commit.
 
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 

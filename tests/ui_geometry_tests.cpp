@@ -1,9 +1,10 @@
 // UI_GEOMETRY (D680): each check of ui_geometry_support.hpp fires on a dialog built to break it, and a plain form passes.
-// Rows UG1-UG7; the forcing rows are what make "no findings" on the real dialogs mean something.
+// Rows UG1-UG8; the forcing rows are what make "no findings" on the real dialogs mean something.
 #include "ui_geometry_support.hpp"
 #include "../src/shell/editor_style.hpp"
 #include "../src/shell/editor_interaction.hpp"
 #include "../src/shell/table_grid.hpp"
+#include "../src/shell/table_layout.hpp"
 #include <QApplication>
 #include <QComboBox>
 #include <QDialog>
@@ -85,6 +86,20 @@ int main(int argc, char** argv) {
             const auto found = uiGeometry::findings(d);
             for (const auto& f : found) std::cerr << f << '\n';
             require(!has(found, "G1"), "UG7: a field in a squeezed Stretch column runs past its cell");
+        }
+        {   // UG8 (D707, the owner's Fill from model on package #157): an empty table's header is cut to Qt's default
+            // 100 px; fitHeaderWidths widens an ordinary column and holds a Stretch column by the header's minimum.
+            multra::installEditorInteraction();
+            QDialog d; d.setStyleSheet(multra::editorStyleSheet()); auto* box = new QVBoxLayout(&d);
+            auto* t = new QTableWidget(0, 3, &d); box->addWidget(t);
+            t->setHorizontalHeaderLabels({"Movement", "Current volume (veh/h)", "Name of the signal group"});
+            t->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
+            d.resize(380, 200); d.show(); QApplication::processEvents(); // room left for the Stretch column, as the controller's
+            require(has(uiGeometry::findings(d), "G5"), "UG8: a cut column header not caught");
+            multra::fitHeaderWidths(t); QApplication::processEvents();
+            const auto found = uiGeometry::findings(d);
+            for (const auto& f : found) std::cerr << f << '\n';
+            require(!has(found, "G5"), "UG8: fitHeaderWidths left a header cut");
         }
         {   // UG5: a plain form under the editor style passes.
             QDialog d; d.setStyleSheet(multra::editorStyleSheet()); auto* form = new QFormLayout(&d);

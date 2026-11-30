@@ -30,7 +30,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** Package
   [#157](https://github.com/Warissakorn/multra/actions/runs/46354525274) (`d748b45`) carries both and waits for the owner's
-  sitting; its four items are at the top of the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
+  sitting; its four items are at the top of the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md). D707 (column headers, G5)
+  came after #157 and goes in the next package.
 
 ## Owner (Windows sheet, in order)
 
