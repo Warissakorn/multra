@@ -12,7 +12,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   Conflict areas table had looked empty because its automatic areas are computed only while it is shown.
 - **Measured:** 226 actions, 126 dialog views per scale (124), 0 findings; not reached 32 (34). Without the second
   trigger: 124 dialogs and no conflict dialog.
-- **Verified (Linux only):** `ui-dialog-sweep-1x`, `-1.5x` and `-2x` pass. The full `check` and `ctest` are recorded in the next commit.
+- **Verified (Linux only):** `ui-dialog-sweep-1x`, `-1.5x` and `-2x` pass. `check` passes, `ctest` 385/385.
 
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
