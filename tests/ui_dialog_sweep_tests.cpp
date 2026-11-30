@@ -1,5 +1,5 @@
 // UI_GEOMETRY U2 (D680): every dialog the editor's actions open, and the Add/Edit dialogs those open in turn
-// (two levels), and the dialogs panel buttons open (D706), checked by ui_geometry_support.hpp in English and Thai, as opened and with every box ticked. argv: data dir, project files;
+// (two levels), and the dialogs panel buttons open (D706), checked by ui_geometry_support.hpp, W1 and M1 (D708), in English and Thai, as opened and with every box ticked. argv: data dir, project files;
 // the sweep's own fixture (ui_sweep_fixture.hpp, D705) is swept after them.
 // A file dialog is closed unchecked (Qt's own). MULTRA_UI_SWEEP_PNG=<dir> also saves each dialog as a PNG.
 #include "ui_test_storage.hpp"
@@ -16,6 +16,8 @@
 #include <QFileDialog>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QAbstractSpinBox>
+#include <QLabel>
 #include <QSet>
 #include <QTabWidget>
 #include <QTableView>
@@ -92,6 +94,23 @@ struct Sweep {
                 if (box->isVisible() && box->isEnabled() && !box->isChecked()) { box->setChecked(true); ticked = true; }
             if (ticked) for (const auto& f : uiGeometry::findings(d)) findings.push_back((tag + " " + d.objectName() + " ticked").toStdString() + " " + f);
             if (!png.isEmpty()) d.grab().save(png + "/" + tag + "-" + (d.objectName().isEmpty() ? QString::number(dialogs) : d.objectName()) + ".png");
+            // D708 W1: the wheel never focuses a field (Qt's default for a combo or spin box is Qt::WheelFocus).
+            for (auto* field : d.findChildren<QWidget*>())
+                if ((qobject_cast<QComboBox*>(field) || qobject_cast<QAbstractSpinBox*>(field)) && field->isVisibleTo(&d) && field->focusPolicy() == Qt::WheelFocus)
+                    findings.push_back((tag + " " + d.objectName() + " W1 " + field->objectName() + ": takes focus from the wheel").toStdString());
+            // D708 M1: a refusal shown in an empty message line (the owner's, item 42) moves no button and overlaps nothing.
+            for (auto* message : d.findChildren<QLabel*>()) {
+                const QString n = message->objectName();
+                if (!(n.endsWith("Error") || n.endsWith("Issues")) || !message->text().isEmpty() || !message->isVisibleTo(&d)) continue;
+                std::vector<std::pair<QPushButton*, QPoint>> before;
+                for (auto* b : d.findChildren<QPushButton*>()) if (b->isVisibleTo(&d)) before.emplace_back(b, b->mapTo(&d, QPoint()));
+                message->setText("A procedure or one of its steps is invalid. (procedures[1].steps)"); QApplication::processEvents();
+                for (const auto& [b, at] : before)
+                    if (b->mapTo(&d, QPoint()) != at)
+                        findings.push_back((tag + " " + d.objectName() + " M1 " + n + " moves " + (b->objectName().isEmpty() ? b->text() : b->objectName())).toStdString());
+                for (const auto& f : uiGeometry::findings(d, false)) findings.push_back((tag + " " + d.objectName() + " M1 " + n + " ").toStdString() + f);
+                message->clear(); QApplication::processEvents();
+            }
         }
         if (depth < 2 && !qobject_cast<QMessageBox*>(&d))
             for (auto* b : d.findChildren<QPushButton*>())

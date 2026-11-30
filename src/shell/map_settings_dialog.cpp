@@ -24,7 +24,8 @@ void row(QFormLayout* form,QWidget* parent,const MapText& text,const char* key,Q
 }
 QDialogButtonBox* footer(QDialog& dialog,const MapText& text,ReflowLabel*& error,const char* name) {
     auto* panel=new QWidget(&dialog);auto* layout=new QVBoxLayout(panel);layout->setContentsMargins(0,0,0,0);
-    error=new ReflowLabel(panel);error->setObjectName(name);error->setWordWrap(true);layout->addWidget(error);
+    error=new ReflowLabel(panel);error->setObjectName(name);reserveMessageLines(error); // D708
+    layout->addWidget(error);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,panel);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
     buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));layout->addWidget(buttons);

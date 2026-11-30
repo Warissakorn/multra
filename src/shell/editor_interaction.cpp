@@ -42,6 +42,7 @@ QModelIndex cellOf(const QTableView* table,const QWidget* widget) {
     return {};
 }
 }
+void reserveMessageLines(QLabel* label, int lines) { label->setWordWrap(true); label->setProperty("editorMessageLines", lines); }
 void setReflowPolicy(QLabel* label, QSizePolicy::Policy horizontal) {
     auto policy=label->sizePolicy();policy.setHorizontalPolicy(horizontal);
     policy.setVerticalPolicy(QSizePolicy::Preferred);policy.setHeightForWidth(label->wordWrap());
@@ -235,6 +236,11 @@ private:
     bool eventFilter(QObject* object,QEvent* event) override {
         auto* widget=qobject_cast<QWidget*>(object);if(!widget)return false;
         if(event->type()==QEvent::Polish)if(auto* table=qobject_cast<QTableView*>(widget))applyTableRecipe(table);
+        // D708: the wheel never focuses a field. Qt gives a combo or spin box Qt::WheelFocus and focuses it before
+        // any filter sees the wheel, so scrolling past a table's field made it current and framed it as edited;
+        // the wheel rule below already keeps its value. Click and Tab still focus it.
+        if(event->type()==QEvent::Polish && (qobject_cast<QComboBox*>(widget)||qobject_cast<QAbstractSpinBox*>(widget)) &&
+           widget->focusPolicy()==Qt::WheelFocus)widget->setFocusPolicy(Qt::StrongFocus);
         if(popup_ && (widget==popup_ || popup_->isAncestorOf(widget))) {
             if(event->type()==QEvent::Enter || event->type()==QEvent::Wheel || event->type()==QEvent::MouseMove) {
                 leave_.stop();expiry_.start(15000);
@@ -286,6 +292,10 @@ private:
         if(event->type()==QEvent::Show || event->type()==QEvent::FontChange) {
             if(auto* label=qobject_cast<QLabel*>(widget);label && label->wordWrap())
                 setReflowPolicy(label,label->sizePolicy().horizontalPolicy());
+            if(auto* label=qobject_cast<QLabel*>(widget);label && label->property("editorMessageLines").isValid()) {
+                const auto m=label->contentsMargins();
+                label->setMinimumHeight(label->fontMetrics().lineSpacing()*label->property("editorMessageLines").toInt()+m.top()+m.bottom()+2*label->margin());
+            }
             const bool internalEdit=qobject_cast<QLineEdit*>(widget) &&
                 (qobject_cast<QAbstractSpinBox*>(widget->parentWidget()) || qobject_cast<QComboBox*>(widget->parentWidget()));
             if(qobject_cast<QAbstractSpinBox*>(widget) || qobject_cast<QComboBox*>(widget) ||

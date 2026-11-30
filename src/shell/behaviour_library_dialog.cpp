@@ -123,7 +123,7 @@ bool editBehaviourLibrary(QWidget* parent, ProjectDocument& staged, const Catalo
     auto* layout = new QVBoxLayout(&dialog);
     auto* help = new ReflowLabel(text("editorBehaviourHelp"), &dialog); help->setWordWrap(true); layout->addWidget(help);
     auto* tabs = new QTabWidget(&dialog); layout->addWidget(tabs);
-    auto* error = new ReflowLabel(&dialog); error->setObjectName("editorBehaviourError"); error->setWordWrap(true);
+    auto* error = new ReflowLabel(&dialog); error->setObjectName("editorBehaviourError"); reserveMessageLines(error); // D708
     const auto& d = *staged.definition;
     struct Page { QTableWidget* table{}; std::function<std::vector<std::pair<std::string, std::string>>()> rows; };
     std::vector<Page> pages;

@@ -1,4 +1,5 @@
 #include "procedures_dialog.hpp"
+#include "editor_interaction.hpp"
 #include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QComboBox>
@@ -82,7 +83,7 @@ std::optional<std::vector<Procedure>> editProcedures(QWidget* parent, const Proj
     feedbackForm->addRow(text("editorFeedbackMethod"), method); feedbackForm->addRow(text("editorFeedbackWeight"), weight);
     feedbackForm->addRow(text("editorFeedbackMaxIterations"), iterations); feedbackForm->addRow(text("editorFeedbackTolerance"), tolerance);
     QObject::connect(method, &QComboBox::currentIndexChanged, weight, [weight](int k) { weight->setEnabled(k == 0); });
-    auto* error = new QLabel(&dialog); error->setObjectName("editorProceduresError"); error->setWordWrap(true); layout->addWidget(error);
+    auto* error = new QLabel(&dialog); error->setObjectName("editorProceduresError"); reserveMessageLines(error); layout->addWidget(error); // D708
 
     const auto inputs = [&](ProcedureStepKind kind) {
         if (kind == ProcedureStepKind::tripGeneration) return choices.rateSets;

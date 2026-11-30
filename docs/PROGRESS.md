@@ -32,6 +32,11 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   cut headers per scale in five dialogs, and `junction-recipe-ui` a seventh (the junction leg's lane table); all seven
   fixed, 0 findings at 1, 1.5 and 2; forcing row UG8. `check` passes, `ctest` 385/385 (Linux only); `check_no_pch.py` is recorded in the next commit.
 
+- **Owner, on package #157:** "B46 ผ่าน"; "item 42 Macro dialogs ปุ่มไม่อยู่ที่เดิมเมื่อมีข้อความแจ้งเตือน"; "ตารางเข้าสถานะแก้ไขเอง
+  ขณะที่ชี้เฉยๆ เป็นหลายจุดในโปรแกรม ช่วยตรวจสอบจุดที่ผิดพลาดแบบเดียวกันทั้งหมด", with pictures of the Procedures dialog.
+- **Also (D708, small):** the wheel no longer focuses a field (it made a table's cell current, read as editing; 9 dialogs
+  reproduced). A message line keeps room for two lines (buttons moved in 9 dialogs). New sweep checks W1 and M1; 0 findings
+  at 1, 1.25, 1.5 and 2. The full `check` and `ctest` are recorded in the next commit.
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.

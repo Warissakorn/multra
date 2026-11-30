@@ -31,11 +31,12 @@ Detail lives in the linked contracts; the whole file before the last cut is
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** Package
   [#157](https://github.com/Warissakorn/multra/actions/runs/46354525274) (`d748b45`) carries both and waits for the owner's
   sitting; its four items are at the top of the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md). D707 (column headers, G5)
-  came after #157 and goes in the next package.
+  and D708 (wheel focus, message lines) came after #157 and go in the next package. B46 passed on #157; item 42 is to
+  look at again there.
 
 ## Owner (Windows sheet, in order)
 
-E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (optional). Package #157 carries E32 and three
+E32, item 42 (B46 passed 2026-11-30), B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (optional). Package #157 carries E32 and three
 looks (the Procedures dialog, fields in tables, Properties).
 - Section F is closed: F7–F12 passed on 2026-11-26 and 2026-11-27.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).

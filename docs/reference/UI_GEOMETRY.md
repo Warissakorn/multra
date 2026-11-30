@@ -128,6 +128,13 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
   hidden it. G5 found 54 more per scale in five dialogs and `junction-recipe-ui` one more; `fitHeaderWidths` (`table_layout.*`)
   fixes all seven, 0 findings.
   Forcing row UG8.
+- **W1 and M1 (D708), from the owner's look at package #157:**
+  - W1: no field in a reached dialog keeps Qt's `WheelFocus`. A wheel over a table's field had focused it and made its
+    cell current, which reads as editing. `EditorInteraction` now gives every field `StrongFocus`.
+  - M1: the owner's message written into each empty `…Error`/`…Issues` label moves no button and adds no G1–G5 finding.
+    Buttons had moved in nine dialogs. A message line now keeps room for two lines (`reserveMessageLines`), and period
+    factors scrolls as Procedures does.
+  - 0 findings at scales 1, 1.25, 1.5 and 2. With each fix removed, W1 reports 282 fields and M1 24 views.
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.
