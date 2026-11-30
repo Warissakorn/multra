@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-11-30 — The dialog sweep reaches the conflict-area, Node and segment dialogs (D702–D704, small)
+## 2026-11-30 — The dialog sweep reaches all but 8 actions (D702–D705, small)
 
 - **Owner:** chose "UI_GEOMETRY sweep" from the session's list of NEXT's items.
 - **Now:** the sweep shows a table's tab before selecting its first row, and triggers an authoring Edit once more. The
@@ -19,6 +19,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D704, small):** with a table's row kept, the sweep also chooses a row of each other table on that tab and a
   canvas Link, so a zone's connectors are listed and editable. 478 actions, 270 views, 0 findings, 17 not reached;
   the zone connector dialog is checked. `check` passes, `ctest` 385/385 (Linux only).
+- **Also (D705, small):** the sweep builds its own fixture at run time from `macro-four-step` (speed decision, reduced
+  speed area, OD matrix with a mode, two Nodes, a Street segment). 640 actions, 366 views, 0 findings, 8 not reached;
+  the Coarse, Mode and Street segment zone connector dialogs are checked. `check` passes, `ctest` 385/385 (Linux only).
 
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 

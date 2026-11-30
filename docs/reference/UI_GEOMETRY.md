@@ -112,9 +112,11 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
     the first canvas Link: a zone's connectors are listed only for a selected zone, and Add origin/destination connector
     need a zone and a Link. 478 actions, 270 dialog views per scale, 0 findings, 17 not reached;
     `editorZoneConnectorDialog` is checked.
-  - The 17 left need what no shipped project has: speed decisions, reduced speed areas, an owned OD matrix and modes,
-    zone connectors on street segments; or a finished run (results copy/export, gate flows), a map, or several Nodes
-    (merge, number).
+  - D705: the sweep then opens its own fixture (`tests/ui_sweep_fixture.hpp`), built at run time from `macro-four-step`
+    with a speed decision, a reduced speed area, an OD matrix naming a mode, two plain Nodes and a Street segment.
+    640 actions, 366 dialog views per scale, 0 findings, 8 not reached, 43 distinct dialogs.
+  - The 8 left need a finished run (results copy and export), a map (go to, retry, remove) or a study area (gate
+    flows), or are the automation server's lifecycle (disable, endpoint).
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.

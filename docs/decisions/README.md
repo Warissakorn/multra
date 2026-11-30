@@ -173,3 +173,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D702](RECORD.md#d702) — the dialog sweep shows a table's tab before selecting its row and triggers an authoring Edit twice; the conflict-area dialog is checked
 [D703](RECORD.md#d703) — the dialog sweep also opens `signalised-node-analysis` and `t-junction-priority`; 20 actions left unreached
 [D704](RECORD.md#d704) — the dialog sweep keeps a row and makes a second choice on the same tab and the canvas; 17 actions left unreached
+[D705](RECORD.md#d705) — the dialog sweep builds its own fixture from `macro-four-step`; 8 actions left unreached

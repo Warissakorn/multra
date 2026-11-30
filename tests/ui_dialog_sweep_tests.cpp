@@ -1,8 +1,10 @@
 // UI_GEOMETRY U2 (D680): every dialog the editor's actions open, and the Add/Edit dialogs those open in turn
-// (two levels), checked by ui_geometry_support.hpp in English and Thai, as opened and with every box ticked. argv: data dir, project files.
+// (two levels), checked by ui_geometry_support.hpp in English and Thai, as opened and with every box ticked. argv: data dir, project files;
+// the sweep's own fixture (ui_sweep_fixture.hpp, D705) is swept after them.
 // A file dialog is closed unchecked (Qt's own). MULTRA_UI_SWEEP_PNG=<dir> also saves each dialog as a PNG.
 #include "ui_test_storage.hpp"
 #include "ui_geometry_support.hpp"
+#include "ui_sweep_fixture.hpp"
 #include "../src/shell/editor_window.hpp"
 #include <QAction>
 #include <QApplication>
@@ -208,13 +210,19 @@ int main(int argc, char** argv) {
         EditorWindow w{std::filesystem::path(argv[1])}; w.show(); QTest::qWait(30);
         auto* language = w.findChild<QComboBox*>("editorLanguage");
         if (!language) throw std::runtime_error("No language box");
-        for (int file = 2; file < argc; ++file) {
+        // D705: the shipped projects given, then the sweep's own fixture for what none of them holds.
+        QStringList files;
+        for (int file = 2; file < argc; ++file) files << QString::fromLocal8Bit(argv[file]);
+        const QString fixture = temp.filePath("ui-sweep-fixture.traffic.json");
+        uiSweep::writeFixture(std::filesystem::path(argv[1]), fixture.toStdString());
+        files << fixture;
+        for (int file = 0; file < files.size(); ++file) {
             const QString copy = temp.filePath(QString("sweep-%1.traffic.json").arg(file));
             QFile::remove(copy);
-            if (!QFile::copy(QString::fromLocal8Bit(argv[file]), copy)) throw std::runtime_error("Copy the project");
+            if (!QFile::copy(files[file], copy)) throw std::runtime_error("Copy the project");
             for (int lang = 0; lang < 2; ++lang) {
                 w.openFile(copy); language->setCurrentIndex(lang); QApplication::processEvents();
-                sweep.tag = QString("%1-%2").arg(QFileInfo(QString::fromLocal8Bit(argv[file])).baseName(), lang ? "th" : "en");
+                sweep.tag = QString("%1-%2").arg(QFileInfo(files[file]).baseName(), lang ? "th" : "en");
                 sweep.seen.clear();
                 sweepSelections(w, sweep);
             }
