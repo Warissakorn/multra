@@ -175,3 +175,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D704](RECORD.md#d704) — the dialog sweep keeps a row and makes a second choice on the same tab and the canvas; 17 actions left unreached
 [D705](RECORD.md#d705) — the dialog sweep builds its own fixture from `macro-four-step`; 8 actions left unreached
 [D706](RECORD.md#d706) — the dialog sweep presses panel buttons that open dialogs; the Procedures dialog scrolls instead of overlapping at scale 1.5 and 2
+[D707](RECORD.md#d707) — a checklist for Micro engine changes, each item linked to its rule
