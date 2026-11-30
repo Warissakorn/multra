@@ -27,8 +27,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - one package per owner sitting, at most five owner items a round;
   - one pull request per topic;
   - a small fix is recorded as in AGENTS' working rules (D682).
-- **PR [#235](https://github.com/Warissakorn/multra/pull/235)** (D685–D701, thinning `EditorWindow`) is merged. D702–D706 are on
-  `claude/peaceful-franklin-nwipvg`, with no pull request yet.
+- **PR [#235](https://github.com/Warissakorn/multra/pull/235)** (D685–D701, thinning `EditorWindow`) is merged. PR
+  [#236](https://github.com/Warissakorn/multra/pull/236) carries D702–D706 (the dialog sweep) and waits for the owner.
 
 ## Owner (Windows sheet, in order)
 
