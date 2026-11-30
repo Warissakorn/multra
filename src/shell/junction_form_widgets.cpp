@@ -1,4 +1,5 @@
 #include "junction_form_widgets.hpp"
+#include "table_layout.hpp"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -14,7 +15,7 @@ namespace multra {
 JunctionLaneWidgets junctionLaneWidgets(QWidget* parent,const std::vector<JunctionLane>& lanes,DrivingSide side,const QString& name,const CatalogText& text,const std::function<void()>& changed) {
     auto* body=new QWidget(parent);auto* layout=new QVBoxLayout(body);layout->setContentsMargins(0,0,0,0);
     auto* table=new QTableWidget(0,3,body);table->setObjectName(name);table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setHorizontalHeaderLabels({text("editorJunctionMovements"),text("editorJunctionPocket"),text("editorJunctionPocketSide")});
+    table->setHorizontalHeaderLabels({text("editorJunctionMovements"),text("editorJunctionPocket"),text("editorJunctionPocketSide")});fitHeaderWidths(table); // D707
     table->horizontalHeader()->setStretchLastSection(true);table->setMinimumHeight(140);layout->addWidget(table);
     const auto add=[=](const JunctionLane& lane) {
         const int row=table->rowCount();table->insertRow(row);
@@ -29,7 +30,7 @@ JunctionLaneWidgets junctionLaneWidgets(QWidget* parent,const std::vector<Juncti
         edge->setCurrentIndex(!lane.side?0:*lane.side==PocketSide::far?1:2);
         table->setCellWidget(row,0,moves);table->setCellWidget(row,1,pocket);table->setCellWidget(row,2,edge);
         QObject::connect(moves,&QComboBox::currentIndexChanged,body,[=]{changed();});QObject::connect(pocket,&QCheckBox::toggled,body,[=]{changed();});QObject::connect(edge,&QComboBox::currentIndexChanged,body,[=]{changed();});
-        table->setCurrentCell(row,0);table->resizeColumnsToContents();
+        table->setCurrentCell(row,0);table->resizeColumnsToContents();fitHeaderWidths(table);
     };
     for(const auto& lane:lanes)add(lane);
     auto* buttons=new QHBoxLayout;layout->addLayout(buttons);auto* plus=new QPushButton(text("editorJunctionAddLane"),body);plus->setObjectName(name+"Add");auto* minus=new QPushButton(text("editorJunctionRemoveLane"),body);minus->setObjectName(name+"Remove");buttons->addWidget(plus);buttons->addWidget(minus);buttons->addStretch();

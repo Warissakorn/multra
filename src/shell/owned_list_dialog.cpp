@@ -1,4 +1,5 @@
 #include "owned_list_dialog.hpp"
+#include "editor_interaction.hpp"
 #include "dialog_fit.hpp"
 #include "../core/validate.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -53,7 +54,7 @@ std::optional<std::vector<Json>> editOwnedList(QWidget* parent, const OwnedListS
         });
     }
     row->addStretch(); layout->addLayout(row);
-    auto* error = new QLabel(&dialog); error->setObjectName(spec.errorName); error->setWordWrap(true); layout->addWidget(error);
+    auto* error = new QLabel(&dialog); error->setObjectName(spec.errorName); reserveMessageLines(error); layout->addWidget(error); // D708
     const auto refuse = [&](const QString& code, const QString& path) { error->setText(text(code.toUtf8().constData()) + " (" + path + ")"); };
     QObject::connect(importButton, &QPushButton::clicked, &dialog, [&] {
         const auto path = files.open ? files.open() : QString();

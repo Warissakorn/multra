@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "decisions_panel.hpp"
 #include "../commands/demand_commands.hpp"
@@ -85,7 +86,7 @@ void DecisionsPanel::edit(const std::string& id) {
     placeRow->addRow(text("editorDecisionIntervalMinutes"),minutes);
     auto* flows=new QTableWidget(0,3,&dialog);flows->setObjectName("editorDecisionFlows");
     flows->setHorizontalHeaderLabels({text("editorDecisionTarget"),text("editorDecisionFlow"),text("editorDecisionCounts")});
-    flows->horizontalHeader()->setStretchLastSection(true);flows->verticalHeader()->hide();
+    flows->horizontalHeader()->setStretchLastSection(true);flows->verticalHeader()->hide();fitHeaderWidths(flows); // D707
     // One row per route, then one per Link as a destination. `link` is empty for a route row.
     struct Row { std::string route, link; QDoubleSpinBox* field; QLineEdit* counts; std::vector<double> stored; };
     std::vector<Row> rows;

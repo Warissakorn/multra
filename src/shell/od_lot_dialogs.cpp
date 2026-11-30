@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "table_layout.hpp"
 #include "od_lot_dialogs.hpp"
 #include "editor_interaction.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -106,6 +107,7 @@ std::optional<OdMatrix> editOdMatrix(QWidget* parent, const OdMatrix& matrix, co
                 grid->setColumnWidth(c, std::max(grid->columnWidth(c), field->sizeHint().width()));
                 grid->setRowHeight(r, std::max(grid->rowHeight(r), field->sizeHint().height()));
             }
+        fitHeaderWidths(grid); // D707: a zone's name heads its column
     };
     rebuild();
     QObject::connect(list, &QListWidget::itemChanged, &dialog, [&] { rebuild(); });

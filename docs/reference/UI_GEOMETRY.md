@@ -51,7 +51,7 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
     must not have changed. In `junction-recipe-ui`, G1 also met `EditorInteraction`'s focus rule (an editor's
     focus sets its table's current cell) in a loop; the sweep sets the current cell first, as a click does.
   - The rules exempt:
-    - Qt's own parts: scroll bars, headers, tab, combo and spin internals;
+    - Qt's own parts: scroll bars, headers, tab, combo and spin internals (G5 checks a header's text, D707);
     - the direct children of a scroll area's viewport, which is scrolling;
     - a label's mnemonic `&`, which is not drawn.
   - G1 makes the first editable cell of each enabled table current, opens its editor and reverts it with `closeEditor`.
@@ -123,6 +123,18 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
   pressed (the manual window needs a Node analysis report).
   - Found: at scales 1.5 and 2 the Procedures dialog's steps table overlapped its Feedback box (G3), the dialog squeezed
     below its minimum on a short screen. It now scrolls (`scrollingBody`, sideways too) with its buttons in the footer.
+- **G5, column headers (D707):** a table's column header must show its whole text. The owner found Fill from model's
+  preview headers cut on package #157 (an empty table keeps Qt's default 100 px); the exemption of Qt's headers had
+  hidden it. G5 found 54 more per scale in five dialogs and `junction-recipe-ui` one more; `fitHeaderWidths` (`table_layout.*`)
+  fixes all seven, 0 findings.
+  Forcing row UG8.
+- **W1 and M1 (D708), from the owner's look at package #157:**
+  - W1: no field in a reached dialog keeps Qt's `WheelFocus`. A wheel over a table's field had focused it and made its
+    cell current, which reads as editing. `EditorInteraction` now gives every field `StrongFocus`.
+  - M1: the owner's message written into each empty `…Error`/`…Issues` label moves no button and adds no G1–G5 finding.
+    Buttons had moved in nine dialogs. A message line now keeps room for two lines (`reserveMessageLines`), and period
+    factors scrolls as Procedures does.
+  - 0 findings at scales 1, 1.25, 1.5 and 2. With each fix removed, W1 reports 282 fields and M1 24 views.
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.

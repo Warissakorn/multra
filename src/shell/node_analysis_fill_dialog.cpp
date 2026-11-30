@@ -1,5 +1,6 @@
 #include "node_analysis_fill_dialog.hpp"
 #include "dialog_fit.hpp"
+#include "table_layout.hpp"
 #include "editor_storage.hpp"
 #include "editor_interaction.hpp"
 #include "../project/node_analysis_fill.hpp"
@@ -46,6 +47,7 @@ std::optional<NodeAnalysis> editNodeModelFill(QWidget* parent,const ProjectDocum
     auto* preview=new QPushButton(text("editorNodeModelPreview"),body);preview->setObjectName("editorNodeModelPreview");box->addWidget(preview);
     auto* values=new QTableWidget(0,5,body);values->setObjectName("editorNodeModelValues");values->setEditTriggers(QAbstractItemView::NoEditTriggers);
     values->setHorizontalHeaderLabels({text("editorAnalysisMovement"),text("editorNodeModelBeforeVolume"),text("editorNodeModelBeforeHeavy"),text("editorNodeModelAfterVolume"),text("editorNodeModelAfterHeavy")});box->addWidget(values);
+    fitHeaderWidths(values); // D707: empty until Preview, its headers were cut to Qt's default 100 px
     auto* status=new ReflowLabel(body);status->setObjectName("editorNodeModelStatus");status->setWordWrap(true);box->addWidget(status);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);addFooter(dialog,buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
@@ -73,7 +75,7 @@ std::optional<NodeAnalysis> editNodeModelFill(QWidget* parent,const ProjectDocum
                 const auto& t=old.turns[k];const int row=values->rowCount();values->insertRow(row);values->setItem(row,0,new QTableWidgetItem(name(t)+" — "+text("editorNodeModelRemoved")));
                 figure(row,1,t.vehiclesPerHour);figure(row,2,t.heavyVehiclePercent);figure(row,3,{});figure(row,4,{});
             }
-            values->resizeColumnsToContents();
+            values->resizeColumnsToContents();fitHeaderWidths(values);
             const auto before=[&](std::optional<double> n){return n?QString::number(*n,'g',12):text("editorAnalysisMethodDefault");};
             status->setText(text(captured.saved?"editorNodeModelSaved":"editorNodeModelSnapshot")+"\n"+
                 text("editorNodeModelTiming").arg(before(old.analysisPeriod),QString::number(*result->analysisPeriod,'g',12),before(old.peakHourFactor))+"\n"+

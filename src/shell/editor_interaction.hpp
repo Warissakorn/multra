@@ -8,6 +8,9 @@ namespace multra {
 void installEditorInteraction();
 // Preserve height-for-width when choosing a shrinkable horizontal policy.
 void setReflowPolicy(QLabel*, QSizePolicy::Policy horizontal = QSizePolicy::Preferred);
+// D708: a dialog's message line (a refusal shown on Confirm) keeps room for `lines` lines while empty, so
+// showing a message that fits moves no button. Applied when the label is shown, in its own font.
+void reserveMessageLines(QLabel*, int lines = 2);
 // QLabel's wrapped size hint depends on its old width. Forms need a stable natural width
 // to move a label/field row back together after the dock is expanded.
 struct FormColumn;

@@ -204,11 +204,15 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
 42. **M10.2 trip generation:** answered 1a–8a (D469); G2 choices D471. **Look (Windows):** Edit Zone's
    attributes, *Trip-rate sets…* (import `tests/data/trip-generation/trip-rates/example-4-1.json`) and the *Trip generation* page; layout ok?
    M10.3 D2 (D474): *Deterrence sets…*, *Cost matrices…* and the *Trip distribution* page (import `tests/data/trip-distribution/`'s sets). M10.4 E2 (D479): the *Mode choice* page, *Mode choice sets…* (import `tests/data/trip-distribution/mode-choice/hand.json`), *Period factors…* and *Write OD matrices*, then Run Macro on the period. M10.4 N1 (D481): *Mode choice sets…* → *Nests…* (add `foot` with `walk`, φ 0.5; try φ 1.5). D4 (D482): import `deterrence/hand-destination.json` and check the *Trip distribution* note. D485: *Procedure* page: add a procedure in *Procedures…*, run it, turn a step off. *Owner:*
+   *Owner, 2026-11-30, on package #157:* **"item 42 Macro dialogs ปุ่มไม่อยู่ที่เดิมเมื่อมีข้อความแจ้งเตือน"** (the
+   buttons move when a message shows), with a picture of the Procedures dialog. Fixed by D708 in seven dialogs; look again
+   on the next package.
 
 45. **UI review fixes:** answered 2026-11-20, "แยกได้"; result in [PROGRESS](../PROGRESS.md).
 
 46. **The Macro example** (listed 2026-11-10, D492). Open `macro-four-step`, run *Procedure*, check
-    the Macro links table: do the example's size and story suit a first-time user? *Owner:*
+    the Macro links table: do the example's size and story suit a first-time user? *Owner:* **"B46 ผ่าน", 2026-11-30, on
+    package #157. Closed.**
 
 47. **The M6 tolerance** (listed 2026-11-12, D515). The option sheet's
     [§6](../evidence/m6-benchmark-options.md#6-what-a-comparison-fixes-before-it-runs) now fixes

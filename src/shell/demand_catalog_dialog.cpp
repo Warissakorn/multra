@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "demand_catalog_dialog.hpp"
 #include "dialog_fit.hpp"
@@ -53,7 +54,7 @@ bool editCatalogType(QWidget* parent,VehicleType& type,std::string& name,const s
     auto* curveOn=new QCheckBox(text("catalogSpeedCurve"),&dialog);curveOn->setObjectName("editorCatalogSpeedCurveOn");
     curveOn->setChecked(!type.desiredSpeed.curve.empty());form->addRow(curveOn);
     auto* curve=new QTableWidget(0,2,&dialog);curve->setObjectName("editorCatalogSpeedCurve");
-    curve->setHorizontalHeaderLabels({text("catalogCurveSpeed"),text("catalogCurveShare")});form->addRow(curve);
+    curve->setHorizontalHeaderLabels({text("catalogCurveSpeed"),text("catalogCurveShare")});form->addRow(curve);fitHeaderWidths(curve); // D707
     const auto addPoint=[curve](int at,double speed,double share){
         curve->insertRow(at);
         curve->setItem(at,0,new QTableWidgetItem(QString::number(speed,'g',12)));curve->setItem(at,1,new QTableWidgetItem(QString::number(share,'g',12)));
@@ -75,7 +76,7 @@ bool editCatalogType(QWidget* parent,VehicleType& type,std::string& name,const s
     auto* accelOn=new QCheckBox(text("catalogAccelerationCurve"),&dialog);accelOn->setObjectName("editorCatalogAccelerationCurveOn");
     accelOn->setChecked(!type.accelerationCurve.empty());form->addRow(accelOn);
     auto* accel=new QTableWidget(0,2,&dialog);accel->setObjectName("editorCatalogAccelerationCurve");
-    accel->setHorizontalHeaderLabels({text("catalogCurveSpeed"),text("catalogCurveAcceleration")});form->addRow(accel);
+    accel->setHorizontalHeaderLabels({text("catalogCurveSpeed"),text("catalogCurveAcceleration")});form->addRow(accel);fitHeaderWidths(accel); // D707
     const auto addAccel=[accel](double speed,double a){const int at=accel->rowCount();accel->insertRow(at);
         accel->setItem(at,0,new QTableWidgetItem(QString::number(speed,'g',12)));accel->setItem(at,1,new QTableWidgetItem(QString::number(a,'g',12)));};
     if(type.accelerationCurve.empty()){addAccel(0,type.maxAcceleration);addAccel(22.2,type.maxAcceleration);}

@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "table_layout.hpp"
 #include "controllers_panel.hpp"
 #include "../commands/demand_commands.hpp"
 #include "form_values.hpp"
@@ -61,7 +62,7 @@ std::string ControllersPanel::editController(const std::string& id) {
         text("editorGreenEnd"),text("editorAmber"),text("editorGreenTime")});
     groups->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     groups->horizontalHeader()->setSectionResizeMode(name,QHeaderView::Stretch);
-    groups->verticalHeader()->hide();layout->addWidget(groups);
+    groups->verticalHeader()->hide();layout->addWidget(groups);fitHeaderWidths(groups); // D707
     auto* buttonsRow=new QHBoxLayout;buttonsRow->setContentsMargins(0,0,0,0);buttonsRow->setSpacing(editorDesign::space1);layout->addLayout(buttonsRow);
     auto* add=new QPushButton(text("editorAddGroup"),&dialog);add->setObjectName("editorAddGroup");
     auto* remove=new QPushButton(text("editorRemoveGroup"),&dialog);remove->setObjectName("editorRemoveGroup");

@@ -1,4 +1,6 @@
 #include "period_factors_dialog.hpp"
+#include "editor_interaction.hpp"
+#include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QComboBox>
 #include <QDialog>
@@ -7,6 +9,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <cmath>
@@ -14,8 +17,11 @@
 namespace multra {
 std::optional<std::vector<PeriodFactor>> editPeriodFactors(QWidget* parent, const ProjectDocument& d, const DialogText& text) {
     QDialog dialog(parent); dialog.setObjectName("editorPeriodFactorsDialog"); dialog.setWindowTitle(text("editorPeriodFactors"));
-    auto* layout = new QVBoxLayout(&dialog);
-    layout->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
+    // D708: as the Procedures dialog (D706), the content scrolls on a short screen and the buttons stay below it;
+    // squeezed instead, the table ran over the message line at scales 1.5 and 2.
+    auto* content = scrollingBody(dialog); auto* layout = new QVBoxLayout(content); layout->setContentsMargins(0, 0, 0, 0);
+    if (auto* scroll = qobject_cast<QScrollArea*>(content->parentWidget()->parentWidget()))
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded); // the table needs 520 px
     auto* note = new QLabel(text("editorPeriodFactorsNote"), &dialog); note->setWordWrap(true); layout->addWidget(note);
     auto* table = new QTableWidget(0, 4, &dialog); table->setObjectName("editorPeriodFactorsTable");
     table->setHorizontalHeaderLabels({text("editorTripPurpose"), text("editorPeriodColumn"), text("editorPeriodFactorPA"), text("editorPeriodFactorAP")});
@@ -42,12 +48,12 @@ std::optional<std::vector<PeriodFactor>> editPeriodFactors(QWidget* parent, cons
     auto* remove = new QPushButton(text("editorTripRateRemove"), &dialog); remove->setObjectName("editorPeriodFactorRemove");
     add->setEnabled(!d.zones.studyPeriods.empty());
     buttons->addWidget(add); buttons->addWidget(remove); buttons->addStretch(); layout->addLayout(buttons);
-    auto* error = new QLabel(&dialog); error->setObjectName("editorPeriodFactorsError"); error->setWordWrap(true); layout->addWidget(error);
+    auto* error = new QLabel(&dialog); error->setObjectName("editorPeriodFactorsError"); reserveMessageLines(error); layout->addWidget(error); // D708
     QObject::connect(add, &QPushButton::clicked, &dialog, [&] {
         addRow({"", d.zones.studyPeriods.front().id, 0, 0}); table->selectRow(table->rowCount() - 1);
     });
     QObject::connect(remove, &QPushButton::clicked, &dialog, [&] { if (table->currentRow() >= 0) table->removeRow(table->currentRow()); });
-    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); layout->addWidget(box);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); addFooter(dialog, box);
     std::vector<PeriodFactor> result;
     QObject::connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(box, &QDialogButtonBox::accepted, &dialog, [&] {

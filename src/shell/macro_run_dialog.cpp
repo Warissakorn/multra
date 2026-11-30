@@ -1,6 +1,7 @@
 #include "macro_run_dialog.hpp"
 #include "table_grid.hpp"
 #include "dialog_fit.hpp"
+#include "editor_interaction.hpp"
 #include "../project/macro_run.hpp"
 #include "../project/macro_settings.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -76,7 +77,7 @@ std::optional<std::vector<MacroRunDefinition>> editMacroRunDefinitions(QWidget* 
         const auto selected = selectedTableRows(table); // a row with any selected cell (D490)
         for (auto row = selected.rbegin(); row != selected.rend(); ++row) table->removeRow(*row);
     });
-    auto* error = new QLabel(&dialog); error->setObjectName("editorMacroRunDefinitionError"); error->setWordWrap(true); layout->addWidget(error);
+    auto* error = new QLabel(&dialog); error->setObjectName("editorMacroRunDefinitionError"); reserveMessageLines(error); layout->addWidget(error);
     auto* footer = buttons(dialog, text); layout->addWidget(footer);
     std::vector<MacroRunDefinition> result;
     QObject::connect(footer, &QDialogButtonBox::accepted, &dialog, [&] {
