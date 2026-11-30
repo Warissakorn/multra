@@ -33,6 +33,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D707, small):** new check G5 (a column header shows its whole text) and `fitHeaderWidths`. It found 54 more
   cut headers per scale in five dialogs, and `junction-recipe-ui` a seventh (the junction leg's lane table); all seven
   fixed, 0 findings at 1, 1.5 and 2; forcing row UG8. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
+  PR #237 widens the UG8 fixture for the CI font and asserts the Stretch minimum separately.
 
 - **Owner, on package #157:** "B46 ผ่าน"; "item 42 Macro dialogs ปุ่มไม่อยู่ที่เดิมเมื่อมีข้อความแจ้งเตือน"; "ตารางเข้าสถานะแก้ไขเอง
   ขณะที่ชี้เฉยๆ เป็นหลายจุดในโปรแกรม ช่วยตรวจสอบจุดที่ผิดพลาดแบบเดียวกันทั้งหมด", with pictures of the Procedures dialog.

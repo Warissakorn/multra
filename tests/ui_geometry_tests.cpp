@@ -93,10 +93,13 @@ int main(int argc, char** argv) {
             QDialog d; d.setStyleSheet(multra::editorStyleSheet()); auto* box = new QVBoxLayout(&d);
             auto* t = new QTableWidget(0, 3, &d); box->addWidget(t);
             t->setHorizontalHeaderLabels({"Movement", "Current volume (veh/h)", "Name of the signal group"});
-            t->horizontalHeader()->setSectionResizeMode(2, QHeaderView::Stretch);
-            d.resize(380, 200); d.show(); QApplication::processEvents(); // room left for the Stretch column, as the controller's
+            auto* header = t->horizontalHeader();
+            header->setSectionResizeMode(2, QHeaderView::Stretch);
+            d.resize(640, 200); d.show(); QApplication::processEvents(); // room for all three headers with CI fonts
             require(has(uiGeometry::findings(d), "G5"), "UG8: a cut column header not caught");
             multra::fitHeaderWidths(t); QApplication::processEvents();
+            const int stretchTextWidth = header->fontMetrics().horizontalAdvance(t->horizontalHeaderItem(2)->text());
+            require(header->minimumSectionSize() >= stretchTextWidth, "UG8: the Stretch column has no header minimum");
             const auto found = uiGeometry::findings(d);
             for (const auto& f : found) std::cerr << f << '\n';
             require(!has(found, "G5"), "UG8: fitHeaderWidths left a header cut");
