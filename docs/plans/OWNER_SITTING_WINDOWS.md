@@ -12,6 +12,21 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed.
 
+
+**Package for the next sitting: #157** ([run](https://github.com/Warissakorn/multra/actions/runs/46354525274), `d748b45`,
+main after PR #236; built 2026-11-30). Four items, in order:
+
+1. **E32** (below), on `signalised-node-analysis`, Save as a copy first. The full pass once at 100 %, English, left-hand;
+   the other eleven (100/150/200 % × Thai/English × left/right) as a layout pass of the Analysis dialog, Fill from
+   model and the Micro side by side tab. Right-hand: Save as a second copy and set *drivingSide* in Properties with
+   nothing selected.
+2. **The Procedures dialog (D706):** Results → Procedure → the procedures button, at 125 % and 150 %. It now scrolls on a
+   short screen with Confirm/Cancel always below. Is everything reachable and readable?
+3. **Fields in tables (D683):** in decision flows, the OD grid, junction template roles, a controller and a parking lot,
+   does each field fill its cell, and does a narrow column widen to its field?
+4. **Properties after the panels (D685–D701):** select a Link, a Connector and nothing in turn: does every Properties
+   section show and edit as before?
+
 ---
 
 ## C — Run view (the 125 % screen)
