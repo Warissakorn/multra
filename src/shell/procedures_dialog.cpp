@@ -15,6 +15,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QTableWidget>
+#include <QScrollArea>
 #include <QVBoxLayout>
 #include <limits>
 
@@ -32,8 +33,12 @@ std::optional<std::vector<Procedure>> editProcedures(QWidget* parent, const Proj
     std::vector<Procedure> items = d.procedures;
     int current = -1;
     QDialog dialog(parent); dialog.setObjectName("editorProceduresDialog"); dialog.setWindowTitle(text("editorProcedures"));
-    auto* layout = new QVBoxLayout(&dialog);
-    layout->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
+    // D706: the content scrolls when the screen is short and the buttons stay below it; squeezed instead, the
+    // steps table ran over the step buttons and the Feedback box (the sweep's G3 at scales 1.5 and 2).
+    auto* content = scrollingBody(dialog); auto* layout = new QVBoxLayout(content); layout->setContentsMargins(0, 0, 0, 0);
+    // The steps table needs about 760 px; on a narrower screen it scrolls sideways rather than being cut off.
+    if (auto* scroll = qobject_cast<QScrollArea*>(content->parentWidget()->parentWidget()))
+        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     auto* note = new QLabel(text("editorProceduresNote"), &dialog); note->setWordWrap(true); layout->addWidget(note);
     auto* body = new QHBoxLayout; layout->addLayout(body, 1);
     auto* left = new QVBoxLayout; body->addLayout(left);
@@ -194,7 +199,7 @@ std::optional<std::vector<Procedure>> editProcedures(QWidget* parent, const Proj
     QObject::connect(down, &QPushButton::clicked, &dialog, [&] { move(1); });
     show(-1);
     if (!items.empty()) list->setCurrentRow(0);
-    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); layout->addWidget(box);
+    auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); addFooter(dialog, box);
     box->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
     box->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     QObject::connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -208,7 +213,7 @@ std::optional<std::vector<Procedure>> editProcedures(QWidget* parent, const Proj
         }
         dialog.accept();
     });
-    dialog.resize(820, 560); fitToScreen(dialog);
+    dialog.resize(820, 560); // scrollingBody fits it to the screen
     if (dialog.exec() != QDialog::Accepted) return std::nullopt;
     return items;
 }
