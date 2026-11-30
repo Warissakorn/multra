@@ -125,7 +125,8 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
     below its minimum on a short screen. It now scrolls (`scrollingBody`, sideways too) with its buttons in the footer.
 - **G5, column headers (D707):** a table's column header must show its whole text. The owner found Fill from model's
   preview headers cut on package #157 (an empty table keeps Qt's default 100 px); the exemption of Qt's headers had
-  hidden it. G5 found 54 more per scale in five dialogs; `fitHeaderWidths` (`table_layout.*`) fixes all six, 0 findings.
+  hidden it. G5 found 54 more per scale in five dialogs and `junction-recipe-ui` one more; `fitHeaderWidths` (`table_layout.*`)
+  fixes all seven, 0 findings.
   Forcing row UG8.
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
