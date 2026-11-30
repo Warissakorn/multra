@@ -15,6 +15,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSet>
+#include <QTabWidget>
 #include <QTableView>
 #include <QTemporaryDir>
 #include <QTest>
@@ -24,6 +25,7 @@
 #include <cstdlib>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -93,14 +95,16 @@ struct Sweep {
                 if (opener(b)) open([b] { b->click(); }, depth + 1);
         d.reject();
     }
-    // Runs `act`; whatever modal it opens is inspected, then closed.
-    void open(const std::function<void()>& act, int depth) {
+    // Runs `act`; whatever modal it opens is inspected, then closed. Says whether one opened.
+    bool open(const std::function<void()>& act, int depth) {
         QWidget* before = QApplication::activeModalWidget();
-        QTimer::singleShot(0, [this, before, depth] {
+        auto opened = std::make_shared<bool>(false);
+        QTimer::singleShot(0, [this, before, depth, opened] {
             auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-            if (d && d != before) inspect(*d, depth);
+            if (d && d != before) { *opened = true; inspect(*d, depth); }
         });
         act(); QApplication::processEvents();
+        return *opened;
     }
 };
 // Triggers every enabled action not triggered yet under this tag. An action that edits instead of opening a dialog
@@ -113,17 +117,29 @@ void sweepActions(EditorWindow& w, Sweep& sweep, QSet<QString>& triggered) {
         watchdog.at(sweep.tag.toStdString() + ' ' + a->objectName().toStdString());
         if (qEnvironmentVariableIsSet("MULTRA_UI_SWEEP_TRACE")) std::cerr << "sweep: " << sweep.tag.toStdString() << ' ' << a->objectName().toStdString() << std::endl;
         const auto revision = w.history().revision();
-        sweep.open([a] { a->trigger(); }, 0);
+        // D702: an Edit that opened nothing but changed the project made the object it edits: Edit on an automatic
+        // conflict area authors it and selects it. Triggered once more, as a second Enter, it opens that dialog.
+        const bool edit = a->objectName().startsWith("editorEdit");
+        if (!sweep.open([a] { a->trigger(); }, 0) && edit && w.history().revision() != revision && a->isEnabled())
+            sweep.open([a] { a->trigger(); }, 0);
         for (int k = 0; k < 20 && w.history().revision() != revision && w.history().canUndo(); ++k) {
             w.findChild<QAction*>("editorUndo")->trigger(); QApplication::processEvents();
         }
         if (w.history().revision() != revision) throw std::runtime_error("Could not undo " + a->objectName().toStdString());
     }
 }
+// A user clicks a table's tab before its row. Some tables fill only while shown: the Conflict areas tab
+// computes its automatic areas only then (automaticShown), so a hidden table can be empty.
+void reveal(QWidget* widget) {
+    for (QWidget* child = widget; child && child->parentWidget(); child = child->parentWidget())
+        if (auto* tabs = qobject_cast<QTabWidget*>(child->parentWidget()->parentWidget()); tabs && tabs->indexOf(child) >= 0)
+            tabs->setCurrentWidget(child);
+    QApplication::processEvents();
+}
 // D683 (UI_GEOMETRY §5): about 40 actions need a selected object. After the actions enabled with nothing
 // selected, the sweep selects on the canvas the first Link, the first Connector and the first two Links, then in
-// each table of the window its first row and, where several rows may be selected, its first two; after each
-// selection it triggers whatever has become enabled.
+// each table of the window, its tab shown (D702), its first row and, where several rows may be selected, its first
+// two; after each selection it triggers whatever has become enabled.
 void sweepSelections(EditorWindow& w, Sweep& sweep) {
     QSet<QString> triggered;
     const auto clear = [&] {
@@ -142,7 +158,9 @@ void sweepSelections(EditorWindow& w, Sweep& sweep) {
         sweepActions(w, sweep, triggered);
     }
     for (auto* t : w.findChildren<QTableView*>()) {
-        if (t->window() != &w || !t->model() || !t->selectionModel() || t->model()->rowCount() == 0) continue;
+        if (t->window() != &w || !t->model() || !t->selectionModel()) continue;
+        reveal(t);
+        if (t->model()->rowCount() == 0) continue;
         const bool several = t->selectionMode() == QAbstractItemView::ExtendedSelection || t->selectionMode() == QAbstractItemView::MultiSelection;
         for (int rows = 1; rows <= (several && t->model()->rowCount() > 1 ? 2 : 1); ++rows) {
             clear();

@@ -100,8 +100,14 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
   never enabled. Among them: the Edit actions of conflict areas, counters, sections, speed decisions and areas, cross
   sections, street segments, zone connectors and modes; the Node actions; OD matrix edit; templates; and results
   copy/export.
-  - `four-leg-signalised` has conflict areas, so a first-row selection in a table does not always enable its panel's
-    actions. Why is not yet diagnosed: the table may fill only when its tab is shown.
+  - Diagnosed (D702): the Conflict areas table fills only while its tab is shown (`automaticShown`), and both projects'
+    areas are automatic. The sweep now shows each table's tab before selecting its row, and an Edit that authored instead
+    of opening is triggered once more. `editorConflictDialog` is checked (from `macro-four-step`; `four-leg-signalised`'s
+    first group is branching, where Edit is disabled). Measured: 226 actions, 126 dialog views per scale, 0 findings,
+    32 not reached.
+  - The 32 left: most tables are empty in both projects (counters, sections, speed decisions, reduced speed areas,
+    cross sections, street segments, OD matrices, nodes), the projects do not own their modes, and
+    `editorRestorePriority` needs an authored area selected. A sweep fixture holding one of each would reach them.
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.

@@ -5,6 +5,15 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-11-30 — The dialog sweep reaches the conflict-area dialog (D702, small)
+
+- **Owner:** chose "UI_GEOMETRY sweep" from the session's list of NEXT's items.
+- **Now:** the sweep shows a table's tab before selecting its first row, and triggers an authoring Edit once more. The
+  Conflict areas table had looked empty because its automatic areas are computed only while it is shown.
+- **Measured:** 226 actions, 126 dialog views per scale (124), 0 findings; not reached 32 (34). Without the second
+  trigger: 124 dialogs and no conflict dialog.
+- **Verified (Linux only):** `ui-dialog-sweep-1x`, `-1.5x` and `-2x` pass. The full `check` and `ctest` are recorded in the next commit.
+
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.

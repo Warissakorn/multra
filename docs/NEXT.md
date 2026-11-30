@@ -27,8 +27,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - one package per owner sitting, at most five owner items a round;
   - one pull request per topic;
   - a small fix is recorded as in AGENTS' working rules (D682).
-- **PR [#235](https://github.com/Warissakorn/multra/pull/235)** carries this branch (D685–D701, thinning `EditorWindow`) and
-  waits for the owner to merge; #232 (D635–D682) is merged.
+- **PR [#235](https://github.com/Warissakorn/multra/pull/235)** (D685–D701, thinning `EditorWindow`) is merged. D702 is on
+  `claude/peaceful-franklin-nwipvg`, with no pull request yet.
 
 ## Owner (Windows sheet, in order)
 
@@ -55,9 +55,10 @@ E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (option
   offering a sibling scale's draft. The owner should look at Properties on Windows in the next
   package.
 - **UI_GEOMETRY ([§5](reference/UI_GEOMETRY.md), D680–D683).** The sweep now selects before it triggers (124 dialog
-  views per scale) and checks widgets set on cells; 0 findings. Next: the 34 actions the sweep's "Not reached" line
-  lists (Edit conflict area is among them on a project that has one: diagnose why a table's first row does not enable
-  it), then dialogs opened from panels.
+  views per scale) and checks widgets set on cells; 0 findings. D702 shows each table's tab first and reaches the
+  conflict-area dialog (126 views, 32 not reached). Next: a sweep fixture project with one counter, section, speed
+  decision, reduced speed area, cross section, street segment, OD matrix, node and owned mode, which most of the 32
+  need ([§5](reference/UI_GEOMETRY.md)). Then dialogs opened from panels.
 - **The owner's Windows look (D683):** fields in tables now fill their cells, square, and a narrow column widens to its
   field (decision flows, OD grid, junction template roles, controller, parking lot). Add it to the next package.
 - **Not chosen, ask first:** sorting by header click; cell selection in one-object lists (D490).
