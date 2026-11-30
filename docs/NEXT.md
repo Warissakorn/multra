@@ -32,7 +32,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (optional).
+Package #157 (`d748b45`): this round is F13, F14, J1 (the D683 table fields, the D706 Procedures dialog, the D685–D701
+panels), then E32 and B46 with item 42. After it: B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (optional).
 - Section F is closed: F7–F12 passed on 2026-11-26 and 2026-11-27.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
@@ -52,17 +53,14 @@ E32, B46 with item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (option
   Results stay on the window.
   Open (D694): one sweep timeout after D693 did not recur in about 30 runs. If the sweep's watchdog ever reports
   "no progress … at <place>", start there. "at start-up" points at the startup recovery prompt (`recoverDialog(true)`)
-  offering a sibling scale's draft. The owner should look at Properties on Windows in the next
-  package.
+  offering a sibling scale's draft. The owner's look at Properties is J1 on package #157.
 - **UI_GEOMETRY ([§5](reference/UI_GEOMETRY.md), D680–D683).** The sweep now selects before it triggers (124 dialog
   views per scale) and checks widgets set on cells; 0 findings. D702–D705 show each table's tab first, sweep four
   shipped projects and a run-time fixture: 8 actions not reached, all needing a run, a map, a study area or the
   automation server ([§5](reference/UI_GEOMETRY.md)); leave them unless the owner asks. D706 presses the panel
   buttons that open dialogs (the Macro set editors) and fixed the Procedures dialog's overlap at 1.5 and 2. The sweep's
   reach is now complete short of a run or a map; what is left is the owner's look (below).
-- **The owner's Windows look (D683, D706):** fields in tables now fill their cells, square, and a narrow column widens to
-  its field (decision flows, OD grid, junction template roles, controller, parking lot). The Procedures dialog (Results →
-  Procedure → the procedures button) now scrolls on a short screen. Add both to the next package.
+- **The owner's Windows look (D683, D706):** on package #157 as F13 and F14 of the Windows sheet.
 - **Not chosen, ask first:** sorting by header click; cell selection in one-object lists (D490).
 - **Object table:** the other tabs wait for the owner's B48 verdict on the Study periods pilot (D525).
 

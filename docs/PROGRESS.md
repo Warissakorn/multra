@@ -25,6 +25,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Also (D706, small):** the sweep presses the panel buttons that open dialogs (six Macro set editors, the manual
   analysis window). It found the Procedures dialog's steps table over its Feedback box at scales 1.5 and 2; the dialog
   now scrolls with its buttons in the footer. 426 views, 49 distinct dialogs, 0 findings. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
+- **Also (D707, small, docs only):** the Windows sheet names package #157 (`d748b45`) and adds its looks: F13 (fields
+  in tables, D683), F14 (the Procedures dialog, D706) and J1 (Properties and the object tabs as panels, D692–D701).
+  This round is F13, F14, J1, E32 and B46 with item 42.
 
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
