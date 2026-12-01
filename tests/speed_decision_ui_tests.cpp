@@ -108,7 +108,7 @@ int main(int argc, char** argv) {
         act(w, "editorUndo")->trigger(); QApplication::processEvents();
         require(decisions().size() == 1, "Delete was not one Undo step");
         // Thai relabels the tab; parameter values stay.
-        auto* tabs = w.findChild<QTabWidget*>("editorObjectTabs"); require(tabs, "No object tabs");
+        auto* tabs = test::objectStrip(table); // D709: the Demand dock
         const auto english = tabs->tabText(tabs->indexOf(test::tabPage(tabs, table)));
         w.findChild<QComboBox*>("editorLanguage")->setCurrentIndex(1); QApplication::processEvents();
         const auto thai = tabs->tabText(tabs->indexOf(test::tabPage(tabs, table)));

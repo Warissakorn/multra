@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "object_docks.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
 #include "table_grid.hpp"
@@ -19,7 +20,7 @@
 namespace multra {
 void EditorWindow::buildDiagnostics() {
     // S4.2 (D313, READINESS §3): the tab's page holds the level and period above the table.
-    auto* page=new QWidget(objects_); auto* layout=new QVBoxLayout(page);
+    auto* page=new QWidget(objectDocks_->host("editorProblemTable")); auto* layout=new QVBoxLayout(page);
     layout->setContentsMargins(0,0,0,0); layout->setSpacing(editorDesign::space1);
     auto* row=new QHBoxLayout; layout->addLayout(row);
     readinessLevel_=new QComboBox(page); readinessLevel_->setObjectName("editorReadinessLevel");
@@ -38,7 +39,7 @@ void EditorWindow::buildDiagnostics() {
     problemTable_->horizontalHeader()->setStretchLastSection(false);
     problemTable_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
     problemTable_->setWordWrap(false);
-    addObjectPage(page,"editorProblemTable");
+    objectDocks_->add(page,"editorProblemTable");
     // Selecting a row is the jump. refreshDiagnostics rebuilds under a QSignalBlocker, so a
     // jump that re-renders the list cannot come back round as a second jump.
     connect(problemTable_,&QTableWidget::itemSelectionChanged,this,[this]{
@@ -47,7 +48,7 @@ void EditorWindow::buildDiagnostics() {
     });
     // On demand, never on every refresh: compiling the document per mouse-up would be wasteful,
     // and a verdict that reappears on its own reads as a claim the editor has not re-earned.
-    action("editorRecheck",{},[this]{ recheck(); revealObjectPage(objectPages_.at("editorProblemTable")); });
+    action("editorRecheck",{},[this]{ recheck(); showObjectPage(objectPage("editorProblemTable")); });
     // Choosing a level or period is asking for that check.
     connect(readinessLevel_,&QComboBox::activated,this,[this]{ recheck(); });
     connect(readinessPeriod_,&QComboBox::activated,this,[this]{ recheck(); });

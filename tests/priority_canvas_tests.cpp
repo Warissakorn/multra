@@ -114,7 +114,7 @@ int main(int argc, char** argv) {
         auto* c = w.canvas();
         c->fitNetwork(); c->scale(4, 4); c->centerOn(100, 0); QApplication::processEvents();
         auto* table = w.findChild<QTableWidget*>("editorConflictTable"); require(table, "No conflict table");
-        auto* tabs = w.findChild<QTabWidget*>("editorObjectTabs"); require(tabs, "No object tabs");
+        auto* tabs = test::objectStrip(table); // D709: the Control dock
         const auto& network = [&]() -> const Network& { return w.history().document().network; };
         const auto group = conflictGroups(network(), {}).front();
         const auto first = *std::find_if(network().rightOfWay.conflictAreas.begin(),network().rightOfWay.conflictAreas.end(),

@@ -63,7 +63,7 @@ int main(int argc, char** argv) {
         w.openFile(file); QApplication::processEvents();
         auto* c = w.canvas();
         auto* table = w.findChild<QTableWidget*>("editorSectionTable"); require(table, "No section table");
-        auto* tabs = w.findChild<QTabWidget*>("editorObjectTabs"); require(tabs, "No object tabs");
+        auto* tabs = test::objectStrip(table); // D709: the Measurement dock
         const auto& network = [&]() -> const Network& { return w.history().document().network; };
         require(network().travelTimeSections.empty(), "The template already has a section");
 
@@ -126,7 +126,7 @@ int main(int argc, char** argv) {
 
         // A run accepts the section. The Results tab is rebuilt only while it can be seen.
         auto* queues = w.findChild<QTableWidget*>("editorQueueTable"); require(queues, "No queue table");
-        tabs->setCurrentWidget(w.findChild<QTabWidget*>("editorResultsTabs")->parentWidget()); // the Results page (D144)
+        test::showObjectPage(w.findChild<QTabWidget*>("editorResultsTabs")); // the Results page (D144), its own dock (D709)
         act(w, "editorStep")->trigger(); QApplication::processEvents();
         require(queues->rowCount() > 0, "The run with a section did not report");
 

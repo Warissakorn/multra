@@ -73,7 +73,7 @@ QStringList column(QTableWidget* t, int c) {
 QStringList queueRows(EditorWindow& w) {
     auto* t = w.findChild<QTableWidget*>("editorQueueTable"); require(t, "No queue table");
     // The Results tab is rebuilt only while it can be seen, so read it open.
-    w.findChild<QTabWidget*>("editorObjectTabs")->setCurrentWidget(w.findChild<QTabWidget*>("editorResultsTabs")->parentWidget());
+    test::showObjectPage(w.findChild<QTabWidget*>("editorResultsTabs")); // the Results dock (D709)
     act(w, "editorStep")->trigger(); QApplication::processEvents();
     return column(t, 0);
 }
@@ -92,7 +92,7 @@ int main(int argc, char** argv) {
         w.openFile(file); QApplication::processEvents();
         auto* c = w.canvas();
         auto* table = w.findChild<QTableWidget*>("editorCounterTable"); require(table, "No counter table");
-        auto* tabs = w.findChild<QTabWidget*>("editorObjectTabs"); require(tabs, "No object tabs");
+        auto* tabs = test::objectStrip(table); // D709: the Measurement dock
         const auto& network = [&]() -> const Network& { return w.history().document().network; };
         require(network().queueCounters.empty(), "The template already has a counter");
 

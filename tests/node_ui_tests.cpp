@@ -1,4 +1,5 @@
 #include "../src/shell/editor_window.hpp"
+#include "tab_page_helpers.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/editor/canvas_labels.hpp"
 #include "../src/project/json.hpp"
@@ -129,8 +130,8 @@ int main(int argc, char** argv) {
         EditorWindow w{std::filesystem::path(argv[1])}; w.show(); QTest::qWait(30);
         w.openFile(file); QApplication::processEvents();
         auto* c = w.canvas();
-        auto* tabs = w.findChild<QTabWidget*>("editorObjectTabs"); require(tabs, "No object tabs");
         auto* table = w.findChild<QTableWidget*>("editorNodeTable"); require(table, "No node table");
+        auto* tabs = test::objectStrip(table); // D709: the Measurement dock
         const auto nodes = [&]() -> const std::vector<Node>& { return w.history().document().network.nodes; };
         require(nodes().empty(), "The template already has nodes");
         c->fitNetwork(); QApplication::processEvents();
