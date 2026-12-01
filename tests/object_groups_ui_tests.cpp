@@ -149,6 +149,18 @@ int main(int argc,char** argv) {
         for(const auto& group:groups)require(dock(window,group.key)->isHidden(),"The Objects action left a dock open behind a tab");
         objects->trigger();settle();
         require(objects->isChecked()&&std::string(shownGroup(window))=="editorObjectGroupDemand","Reopening forgot the group on show");
+        // Review of D709: with the other five closed, the group left alone has its title row back (its
+        // name, drag handle and close button), since no tab names it; reopening one hides it again.
+        trigger(window,"editorWorkspaceTables");
+        for(const auto& group:groups)if(std::string(group.key)!="editorObjectGroupMeasurement")dock(window,group.key)->close();
+        settle();
+        auto* alone=dock(window,"editorObjectGroupMeasurement");
+        require(alone->isVisible()&&shownGroup(window)&&std::string(shownGroup(window))=="editorObjectGroupMeasurement","Fixture: Measurement is not the one group left");
+        for(const auto& group:groups)if(std::string(group.key)!="editorObjectGroupMeasurement")require(dock(window,group.key)->isHidden(),"Fixture: a group did not close");
+        require(!alone->titleBarWidget(),"The one open group has no title row");
+        dock(window,"editorObjectGroupDemand")->show();settle();
+        require(alone->titleBarWidget()&&dock(window,"editorObjectGroupDemand")->titleBarWidget(),"Two tabbed groups kept their title rows");
+        trigger(window,"editorWorkspaceTables");
         // Each group floats on its own, leaving the others where they were.
         auto* demand=dock(window,"editorObjectGroupDemand");demand->setFloating(true);settle();
         require(demand->isFloating()&&!dock(window,"editorObjectGroupNetwork")->isFloating(),"Floating one group floated another");

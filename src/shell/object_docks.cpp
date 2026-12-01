@@ -59,6 +59,7 @@ ObjectDocks::ObjectDocks(QMainWindow& window) : window_(window) {
         front_[dock] = false;
         connections_.push_back(QObject::connect(dock, &QDockWidget::visibilityChanged, dock, [this, dock, strip](bool front) {
             const bool was = front_[dock]; front_[dock] = front;
+            updateTitles(); // a dock opened or closed changes which of its group still has a tab
             if (front && !was && strip->currentWidget())
                 for (const auto& changed : changed_) changed(strip->currentWidget());
         }));
@@ -135,7 +136,10 @@ void ObjectDocks::updateTitles() {
     // In a tab group the tab names the dock and drags it out, so its own title row would only repeat
     // the name above the page strip; floating or alone, the dock has its title row back.
     for (auto* dock : docks_) {
-        const bool tabbed = !dock->isFloating() && !window_.tabifiedDockWidgets(dock).isEmpty();
+        // Qt still lists a closed dock as tabbed with the others; only an open one gives this dock a tab.
+        bool tabbed = false;
+        if (!dock->isFloating())
+            for (auto* other : window_.tabifiedDockWidgets(dock)) tabbed = tabbed || !other->isHidden();
         auto* bar = dock->titleBarWidget();
         if (tabbed && !bar) dock->setTitleBarWidget(new QWidget(dock));
         else if (!tabbed && bar) { dock->setTitleBarWidget(nullptr); bar->deleteLater(); }

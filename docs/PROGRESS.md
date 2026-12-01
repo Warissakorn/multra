@@ -25,6 +25,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   rebuilt its tables at every run update behind another group, and the automatic conflict areas were derived behind
   Control's tab (against D68). Both now follow `ObjectDocks::isShown`, the dock in front by Qt's `visibilityChanged`;
   bringing a dock forward refreshes its page. `object-groups-ui` checks both, each failing without its fix.
+- **Also (D711, small):** with five groups closed, the sixth lost its title row (Qt still counts closed docks as
+  tabbed), so it had no name or close button. Only open docks count now; `object-groups-ui` checks it.
 - **Verified (Linux only):** `object-groups-ui` rewritten: raising any group or page changes neither the panel's
   height nor the canvas at 1360 × 860 and 1024 × 768. `check` passes, `ctest` 385/385, `check_no_pch.py` 712 units 0 failed.
 
