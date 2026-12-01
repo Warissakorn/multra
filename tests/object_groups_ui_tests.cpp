@@ -1,6 +1,7 @@
 #include "../src/shell/editor_window.hpp"
 #include "ui_test_storage.hpp"
 #include "tab_page_helpers.hpp"
+#include "../src/shell/workspace_layout.hpp"
 #include "../src/model/network/right_of_way.hpp"
 #include <QAction>
 #include <QApplication>
@@ -44,11 +45,11 @@ QDockWidget* dock(EditorWindow& window,const char* group){return item<QDockWidge
 QTabWidget* strip(EditorWindow& window,const char* group){return item<QTabWidget>(window,QString::fromLatin1(group)+"Tabs");}
 // The dock of the group on screen; the others in its tab group are behind it.
 const char* shownGroup(EditorWindow& window) {
-    // Qt keeps a dock behind another tab "visible" but outside the window; only the front one is inside.
+    // Qt keeps a dock behind another tab "visible"; dockInFront says which one the user sees (D712).
     const char* shown=nullptr;
     for(const auto& group:groups) {
         auto* d=dock(window,group.key);
-        if(d->isVisible()&&!d->isFloating()&&window.rect().intersects(d->geometry())){require(!shown,"Two tabbed groups on screen at once");shown=group.key;}
+        if(dockInFront(d)&&!d->isFloating()){require(!shown,"Two tabbed groups on screen at once");shown=group.key;}
     }
     return shown;
 }

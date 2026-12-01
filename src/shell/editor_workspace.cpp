@@ -51,7 +51,7 @@ struct KeepPanelSizes : QObject {
         auto* dock=qobject_cast<QDockWidget*>(watched);
         if(event->type()==QEvent::Resize && dock && dock->objectName()!=QLatin1String("editorCanvasDock") && !dock->isFloating()) {
             auto* window=dock->parentWidget();
-            if(window && !window->rect().intersects(dock->geometry()))return false; // behind a tab (D709)
+            if(!multra::dockInFront(dock))return false; // behind another tab: not the size the user sees (D712)
             if(window && !window->property("editorApplyingLayout").toBool() && !window->property("editorPaletteLayoutPending").toBool() && window->property("multraLaidOutSize").toSize()==window->size())dock->setProperty("multraPanelSize",dock->size());
         }
         return false;
@@ -62,7 +62,7 @@ void sizeTables(multra::EditorWindow& window,const multra::ObjectDocks& docks) {
     // D709: the object dock on screen in the bottom area; the docks tabbed with it share its height.
     window.layout()->activate(); // docks just opened have no place yet until the layout runs
     auto* view=window.findChild<QDockWidget*>("editorCanvasDock");QDockWidget* objects=nullptr;
-    for(auto* dock:docks.docks())if(!objects&&dock->isVisible()&&!dock->isFloating()&&window.dockWidgetArea(dock)==Qt::BottomDockWidgetArea&&window.rect().intersects(dock->geometry()))objects=dock;
+    for(auto* dock:docks.docks())if(!objects&&multra::dockInFront(dock)&&!dock->isFloating()&&window.dockWidgetArea(dock)==Qt::BottomDockWidgetArea)objects=dock;
     if(!view->isVisible()||!objects||view->isFloating())return;
     window.layout()->activate();const int available=view->height()+objects->height();
     // D490: ten and a half rows of the current density, as far as the preview floor allows (350 px,
@@ -234,6 +234,8 @@ void EditorWindow::buildWorkspace() {
     setTabOrder(canvas_,summary_->idField());setTabOrder(summary_->idField(),summary_->nameField());setTabOrder(summary_->nameField(),properties_);
     setTabOrder(properties_,objectDocks_->host("editorLinkTable"));setTabOrder(objectDocks_->host("editorLinkTable"),networkTables_->links());
     setTabOrder(networkTables_->links(),networkTables_->connectors());setTabOrder(networkTables_->connectors(),networkTables_->heads());
+    // D712: every panel's in-front state, before anything else listens to it (the group docks track theirs already).
+    for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))trackInFront(dock);
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))
         connect(dock,&QDockWidget::visibilityChanged,this,[this,dock](bool visible){
             if(visible&&!changingWorkspace_&&actions_.at("editorFocusCanvas")->isChecked()) {
@@ -279,8 +281,7 @@ void EditorWindow::resizeEvent(QResizeEvent* event) {
             QList<QDockWidget*> sides{view},ends{view};QList<int> widths{view->width()},heights{view->height()};
             for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly)) {
                 const auto kept=dock->property("multraPanelSize").toSize();
-                // D709: a dock behind another tab of its group is kept "visible" outside the window.
-                if(dock==view || dock->isFloating() || !dock->isVisible() || !kept.isValid() || !rect().intersects(dock->geometry()))continue;
+                if(dock==view || dock->isFloating() || !dockInFront(dock) || !kept.isValid())continue; // D712
                 const auto area=dockWidgetArea(dock);
                 if(area==Qt::LeftDockWidgetArea || area==Qt::RightDockWidgetArea) {
                     sides.push_back(dock);widths.push_back(kept.width());widths[0]+=dock->width()-kept.width();

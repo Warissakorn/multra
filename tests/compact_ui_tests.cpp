@@ -1,3 +1,4 @@
+#include "../src/shell/workspace_layout.hpp"
 #include "../src/shell/editor_window.hpp"
 #include "../src/shell/folded_note.hpp"
 #include "ui_test_storage.hpp"
@@ -30,8 +31,8 @@ void requireBand(EditorWindow& window,bool stacked) {
     require(files->contentsMargins().bottom()==(stacked?0:editorDesign::toolbarBand),"The band is under the wrong toolbar row");
     auto* button=run->findChild<QWidget*>("editorRunButton");
     require(button&&button->geometry().bottom()<run->height()-editorDesign::toolbarBand,"The Run button reaches into the band");
-    // D709: a dock behind another tab of its group is kept "visible" outside the window; skip it.
-    for(auto* dock:window.findChildren<QDockWidget*>())if(dock->isVisible()&&!dock->isFloating()&&window.rect().intersects(dock->geometry()))
+    // D712: a dock behind another tab of its group is kept "visible" outside the window; skip it.
+    for(auto* dock:window.findChildren<QDockWidget*>())if(dockInFront(dock)&&!dock->isFloating())
         require(dock->y()>=run->geometry().bottom(),"A panel starts above the band");
 }
 }

@@ -180,3 +180,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D709](RECORD.md#d709) — each task group of object tables is its own dock; changing group or page resizes nothing
 [D710](RECORD.md#d710) — Results and the automatic conflict areas are refreshed only while their dock is in front
 [D711](RECORD.md#d711) — a group dock left alone keeps its title row, name and close button
+[D712](RECORD.md#d712) — `dockInFront` is the one answer to whether a dock is on show; `ObjectDocks` has its own test

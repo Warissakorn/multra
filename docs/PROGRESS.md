@@ -27,6 +27,11 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   bringing a dock forward refreshes its page. `object-groups-ui` checks both, each failing without its fix.
 - **Also (D711, small):** with five groups closed, the sixth lost its title row (Qt still counts closed docks as
   tabbed), so it had no name or close button. Only open docks count now; `object-groups-ui` checks it.
+- **Also (D712, from the owner's codebase-design review):** whether a dock is on show is answered once, by
+  `dockInFront` (Qt's `visibilityChanged`, recorded by `trackInFront`), instead of four ways. `ObjectDocks` has its own
+  test, `object-docks` (0.5 s, a bare window); it found two more bugs, fixed: a dock floated out from behind its tab
+  counted as hidden, and the dock left docked beside a floating one had no title row or tab. `check` passes, `ctest`
+  386/386, `check_no_pch.py` 713 units 0 failed (Linux only).
 - **Verified (Linux only):** `object-groups-ui` rewritten: raising any group or page changes neither the panel's
   height nor the canvas at 1360 × 860 and 1024 × 768. `check` passes, `ctest` 385/385, `check_no_pch.py` 712 units 0 failed.
 
