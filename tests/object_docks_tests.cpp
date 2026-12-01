@@ -1,5 +1,6 @@
 #include "../src/shell/object_docks.hpp"
 #include "../src/shell/workspace_layout.hpp"
+#include <QAction>
 #include <QApplication>
 #include <QDockWidget>
 #include <QLabel>
@@ -47,12 +48,13 @@ int main(int argc,char** argv) {
             for(std::size_t i=0;i<groups[g].second.size();++i)
                 require(strip->widget(static_cast<int>(i))==pages[groups[g].second[i]]&&docks.page(groups[g].second[i])==pages[groups[g].second[i]],"Pages out of order or unregistered");
             require(strip->tabBar()->isHidden()==(groups[g].second.size()==1),"A one-page group shows its strip (D462)");
-            require(docks.dockOf(pages[groups[g].second.front()])==docks.docks()[g],"dockOf names another dock");
+            require(docks.dock(groups[g].first)==docks.docks()[g],"dock(group) names another group's dock");
         }
         // Errors are refused, not silently placed.
         requireThrows<std::logic_error>([&]{docks.host("editorNoSuchTable");},"An unknown key found a strip");
         requireThrows<std::logic_error>([&]{docks.add(new QLabel,"editorLinkTable");},"A key was registered twice");
         requireThrows<std::out_of_range>([&]{docks.page("editorNoSuchTable");},"An unknown page was found");
+        requireThrows<std::out_of_range>([&]{docks.dock("editorObjectGroupNoSuch");},"An unknown group found a dock");
         // translate labels pages by key, whatever their position.
         docks.host("editorLinkTable")->tabBar()->moveTab(0,2);
         docks.translate([](const std::string& key){return QString::fromStdString(key)+"*";});
@@ -90,12 +92,22 @@ int main(int argc,char** argv) {
         require(measurement->isHidden()&&docks.isCurrent(pages["editorSectionTable"]),"show without reveal opened the dock, or did not pick the page");
         docks.show(pages["editorSectionTable"]);settle();
         require(!measurement->isHidden()&&docks.isShown(pages["editorSectionTable"]),"show did not open and raise the dock");
-        // setOpen closes all six and reopens them with the same dock in front.
+        // setOpen closes all six and reopens them with the same dock in front; the bound action follows,
+        // and toggling it does the same.
+        QAction open(&window);docks.bindOpenAction(&open);
+        require(open.isCheckable()&&open.isChecked(),"The open action is not checked while docks are open");
         docks.setOpen(false);settle();
-        require(!docks.anyOpen(),"setOpen(false) left a dock open");
+        require(!open.isChecked(),"The open action stayed checked with every dock closed");
         for(auto* dock:docks.docks())require(dock->isHidden()&&!dockInFront(dock),"A closed dock is in front");
         docks.setOpen(true);settle();
-        require(docks.anyOpen()&&dockInFront(measurement)&&docks.shownPage()==pages["editorSectionTable"],"Reopening lost the dock in front");
+        require(open.isChecked()&&dockInFront(measurement)&&docks.shownPage()==pages["editorSectionTable"],"Reopening lost the dock in front");
+        open.trigger();settle();
+        for(auto* dock:docks.docks())require(dock->isHidden(),"Unchecking the action left a dock open");
+        open.trigger();settle();
+        require(open.isChecked()&&dockInFront(measurement),"Checking the action did not reopen the docks as they were");
+        measurement->close();settle();
+        require(open.isChecked(),"Closing one dock unchecked the action while others are open");
+        measurement->show();settle();
         // Title rows: none while tabbed with an open group; back when alone or floating (D711).
         for(auto* dock:docks.docks())require(dock->titleBarWidget(),"A tabbed dock kept its title row");
         for(auto* dock:docks.docks())if(dock!=measurement)dock->close();
@@ -120,7 +132,7 @@ int main(int argc,char** argv) {
         other->hide();settle();require(!dockInFront(other),"An untracked hidden dock is in front");
         trackInFront(other);trackInFront(other);other->show();settle();
         require(dockInFront(other),"Tracking twice broke the dock's state");
-        std::cout<<"Object docks: placement, errors, labels, arrange, in front, shown, reports, show, open, titles passed\n";
+        std::cout<<"Object docks: placement, errors, labels, arrange, in front, shown, reports, show, open, action, titles passed\n";
         return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

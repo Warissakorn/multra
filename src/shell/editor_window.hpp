@@ -331,7 +331,6 @@ private:
     std::map<std::string,QWidget*> resultPages_;
     // D709: one dock per task group (object_docks.hpp); a page is registered there by its key.
     std::unique_ptr<ObjectDocks> objectDocks_;
-    void addObjectPage(QWidget* page,const std::string& key);
     QWidget* objectPage(const std::string& key) const;
     void translateObjectPages();
     // Brings the page forward in its group's dock and opens that dock (leaving focus mode); no

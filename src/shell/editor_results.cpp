@@ -198,7 +198,7 @@ void EditorWindow::buildResults() {
     addResultsLevels(resultsTabs_,resultPages_,bar); // D497: one level's tabs at a time
     sizeTabPages(resultsTabs_);
     connect(resultsTabs_,&QTabWidget::currentChanged,this,[this]{sizeTabPages(resultsTabs_);refreshResults();refreshRun();});
-    addObjectPage(page,"editorResultsTable");
+    objectDocks_->add(page,"editorResultsTable");
     // D709: a dock brought to the front shows no page again, so its showEvent does not fire; rebuild here.
     objectDocks_->onPageChanged([this](QWidget* shown){if(shown==resultsPage_)refreshResults();});
 }

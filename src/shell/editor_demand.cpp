@@ -37,20 +37,20 @@ void EditorWindow::buildDemandTables() {
             syncHighlightedRoute();
             if(!networkTables_->syncing()&&history_.document().definition&&chosen&&!ids.empty())canvas_->setSelection(ids);
         }});
-    addObjectPage(routes_,"editorRouteTable");
+    objectDocks_->add(routes_,"editorRouteTable");
     // D697: so is the Inputs tab; its toolbar also carries the window's preview, catalog and library.
     inputs_=new InputsPanel(objectDocks_->host("editorInputTable"),objectTabContext(),{[this](const auto& id){deleteDemand("input",id);},
         [this](bool chosen){if(!networkTables_->syncing()&&chosen)routes_->clearSelection();syncHighlightedRoute();}});
-    addObjectPage(inputs_,"editorInputTable");
+    objectDocks_->add(inputs_,"editorInputTable");
     inputs_->toolbar()->addAction(action("editorDemandPreview",{},[this]{showDemandPreview();}));
     inputs_->toolbar()->addAction(action("editorDemandCatalog",{},[this]{editDemandCatalog();}));
     inputs_->toolbar()->addAction(action("editorBehaviourLibrary",{},[this]{openBehaviourLibrary();}));
     // M2.7b: signal controllers, and below them any legacy program an older file still carries (D699).
     controllers_=new ControllersPanel(objectDocks_->host("editorProgramTable"),objectTabContext(),[this](const auto& id){deleteDemand("signal",id);});
-    addObjectPage(controllers_,"editorProgramTable");
+    objectDocks_->add(controllers_,"editorProgramTable");
     // Preserve the existing presentation order; page identity does not depend on it.
     decisions_=new DecisionsPanel(objectDocks_->host("editorDecisionTable"),objectTabContext(),[this](const auto& id){deleteDemand("decision",id);}); // D698
-    addObjectPage(decisions_,"editorDecisionTable");
+    objectDocks_->add(decisions_,"editorDecisionTable");
     auto* bar=new QToolBar(this); // Head editing acts on the selected signal row.
     // D700: the head dialog, with the controllers tab's dialog as its "new controller".
     heads_=std::make_shared<SignalHeadEditor>(this,objectTabContext(),[this]{return controllers_->editController();});

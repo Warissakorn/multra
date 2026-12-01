@@ -23,7 +23,7 @@ void EditorWindow::buildConflicts() {
         [this](const std::vector<AutomaticConflict>& areas) { canvas_->setAutomaticConflicts(areas); },
         [this](const std::string& id) { canvas_->setHighlightedConflict(id); },
         [this] { showObjectPage(conflicts_); }});
-    addObjectPage(conflicts_, "editorConflictTable");
+    objectDocks_->add(conflicts_, "editorConflictTable");
     canvas_->addAction(conflicts_->cycleAction());
     // The Run UI says what the solver protects: authored areas only (M3_PLAN §2).
     runProtection_ = new ReflowLabel(canvasHost_); runProtection_->setObjectName("editorRunProtection");

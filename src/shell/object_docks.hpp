@@ -5,6 +5,7 @@
 #include <map>
 #include <string>
 #include <vector>
+class QAction;
 class QDockWidget;
 class QMainWindow;
 class QTabWidget;
@@ -23,7 +24,8 @@ public:
     ~ObjectDocks();
     // The group order and each group's page keys, in strip order.
     static const std::vector<std::pair<std::string, std::vector<std::string>>>& groups();
-    // The page strip a page with this key is placed in; panels use it as their parent.
+    // The page strip a page with this key is placed in: a parent for a page, or for widgets that become
+    // pages, while they are built. Any parent will do; add places the page by its key alone.
     QTabWidget* host(const std::string& key) const;
     // Places the page in its group's strip under its key. Throws std::logic_error for a key in no group.
     void add(QWidget* page, const std::string& key);
@@ -39,11 +41,13 @@ public:
     // Called with a page whenever it may have come on show: its strip changed to it, or its dock came
     // to the front (a tab picked, the dock opened or floated).
     void onPageChanged(std::function<void(QWidget*)> changed);
-    QDockWidget* dockOf(const QWidget* page) const;
     QVBoxLayout* body(const QWidget* page) const; // the dock's column above the strip, for a page's toolbar
-    const std::vector<QDockWidget*>& docks() const { return docks_; }
-    bool anyOpen() const;     // a dock that is not closed, even behind another tab
+    const std::vector<QDockWidget*>& docks() const { return docks_; } // in groups() order
+    QDockWidget* dock(const std::string& group) const; // by group key; throws std::out_of_range
     void setOpen(bool open);  // opens or closes every dock, keeping whichever was raised
+    // The window's Objects action (Ctrl+Shift+O): checkable, checked while any dock is open, even behind
+    // another tab; toggling it opens or closes all six. Call once.
+    void bindOpenAction(QAction* action);
     // Every dock in the bottom area, tabbed together with Network raised on Links (Reset).
     void arrange();
     // Tab texts by page key; the dock titles are the window's texts (their keys are the group keys).
@@ -57,6 +61,8 @@ private:
     std::vector<std::function<void(QWidget*)>> changed_;
     std::vector<QMetaObject::Connection> connections_;
     QTabWidget* stripOf(const QWidget* page) const;
+    QDockWidget* dockOf(const QWidget* page) const;
+    bool anyOpen() const; // a dock that is not closed, even behind another tab
     void updateTitles(); // no title row while tabbed with another group: the tab names it
 };
 }

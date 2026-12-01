@@ -39,7 +39,7 @@ void EditorWindow::buildDiagnostics() {
     problemTable_->horizontalHeader()->setStretchLastSection(false);
     problemTable_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
     problemTable_->setWordWrap(false);
-    addObjectPage(page,"editorProblemTable");
+    objectDocks_->add(page,"editorProblemTable");
     // Selecting a row is the jump. refreshDiagnostics rebuilds under a QSignalBlocker, so a
     // jump that re-renders the list cannot come back round as a second jump.
     connect(problemTable_,&QTableWidget::itemSelectionChanged,this,[this]{

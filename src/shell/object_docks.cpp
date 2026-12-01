@@ -6,6 +6,7 @@
 #include <QDockWidget>
 #include <QMainWindow>
 #include <QScrollArea>
+#include <QSignalBlocker>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QVBoxLayout>
@@ -111,6 +112,18 @@ QWidget* ObjectDocks::shownPage() const {
     return nullptr;
 }
 void ObjectDocks::onPageChanged(std::function<void(QWidget*)> changed) { changed_.push_back(std::move(changed)); }
+QDockWidget* ObjectDocks::dock(const std::string& group) const {
+    for (std::size_t i = 0; i < docks_.size(); ++i) if (groups()[i].first == group) return docks_[i];
+    throw std::out_of_range("No task group " + group);
+}
+void ObjectDocks::bindOpenAction(QAction* action) {
+    action->setCheckable(true); action->setChecked(anyOpen());
+    connections_.push_back(QObject::connect(action, &QAction::toggled, action, [this](bool open) { if (open != anyOpen()) setOpen(open); }));
+    for (auto* dock : docks_)
+        connections_.push_back(QObject::connect(dock, &QDockWidget::visibilityChanged, action, [this, action] {
+            const QSignalBlocker quiet(action); action->setChecked(anyOpen());
+        }));
+}
 bool ObjectDocks::anyOpen() const {
     for (auto* dock : docks_) if (!dock->isHidden()) return true;
     return false;

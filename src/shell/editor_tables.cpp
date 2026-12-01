@@ -29,29 +29,23 @@ ObjectTabContext EditorWindow::objectTabContext() {
             [this]()->const std::vector<std::string>&{return canvas_->selection();},[this](const std::exception& e){showError(e);},&objectSelection_,
             [this](const std::string& name,const std::function<void(ProjectDocument&)>& change){return execute(name,change,true);}};
 }
-void EditorWindow::addObjectPage(QWidget* page,const std::string& key) { objectDocks_->add(page,key); }
 QWidget* EditorWindow::objectPage(const std::string& key) const { return objectDocks_->page(key); }
 void EditorWindow::translateObjectPages() { objectDocks_->translate([this](const std::string& key){return text(key);}); }
 void EditorWindow::showObjectPage(QWidget* page) { objectDocks_->show(page); } // showing a panel exits focus mode (buildWorkspace)
 void EditorWindow::buildObjectTables() {
     // D709: each task group is its own dock, titled by its group (D462) and sized on its own.
     objectDocks_=std::make_unique<ObjectDocks>(*this);
-    for(std::size_t i=0;i<objectDocks_->docks().size();++i)texts_[ObjectDocks::groups()[i].first]=objectDocks_->docks()[i];
+    for(const auto& [group,keys]:ObjectDocks::groups())texts_[group]=objectDocks_->dock(group); // titled by the window's translate
     // D701: the network tables and their canvas selection sync are their own object.
     networkTables_=new NetworkTables(objectDocks_->host("editorLinkTable"),objectTabContext(),[this](const std::vector<std::string>& ids){
         canvas_->setSelection(ids);
         if (!ids.empty()) canvas_->frame(ids.back());
     });
-    for (auto* view : {networkTables_->links(),networkTables_->connectors(),networkTables_->heads()}) addObjectPage(view,view->objectName().toStdString());
+    for (auto* view : {networkTables_->links(),networkTables_->connectors(),networkTables_->heads()}) objectDocks_->add(view,view->objectName().toStdString());
     buildDiagnostics();
     // The Objects action opens or closes every group's dock together; each dock keeps its own
     // close button and View > Objects and problems entry.
-    auto* objects=action("editorObjects",QKeySequence("Ctrl+Shift+O"),[]{});objects->setCheckable(true);
-    connect(objects,&QAction::toggled,this,[this](bool open){if(objectDocks_&&open!=objectDocks_->anyOpen())objectDocks_->setOpen(open);});
-    for(auto* dock:objectDocks_->docks())connect(dock,&QDockWidget::visibilityChanged,objects,[this,objects]{
-        if(!objectDocks_)return; // the window is closing: its members are gone before its docks
-        const QSignalBlocker quiet(objects);objects->setChecked(objectDocks_->anyOpen());
-    });
+    objectDocks_->bindOpenAction(action("editorObjects",QKeySequence("Ctrl+Shift+O"),[]{}));
 }
 void EditorWindow::retranslateTables() {
     networkTables_->translate();

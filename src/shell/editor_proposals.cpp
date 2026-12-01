@@ -33,7 +33,7 @@ void EditorWindow::buildNodes() {
         [this](const QString& message, int ms) { statusBar()->showMessage(message, ms); },
         [this](const std::string& id) { canvas_->setHighlightedNode(id); },
         [this](QVBoxLayout* layout) { buildNodeProposals(layout); }, [this] { refreshNodeProposals(); }, [this] { translateNodeProposals(); }});
-    addObjectPage(nodes_, "editorNodeTable");
+    objectDocks_->add(nodes_, "editorNodeTable");
     canvas_->nodeCommitted = [this](std::vector<Point> polygon) {
         const auto id = nodes_->commitTool(std::move(polygon));
         if (id.empty()) return false;
