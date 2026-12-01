@@ -1,4 +1,5 @@
 #include "diagnostics.hpp"
+#include "network_internal.hpp"
 #include "node_membership.hpp"
 #include "coarse_nodes.hpp"
 #include "right_of_way.hpp"
