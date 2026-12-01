@@ -39,6 +39,6 @@ void EditorCanvas::updateDecisionDrag(QPoint point) {
 }
 void EditorCanvas::finishDecisionDrag(QPoint point) {
     updateDecisionDrag(point);const auto drag=*decisionDrag_;decisionDrag_.reset();redraw();
-    if(drag.moved && decisionMoved)decisionMoved(drag.id,drag.position);
+    if(drag.moved && hooks.decisionMoved)hooks.decisionMoved(drag.id,drag.position);
 }
 }

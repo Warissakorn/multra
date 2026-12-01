@@ -85,7 +85,7 @@ void EditorWindow::buildRunControls() {
     runInfo_->setFont(editorDesign::numericFont());runInfo_->setProperty("numeric",true);
     runInfo_->setWordWrap(true);setReflowPolicy(runInfo_,QSizePolicy::Ignored);
     qobject_cast<QVBoxLayout*>(canvasHost_->layout())->insertWidget(0,new RunInfoHost(runInfo_,canvasHost_));
-    canvas_->stopRequested=[this]{pauseRun();};
+    canvas_->hooks.stopRequested=[this]{pauseRun();};
     connect(runSeed_,&QLineEdit::textChanged,this,[this]{clearRun("seedChanged");});
     connect(&runSession_->timer,&QTimer::timeout,this,[this]{tickRun();});
 }

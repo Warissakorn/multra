@@ -95,7 +95,7 @@ void trace(EditorCanvas& c) {
     addConnector(d,{lower,lane(2)},{end,lane(3)});
     c.setDocument(&d);c.fitNetwork();c.setTool(EditorCanvas::Tool::route);
     int commits=0,rejects=0;std::vector<std::string> saved;
-    c.routeDraftCommitted=[&](auto ids){++commits;saved=std::move(ids);};c.creationRejected=[&]{++rejects;};
+    c.hooks.routeCommitted=[&](auto ids,auto,auto){++commits;saved=std::move(ids);};c.hooks.creationRejected=[&]{++rejects;};
     const auto from=middle(c,d.network,start),to=middle(c,d.network,end);
     click(c,from);require(c.routeDraft()==std::vector<std::string>{start},"Click did not start trace");
     move(c,to);require(!routeChainTo(d.network,{start},end).size(),"Ambiguity fixture was not ambiguous");
@@ -118,7 +118,7 @@ void trace(EditorCanvas& c) {
     require(c.routeDraft().empty(),"Focus loss retained trace");
     click(c,from);c.setTool(EditorCanvas::Tool::input);
     require(c.routeDraft().empty() && c.routePreview().empty(),"Tool change retained trace");
-    c.routeDraftCommitted={};c.creationRejected={};c.setDocument(nullptr);
+    c.hooks={};c.setDocument(nullptr);
 }
 void signalsAndInputs(EditorCanvas& c,const char* preview) {
     ProjectDocument d;

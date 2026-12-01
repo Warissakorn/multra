@@ -45,7 +45,7 @@ bool EditorCanvas::headPress(QMouseEvent* e) {
     hoverHead_.reset();
     if (!placed) { clearSelection(false); return true; }
     redraw();
-    if (headPlaced) headPlaced(*placed);
+    if (hooks.headPlaced) hooks.headPlaced(*placed);
     return true;
 }
 bool EditorCanvas::headHover(QMouseEvent* e) {
@@ -86,7 +86,7 @@ void EditorCanvas::finishHeadDrag(QPoint position) {
     updateHeadDrag(position); // the release is authoritative: the last move may be coalesced
     const auto drag = *headDrag_; headDrag_.reset();
     redraw();
-    if (drag.moved && std::abs(drag.station - drag.original) > 1e-9 && headMoved) headMoved(drag.id, drag.station);
+    if (drag.moved && std::abs(drag.station - drag.original) > 1e-9 && hooks.headMoved) hooks.headMoved(drag.id, drag.station);
 }
 void EditorCanvas::drawHeads() {
     if(!document_ || runFrame_.scenario)return;

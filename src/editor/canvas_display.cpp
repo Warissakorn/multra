@@ -77,7 +77,7 @@ void EditorCanvas::cycleOverlap() {
         const auto areas=conflictsAt(lastPick_);if(areas.empty())return;
         const auto at=std::find(areas.begin(),areas.end(),highlightedConflict_);
         const auto& next=areas[at==areas.end()?0:(static_cast<std::size_t>(at-areas.begin())+1)%areas.size()];
-        if(conflictPicked)conflictPicked(next);
+        if(hooks.conflictPicked)hooks.conflictPicked(next);
         return;
     }
     const auto hits=hitObjects(lastPick_);if(hits.empty())return;

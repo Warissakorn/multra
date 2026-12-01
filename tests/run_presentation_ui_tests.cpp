@@ -134,7 +134,7 @@ int main(int argc,char** argv) {
             RunVehicleItem dark(QPainterPath(),QColor("#17181a"),20);
             require(dark.casingColor()==canvasStyle::kerb(),"A dark vehicle keeps a light casing over the road");
         }
-        std::optional<std::uint64_t> clicked;canvas->runVehicleClicked=[&](std::uint64_t id){clicked=id;};
+        std::optional<std::uint64_t> clicked;canvas->hooks.runVehicleClicked=[&](std::uint64_t id){clicked=id;};
         canvas->centerOn(first);settle();
         const auto at=canvas->mapFromScene(first->mapToScene(first->shape().boundingRect().center()));
         QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},at);settle();

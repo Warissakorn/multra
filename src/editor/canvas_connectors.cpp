@@ -95,12 +95,12 @@ void EditorCanvas::pickConnector(Point p) {
     if (!lane) { clearSelection(false); return; }
     if (!connectorFrom_) {
         connectorFrom_=lane;
-        if (connectorSourcePicked) connectorSourcePicked(*lane);
-        if (connectorDraftChanged) connectorDraftChanged();
+        if (hooks.connectorSourcePicked) hooks.connectorSourcePicked(*lane);
+        if (hooks.connectorDraftChanged) hooks.connectorDraftChanged();
     } else {
         const auto from=*connectorFrom_;
         cancel();
-        if (createConnector) createConnector(from,*lane);
+        if (hooks.createConnector) hooks.createConnector(from,*lane);
     }
     redraw();
 }

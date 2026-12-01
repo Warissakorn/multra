@@ -90,6 +90,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   `post` and keeps the widgets. New test `seed-batches` (no window) checks runs, cancel, replacement and both CSVs against
   the CLI's; dropping the generation check or cancel's reset fails it. `check` passes, `ctest` 387/387,
   `check_no_pch.py` 713 units 0 failed, `multra-cli 42` unchanged (Linux only).
+- **Also (D718, owner: "ทำข้อ 4 ใน design review แรกต่อ"):** the canvas's 48 `std::function` hooks become 46 in one
+  `CanvasHooks` struct (`canvas_hooks.hpp`), grouped by task; three route commits tried in turn become one
+  `routeCommitted`. `canvas.hpp` 485 to 433 lines. No behaviour change: `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.

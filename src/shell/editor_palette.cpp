@@ -115,7 +115,7 @@ void EditorWindow::buildPalette() {
         if(visibleLevel_->currentData().isValid())canvas_->setVisibleLevel(visibleLevel_->currentData().toInt());
         else canvas_->setVisibleLevel({});
     });
-    canvas_->visibleLevelChanged=[this](std::optional<int> level){
+    canvas_->hooks.visibleLevelChanged=[this](std::optional<int> level){
         const QSignalBlocker block(visibleLevel_);
         if (level && visibleLevel_->findData(*level)<0)
             visibleLevel_->addItem(QString::number(*level),*level);

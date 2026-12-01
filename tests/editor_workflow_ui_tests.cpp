@@ -41,19 +41,19 @@ ProjectDocument roads(DrivingSide side) {
 void canvasWorkflow() {
     EditorCanvas c; c.resize(900,600); c.show(); QTest::qWait(20);
     History h;
-    c.editGeometry=[&](const auto& id,const auto& geometry) {
+    c.hooks.editGeometry=[&](const auto& id,const auto& geometry) {
         h.execute("geometry",[&](auto& d) { changeGeometry(d,id,geometry); });
         c.setDocument(&h.document());
     };
     int translations=0, copies=0, creations=0;
-    c.translateRequested=[&](Point delta) {
+    c.hooks.translateRequested=[&](Point delta) {
         const auto ids=c.selection(); ++translations;
         h.execute("move",[&](auto& d) { translateObjects(d,ids,delta); });
         c.setDocument(&h.document());
     };
-    c.duplicateRequested=[&](Point) { ++copies; };
-    c.createLinkGesture=[&](const auto&) { ++creations; };
-    c.createRangeGesture=[&](auto,auto,const auto&) { ++creations; };
+    c.hooks.duplicateRequested=[&](Point) { ++copies; };
+    c.hooks.createLinkGesture=[&](const auto&) { ++creations; };
+    c.hooks.createRangeGesture=[&](auto,auto,const auto&) { ++creations; };
     for (auto side:{DrivingSide::left,DrivingSide::right}) {
         h.reset(roads(side)); c.setDocument(&h.document()); c.setVisibleLevel({});
         c.setTransform(QTransform::fromScale(4,-4)); c.centerOn(0,0);
@@ -61,18 +61,18 @@ void canvasWorkflow() {
         const auto head=h.document().network.signalHeads.front().id;
         c.setSelection({"a","bridge",head,connector});
         require(c.selection().size()==4,"Selection fixture was not established");
-        int notifications=0; c.selectionChanged=[&] { ++notifications; };
+        int notifications=0; c.hooks.selectionChanged=[&] { ++notifications; };
         c.setVisibleLevel(0);
         require(c.selection()==std::vector<std::string>({"a",connector}),"Filter retained hidden selection");
         require(notifications==1,"Filter did not notify inspector exactly once");
         std::optional<int> filter=0;
-        c.visibleLevelChanged=[&](auto level) { filter=level; };
+        c.hooks.visibleLevelChanged=[&](auto level) { filter=level; };
         c.setSelection({"bridge",head,"missing","bridge"});
         require(c.selection()==std::vector<std::string>({"bridge",head}),"Invalid or duplicate selection survived");
         require(!filter,"Explicit hidden selection was not revealed");
         require(!c.hitObjects({0,25}).empty(),"Revealed road is not pickable");
         c.select("missing"); require(c.selection().empty(),"Unknown ID became an edit target");
-        c.selectionChanged={}; c.visibleLevelChanged={};
+        c.hooks.selectionChanged={}; c.hooks.visibleLevelChanged={};
 
         c.setSelection({"a","b"}); const auto before=h.document();
         c.snap=true; c.grid=.5;

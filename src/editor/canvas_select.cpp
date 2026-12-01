@@ -21,13 +21,13 @@ void EditorCanvas::setVisibleLevel(std::optional<int> level) {
     // cancel(), not resetGesture(): this is the only repaint here -- the callbacks below tell
     // the shell, they do not draw -- so dropping it leaves a cancelled preview on the canvas.
     cancel();
-    if (visibleLevelChanged) visibleLevelChanged(level);
-    if (selectionChanged) selectionChanged();
+    if (hooks.visibleLevelChanged) hooks.visibleLevelChanged(level);
+    if (hooks.selectionChanged) hooks.selectionChanged();
 }
 bool EditorCanvas::isSelected(const std::string& id) const {
     return std::find(selection_.begin(), selection_.end(), id) != selection_.end();
 }
-void EditorCanvas::notifySelection() { redraw(); if (selectionChanged) selectionChanged(); }
+void EditorCanvas::notifySelection() { redraw(); if (hooks.selectionChanged) hooks.selectionChanged(); }
 void EditorCanvas::select(const std::string& id) {
     setSelection({id});
 }
@@ -41,7 +41,7 @@ void EditorCanvas::setSelection(std::vector<std::string> ids) {
     // A deliberate table/diagnostic selection should be visible, not an invisible edit target.
     if (reveal) {
         visibleLevel_.reset();
-        if (visibleLevelChanged) visibleLevelChanged({});
+        if (hooks.visibleLevelChanged) hooks.visibleLevelChanged({});
     }
     if(selection_.empty())clearHighlights();
     vertex_ = -1; notifySelection();

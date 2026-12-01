@@ -37,7 +37,7 @@ void EditorCanvas::commitZoneDraft() {
     auto polygon = zoneDraft_;
     zoneDraft_.clear(); draftPointer_.reset();
     redraw();
-    const auto& committed = tool_ == Tool::node ? nodeCommitted : tool_ == Tool::road ? streetSegmentCommitted : zoneCommitted;
+    const auto& committed = tool_ == Tool::node ? hooks.nodeCommitted : tool_ == Tool::road ? hooks.streetSegmentCommitted : hooks.zoneCommitted;
     if (committed && !committed(polygon)) { zoneDraft_ = std::move(polygon); redraw(); }
 }
 void EditorCanvas::drawZones() {

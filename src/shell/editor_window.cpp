@@ -156,62 +156,62 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         else if (index==14) showObjectPage(streetSegments_); // S3.3b
     });
     connect(grid_,&QDoubleSpinBox::valueChanged,this,[this](double n){canvas_->grid=n;canvas_->redraw();});
-    canvas_->selectionChanged=[this]{
+    canvas_->hooks.selectionChanged=[this]{
         refresh(false);
         if (!canvas_->selected().empty()) properties_->setCurrentIndex(canvas_->selectedConnector()?1:0);
     };
-    canvas_->cursorMoved=[this](Point p){coordinates_->setText(QString("x %1 m   y %2 m").arg(editorDesign::formatValue(p.x,2),9).arg(editorDesign::formatValue(p.y,2),9));};
-    canvas_->createLink=[this](const auto& points){
+    canvas_->hooks.cursorMoved=[this](Point p){coordinates_->setText(QString("x %1 m   y %2 m").arg(editorDesign::formatValue(p.x,2),9).arg(editorDesign::formatValue(p.y,2),9));};
+    canvas_->hooks.createLink=[this](const auto& points){
         std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,linkPanel_->laneCount(),linkPanel_->defaultWidth());
             changeAppearance(d,created,appearance_->level(),appearance_->displayType());})) canvas_->select(created);
     };
-    canvas_->editGeometry=[this](const auto& id,const auto& points){
+    canvas_->hooks.editGeometry=[this](const auto& id,const auto& points){
         const bool connector=canvas_->selectedConnector()!=nullptr;
         execute("editorGeometry",[&](auto& d){
             if (connector) changeConnectorGeometry(d,id,points); else changeGeometry(d,id,points);
         });
     };
-    canvas_->createConnector=[this](const auto& from,const auto& to){connectorPanel_->create(from,to);};
-    canvas_->moveConnectorEndpoint=[this](bool leading,LaneReference ref){
+    canvas_->hooks.createConnector=[this](const auto& from,const auto& to){connectorPanel_->create(from,to);};
+    canvas_->hooks.moveConnectorEndpoint=[this](bool leading,LaneReference ref){
         const auto* connector=canvas_->selectedConnector();if(!connector)return;
         const auto id=connector->id;
         const LaneReference from=leading?ref:connector->from, to=leading?connector->to:ref;
         execute("editorMoveConnectorEnd",[&](auto& d){changeConnectorEndpoints(d,id,from,to);});
     };
-    canvas_->connectorSourcePicked=[this](const auto& lane){connectorPanel_->pickSource(lane);};
-    canvas_->connectorDraftChanged=[this]{connectorPanel_->updateHint();};
-    canvas_->splitAt=[this](const auto& id,double distance){
+    canvas_->hooks.connectorSourcePicked=[this](const auto& lane){connectorPanel_->pickSource(lane);};
+    canvas_->hooks.connectorDraftChanged=[this]{connectorPanel_->updateHint();};
+    canvas_->hooks.splitAt=[this](const auto& id,double distance){
         std::string created; if(execute("editorSplit",[&](auto& d){created=splitLink(d,id,distance);})) canvas_->select(created);
     };
-    canvas_->deleteRequested=[this]{deleteSelected();};
-    canvas_->createLinkGesture=[this](const auto& points){createLinkDialog(points);};
-    canvas_->createRangeGesture=[this](auto from,auto to,const auto& points){createRangeDialog(from,to,points);};
-    canvas_->resizeRangeRequested=[this](int from,int to,bool leading){
+    canvas_->hooks.deleteRequested=[this]{deleteSelected();};
+    canvas_->hooks.createLinkGesture=[this](const auto& points){createLinkDialog(points);};
+    canvas_->hooks.createRangeGesture=[this](auto from,auto to,const auto& points){createRangeDialog(from,to,points);};
+    canvas_->hooks.resizeRangeRequested=[this](int from,int to,bool leading){
         execute("editorApplyConnector",[&](auto& d){changeConnectorRange(d,canvas_->selected(),from,to,leading,true);});
     };
-    canvas_->resizeLinkRequested=[this](int count,bool leading){
+    canvas_->hooks.resizeLinkRequested=[this](int count,bool leading){
         execute("editorApplyLanes",[&](auto& d){resizeLinkLanes(d,canvas_->selected(),count,leading);});
     };
-    canvas_->creationRejected=[this]{showError(std::invalid_argument("EDIT_CREATION_TARGET"));};
-    canvas_->duplicateRequested=[this](Point delta){
+    canvas_->hooks.creationRejected=[this]{showError(std::invalid_argument("EDIT_CREATION_TARGET"));};
+    canvas_->hooks.duplicateRequested=[this](Point delta){
         const auto ids=canvas_->selection();if(ids.empty())return;
         std::vector<std::string> copied;
         if(execute("editorDuplicate",[&](auto& d){copied=duplicateObjects(d,ids,delta);}))canvas_->setSelection(copied);
     };
-    canvas_->translateRequested=[this](Point delta){
+    canvas_->hooks.translateRequested=[this](Point delta){
         const auto ids=canvas_->selection();if(ids.empty())return;
         execute("editorMove",[&](auto& d){translateObjects(d,ids,delta);});
     };
-    canvas_->rotateRequested=[this](Point pivot,double degrees){
+    canvas_->hooks.rotateRequested=[this](Point pivot,double degrees){
         const auto ids=canvas_->selection();
         execute("editorRotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});
     };
-    canvas_->headPlaced=[this](const HeadPlacement& placed){heads_->edit({},placed);};
-    canvas_->headMoved=[this](const std::string& id,double station){
+    canvas_->hooks.headPlaced=[this](const HeadPlacement& placed){heads_->edit({},placed);};
+    canvas_->hooks.headMoved=[this](const std::string& id,double station){
         execute("editorMoveHead",[&](auto& d){moveSignalHead(d,id,station);});
     };
-    canvas_->measured=[this](Point a,Point b,bool calibration){measure(a,b,calibration);};
-    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildConflicts(); counters_=new CountersPanel(objectDocks_->host("editorCounterTable"),objectTabContext());objectDocks_->add(counters_,"editorCounterTable"); canvas_->counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objectDocks_->host("editorSectionTable"),objectTabContext());objectDocks_->add(sections_,"editorSectionTable"); canvas_->sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objectDocks_->host("editorSpeedDecisionTable"),objectTabContext());objectDocks_->add(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objectDocks_->host("editorReducedSpeedAreaTable"),objectTabContext());objectDocks_->add(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objectDocks_->host("editorZoneTable"),objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});objectDocks_->add(zones_,"editorZoneTable"); canvas_->zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objectDocks_->host("editorOdTable"),objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});objectDocks_->add(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objectDocks_->host("editorPeriodTable"),objectTabContext());objectDocks_->add(periods_,"editorPeriodTable"); modes_=new ModesPanel(objectDocks_->host("editorModeTable"),objectTabContext(),[this]{return compositionChoices();});objectDocks_->add(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objectDocks_->host("editorLinkTypeTable"),objectTabContext());objectDocks_->add(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objectDocks_->host("editorStreetSegmentTable"),objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});objectDocks_->add(streetSegments_,"editorStreetSegmentTable"); canvas_->streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objectDocks_->host("editorCrossSectionTable"),objectTabContext(),[this]{return crossSectionRows();});objectDocks_->add(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
+    canvas_->hooks.measured=[this](Point a,Point b,bool calibration){measure(a,b,calibration);};
+    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildConflicts(); counters_=new CountersPanel(objectDocks_->host("editorCounterTable"),objectTabContext());objectDocks_->add(counters_,"editorCounterTable"); canvas_->hooks.counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objectDocks_->host("editorSectionTable"),objectTabContext());objectDocks_->add(sections_,"editorSectionTable"); canvas_->hooks.sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objectDocks_->host("editorSpeedDecisionTable"),objectTabContext());objectDocks_->add(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objectDocks_->host("editorReducedSpeedAreaTable"),objectTabContext());objectDocks_->add(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objectDocks_->host("editorZoneTable"),objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});objectDocks_->add(zones_,"editorZoneTable"); canvas_->hooks.zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objectDocks_->host("editorOdTable"),objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});objectDocks_->add(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objectDocks_->host("editorPeriodTable"),objectTabContext());objectDocks_->add(periods_,"editorPeriodTable"); modes_=new ModesPanel(objectDocks_->host("editorModeTable"),objectTabContext(),[this]{return compositionChoices();});objectDocks_->add(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objectDocks_->host("editorLinkTypeTable"),objectTabContext());objectDocks_->add(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objectDocks_->host("editorStreetSegmentTable"),objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});objectDocks_->add(streetSegments_,"editorStreetSegmentTable"); canvas_->hooks.streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->hooks.streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objectDocks_->host("editorCrossSectionTable"),objectTabContext(),[this]{return crossSectionRows();});objectDocks_->add(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
     buildMapActions();resize(1440,900);buildWorkspace();
     history_.reset(newProjectDocument()); translate(); refresh();canvas_->centerOn(0,0);
 }

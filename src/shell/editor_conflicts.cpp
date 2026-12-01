@@ -31,28 +31,28 @@ void EditorWindow::buildConflicts() {
     qobject_cast<QVBoxLayout*>(canvasHost_->layout())->insertWidget(1, runProtection_); // D431: under the run status
     runProtection_->hide();
     // The Conflict area tool's gestures (M3.2.4b) submit the same commands as the tab.
-    canvas_->conflictPicked = [this](const std::string& id) { conflicts_->select(id); };
-    canvas_->conflictCycled = [this](const std::string& id) { conflicts_->cyclePriority(id); };
-    canvas_->conflictAuthored = [this](const std::string& key) { conflicts_->authorConflict(key); };
+    canvas_->hooks.conflictPicked = [this](const std::string& id) { conflicts_->select(id); };
+    canvas_->hooks.conflictCycled = [this](const std::string& id) { conflicts_->cyclePriority(id); };
+    canvas_->hooks.conflictAuthored = [this](const std::string& key) { conflicts_->authorConflict(key); };
     objectDocks_->onPageChanged([this](QWidget* page) { if (page == conflicts_) conflicts_->refresh(); });
-    canvas_->waitingLineMoved = [this](const std::string& id, double station) {
+    canvas_->hooks.waitingLineMoved = [this](const std::string& id, double station) {
         execute("editorMoveWaitingLine", [&](auto& d) { moveWaitingLine(d, id, station); }); };
     // M3.2.12 slice 3: the Stop line tool (STOP_LINES §5), the same commands the tab would submit.
-    canvas_->stopLinePlaced = [this](const ControlPoint& at) {
+    canvas_->hooks.stopLinePlaced = [this](const ControlPoint& at) {
         std::string created;
         if (execute("editorPlaceStopLine", [&](auto& d) { created = placeStopLine(d, at); })) {
             canvas_->selectStopLine(created); conflicts_->select(created);
         }
     };
-    canvas_->stopLinePicked = [this](const std::string& id) { conflicts_->select(id); };
-    canvas_->stopLineRemoved = [this](const std::string& id) {
+    canvas_->hooks.stopLinePicked = [this](const std::string& id) { conflicts_->select(id); };
+    canvas_->hooks.stopLineRemoved = [this](const std::string& id) {
         execute("editorRemoveStopLine", [&](auto& d) { removeStopLine(d, id); }); };
     // PRIORITY_RULES slice 2 (D616): a picked line's markers, one Undo step each.
-    canvas_->priorityMarkerAdded = [this](const std::string& line, const ControlPoint& at) {
+    canvas_->hooks.priorityMarkerAdded = [this](const std::string& line, const ControlPoint& at) {
         execute("editorAddPriorityMarker", [&](auto& d) { addPriorityMarker(d, line, at); }); };
-    canvas_->priorityMarkerMoved = [this](const std::string& rule, std::size_t k, double station) {
+    canvas_->hooks.priorityMarkerMoved = [this](const std::string& rule, std::size_t k, double station) {
         execute("editorMovePriorityMarker", [&](auto& d) { movePriorityMarker(d, rule, k, station); }); };
-    canvas_->priorityMarkerRemoved = [this](const std::string& rule, std::size_t k) {
+    canvas_->hooks.priorityMarkerRemoved = [this](const std::string& rule, std::size_t k) {
         execute("editorRemovePriorityMarker", [&](auto& d) { removePriorityMarker(d, rule, k); }); };
 }
 void EditorWindow::translateConflicts() {

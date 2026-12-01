@@ -48,8 +48,8 @@ BehaviourLabWindow::BehaviourLabWindow(const lab::LabSettings& initial, std::fil
     message_ = new QLabel(this); message_->setObjectName("labMessage"); message_->setWordWrap(true);
     statusBar()->addPermanentWidget(marker_); statusBar()->addWidget(message_, 1);
     buildToolbar();
-    canvas_->runVehicleClicked = [this](std::uint64_t id) { follow(id); };
-    canvas_->stopRequested = [this] { if (timer_.isActive()) toggleRun(); };
+    canvas_->hooks.runVehicleClicked = [this](std::uint64_t id) { follow(id); };
+    canvas_->hooks.stopRequested = [this] { if (timer_.isActive()) toggleRun(); };
     debounce_.setSingleShot(true); debounce_.setInterval(150);
     connect(&debounce_, &QTimer::timeout, this, [this] { applyPanel(); });
     panel_->changed = [this] { debounce_.start(); };

@@ -32,7 +32,7 @@ bool EditorCanvas::sectionPress(QMouseEvent* e) {
     const auto start = *sectionStart_;
     sectionStart_.reset();
     redraw();
-    if (sectionCommitted) sectionCommitted(start, *line);
+    if (hooks.sectionCommitted) hooks.sectionCommitted(start, *line);
     return true;
 }
 void EditorCanvas::drawSections() {

@@ -201,7 +201,7 @@ int main(int argc, char** argv) {
         require(items(w, "priority-headway") == 3, "A marker shows no headway band");
         require(items(w, "priority-link") == 0, "A rule is linked while nothing is picked");
         const auto rightLine = std::find_if(lab().priorityRules.begin(), lab().priorityRules.end(), [&](const auto& x) { return x.id == rightRule; })->waitingLineId;
-        w.canvas()->selectStopLine(rightLine); w.canvas()->stopLinePicked(rightLine); QApplication::processEvents();
+        w.canvas()->selectStopLine(rightLine); w.canvas()->hooks.stopLinePicked(rightLine); QApplication::processEvents();
         require(table->currentRow() == rightRow, "Picking the line did not select its rule's row");
         require(items(w, "priority-link") == 2, "The picked rule does not link its line to its two markers");
         chooseTool(EditorCanvas::Tool::select);
