@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
         w.openFile(file); QApplication::processEvents();
         w.canvas()->fitNetwork(); QApplication::processEvents();
         auto* table = w.findChild<QTableWidget*>("editorConflictTable"); require(table, "No conflict table");
-        auto* tabs = w.findChild<QTabWidget*>("editorObjectTabs"); require(tabs, "No object tabs");
+        auto* tabs = test::objectStrip(table); // D709: the Control dock
 
         // Two Links selected: add crossing areas, B gives way. The dialog says what it will make.
         require(!act(w, "editorAddCrossing")->isEnabled(), "Add crossing areas enabled with nothing selected");

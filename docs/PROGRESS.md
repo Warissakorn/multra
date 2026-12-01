@@ -5,6 +5,25 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-12-01 — Each task group of object tables is its own dock (D709)
+
+- **Owner:** "ต้องการแยกแถบนี้แต่ละหัวข้อให้เป็น panel ของตัวเอง เนื่องจากกดเปลี่ยนหัวข้อแล้วขนาด panel เปลี่ยน", with a
+  picture of the group combo (Network, Control, Demand, Measurement, Results, Problems).
+- **Cause:** choosing a group or page applied a workspace preset: Tables re-sized the dock to ten and a half rows, and
+  Results hid the canvas, palette and Properties.
+- **Now:** `ObjectDocks` (`object_docks.*`) makes six docks, each with its own page strip; Reset tabs them along the
+  bottom with Network on Links in front. Changing group or page applies no preset. A dock's contents scroll when the
+  area is shorter than they need (Results needs 348 px at 1024 × 768), so no group grows the area. While tabbed, a
+  dock has no title row (the tab names it, and drags it out); floating or alone it has one. Jumps open and raise
+  the page's dock; Ctrl+Shift+O opens or closes the six together; View → Objects and problems lists them.
+- **Found on the way:** Qt keeps a dock behind another tab "visible" but moved outside the window, so the panel-size
+  restore (D431), the Tables sizing (D490) and three tests now count only docks inside the window. The Tables sizing
+  asks again for what a pass falls short by, since the group tab row sits inside the area but outside the dock.
+- **Asked whether to split each table into its own dock too:** advised against for now (22 docks along one edge);
+  each group dock already keeps its size.
+- **Verified (Linux only):** `object-groups-ui` rewritten: raising any group or page changes neither the panel's
+  height nor the canvas at 1360 × 860 and 1024 × 768. `check` passes, `ctest` 385/385, `check_no_pch.py` 712 units 0 failed.
+
 ## 2026-11-30 — The dialog sweep reaches all but 8 actions and the panel buttons (D702–D706, small)
 
 - **Owner:** chose "UI_GEOMETRY sweep" from the session's list of NEXT's items.
@@ -12,7 +31,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   Conflict areas table had looked empty because its automatic areas are computed only while it is shown.
 - **Measured:** 226 actions, 126 dialog views per scale (124), 0 findings; not reached 32 (34). Without the second
   trigger: 124 dialogs and no conflict dialog.
-- **Verified (Linux only):** `ui-dialog-sweep-1x`, `-1.5x` and `-2x` pass. `check` passes, `ctest` 385/385.
+- **Verified (Linux only):** `ui-dialog-sweep-1x`, `-1.5x` and `-2x` pass. `check` passes, `ctest` 385/385, `check_no_pch.py` 712 units 0 failed.
 - **Also (D703, small):** the sweep also opens `signalised-node-analysis` and `t-junction-priority`, measured as the only
   shipped projects that reach more. 464 actions, 260 dialog views per scale, 0 findings, 20 not reached (32); seven
   dialogs checked for the first time.
@@ -263,26 +282,3 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Rows** in `behaviour-library-ui`: the editor is on its cell; the CC1 curve is kept beside *Fixed*;
   `lineSetback` 1 survives untick and re-tick.
 - **Verified (Linux only):** `check` passes, `ctest` 378/378; F8 and F12 stay open for a recheck on the next package (rule 3).
-
-## 2026-11-26 — The node-analysis clamps: diagnosed, E1 fixed, E2 measured and kept out (D672–D675)
-
-- **Owner:** "ไล่หาสาเหตุ clamp บน signalised-node-analysis ต่อ".
-- **Traced** ([evidence](evidence/exact-line-rule.md)), seed 42:
-  - A straight car resting at its red with its front exactly at a 2.73 m connector's start is read as on it by the
-    merge rule `give-way/connector-44/to/connector-42`, so it holds the turner for the whole red (E1).
-  - At green the turner is released while the next straight car, 1.35 s out on the link upstream, is invisible to
-    a rule that scans only its conflict segment (E2), and that car is clamped behind it.
-- **E1's fix, measured with a reverted [patch](archive/patches/exact-line-rule-options.patch):** node analysis clamps
-  4.7 → 0 (prototype), 19.0 → 15.7 (W74), 18.6 → 12.1 (W99). Every other shipped project is identical.
-- **E1 fixed (D673, "ทำ E1 เลย"):** in `simulation.cpp` as measured, plus a guard for a marker at the segment's start. Row
-  PR17; both mutations fail it (no fix, and no guard). E2 (PRIORITY_RULES §1's scan range) is open.
-- **E2's contract** ([RULE_LOOKBACK](reference/RULE_LOOKBACK.md), D674; "เขียน contract E2 และวัดทางเลือก"):
-  - Vissim's manual defines the gap by "the first upstream vehicle", across connectors, with *Look beyond red
-    signals* optional.
-  - Measured with a reverted [patch](archive/patches/rule-lookback-options.patch): G1R (upstream, stopping at a red head)
-    is identical to today except on M2.6 (prototype clamps 0.2 → 0, W99 hard braking 646 → 603); G1 (past red)
-    worsens node analysis by 7.5–13.7 s of delay.
-  - Recommendation: G1R with an index and callgrind first. The owner chose it ("ตามแนะนำ").
-- **G1R built and kept out (D675):** callgrind +3.31 % instructions on M2.6 and +1.80 % on node analysis, against a gain
-  on M2.6 only. G0 stays as a known limit; the code is [a patch](archive/patches/rule-lookback-g1r.patch).
-- **Verified (Linux only):** `multra-cli 42` byte-identical; `check` passes (378 of 378).

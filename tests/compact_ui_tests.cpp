@@ -30,7 +30,8 @@ void requireBand(EditorWindow& window,bool stacked) {
     require(files->contentsMargins().bottom()==(stacked?0:editorDesign::toolbarBand),"The band is under the wrong toolbar row");
     auto* button=run->findChild<QWidget*>("editorRunButton");
     require(button&&button->geometry().bottom()<run->height()-editorDesign::toolbarBand,"The Run button reaches into the band");
-    for(auto* dock:window.findChildren<QDockWidget*>())if(dock->isVisible()&&!dock->isFloating())
+    // D709: a dock behind another tab of its group is kept "visible" outside the window; skip it.
+    for(auto* dock:window.findChildren<QDockWidget*>())if(dock->isVisible()&&!dock->isFloating()&&window.rect().intersects(dock->geometry()))
         require(dock->y()>=run->geometry().bottom(),"A panel starts above the band");
 }
 }
@@ -59,18 +60,15 @@ int main(int argc,char** argv) {
         }
         {
             EditorWindow window(data);window.resize(1024,768);window.show();settle();
-            auto* group=item<QComboBox>(window,"editorObjectGroup");
-            item<QComboBox>(window,"editorLanguage")->setCurrentIndex(0);settle();
-            const int english=group->sizeHint().width();
             item<QComboBox>(window,"editorLanguage")->setCurrentIndex(1);settle();
             requireBand(window,true);
-            require(group->sizeHint().width()!=english,"Fixture: the group name has the same width in both languages");
             window.openFile(project);settle();
             item<QAction>(window,"editorWorkspaceTables")->trigger();settle();
-            auto* tabs=item<QTabWidget>(window,"editorObjectTabs");
-            require(group->isVisible()&&tabs->tabBar()->isVisible(),"Fixture: picker or strip hidden");
-            require(group->width()==group->sizeHint().width(),"The group picker kept the other language's width");
-            require(group->geometry().right()<tabs->tabBar()->geometry().left(),"The group picker covers the first tab");
+            // D709: no group picker shares the strip any more; the group is the dock, and its strip
+            // starts at the dock's left edge.
+            auto* tabs=item<QTabWidget>(window,"editorObjectGroupNetworkTabs");
+            require(tabs->isVisible()&&tabs->tabBar()->isVisible(),"Fixture: the Network strip is hidden");
+            require(tabs->tabBar()->geometry().left()<=tabs->contentsRect().left()+4,"Something covers the first tab");
 
             // Results, stacked at this width: the note is one line and opens on a click; the queue
             // table is as tall as its rows and the movements show all of theirs.
@@ -92,6 +90,6 @@ int main(int argc,char** argv) {
                 "The stacked queue table is taller than its rows");
             require(movements->viewport()->height()>=movements->rowCount()*movements->verticalHeader()->defaultSectionSize(),"The movement rows do not all show");
         }
-        std::cout<<"Compact UI: whole headers, picker clear of tabs, ten rows, one-line notes, fitted queue table passed\n";return 0;
+        std::cout<<"Compact UI: whole headers, strip clear, ten rows, one-line notes, fitted queue table passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

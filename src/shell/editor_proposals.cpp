@@ -3,6 +3,7 @@
 #include "macro_panel.hpp"
 #include "meso_panel.hpp"
 #include "editor_window.hpp"
+#include "object_docks.hpp"
 #include "nodes_panel.hpp"
 #include "node_analysis_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -21,11 +22,11 @@
 namespace multra {
 // D523: the Nodes tab is a panel; these are the hooks its contract lists (docs/plans/OBJECT_PANELS_NODES_CONFLICTS.md).
 void EditorWindow::buildNodes() {
-    nodes_ = new NodesPanel(objects_, objectTabContext(), {
+    nodes_ = new NodesPanel(objectDocks_->host("editorNodeTable"), objectTabContext(), {
         [this](const std::string& id) { editCoarse(id); }, [this] { return file_; },
         [this] {
             auto* panel = static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis")); panel->analyse();
-            objects_->setCurrentWidget(resultsPage_); resultsTabs_->setCurrentWidget(panel); refresh();
+            showObjectPage(resultsPage_); resultsTabs_->setCurrentWidget(panel); refresh();
         },
         [this] { return crossSectionRows(); }, [this] { return priorityDefaults(); },
         {[this] { return compositionChoices(); }, [this] { return periodChoices(); }, [this] { return modeChoices(); }},
@@ -40,7 +41,7 @@ void EditorWindow::buildNodes() {
         return true;
     };
 }
-void EditorWindow::showNodes() { objects_->setCurrentWidget(objectPages_.at("editorNodeTable")); }
+void EditorWindow::showNodes() { showObjectPage(objectPage("editorNodeTable")); }
 void EditorWindow::buildNodeProposals(QVBoxLayout* layout) {
     nodeProposalNote_ = new ReflowLabel(layout->parentWidget()); setReflowPolicy(nodeProposalNote_, QSizePolicy::Ignored); nodeProposalNote_->setObjectName("editorNodeProposalNote");
     nodeProposalNote_->setWordWrap(true); layout->addWidget(nodeProposalNote_);

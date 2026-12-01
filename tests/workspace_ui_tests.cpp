@@ -39,7 +39,14 @@ void trigger(EditorWindow& window,const char* name){item<QAction>(window,name)->
 // A later layout slice can move pages. First prove this fixture moved them, then verify
 // translation, tool navigation, toolbar visibility and error jumps still use page identity.
 void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
-    auto* tabs=item<QTabWidget>(window,"editorObjectTabs");
+    // D709: each task group is its own dock and strip; every strip is reordered here.
+    std::vector<QTabWidget*> strips;
+    for(const auto* name:{"editorObjectGroupNetworkTabs","editorObjectGroupControlTabs","editorObjectGroupDemandTabs",
+                          "editorObjectGroupMeasurementTabs","editorObjectGroupResultsTabs","editorObjectGroupProblemsTabs"})
+        strips.push_back(item<QTabWidget>(window,name));
+    const auto page=[&](const char* content){auto* widget=item<QWidget>(window,content);return test::tabPage(test::objectStrip(widget),widget);};
+    const auto current=[&](const char* content){auto* widget=item<QWidget>(window,content);return test::objectStrip(widget)->currentWidget()==test::tabPage(test::objectStrip(widget),widget);};
+    const auto show=[&](const char* content){test::showObjectPage(item<QWidget>(window,content));settle();};
     auto* inner=item<QTabWidget>(window,"editorResultsTabs");
     struct Page {const char* content;const char* label;};
     const Page pages[]={
@@ -57,13 +64,14 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         {"editorLotTable","editorResultsTabLots"},{"editorNodeResultTable","editorResultsTabNodes"},{"editorMacroTable","editorResultsTabMacro"},
         {"editorMesoTable","editorResultsTabMeso"},{"editorNodeAnalysisPanel","editorResultsTabNodeAnalysis"},
         {"editorTripGenerationPanel","editorResultsTabTripGeneration"}}; // J7/D418; M10.2 G2 (D471)
-    require(tabs->count()==22 && inner->count()==14,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
-    QList<QWidget*> original,originalInner;
-    for(int i=0;i<tabs->count();++i)original<<tabs->widget(i);
+    int pageCount=0;for(auto* strip:strips)pageCount+=strip->count();
+    require(pageCount==22 && inner->count()==14,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
+    std::vector<QList<QWidget*>> original(strips.size());QList<QWidget*> originalInner;
+    for(std::size_t s=0;s<strips.size();++s)for(int i=0;i<strips[s]->count();++i)original[s]<<strips[s]->widget(i);
     for(int i=0;i<inner->count();++i)originalInner<<inner->widget(i);
-    for(int i=0;i<tabs->count()-1;++i)tabs->tabBar()->moveTab(tabs->count()-1,i);
+    for(auto* tabs:strips)for(int i=0;i<tabs->count()-1;++i)tabs->tabBar()->moveTab(tabs->count()-1,i);
     for(int i=0;i<inner->count()-1;++i)inner->tabBar()->moveTab(inner->count()-1,i);
-    require(tabs->indexOf(original.front())==tabs->count()-1 &&
+    require(strips.front()->indexOf(original.front().front())==strips.front()->count()-1 &&
             inner->indexOf(originalInner.front())==inner->count()-1,"Tab reorder fixture did not take effect");
     auto* language=item<QComboBox>(window,"editorLanguage");
     const int previousLanguage=language->currentIndex();
@@ -72,60 +80,61 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         QFile file(QString::fromStdString((data/"locales"/(lang?"th.json":"en.json")).string()));
         require(file.open(QIODevice::ReadOnly),"Locale fixture missing");
         const auto catalog=QJsonDocument::fromJson(file.readAll()).object();
-        for(const auto& page:pages) {
-            auto* widget=test::tabPage(tabs,item<QWidget>(window,page.content));
-            require(tabs->tabText(tabs->indexOf(widget))==catalog.value(page.label).toString(),
+        for(const auto& entry:pages) {
+            auto* widget=page(entry.content);auto* tabs=test::objectStrip(widget);
+            require(tabs->tabText(tabs->indexOf(widget))==catalog.value(entry.label).toString(),
                     "Reordered object page translated by position");
         }
-        for(const auto& page:results) {
-            auto* widget=test::tabPage(inner,item<QWidget>(window,page.content));
-            require(inner->tabText(inner->indexOf(widget))==catalog.value(page.label).toString(),
+        for(const auto& entry:results) {
+            auto* widget=test::tabPage(inner,item<QWidget>(window,entry.content));
+            require(inner->tabText(inner->indexOf(widget))==catalog.value(entry.label).toString(),
                     "Reordered Results page translated by position");
         }
     }
     for(const auto& target:{std::pair{9,"editorConflictTable"},std::pair{10,"editorCounterTable"},
                             std::pair{11,"editorSectionTable"},std::pair{12,"editorZoneTable"},std::pair{13,"editorNodeTable"},std::pair{14,"editorStreetSegmentTable"}}) {
         item<QComboBox>(window,"editorTool")->setCurrentIndex(target.first);settle();
-        require(tabs->currentWidget()==test::tabPage(tabs,item<QWidget>(window,target.second)),
+        require(current(target.second),
                 "Tool navigated to a positional tab");
     }
     auto* head=item<QAction>(window,"editorAddHead");QToolBar* headBar=nullptr;
     for(auto* bar:window.findChildren<QToolBar*>())if(bar->actions().contains(head))headBar=bar;
     require(headBar,"Signal-head toolbar missing");
-    tabs->setCurrentWidget(test::tabPage(tabs,item<QWidget>(window,"editorSignalTable")));settle();
+    show("editorSignalTable");
     require(headBar->isVisible(),"Reordered Signal heads lost its toolbar");
-    tabs->setCurrentWidget(test::tabPage(tabs,item<QWidget>(window,"editorLinkTable")));settle();
+    test::objectStrip(item<QWidget>(window,"editorSignalTable"))->setCurrentWidget(page("editorProgramTable"));settle();
     require(!headBar->isVisible(),"Signal-head toolbar leaked to another page");
     item<QAction>(window,"editorRecheck")->trigger();settle();
-    require(tabs->currentWidget()==test::tabPage(tabs,item<QWidget>(window,"editorProblemTable")),
+    require(current("editorProblemTable")&&item<QDockWidget>(window,"editorObjectGroupProblemsDock")->isVisible(),
             "Runnability jumped to a positional tab");
     bool compilationFails=false;
     try{compileDocument(window.history().document(),data);}catch(const std::exception&){compilationFails=true;}
     require(compilationFails,"Empty-network batch failure fixture unexpectedly compiled");
     auto* seeds=item<QLineEdit>(window,"editorSeeds");seeds->setText("42-43");
-    tabs->setCurrentWidget(test::tabPage(tabs,item<QWidget>(window,"editorLinkTable")));
+    show("editorLinkTable");
     trigger(window,"editorRunSeeds");
-    require(tabs->currentWidget()==test::tabPage(tabs,item<QWidget>(window,"editorProblemTable")),
+    require(current("editorProblemTable")&&item<QDockWidget>(window,"editorObjectGroupProblemsDock")->isVisible(),
             "Failed batch compilation jumped to a positional tab");
     window.openFile(QString::fromStdString((data/"scenarios/crossing.json").string()));
     auto* seed=item<QLineEdit>(window,"editorSeed");seed->setText("invalid");
     require(seed->text()=="invalid","Invalid-seed failure fixture was not set");
-    tabs->setCurrentWidget(test::tabPage(tabs,item<QWidget>(window,"editorLinkTable")));
+    show("editorLinkTable");
     trigger(window,"editorStep");
-    require(tabs->currentWidget()==test::tabPage(tabs,item<QWidget>(window,"editorProblemTable")),
+    require(current("editorProblemTable")&&item<QDockWidget>(window,"editorObjectGroupProblemsDock")->isVisible(),
             "Invalid Run seed jumped to a positional tab");
     seed->setText("42");
     seeds->setText("42-43");trigger(window,"editorRunSeeds");
-    require(tabs->currentWidget()==test::tabPage(tabs,inner) &&
+    require(current("editorResultsTabs") &&
             inner->currentWidget()==test::tabPage(inner,item<QWidget>(window,"editorMovementTable")),
             "Batch did not reveal its reordered Results page");
-    require(item<QComboBox>(window,"editorObjectGroup")->currentData().toString()=="editorObjectGroupResults",
-            "Batch did not reveal the Results group"); // D194
+    require(item<QDockWidget>(window,"editorObjectGroupResultsDock")->isVisible(),
+            "Batch did not reveal the Results dock"); // D194, D709
     trigger(window,"editorCancelSeeds");seeds->setText("42-51");
-    for(int i=0;i<original.size();++i)tabs->tabBar()->moveTab(tabs->indexOf(original[i]),i);
+    for(std::size_t s=0;s<strips.size();++s)for(int i=0;i<original[s].size();++i)strips[s]->tabBar()->moveTab(strips[s]->indexOf(original[s][i]),i);
     for(int i=0;i<originalInner.size();++i)inner->tabBar()->moveTab(inner->indexOf(originalInner[i]),i);
     item<QComboBox>(window,"editorTool")->setCurrentIndex(0);language->setCurrentIndex(previousLanguage);
-    tabs->setCurrentWidget(original.front());inner->setCurrentWidget(originalInner.front());settle();
+    for(std::size_t s=0;s<strips.size();++s)strips[s]->setCurrentWidget(original[s].front());
+    inner->setCurrentWidget(originalInner.front());settle();
 }
 QJsonObject catalog(const std::filesystem::path& data,int lang) {
     QFile file(QString::fromStdString((data/"locales"/(lang?"th.json":"en.json")).string()));
@@ -256,13 +265,13 @@ int main(int argc,char** argv) {
         window.openFile(QString::fromStdString((data/"scenarios/crossing.json").string()));
         auto* canvas=window.canvas();canvas->select(window.history().document().network.links.front().id);canvas->fitNetwork();settle();
         auto revision=window.history().revision();auto selection=canvas->selected();
-        require(!item<QDockWidget>(window,"editorObjectsDock")->isVisible(),"Default Drawing workspace shows Objects");
+        require(!item<QDockWidget>(window,"editorObjectGroupNetworkDock")->isVisible(),"Default Drawing workspace shows Objects");
         trigger(window,"editorWorkspaceTables"); // exercise focus restoration with the bottom dock open
         const auto defaultCanvas=canvas->viewport()->size();
         auto* palette=item<QDockWidget>(window,"editorPaletteDock");
         auto* toolTree=item<QTreeWidget>(window,"editorObjectPalette");
         auto* inspector=item<QDockWidget>(window,"editorInspectorDock");
-        auto* objects=item<QDockWidget>(window,"editorObjectsDock");
+        auto* objects=item<QDockWidget>(window,"editorObjectGroupNetworkDock");
         auto* history=item<QDockWidget>(window,"editorHistoryDock");
         require(palette->isVisible()&&inspector->isVisible()&&objects->isVisible(),"Default panels missing");
         require(toolTree->topLevelItemCount()==5,"Tool tree categories missing"); // B17: five groups (slice b)

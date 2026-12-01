@@ -123,7 +123,7 @@ void EditorWindow::startBatch() {
         batchMarking_={exportMarking(history_.document(),snapshot->studyArea),snapshot->studyArea}; // S5.5b
     }catch(const std::exception& e){
         diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
-        showError(e);revealObjectPage(objectPages_.at("editorProblemTable"));return;
+        showError(e);showObjectPage(objectPage("editorProblemTable"));return;
     }
     error_->clear();
     static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis"))->captureMicroSource(
@@ -161,7 +161,7 @@ void EditorWindow::startWorker(std::size_t total, bool comparing, BatchJob job) 
         job = {}; // release scenario copies on the worker before posting completion
         QMetaObject::invokeMethod(this,[this,generation,install,error]{ finishBatch(generation,install,error); },Qt::QueuedConnection);
     });
-    objects_->setCurrentWidget(resultsPage_); resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMovements")); // the Movements tab holds the batch
+    showObjectPage(resultsPage_); resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMovements")); // the Movements tab holds the batch
     refreshRun();
 }
 void EditorWindow::finishBatch(std::uint64_t generation, const std::function<void()>& install, const std::string& error) {
