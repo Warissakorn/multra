@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "network_internal.hpp"
 #include "connector_surface.hpp"
 #include "right_of_way.hpp"
 #include "priority_markers.hpp"
@@ -13,6 +14,20 @@
 #include <vector>
 
 namespace multra {
+namespace {
+// The smallest circumradius over consecutive vertex triples (infinite when every triple is
+// collinear or there are fewer than three): TIGHT_CONNECTOR_RADIUS's measure and M3.6's (D212).
+double minimumCircumradius(const std::vector<Point>& line) {
+    double radius=std::numeric_limits<double>::infinity();
+    for(std::size_t j=1;j+1<line.size();++j) {
+        const auto a=line[j-1],b=line[j],d=line[j+1];
+        const double ab=std::hypot(b.x-a.x,b.y-a.y),bd=std::hypot(d.x-b.x,d.y-b.y),ad=std::hypot(d.x-a.x,d.y-a.y);
+        const double area=std::abs((b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x))/2;
+        if(area>1e-12)radius=std::min(radius,ab*bd*ad/(4*area));
+    }
+    return radius;
+}
+}
 LaneSplit laneSplit(const std::vector<std::size_t>& chainLanes, std::size_t shareCount,
                     const std::vector<double>& laneShares, std::optional<int> kerbLanes) {
     LaneSplit split;
@@ -325,16 +340,6 @@ std::vector<ValidationIssue> priorityDefaultsIssues(const Network& network,
         if(yields)issues.push_back({"EDIT_NO_PRIORITY_DEFAULTS","connectors["+std::to_string(i)+"]"});
     }
     return issues;
-}
-double minimumCircumradius(const std::vector<Point>& line) {
-    double radius=std::numeric_limits<double>::infinity();
-    for(std::size_t j=1;j+1<line.size();++j) {
-        const auto a=line[j-1],b=line[j],d=line[j+1];
-        const double ab=std::hypot(b.x-a.x,b.y-a.y),bd=std::hypot(d.x-b.x,d.y-b.y),ad=std::hypot(d.x-a.x,d.y-a.y);
-        const double area=std::abs((b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x))/2;
-        if(area>1e-12)radius=std::min(radius,ab*bd*ad/(4*area));
-    }
-    return radius;
 }
 std::vector<ValidationIssue> connectorShapeIssues(const Network& network) {
     std::vector<ValidationIssue> issues;

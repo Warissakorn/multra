@@ -42,6 +42,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   at 1, 1.25, 1.5 and 2. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
   PR #237 applies the same reservation to the Macro run definitions and Vehicle Colors dialogs after M1 found
   their buttons moving on Windows CI.
+- **Also (D715, small, 2026-12-01):** `network.hpp` keeps only what other modules call: three functions called
+  nowhere deleted, two made file-local, four moved to `network_internal.hpp`. No behaviour change.
+
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.

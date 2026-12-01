@@ -82,7 +82,6 @@ ConnectorEquation makeConnectorEquation(const std::array<Point,4>&);
 ConnectorEquation connectorEquation(const Network&, const LaneReference&, const LaneReference&);
 Point equationPoint(const ConnectorEquation&, double parameter);
 Point equationDerivative(const ConnectorEquation&, double parameter);
-Point equationSecondDerivative(const ConnectorEquation&, double parameter);
 double equationStation(const ConnectorEquation&, double parameter);
 double equationParameter(const ConnectorEquation&, double station);
 double equationClosestStation(const ConnectorEquation&, Point);
@@ -96,9 +95,6 @@ Point connectorPathPoint(const ConnectorPath&, double station);
 Point connectorPathDirection(const ConnectorPath&, double station);
 // Stored stations are metres on Connector::geometry. Derived lane paths map each leg's
 // fraction to that same leg, preserving the authored cross-section after a shape edit.
-// Uniform equation parameter to stored drawing station, without arc inversion.
-double connectorDrawingStation(const Connector&, double parameter);
-double connectorDrawingParameter(const Connector&, double authoredStation);
 double connectorRuntimeStation(const Connector&, const ConnectorPath&, double authoredStation);
 double connectorAuthoringStation(const Connector&, const ConnectorPath&, double runtimeStation);
 std::string connectorPathId(const Connector&, int index);
@@ -173,7 +169,6 @@ std::string headProgramId(const NetworkSignalHead&);
 std::optional<HeadPlacement> nearestHeadSlot(const Network&, Point, int level);
 double polylineLength(const std::vector<Point>& points);
 double stationOfClosestPoint(const std::vector<Point>&, Point);
-std::string signalSegment(const NetworkSignalHead&);
 Point pointAlong(const std::vector<Point>& points, double distance);
 std::vector<Point> laneGeometry(const Link& link, const std::string& laneId, DrivingSide side);
 // The lane centre's offset from the reference polyline, positive to the left of travel. The ONE
@@ -212,12 +207,9 @@ std::vector<double> connectorBlendWeights(const Connector&);
 // difference then puts the taper on the side the tab added or dropped the lane, instead of the
 // kerb default a count typed into the Inspector keeps.
 void resizeConnectorEdges(const Network&, Connector&, int fromCount, int toCount, bool leading, bool fromTab = false);
-// Lane correspondence (M3.2.9a, D73). The narrower end's lanes pair one to one with a contiguous
-// run of the wider end's; at most one lane is added or dropped on each side, so the two counts
-// differ by at most 2. Returns how many wider-end lanes lie beyond that run on the index-0 (kerb)
-// side: path i uses wide lane i and narrow lane clamp(i-shift). Throws EDIT_LANE_RANGE when the
-// counts differ by more than 2, or when laneChangeSide is set for a difference other than 1.
-int connectorLaneShift(const Network&, const Connector&);
+// Lane correspondence (M3.2.9a, D73): the narrower end's lanes pair one to one with a contiguous
+// run of the wider end's, so the counts differ by at most 2 (EDIT_LANE_RANGE otherwise). The shift
+// itself is connectorLaneShift in network_internal.hpp (D715).
 // Fitting a range to that rule (M3.2.9d, D75): the wider end keeps its first lane and loses lanes
 // from its far end until it is at most two wider, and a side that no longer describes a one-lane
 // difference is dropped. What creating and retargeting call, so connecting a 2-lane Link to a
@@ -291,9 +283,6 @@ std::vector<VolumeInterval> inputPeriods(const VehicleInput&);
 void deriveInputTotals(VehicleInput&);
 // Each interval finite, start before end, volume non-negative, and ordered without overlap.
 std::vector<ValidationIssue> inputIntervalIssues(const ScenarioDefinition&);
-// Advisory: a route that DOES run but lost a lane at an implied Link-to-Link step, because that
-// lane reaches the next Link by two Connectors. Naming the one meant brings the lane back.
-std::vector<ValidationIssue> routeAmbiguityIssues(const Network&, const ScenarioDefinition&);
 // Blocks Run when the drawing creates a merge but the numbers that arbitrate it were not read
 // from data/priority-rules/. Separate from connectorRuntimeIssues because it needs the resolved
 // definition, and shared with runtimeDiagnostics so the panel and Run agree.
@@ -301,9 +290,6 @@ std::vector<ValidationIssue> priorityDefaultsIssues(const Network&, const Priori
 // Advisory only, and deliberately not part of connectorRuntimeIssues, which blocks Run: a turn
 // tighter than the Connector's own half-width is undrivable but still a legal drawing.
 std::vector<ValidationIssue> connectorShapeIssues(const Network&);
-// The smallest circumradius over consecutive vertex triples (infinite when every triple is
-// collinear or there are fewer than three): TIGHT_CONNECTOR_RADIUS's measure and M3.6's (D212).
-double minimumCircumradius(const std::vector<Point>& polyline);
 // The default shape between two lane attachments: the two attachments and
 // kDefaultIntermediatePoints intermediate points along the arc-like cubic that joins them,
 // aligned with each lane's local travel direction. A Connector is drawn straight between its
@@ -327,7 +313,7 @@ std::pair<Point,Point> connectorTangents(const Network&, const LaneReference& fr
 // drawing. That is what separates it from splitLink, which must rewrite routes because the ids
 // an author stored really do change there.
 struct LaneSection {
-    std::string id; // laneId for the first section; sectionId(laneId, n) after that
+    std::string id; // laneId for the first section, then laneId/sec-2, laneId/sec-3, ... (D715: no longer a public helper)
     std::string linkId, laneId;
     double start{}, end{};
     std::vector<Point> geometry;    // the lane polyline clipped to [start, end]
@@ -346,11 +332,10 @@ struct RuntimeSections {
     // disagree about which attachments were usable.
     std::vector<std::string> unsectionable;
 };
-// A lane's first section keeps the lane's own id. That is load-bearing: a lane with no interior
-// attachment compiles to exactly the Segment it always did, which is what keeps the four frozen
-// baselines valid and keeps UNSUPPORTED_INTERNAL_INPUT meaningful, since a route still begins on
-// the lane id and that section still has no predecessor.
-std::string sectionId(const std::string& laneId, int index);
+// A lane's first section keeps the lane's own id (LaneSection::id). That is load-bearing: a lane with
+// no interior attachment compiles to exactly the Segment it always did, which is what keeps the four
+// frozen baselines valid and keeps UNSUPPORTED_INTERNAL_INPUT meaningful, since a route still begins
+// on the lane id and that section still has no predecessor.
 RuntimeSections runtimeSections(const Network&);
 // The section a station on a lane falls in. A station exactly on a cut belongs to the section
 // UPSTREAM of it, which is the convention splitLink already uses for a head sitting on a cut.
@@ -438,9 +423,6 @@ std::optional<int> entryKerbLanes(const Network&, const ScenarioDefinition&, con
 // where each route reaches that Link are kept -- before the decision no vehicle knows its
 // destination. Empty: anywhere, as for an entry family (whose routes start there anyway).
 struct FamilyRoute { std::string id; std::vector<std::string> segments; bool stub{}; std::string after; bool joined{}; };
-// D459: a joined member's lead-in -- the route distance at which a non-joined member of its family
-// first reaches the Link the joined one starts on (0 when none does).
-double joinedLeadIn(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&, std::size_t joined);
 void appendLaneChanges(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&,
                        std::vector<LaneChangeSpan>& spans, std::vector<RouteDeadEnd>& deadEnds);
 // D95: the spans a vehicle may change along BY CHOICE -- between two FULL routes on adjacent lanes
