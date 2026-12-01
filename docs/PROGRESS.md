@@ -51,7 +51,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   `SeedBatches` (`seed_batches.*`, no Qt): worker, generation, both results, their markings and CSV; the window passes
   `post` and keeps the widgets. New test `seed-batches` (no window) checks runs, cancel, replacement and both CSVs against
   the CLI's; dropping the generation check or cancel's reset fails it. `check` passes, `ctest` 387/387,
-  `multra-cli 42` unchanged (Linux only).
+  `check_no_pch.py` 713 units 0 failed, `multra-cli 42` unchanged (Linux only).
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
