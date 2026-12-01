@@ -289,33 +289,22 @@ void EditorWindow::refreshResults() {
 void EditorWindow::refreshDischarge() {
     if(!dischargeTable_->isVisible())return;
     dischargeTable_->setRowCount(0);
-    if(!runSession_->discharge){
-        dischargeNote_->setText(runSession_->dischargeError.empty()?text("editorResultsEmpty")
-                                 :text("editorDischargeUnavailable").arg(text(runSession_->dischargeError.c_str())));
+    const auto& run=runSession_->run;
+    const auto heads=run?run->discharge():std::nullopt;
+    if(!heads){
+        const auto error=run?run->dischargeError():std::string();
+        dischargeNote_->setText(error.empty()?text("editorResultsEmpty"):text("editorDischargeUnavailable").arg(text(error.c_str())));
         return;
     }
-    struct Head { std::string head,lane; int greens{},estimates{},startups{}; double headway{},rate{},startup{};
-                  std::map<std::string,int> reasons; };
-    std::vector<Head> heads;
-    DischargeSpec spec; spec.windowEnd=runSession_->state.scenario->duration;
-    for(const auto& cycle:runSession_->discharge->report()){
-        auto at=std::find_if(heads.begin(),heads.end(),[&](const auto& h){return h.head==cycle.headId&&h.lane==cycle.laneId;});
-        if(at==heads.end()){heads.push_back({cycle.headId,cycle.laneId});at=heads.end()-1;}
-        const auto e=estimateDischarge(cycle,spec); ++at->greens;
-        if(e.meanHeadway){++at->estimates;at->headway+=*e.meanHeadway;at->rate+=e.dischargeVehiclesPerHour.value_or(0);}
-        else ++at->reasons[e.reason.empty()?"unavailable":e.reason];
-        if(e.startupLostTime){++at->startups;at->startup+=*e.startupLostTime;}
-    }
-    dischargeTable_->setRowCount(static_cast<int>(heads.size()));
+    dischargeTable_->setRowCount(static_cast<int>(heads->size()));
     for(int r=0;r<dischargeTable_->rowCount();++r){
-        const auto& h=heads[static_cast<std::size_t>(r)];
-        const auto mean=[](double sum,int n){return n?std::optional(sum/n):std::nullopt;};
+        const auto& h=(*heads)[static_cast<std::size_t>(r)];
         dischargeTable_->setItem(r,0,new QTableWidgetItem(QString::fromStdString(h.head)));
         dischargeTable_->setItem(r,1,new QTableWidgetItem(QString::fromStdString(h.lane)));
         dischargeTable_->setItem(r,2,figure(double(h.greens),0)); dischargeTable_->setItem(r,3,figure(double(h.estimates),0));
-        dischargeTable_->setItem(r,4,figure(mean(h.headway,h.estimates),2));
-        dischargeTable_->setItem(r,5,figure(mean(h.rate,h.estimates),0));
-        dischargeTable_->setItem(r,6,figure(mean(h.startup,h.startups),2));
+        dischargeTable_->setItem(r,4,figure(h.headway,2));
+        dischargeTable_->setItem(r,5,figure(h.rate,0));
+        dischargeTable_->setItem(r,6,figure(h.startup,2));
         QStringList reasons; for(const auto& [reason,n]:h.reasons) reasons<<QString::fromStdString(reason)+" "+QString::number(n);
         dischargeTable_->setItem(r,7,new QTableWidgetItem(reasons.join(", ")));
     }
@@ -323,15 +312,17 @@ void EditorWindow::refreshDischarge() {
 }
 void EditorWindow::refreshClamps() {
     if(!clampTable_->isVisible())return;
-    clampTable_->setRowCount(static_cast<int>(runSession_->clamps.size()));
+    static const std::vector<SingleRun::ClampRow> none;
+    const auto& clamps=runSession_->run?runSession_->run->clamps():none;
+    clampTable_->setRowCount(static_cast<int>(clamps.size()));
     for(int r=0;r<clampTable_->rowCount();++r){
-        const auto& c=runSession_->clamps[static_cast<std::size_t>(r)];
+        const auto& c=clamps[static_cast<std::size_t>(r)];
         clampTable_->setItem(r,0,figure(c.time,1)); clampTable_->setItem(r,1,figure(double(c.vehicleId),0));
         clampTable_->setItem(r,2,new QTableWidgetItem(QString::fromStdString(c.typeId)));
         clampTable_->setItem(r,3,new QTableWidgetItem(QString::fromStdString(c.routeId)));
         clampTable_->setItem(r,4,new QTableWidgetItem(QString::fromStdString(c.segmentId)));
     }
-    clampNote_->setText(text("editorClampNote").arg(runSession_->clamps.size()));
+    clampNote_->setText(text("editorClampNote").arg(clamps.size()));
 }
 // D524: the Macro and Meso runs' state and functions are their panels'; these read it for Export, Copy and tests.
 bool EditorWindow::macroRunning() const { return macro_ && macro_->running; }
@@ -347,7 +338,7 @@ bool EditorWindow::mesoTabShown() const {
     return resultsTabs_ && resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabMeso");
 }
 bool EditorWindow::runFinished() const {
-    return runSession_->state.scenario && runSession_->state.tick>=totalTicks(*runSession_->state.scenario);
+    return runSession_->run && runSession_->run->finished();
 }
 std::string EditorWindow::resultsCsv() const {
     // D714: a tab with its own CSV exports it; the rest are the window's (Macro, Meso, the run).
@@ -369,9 +360,8 @@ const ResultsCsvSource* EditorWindow::resultsCsvSource() const {
     return resultsTabs_?dynamic_cast<const ResultsCsvSource*>(resultsTabs_->currentWidget()):nullptr;
 }
 std::string EditorWindow::singleRunCsv() const {
-    const auto report=runReport();
-    if(!report || !runFinished())throw std::runtime_error("EDIT_CSV_UNFINISHED");
-    return markedCsv(movementCsv(*report),runMarking_.marking,runMarking_.flows);
+    if(!runSession_->run)throw std::runtime_error("EDIT_CSV_UNFINISHED");
+    return runSession_->run->csv(); // D716
 }
 void EditorWindow::exportResults(const QString& file) const {
     const auto* source=resultsCsvSource();

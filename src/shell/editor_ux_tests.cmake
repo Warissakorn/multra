@@ -84,3 +84,9 @@ target_precompile_headers(multra-results-csv-source-tests REUSE_FROM ${MULTRA_UI
 add_test(NAME results-csv-source-ui COMMAND multra-results-csv-source-tests "${PROJECT_SOURCE_DIR}/data")
 set_tests_properties(results-csv-source-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 120)
 add_dependencies(check multra-results-csv-source-tests)
+# D716: the single run as its own module (single_run.hpp), without a window or QApplication.
+add_executable(multra-single-run-tests ${PROJECT_SOURCE_DIR}/tests/single_run_tests.cpp)
+target_link_libraries(multra-single-run-tests PRIVATE multra_shell multra_runner multra_options)
+add_test(NAME single-run COMMAND multra-single-run-tests "${PROJECT_SOURCE_DIR}/data")
+set_tests_properties(single-run PROPERTIES TIMEOUT 60)
+add_dependencies(check multra-single-run-tests)

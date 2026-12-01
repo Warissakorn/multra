@@ -184,7 +184,6 @@ private:
     void translateResults();
     void refreshResults();
     bool runFinished() const;
-    void observeRun();
     // M5.6 (BATCH §6), src/shell/editor_batch.cpp: Run N seeds on one worker thread over value
     // copies of the compiled document. A generation number discards whatever a cancelled or
     // replaced batch posts back, so no table ever shows fewer runs than its n.
@@ -289,7 +288,7 @@ private:
     // S5.5b (STUDY_AREA §11, D332): each result's export marking and study-area flows, set where its
     // snapshot is compiled; resultsCsv() writes them.
     struct ResultMarking { ExportMarking marking; std::optional<StudyAreaProvenance> flows; };
-    ResultMarking runMarking_, batchMarking_, baseMarking_, alternativeMarking_;
+    ResultMarking batchMarking_, baseMarking_, alternativeMarking_; // the single run's is its own (D716)
 public:
     bool macroSideStale() const; bool mesoSideStale() const; // a side file whose projectSha256 is not the document's
 private:

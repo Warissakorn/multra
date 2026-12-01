@@ -54,7 +54,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   `SignalHeadEditor` (D700). The Links, Connectors and Signal heads tables are
   `NetworkTables` (D701). Its no-echo rule is held twice (`syncing_` and the signal blockers); dropping one is a
   separate, small decision. Every tab of authored objects is now a panel; the Objects dock itself, Problems and
-  Results stay on the window.
+  Results stay on the window. The single run is `SingleRun` (D716, no Qt, tested in `single-run`); the batch and
+  comparison (`BatchSession`, `batch_`, `comparison_` and their markings) are the next candidates for the same move.
   Open (D694): one sweep timeout after D693 did not recur in about 30 runs. If the sweep's watchdog ever reports
   "no progress … at <place>", start there. "at start-up" points at the startup recovery prompt (`recoverDialog(true)`)
   offering a sibling scale's draft. The owner should look at Properties on Windows in the next
