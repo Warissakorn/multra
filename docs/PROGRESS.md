@@ -46,7 +46,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   start, `step`, `advance`, and what Results, automation and Export read. The four step-and-observe copies are gone;
   `RunSession` keeps the timer and identity. Batch and comparison stay on the window. New test `single-run` (no window)
   requires the report to equal `runSeed`'s, bit for bit; dropping either observe call fails it. `check` passes,
-  `ctest` 386/386, `multra-cli 42` unchanged (Linux only).
+  `ctest` 386/386, `check_no_pch.py` 712 units 0 failed, `multra-cli 42` unchanged (Linux only).
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
