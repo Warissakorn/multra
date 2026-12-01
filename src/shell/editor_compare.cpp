@@ -6,7 +6,6 @@
 #include "editor_batch_cells.hpp"
 #include "editor_storage.hpp"
 #include "../project/batch_output.hpp"
-#include "../project/parallel_seeds.hpp"
 #include "../project/load.hpp"
 #include <QAction>
 #include <QFileDialog>
@@ -59,14 +58,15 @@ void EditorWindow::translateCompare() {
 }
 void EditorWindow::refreshCompare() {
     if(!batchSession_->compareView) return;
-    const bool running=batchRunning()&&batchSession_->comparing;
-    batchSession_->compareView->setVisible(running||comparison_);
+    const bool running=batchRunning()&&batches_->comparing();
+    const auto& comparison=batches_->comparison();
+    batchSession_->compareView->setVisible(running||comparison);
     for(auto* t:{batchSession_->compareMovementTable,batchSession_->compareSectionTable,batchSession_->compareQueueTable}) t->setRowCount(0);
     batchSession_->compareSectionTable->hide();
-    if(running){ batchSession_->compareNote->setText(text("editorCompareProgress").arg(batchSession_->done).arg(batchSession_->total)); return; }
-    if(!comparison_) return;
-    const auto& c=comparison_->comparison;
-    const auto& base=comparison_->base; const auto& alternative=comparison_->alternative;
+    if(running){ batchSession_->compareNote->setText(text("editorCompareProgress").arg(batches_->done()).arg(batches_->total())); return; }
+    if(!comparison) return;
+    const auto& c=comparison->comparison;
+    const auto& base=comparison->base; const auto& alternative=comparison->alternative;
     const auto& first=base.runs.front().report;
     const auto figure=[&](const std::optional<double>& v){ return v?editorDesign::formatValue(*v,1):text("empty"); };
     // Every argument in one arg() call, so a file name holding "%1" is never substituted again.
@@ -117,55 +117,28 @@ void EditorWindow::refreshCompare() {
 void EditorWindow::compareWithFile(const QString& file) {
     auto list=batchSeedList(); if(!list) return;
     // Everything is compiled and checked before the results on show are cleared (BATCH §7).
-    std::optional<RunSnapshot> base; std::optional<EvaluationSpec> baseSpec;
-    const auto sources=studyAreaSources(); // S5.5a (D331)
-    try{
-        base=compileDocument(history_.document(),data_,nullptr,&sources);
-        baseSpec=evaluationSpec(history_.document(),*base,data_);
-        baseMarking_={exportMarking(history_.document(),base->studyArea),base->studyArea}; // S5.5b
-    }catch(const std::exception& e){
-        diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
-        showError(e);showObjectPage(objectPage("editorProblemTable"));return;
-    }
+    auto base=compileBatchInput(); if(!base) return;
     const auto alternativeName=QFileInfo(file).fileName();
-    std::optional<RunSnapshot> alternative; std::optional<EvaluationSpec> alternativeSpec;
+    std::optional<SeedBatches::Input> alternative;
     bool lineRestIgnored=false; // D683: the alternative's lineRest off is not used either, and is said (D677)
     try{
         const auto document=readEditorDocument(file,&lineRestIgnored);
-        const auto own=sideFilesBeside(file); // S5.5b (D332): its own side files, not the open project's
-        alternative=compileDocument(document,data_,nullptr,&own);
-        alternativeSpec=evaluationSpec(document,*alternative,data_);
-        alternativeMarking_={exportMarking(document,alternative->studyArea),alternative->studyArea};
+        alternative=SeedBatches::compile(document,data_,sideFilesBeside(file)); // S5.5b (D332): its own side files, not the open project's
     }catch(const std::exception& e){
         // Its issues are the other network's: one line, never the open project's Problems tab.
         const auto reason=text(e.what());
         error_->setText(text("editorCompareAlternativeInvalid").arg(alternativeName,reason.isEmpty()?QString::fromUtf8(e.what()):reason));
         return;
     }
-    try{ requireSameEvaluationPeriod(*baseSpec,base->scenario.duration,*alternativeSpec,alternative->scenario.duration); }
+    try{ requireSameEvaluationPeriod(base->spec,base->snapshot.scenario.duration,alternative->spec,alternative->snapshot.scenario.duration); }
     catch(const std::invalid_argument&){ error_->setText(text("editorCompareWindows")); return; }
-    try{ requireSameRandomStreams(base->scenario,alternative->scenario); } // IS8 (D510)
+    try{ requireSameRandomStreams(base->snapshot.scenario,alternative->snapshot.scenario); } // IS8 (D510)
     catch(const std::invalid_argument&){ error_->setText(text("editorCompareStreams")); return; }
-    auto names=std::pair{baseName(file_,history_.dirty()),alternativeName.toStdString()};
+    auto baseLabel=baseName(file_,history_.dirty());
     clearRun("replacedByComparison"); // one table at a time: this cancels any batch or comparison and the single run
     error_->clear();
     if(lineRestIgnored)error_->setText(text("editorCompareLineRestIgnored").arg(alternativeName));
-    const auto total=2*list->size(); // read before the call: the capture below moves the list
-    startWorker(total,true,[this,names=std::move(names),seeds=std::move(*list),
-        baseScenario=std::move(base->scenario),baseSpec=std::move(*baseSpec),
-        alternativeScenario=std::move(alternative->scenario),alternativeSpec=std::move(*alternativeSpec)](const auto& progress, const auto& cancelled)
-        -> std::function<void()> {
-        auto baseRuns=runSeedsParallel(baseScenario,baseSpec,seeds,progress,0,cancelled);
-        if(baseRuns.empty()) return {}; // cancelled
-        auto alternativeRuns=runSeedsParallel(alternativeScenario,alternativeSpec,seeds,
-            [&](std::size_t done){ return progress(seeds.size()+done); },0,cancelled);
-        if(alternativeRuns.empty()) return {};
-        auto result=std::make_shared<ComparisonResult>();
-        result->base.name=names.first; result->base.report=aggregate(baseRuns); result->base.runs=std::move(baseRuns);
-        result->alternative.name=names.second; result->alternative.report=aggregate(alternativeRuns);
-        result->alternative.runs=std::move(alternativeRuns);
-        result->comparison=compareBatches(result->base.report,result->alternative.report);
-        return [this,result]{ comparison_=std::move(*result); };
-    });
+    batches_->startComparison(std::move(*base),std::move(baseLabel),std::move(*alternative),alternativeName.toStdString(),std::move(*list));
+    showBatchJob();
 }
 }

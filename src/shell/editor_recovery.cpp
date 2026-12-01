@@ -32,10 +32,7 @@ bool EditorWindow::autosaveActive() const { return recoverySession_->autosaveTim
 EditorWindow::~EditorWindow() {
     disableAutomation();
     // Every worker can post to this window; cancel and join before QObject/member teardown.
-    if (batchSession_) {
-        for (auto& [generation, worker] : batchSession_->workers) *worker.cancel = true;
-        for (auto& [generation, worker] : batchSession_->workers) if (worker.thread.joinable()) worker.thread.join();
-    }
+    if (batches_) batches_->stopAll();
     if (macro_) macro_->stop(); // S2.4: the Macro worker too
     if (meso_) meso_->stop(); // M11.4: and the Meso one
 

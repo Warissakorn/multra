@@ -32,14 +32,14 @@ void EditorWindow::refreshResultNodes() {
     const auto level = [&](const char* key, const std::string& name, int indent) {
         return std::pair{plain(text(key)), plain(QString(indent * 2, ' ') + q(name))};
     };
-    if (batchRunning() && batchSession_->comparing) { t->setColumnCount(0); nodeResultNote_->setText(marker + " " + text("editorNodeResultsRunning")); return; }
-    if (comparison_) { refreshComparedNodes(marker); return; }
-    if (batch_) {
+    if (batchRunning() && batches_->comparing()) { t->setColumnCount(0); nodeResultNote_->setText(marker + " " + text("editorNodeResultsRunning")); return; }
+    if (batches_->comparison()) { refreshComparedNodes(marker); return; }
+    if (const auto& batch = batches_->batch()) {
         t->setColumnCount(11);
         t->setHorizontalHeaderLabels({text("editorNodeLevel"), text("editorColumnName"), text("editorResultsControl"), text("editorResultsN"),
             text("editorResultsDelay"), text("editorResultsCi"), text("editorResultsVehicles"), text("editorResultsUnfinished"),
             text("editorResultsQueueMean"), text("editorResultsQueueMax"), text("editorResultsLos")});
-        const auto& r = batch_->report;
+        const auto& r = batch->report;
         for (const auto& n : r.nodes) {
             const auto type = q(n.controlType.value_or(""));
             const auto row = [&](const char* key, const std::string& name, int indent, const Estimate& vehicles, const Estimate& delay,
@@ -56,7 +56,7 @@ void EditorWindow::refreshResultNodes() {
             for (const auto& l : n.legs) row("editorNodeLevelLeg", l.name, 1, l.vehicles, l.delay, l.unfinished, &l.queueMean, &l.queueMax);
             for (const auto& u : n.turns) row("editorNodeLevelTurn", u.name, 1, u.vehicles, u.meanDelay, u.unfinished, nullptr, nullptr);
         }
-        nodeResultNote_->setText(r.nodes.empty() ? marker + " " + text("editorNodeResultsNone") : marker + " " + text("editorNodeResultsBatch").arg(batch_->runs.size()));
+        nodeResultNote_->setText(r.nodes.empty() ? marker + " " + text("editorNodeResultsNone") : marker + " " + text("editorNodeResultsBatch").arg(batch->runs.size()));
         return;
     }
     t->setColumnCount(10);
@@ -88,7 +88,7 @@ void EditorWindow::refreshResultNodes() {
 }
 void EditorWindow::refreshComparedNodes(const QString& marker) {
     auto* t = nodeResultTable_;
-    const auto& c = comparison_->comparison;
+    const auto& c = batches_->comparison()->comparison;
     t->setColumnCount(12);
     t->setHorizontalHeaderLabels({text("editorNodeLevel"), text("editorColumnName"), text("editorCompareBaseN"), text("editorCompareBaseDelay"),
         text("editorCompareAlternativeN"), text("editorCompareAlternativeDelay"), text("editorCompareDifferenceDelay"), text("editorResultsCi"),

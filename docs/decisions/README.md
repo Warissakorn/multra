@@ -185,3 +185,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D715](RECORD.md#d715) — `network.hpp` keeps only what other modules call; three dead functions gone, four to `network_internal.hpp`
 [D714](RECORD.md#d714) — Results tabs with their own CSV export through `ResultsCsvSource`; no tab comparisons in the window
 [D716](RECORD.md#d716) — the single run is `SingleRun` (no Qt), stepped and read through one interface; `RunSession` keeps the timer and identity
+[D717](RECORD.md#d717) — the batch and comparison jobs are `SeedBatches` (no Qt): worker, generation, results, markings and CSV

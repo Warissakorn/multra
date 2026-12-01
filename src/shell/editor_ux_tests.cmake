@@ -90,3 +90,9 @@ target_link_libraries(multra-single-run-tests PRIVATE multra_shell multra_runner
 add_test(NAME single-run COMMAND multra-single-run-tests "${PROJECT_SOURCE_DIR}/data")
 set_tests_properties(single-run PROPERTIES TIMEOUT 60)
 add_dependencies(check multra-single-run-tests)
+# D717: the batch and comparison jobs as their own module (seed_batches.hpp), without a window or Qt.
+add_executable(multra-seed-batches-tests ${PROJECT_SOURCE_DIR}/tests/seed_batches_tests.cpp)
+target_link_libraries(multra-seed-batches-tests PRIVATE multra_shell multra_runner multra_options)
+add_test(NAME seed-batches COMMAND multra-seed-batches-tests "${PROJECT_SOURCE_DIR}/data")
+set_tests_properties(seed-batches PROPERTIES TIMEOUT 120)
+add_dependencies(check multra-seed-batches-tests)

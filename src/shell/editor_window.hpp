@@ -11,6 +11,7 @@
 #include "../project/display.hpp"
 #include "../runner/batch.hpp"
 #include "../project/comparison_output.hpp"
+#include "seed_batches.hpp"
 #include "../commands/appearance_commands.hpp"
 #include "../commands/demand_commands.hpp"
 #include <array>
@@ -184,36 +185,28 @@ private:
     void translateResults();
     void refreshResults();
     bool runFinished() const;
-    // M5.6 (BATCH §6), src/shell/editor_batch.cpp: Run N seeds on one worker thread over value
-    // copies of the compiled document. A generation number discards whatever a cancelled or
-    // replaced batch posts back, so no table ever shows fewer runs than its n.
+    // M5.6 (BATCH §6), src/shell/editor_batch.cpp: Run N seeds; M5.8b (BATCH §7, D149),
+    // editor_compare.cpp: the open project against a chosen file. D717: both jobs, their worker and
+    // their results are SeedBatches (seed_batches.hpp, no Qt); the window keeps the widgets.
 public:
-    struct BatchResult { BatchReport report; std::vector<SeedRun> runs; };
+    using BatchResult = SeedBatches::BatchResult;
+    using ComparisonResult = SeedBatches::ComparisonResult;
 private:
-    std::unique_ptr<BatchSession> batchSession_; // the worker and its widgets (editor_batch_state.hpp, D514)
-    std::optional<BatchResult> batch_;
+    std::unique_ptr<BatchSession> batchSession_; // the batch and comparison widgets (editor_batch_state.hpp, D514)
+    std::unique_ptr<SeedBatches> batches_; // D717
     void buildBatch(QToolBar*, QVBoxLayout*);
     void translateBatch();
     void refreshBatch();
     void startBatch();
     std::optional<std::vector<std::uint32_t>> batchSeedList(); // the Seeds field, or the error shown
     void cancelBatch(); // stops a running batch or comparison and discards a finished one
-    // The worker both use: `job` runs on it over value copies, reports runs done through
-    // `progress` (false once cancelled) and returns what installs its result on the UI thread.
-    using BatchJob = std::function<std::function<void()>(const std::function<bool(std::size_t)>& progress,
-                                                       const std::function<bool()>& cancelled)>;
-    void startWorker(std::size_t total, bool comparing, BatchJob job);
-    void finishBatch(std::uint64_t generation, const std::function<void()>& install, const std::string& error);
-    // M5.8b (BATCH §7, D149), src/shell/editor_compare.cpp: the open project as base against a
-    // chosen file over the Seeds field, on the same worker; one table at a time with the batch.
-public:
-    struct ComparisonResult { Comparison comparison; ComparedBatch base, alternative; };
-private:
-    std::optional<ComparisonResult> comparison_;
+    void showBatchJob(); // a job started: the Movements tab holds its table
+    // The Compile step both use; shows the error and Problems and returns nothing when it fails.
+    std::optional<SeedBatches::Input> compileBatchInput();
     void buildCompare(QToolBar*, QVBoxLayout*);
     void translateCompare();
     void refreshCompare();
-    bool batchShown() const { return batchRunning() || batch_ || comparison_; }
+    bool batchShown() const { return batches_->shown(); }
     // M3.2.4: the Conflict areas tab, its own panel (conflicts_panel.hpp, D523); editor_conflicts.cpp
     // builds it and keeps the run-protection note and the canvas gestures.
     ConflictsPanel* conflicts_{};
@@ -285,10 +278,8 @@ private:
     // S5.5a (STUDY_AREA §8-§9, D331), editor_side_files.cpp: the Macro and Meso side files.
     void loadSideFiles(); void writeMacroSide(); void writeMesoSide(const std::vector<std::string>& watched);
     StudyAreaSources studyAreaSources() const; const std::string& projectSha() const;
-    // S5.5b (STUDY_AREA §11, D332): each result's export marking and study-area flows, set where its
-    // snapshot is compiled; resultsCsv() writes them.
-    struct ResultMarking { ExportMarking marking; std::optional<StudyAreaProvenance> flows; };
-    ResultMarking batchMarking_, baseMarking_, alternativeMarking_; // the single run's is its own (D716)
+    // S5.5b (STUDY_AREA §11, D332): each result's export marking and study-area flows are kept with
+    // the result, by SingleRun (D716) and SeedBatches (D717); resultsCsv() writes them.
 public:
     bool macroSideStale() const; bool mesoSideStale() const; // a side file whose projectSha256 is not the document's
 private:
@@ -314,12 +305,12 @@ public:
     // D714: the Results tab on show when it exports its own CSV, else null (the window exports).
     const ResultsCsvSource* resultsCsvSource() const;
     bool batchRunning() const;
-    const std::optional<BatchResult>& batchResult() const { return batch_; }
+    const std::optional<BatchResult>& batchResult() const { return batches_->batch(); }
     // The open project (base) against `file` (alternative) over the Seeds field. Refuses, before
     // any run and leaving the results on show, a bad list, an alternative that cannot be read or
     // compiled, and evaluation periods that differ; *Compare with...* is a file dialog and this.
     void compareWithFile(const QString& file);
-    const std::optional<ComparisonResult>& comparisonResult() const { return comparison_; }
+    const std::optional<ComparisonResult>& comparisonResult() const { return batches_->comparison(); }
 private:
     QString file_;
     std::map<QString,QJsonObject> locales_;
