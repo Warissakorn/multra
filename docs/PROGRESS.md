@@ -42,6 +42,11 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   at 1, 1.25, 1.5 and 2. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
   PR #237 applies the same reservation to the Macro run definitions and Vehicle Colors dialogs after M1 found
   their buttons moving on Windows CI.
+- **Also (D716, owner: "ทำข้อ 3 ใน design review แรกต่อ"):** the single run becomes `SingleRun` (`single_run.*`, no Qt):
+  start, `step`, `advance`, and what Results, automation and Export read. The four step-and-observe copies are gone;
+  `RunSession` keeps the timer and identity. Batch and comparison stay on the window. New test `single-run` (no window)
+  requires the report to equal `runSeed`'s, bit for bit; dropping either observe call fails it. `check` passes,
+  `ctest` 386/386, `multra-cli 42` unchanged (Linux only).
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.
