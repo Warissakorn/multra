@@ -178,3 +178,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D707](RECORD.md#d707) — G5: a column header shows its whole text; `fitHeaderWidths` in six dialogs (the owner found Fill from model's on #157)
 [D708](RECORD.md#d708) — the wheel never focuses a field; a message line keeps room for two lines; sweep checks W1 and M1
 [D716](RECORD.md#d716) — the single run is `SingleRun` (no Qt), stepped and read through one interface; `RunSession` keeps the timer and identity
+[D717](RECORD.md#d717) — the batch and comparison jobs are `SeedBatches` (no Qt): worker, generation, results, markings and CSV

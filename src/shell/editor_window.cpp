@@ -69,6 +69,9 @@
 namespace multra {
 EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& language,QWidget* parent,bool deferRecovery) : QMainWindow(parent), data_(data), deferRecovery_(deferRecovery) {
     batchSession_=std::make_unique<BatchSession>();runSession_=std::make_unique<RunSession>();recoverySession_=std::make_unique<RecoverySession>();automationHost_=std::make_unique<AutomationHost>();
+    // D717: the batch worker posts back to this window's thread; a post outlived by the window is dropped.
+    batches_=std::make_unique<SeedBatches>([this](std::function<void()> f){QMetaObject::invokeMethod(this,std::move(f),Qt::QueuedConnection);},
+        [this]{refreshBatch();},[this](const std::string& error){if(!error.empty())showError(std::runtime_error(error));refreshRun();});
     // Numbers are data a user reads back into the project file, so every widget shows Latin
     // digits whatever the system locale. setLocale as well as setDefault: the QMainWindow base has
     // already resolved the system locale, and every child and dialog inherits the window's.

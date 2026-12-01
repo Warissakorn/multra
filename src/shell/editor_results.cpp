@@ -146,7 +146,7 @@ void EditorWindow::buildResults() {
     meso_->build(localBar(mesoBox,"editorMesoToolbar"),mesoBox); // D524
     auto* analysis=new NodeAnalysisPanel(resultsTabs_,{[this]()->const ProjectDocument&{return history_.document();},
         [this]{return history_.generation();},[this]{return file_;},data_,[this](const char* key){return text(key);},
-        [this]{return NodeAnalysisMicroBatchView{batch_?&batch_->report:nullptr,batch_&&!batch_->runs.empty()?&batch_->runs.front().report:nullptr,batchSession_->generation};},
+        [this]{const auto& batch=batches_->batch();return NodeAnalysisMicroBatchView{batch?&batch->report:nullptr,batch&&!batch->runs.empty()?&batch->runs.front().report:nullptr,batches_->generation()};},
         [this]{refreshRun();}});
     resultPages_.emplace("editorResultsTabNodeAnalysis",analysis);resultsTabs_->addTab(analysis,{});
     // M10.2 G2 (TRIP_GENERATION §8, D471): self-owned like Node analysis; the window lends History and file dialogs.
@@ -359,9 +359,7 @@ std::string EditorWindow::resultsCsv() const {
         if(const auto* r=mesoResult())return markedCsv(mesoCsv(*r),exportMarking(history_.document(),{},mesoStale()));
         throw std::runtime_error("EDIT_CSV_UNFINISHED");
     }
-    if(batch_)return markedCsv(batchCsv(batch_->report,batch_->runs),batchMarking_.marking,batchMarking_.flows);
-    if(comparison_)return markedComparisonCsv(comparisonCsv(comparison_->comparison,comparison_->base,comparison_->alternative),
-                                              baseMarking_.marking,alternativeMarking_.marking,baseMarking_.flows,alternativeMarking_.flows);
+    if(batches_->batch()||batches_->comparison())return batches_->csv(); // D717
     return singleRunCsv();
 }
 std::string EditorWindow::singleRunCsv() const {

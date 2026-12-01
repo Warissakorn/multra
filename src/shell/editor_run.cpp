@@ -249,7 +249,7 @@ void EditorWindow::refreshRun(){
     auto* sc=scPage==resultPages_.end()?nullptr:static_cast<ConsistencyPanel*>(scPage->second);if(sc)sc->refresh();
     const bool exportable=panel&&resultsTabs_->currentWidget()==panel?panel->exportable():trips&&resultsTabs_->currentWidget()==trips?trips->exportable()
         :dist&&resultsTabs_->currentWidget()==dist?dist->exportable():mc&&resultsTabs_->currentWidget()==mc?mc->exportable():ps&&resultsTabs_->currentWidget()==ps?ps->exportable():da&&resultsTabs_->currentWidget()==da?da->exportable():sc&&resultsTabs_->currentWidget()==sc?sc->exportable():macroTabShown()?macroResult()!=nullptr:mesoTabShown()?mesoResult()!=nullptr
-        :runFinished()||batch_.has_value()||comparison_.has_value();
+        :runFinished()||batches_->batch().has_value()||batches_->comparison().has_value();
     for(const char* key:{"editorExportResults","editorCopyResults"})
         if(const auto e=actions_.find(key);e!=actions_.end())e->second->setEnabled(exportable);
     for(const char* key:{"editorRunSeeds","editorCompareSeeds"})

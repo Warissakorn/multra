@@ -28,7 +28,7 @@ replaced atomically (`QSaveFile`).
 | Demand | `routes_panel.*` (Routes tab, D696), `inputs_panel.*` and `inputs_panel_dialog.cpp` (Inputs tab and the vehicle input dialog, D697), `decisions_panel.*` and `decisions_panel_dialog.cpp` (Routing decisions tab and its dialog, D698), `editor_demand.cpp`, `editor_demand_preview.cpp`, `editor_routing.cpp`, `editor_catalog.cpp`, `editor_periods.cpp` (the window's period choices; the tab is `study_periods_panel.*`),  `editor_behaviour.cpp`, `zones_panel.*` (Zones tab, D521), `editor_od.cpp` (compositions and the lot dialog; the OD tab is `od_panel.*`) |
 | Street segments and Nodes | `editor_street_segments.cpp` (template rows and the Default template; the tab is `street_segments_panel.*`), `editor_crossings.cpp`, `editor_coarse.cpp`, `editor_seams.cpp`, `editor_fill.cpp`, `editor_proposals.cpp` (Node proposals, and the Nodes panel's hooks) |
 | Evaluation objects | `counters_panel.*`, `sections_panel.*` (D521) |
-| Runs and Results | `editor_run.cpp` (Run/Pause/Step/Reset, seed, speed; its state is `RunSession` in `editor_run_state.hpp`, D517, and the run itself `SingleRun` in `single_run.hpp`, D716), `editor_batch.cpp` (N seeds on one worker thread; its state is `BatchSession` in `editor_batch_state.hpp`, D514), `editor_compare.cpp` (the open project against a chosen file), `macro_panel.cpp`, `meso_panel.cpp`, `editor_results.cpp`, `editor_results_nodes.cpp` |
+| Runs and Results | `editor_run.cpp` (Run/Pause/Step/Reset, seed, speed; its state is `RunSession` in `editor_run_state.hpp`, D517, and the run itself `SingleRun` in `single_run.hpp`, D716), `editor_batch.cpp` (N seeds on one worker thread; its widgets are `BatchSession` in `editor_batch_state.hpp`, D514, and the jobs `SeedBatches` in `seed_batches.hpp`, D717), `editor_compare.cpp` (the open project against a chosen file), `macro_panel.cpp`, `meso_panel.cpp`, `editor_results.cpp`, `editor_results_nodes.cpp` |
 | Map, lab, automation | `editor_map.cpp`, `editor_lab.cpp`, `editor_automation.cpp`, `editor_automation_lifecycle.cpp` (state: `AutomationHost` in `editor_automation_state.hpp`, D519) |
 
 The other headers:
@@ -36,7 +36,8 @@ The other headers:
 | File | Holds | Contract |
 |---|---|---|
 | `editor_window.*` | `EditorWindow` (sources above) | [NETWORK_EDITOR](../../docs/reference/NETWORK_EDITOR.md) |
-| `editor_batch_state.hpp` | `BatchSession`: the batch and comparison worker's state and widgets, held by `EditorWindow` (D514) | [BATCH](../../docs/reference/BATCH.md) |
+| `editor_batch_state.hpp` | `BatchSession`: the batch and comparison widgets, held by `EditorWindow` (D514; the worker and results moved to `SeedBatches`, D717) | [BATCH](../../docs/reference/BATCH.md) |
+| `seed_batches.hpp` | `SeedBatches`, no Qt: the batch and comparison jobs on one worker thread, the generation that drops a cancelled or replaced job's posts, both results, their export markings and CSV (D717) | [BATCH](../../docs/reference/BATCH.md) |
 | `editor_run_state.hpp` | `RunSession`: the window's side of the single run (identity, playback timer and clock, credit) and the `SingleRun` it holds, held by `EditorWindow` (D517, D716) |
 | `single_run.hpp` | `SingleRun`, no Qt: one seed of the compiled document, observed every tick as `runSeed` observes it; step, advance to a target, summary, report, clamp and discharge rows, marked CSV (D716) | [NETWORK_EDITOR](../../docs/reference/NETWORK_EDITOR.md) |
 | `editor_recovery_state.hpp` | `RecoverySession`: the recovery folder and file, its lock, the autosave timer and last autosaved revision, held by `EditorWindow` (D518) | [NETWORK_EDITOR](../../docs/reference/NETWORK_EDITOR.md) |
