@@ -4,6 +4,7 @@
 #include "editor_interaction.hpp"
 #include "table_layout.hpp"
 #include "editor_window.hpp"
+#include "results_csv_source.hpp"
 #include "object_docks.hpp"
 #include "editor_recovery_state.hpp"
 #include "editor_run_state.hpp"
@@ -349,20 +350,8 @@ bool EditorWindow::runFinished() const {
     return runSession_->state.scenario && runSession_->state.tick>=totalTicks(*runSession_->state.scenario);
 }
 std::string EditorWindow::resultsCsv() const {
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabNodeAnalysis"))
-        return static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabTripGeneration"))
-        return static_cast<TripGenerationPanel*>(resultPages_.at("editorResultsTabTripGeneration"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabTripDistribution"))
-        return static_cast<TripDistributionPanel*>(resultPages_.at("editorResultsTabTripDistribution"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabModeChoice"))
-        return static_cast<ModeChoicePanel*>(resultPages_.at("editorResultsTabModeChoice"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabProcedure"))
-        return static_cast<ProcedurePanel*>(resultPages_.at("editorResultsTabProcedure"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabDynamic"))
-        return static_cast<DynamicAssignmentPanel*>(resultPages_.at("editorResultsTabDynamic"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabConsistency"))
-        return static_cast<ConsistencyPanel*>(resultPages_.at("editorResultsTabConsistency"))->csv(); // D554
+    // D714: a tab with its own CSV exports it; the rest are the window's (Macro, Meso, the run).
+    if(const auto* source=resultsCsvSource())return source->csv();
     if(macroTabShown()){ // S2.4: the Macro tab exports its own CSV, the CLI's --macro --csv
         if(const auto* r=macroResult())return markedCsv(macroCsv(*r),exportMarking(history_.document(),{},macroStale())); // S5.5b
         throw std::runtime_error("EDIT_CSV_UNFINISHED");
@@ -376,14 +365,17 @@ std::string EditorWindow::resultsCsv() const {
                                               baseMarking_.marking,alternativeMarking_.marking,baseMarking_.flows,alternativeMarking_.flows);
     return singleRunCsv();
 }
+const ResultsCsvSource* EditorWindow::resultsCsvSource() const {
+    return resultsTabs_?dynamic_cast<const ResultsCsvSource*>(resultsTabs_->currentWidget()):nullptr;
+}
 std::string EditorWindow::singleRunCsv() const {
     const auto report=runReport();
     if(!report || !runFinished())throw std::runtime_error("EDIT_CSV_UNFINISHED");
     return markedCsv(movementCsv(*report),runMarking_.marking,runMarking_.flows);
 }
 void EditorWindow::exportResults(const QString& file) const {
-    const bool analytical=resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabNodeAnalysis");
-    checkExportDestination(file,{file_,recoverySession_->file},analytical?"EDIT_ANALYSIS_EXPORT_PROTECTED":"EDIT_EXPORT_PROJECT");
+    const auto* source=resultsCsvSource();
+    checkExportDestination(file,{file_,recoverySession_->file},source?source->protectedExportCode():"EDIT_EXPORT_PROJECT");
     writeEditorBytes(file,resultsCsv(),"EDIT_CSV_WRITE");
 }
 void EditorWindow::copyResults() const {

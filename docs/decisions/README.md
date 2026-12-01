@@ -183,3 +183,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D712](RECORD.md#d712) — `dockInFront` is the one answer to whether a dock is on show; `ObjectDocks` has its own test
 [D713](RECORD.md#d713) — `ObjectDocks` asks less of callers: `dock(group)`, `bindOpenAction`; `dockOf` and `anyOpen` private
 [D715](RECORD.md#d715) — `network.hpp` keeps only what other modules call; three dead functions gone, four to `network_internal.hpp`
+[D714](RECORD.md#d714) — Results tabs with their own CSV export through `ResultsCsvSource`; no tab comparisons in the window

@@ -1,4 +1,5 @@
 #pragma once
+#include "results_csv_source.hpp"
 #include "trip_generation_panel.hpp"
 
 namespace multra {
@@ -6,7 +7,7 @@ namespace multra {
 // generation page: choices of rate set, deterrence set, cost matrix and skim mode; Run on a worker with
 // its four stages; Deterrence sets… and Cost matrices…; one row per purpose and zone pair plus a
 // totals row. Never a History step. It takes the Trip generation page's context.
-class TripDistributionPanel final : public QWidget {
+class TripDistributionPanel final : public QWidget, public ResultsCsvSource { // D714
 public:
     TripDistributionPanel(QWidget*, TripGenerationContext);
     ~TripDistributionPanel();
@@ -18,7 +19,7 @@ public:
     bool running() const;
     bool exportable() const;
     bool stale() const;
-    std::string csv() const;
+    std::string csv() const override;
 private:
     struct Data; std::unique_ptr<Data> d_;
 };
