@@ -78,3 +78,9 @@ target_compile_definitions(multra-consistency-ui-tests PRIVATE MULTRA_SOURCE_DIR
 add_test(NAME consistency-ui COMMAND multra-consistency-ui-tests "${PROJECT_SOURCE_DIR}/data")
 set_tests_properties(consistency-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300)
 add_dependencies(check multra-consistency-ui-tests)
+# D716: the single run as its own module (single_run.hpp), without a window or QApplication.
+add_executable(multra-single-run-tests ${PROJECT_SOURCE_DIR}/tests/single_run_tests.cpp)
+target_link_libraries(multra-single-run-tests PRIVATE multra_shell multra_runner multra_options)
+add_test(NAME single-run COMMAND multra-single-run-tests "${PROJECT_SOURCE_DIR}/data")
+set_tests_properties(single-run PROPERTIES TIMEOUT 60)
+add_dependencies(check multra-single-run-tests)

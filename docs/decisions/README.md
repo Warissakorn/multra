@@ -177,3 +177,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D706](RECORD.md#d706) — the dialog sweep presses panel buttons that open dialogs; the Procedures dialog scrolls instead of overlapping at scale 1.5 and 2
 [D707](RECORD.md#d707) — G5: a column header shows its whole text; `fitHeaderWidths` in six dialogs (the owner found Fill from model's on #157)
 [D708](RECORD.md#d708) — the wheel never focuses a field; a message line keeps room for two lines; sweep checks W1 and M1
+[D716](RECORD.md#d716) — the single run is `SingleRun` (no Qt), stepped and read through one interface; `RunSession` keeps the timer and identity
