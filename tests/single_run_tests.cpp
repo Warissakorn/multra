@@ -3,6 +3,7 @@
 #include "../src/runner/batch.hpp"
 #include "../src/project/evaluation.hpp"
 #include "../src/project/json.hpp"
+#include <nlohmann/json.hpp>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
