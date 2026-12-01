@@ -2,6 +2,7 @@
 // retired M0 harness window used to carry: same fixture, same seed, same completed count and
 // same mean delay as `multra-cli 42`, reached through the only UI that still runs.
 #include "../src/shell/editor_window.hpp"
+#include "tab_page_helpers.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/editor/path.hpp"
 #include "../src/core/simulation.hpp"
@@ -116,7 +117,7 @@ int main(int argc, char** argv) {
         // hidden through the whole run, it is still empty, and showing it fills it.
         require(!movements->isVisible(), "Results tab already open; the hidden case is not exercised");
         require(movements->rowCount() == 0, "Hidden Results tab was rebuilt during the run");
-        item<QTabWidget>(w, "editorObjectTabs")->setCurrentWidget(item<QTabWidget>(w, "editorResultsTabs")->parentWidget());
+        test::showObjectPage(item<QTabWidget>(w, "editorResultsTabs")); // the Results dock (D709)
         require(movements->isVisible(), "Results tab did not open");
         require(movements->rowCount() == static_cast<int>(report->movements.size()), "Results table rows differ from the report");
         require(movements->item(0, 0)->text() == QString::fromStdString(report->movements[0].name), "Movement name missing");

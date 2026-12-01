@@ -54,7 +54,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   `SignalHeadEditor` (D700). The Links, Connectors and Signal heads tables are
   `NetworkTables` (D701). Its no-echo rule is held twice (`syncing_` and the signal blockers); dropping one is a
   separate, small decision. Every tab of authored objects is now a panel; the Objects dock itself, Problems and
-  Results stay on the window.
+  Results stay on the window. The single run is `SingleRun` (D716) and the batch and comparison jobs `SeedBatches`
+  (D717), both without Qt and tested without a window (`single-run`, `seed-batches`). Their tables and notes stay on
+  the window (`editor_batch.cpp`, `editor_compare.cpp`, `editor_results*.cpp`).
   Open (D694): one sweep timeout after D693 did not recur in about 30 runs. If the sweep's watchdog ever reports
   "no progress … at <place>", start there. "at start-up" points at the startup recovery prompt (`recoverDialog(true)`)
   offering a sibling scale's draft. The owner should look at Properties on Windows in the next
@@ -68,6 +70,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
 - **The owner's Windows look (D683, D706):** fields in tables now fill their cells, square, and a narrow column widens to
   its field (decision flows, OD grid, junction template roles, controller, parking lot). The Procedures dialog (Results →
   Procedure → the procedures button) now scrolls on a short screen. Both are in package #157.
+- **Group docks (D709):** the six task groups of object tables are their own docks, tabbed along the bottom; changing
+  group or page resizes nothing (Linux only). The owner's look on Windows goes in the next package: drag a group out,
+  float it, and Reset. Splitting each table into its own dock was advised against; ask before doing it.
 - **Not chosen, ask first:** sorting by header click; cell selection in one-object lists (D490).
 - **Object table:** the other tabs wait for the owner's B48 verdict on the Study periods pilot (D525).
 

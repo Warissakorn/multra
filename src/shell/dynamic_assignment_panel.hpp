@@ -1,4 +1,5 @@
 #pragma once
+#include "results_csv_source.hpp"
 #include "trip_generation_panel.hpp"
 
 namespace multra {
@@ -7,7 +8,7 @@ namespace multra {
 // delta per iteration and one row per decision, cell and entry. The run never changes the document: *Apply weights*
 // writes the shares into the decisions' flows as one History step while the result is current, and *Save route
 // costs…* writes the MultraRouteCosts file. It takes the Trip generation context; `files.save` asks for the file.
-class DynamicAssignmentPanel final : public QWidget {
+class DynamicAssignmentPanel final : public QWidget, public ResultsCsvSource { // D714
 public:
     DynamicAssignmentPanel(QWidget*, TripGenerationContext);
     ~DynamicAssignmentPanel();
@@ -20,7 +21,7 @@ public:
     bool running() const;
     bool exportable() const;
     bool stale() const;
-    std::string csv() const;
+    std::string csv() const override;
 private:
     struct Data; std::unique_ptr<Data> d_;
 };

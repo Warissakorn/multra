@@ -11,6 +11,7 @@
 #include "../project/display.hpp"
 #include "../runner/batch.hpp"
 #include "../project/comparison_output.hpp"
+#include "seed_batches.hpp"
 #include "../commands/appearance_commands.hpp"
 #include "../commands/demand_commands.hpp"
 #include <array>
@@ -61,6 +62,8 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
+class ObjectDocks; // D709: the task-group docks of the object tables
+class ResultsCsvSource; // D714: a Results tab that exports its own CSV
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
@@ -182,37 +185,28 @@ private:
     void translateResults();
     void refreshResults();
     bool runFinished() const;
-    void observeRun();
-    // M5.6 (BATCH §6), src/shell/editor_batch.cpp: Run N seeds on one worker thread over value
-    // copies of the compiled document. A generation number discards whatever a cancelled or
-    // replaced batch posts back, so no table ever shows fewer runs than its n.
+    // M5.6 (BATCH §6), src/shell/editor_batch.cpp: Run N seeds; M5.8b (BATCH §7, D149),
+    // editor_compare.cpp: the open project against a chosen file. D717: both jobs, their worker and
+    // their results are SeedBatches (seed_batches.hpp, no Qt); the window keeps the widgets.
 public:
-    struct BatchResult { BatchReport report; std::vector<SeedRun> runs; };
+    using BatchResult = SeedBatches::BatchResult;
+    using ComparisonResult = SeedBatches::ComparisonResult;
 private:
-    std::unique_ptr<BatchSession> batchSession_; // the worker and its widgets (editor_batch_state.hpp, D514)
-    std::optional<BatchResult> batch_;
+    std::unique_ptr<BatchSession> batchSession_; // the batch and comparison widgets (editor_batch_state.hpp, D514)
+    std::unique_ptr<SeedBatches> batches_; // D717
     void buildBatch(QToolBar*, QVBoxLayout*);
     void translateBatch();
     void refreshBatch();
     void startBatch();
     std::optional<std::vector<std::uint32_t>> batchSeedList(); // the Seeds field, or the error shown
     void cancelBatch(); // stops a running batch or comparison and discards a finished one
-    // The worker both use: `job` runs on it over value copies, reports runs done through
-    // `progress` (false once cancelled) and returns what installs its result on the UI thread.
-    using BatchJob = std::function<std::function<void()>(const std::function<bool(std::size_t)>& progress,
-                                                       const std::function<bool()>& cancelled)>;
-    void startWorker(std::size_t total, bool comparing, BatchJob job);
-    void finishBatch(std::uint64_t generation, const std::function<void()>& install, const std::string& error);
-    // M5.8b (BATCH §7, D149), src/shell/editor_compare.cpp: the open project as base against a
-    // chosen file over the Seeds field, on the same worker; one table at a time with the batch.
-public:
-    struct ComparisonResult { Comparison comparison; ComparedBatch base, alternative; };
-private:
-    std::optional<ComparisonResult> comparison_;
+    void showBatchJob(); // a job started: the Movements tab holds its table
+    // The Compile step both use; shows the error and Problems and returns nothing when it fails.
+    std::optional<SeedBatches::Input> compileBatchInput();
     void buildCompare(QToolBar*, QVBoxLayout*);
     void translateCompare();
     void refreshCompare();
-    bool batchShown() const { return batchRunning() || batch_ || comparison_; }
+    bool batchShown() const { return batches_->shown(); }
     // M3.2.4: the Conflict areas tab, its own panel (conflicts_panel.hpp, D523); editor_conflicts.cpp
     // builds it and keeps the run-protection note and the canvas gestures.
     ConflictsPanel* conflicts_{};
@@ -284,10 +278,8 @@ private:
     // S5.5a (STUDY_AREA §8-§9, D331), editor_side_files.cpp: the Macro and Meso side files.
     void loadSideFiles(); void writeMacroSide(); void writeMesoSide(const std::vector<std::string>& watched);
     StudyAreaSources studyAreaSources() const; const std::string& projectSha() const;
-    // S5.5b (STUDY_AREA §11, D332): each result's export marking and study-area flows, set where its
-    // snapshot is compiled; resultsCsv() writes them.
-    struct ResultMarking { ExportMarking marking; std::optional<StudyAreaProvenance> flows; };
-    ResultMarking runMarking_, batchMarking_, baseMarking_, alternativeMarking_;
+    // S5.5b (STUDY_AREA §11, D332): each result's export marking and study-area flows are kept with
+    // the result, by SingleRun (D716) and SeedBatches (D717); resultsCsv() writes them.
 public:
     bool macroSideStale() const; bool mesoSideStale() const; // a side file whose projectSha256 is not the document's
 private:
@@ -310,13 +302,15 @@ public:
     void copyResults() const;
     std::string singleRunCsv() const;
     std::string resultsCsv() const; // what Export writes; throws EDIT_CSV_UNFINISHED without a finished run, batch or comparison
+    // D714: the Results tab on show when it exports its own CSV, else null (the window exports).
+    const ResultsCsvSource* resultsCsvSource() const;
     bool batchRunning() const;
-    const std::optional<BatchResult>& batchResult() const { return batch_; }
+    const std::optional<BatchResult>& batchResult() const { return batches_->batch(); }
     // The open project (base) against `file` (alternative) over the Seeds field. Refuses, before
     // any run and leaving the results on show, a bad list, an alternative that cannot be read or
     // compiled, and evaluation periods that differ; *Compare with...* is a file dialog and this.
     void compareWithFile(const QString& file);
-    const std::optional<ComparisonResult>& comparisonResult() const { return comparison_; }
+    const std::optional<ComparisonResult>& comparisonResult() const { return batches_->comparison(); }
 private:
     QString file_;
     std::map<QString,QJsonObject> locales_;
@@ -325,18 +319,16 @@ private:
     std::vector<std::function<void()>> validationRefresh_;
     EditorCanvas* canvas_{};
     QComboBox *language_{}, *tool_{};
-    QTabWidget *properties_{}, *objects_{};
+    QTabWidget *properties_{};
     // Page identity is registered once at construction; tab order is presentation only.
-    std::map<std::string,QWidget*> objectPages_, resultPages_;
-    void addObjectPage(QWidget* page,const std::string& key);
-    void translateObjectPages(); void updateObjectsHeader(); // D462: single-page strip and dock title
-    // Task groups (UI slice c): navigation only; the group always follows the current page.
-    QComboBox* objectGroup_{};
-    bool changingGroup_{};
-    void buildObjectGroups();
-    std::string objectGroupOf(const QWidget* page) const;
+    std::map<std::string,QWidget*> resultPages_;
+    // D709: one dock per task group (object_docks.hpp); a page is registered there by its key.
+    std::unique_ptr<ObjectDocks> objectDocks_;
+    QWidget* objectPage(const std::string& key) const;
+    void translateObjectPages();
+    // Brings the page forward in its group's dock and opens that dock (leaving focus mode); no
+    // other panel moves or resizes (D709).
     void showObjectPage(QWidget* page);
-    void revealObjectPage(QWidget* page); // also shows the Objects dock, leaving focus mode
     QTableWidget *problemTable_{};
     NetworkTables* networkTables_{}; // Links, Connectors, Signal heads and their canvas sync (network_tables.hpp, D701)
     // Diagnostics of the current revision, plus the issues of the most recent rejected edit.

@@ -54,11 +54,10 @@ int main(int argc, char** argv) {
 
         EditorWindow w{data}; w.show(); QTest::qWait(30);
         w.openFile(file); QApplication::processEvents();
-        auto* objects = item<QTabWidget>(w, "editorObjectTabs");
         auto* inner = item<QTabWidget>(w, "editorResultsTabs");
         auto* table = item<QTableWidget>(w, "editorNodeResultTable");
         auto* note = item<QLabel>(w, "editorNodeResultsNote");
-        objects->setCurrentWidget(test::tabPage(objects, inner)); inner->setCurrentWidget(test::tabPage(inner, table));
+        test::showObjectPage(inner); inner->setCurrentWidget(test::tabPage(inner, table));
         QApplication::processEvents();
         require(table->isVisible() && table->rowCount() == 0, "Before a run the Nodes tab has no rows");
 
@@ -146,7 +145,7 @@ int main(int argc, char** argv) {
         // N21: no Node at all.
         std::ifstream four(data / "projects/four-leg-signalised.traffic.json");
         w.openFile(project(dir, "four.traffic.json", parseDocument(Json::parse(four)))); QApplication::processEvents();
-        objects->setCurrentWidget(test::tabPage(objects, inner)); inner->setCurrentWidget(test::tabPage(inner, table)); QApplication::processEvents();
+        test::showObjectPage(inner); inner->setCurrentWidget(test::tabPage(inner, table)); QApplication::processEvents();
         require(w.history().document().network.nodes.empty(), "The forcing: the four-leg has no Node");
         require(table->rowCount() == 0 && note->text().contains("Node tool"), "Without a Node the note says how to draw one");
         std::cout << "node-results-ui: ok\n";

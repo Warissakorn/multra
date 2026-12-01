@@ -21,7 +21,6 @@
 #include "../editor/ui_design_tokens.hpp"
 #include <QVBoxLayout>
 #include "../core/simulation.hpp"
-#include "../core/routes.hpp"
 #include "../project/load.hpp"
 #include <QAction>
 #include <QComboBox>
@@ -32,10 +31,13 @@
 #include <QResizeEvent>
 #include <algorithm>
 namespace multra {
-const SimState& EditorWindow::runState() const { return runSession_->state; }
-RunSummary EditorWindow::runSummary() const { return runSession_->summary.summary(); }
+const SimState& EditorWindow::runState() const {
+    static const SimState none;
+    return runSession_->run ? runSession_->run->state() : none;
+}
+RunSummary EditorWindow::runSummary() const { return runSession_->run ? runSession_->run->summary() : SummaryAccumulator{}.summary(); }
 std::optional<MovementReport> EditorWindow::runReport() const {
-    return runSession_->movements ? std::optional(runSession_->movements->report(runSession_->state)) : std::nullopt;
+    return runSession_->run ? std::optional(runSession_->run->report()) : std::nullopt;
 }
 namespace {
 // D282: the run status changes every Step. Inside the central layout its label invalidated the
@@ -60,27 +62,6 @@ protected:
 private:
     QLabel* label_;
 };
-}
-// Every path that advances the run funnels through here. SimState::events holds the latest
-// step only, so a step whose events are not accumulated is one whose clamps are lost for good.
-void EditorWindow::observeRun() {
-    for (const auto& event : runSession_->state.events) {
-        runSession_->summary.add(event);
-        if (const auto* clamp = std::get_if<SafetyClampEvent>(&event)) {
-            RunSession::ClampRow row{clamp->time, clamp->vehicleId, {}, {}, {}};
-            const auto& vehicles = runSession_->state.vehicles; // sorted by id
-            const auto v = std::lower_bound(vehicles.begin(), vehicles.end(), clamp->vehicleId,
-                                            [](const auto& x, std::uint64_t id) { return x.id < id; });
-            if (v != vehicles.end() && v->id == clamp->vehicleId) {
-                const auto& scenario = *runSession_->state.scenario;
-                row.typeId = scenario.vehicleTypes[v->typeIndex].id; row.routeId = scenario.routes[v->routeIndex].id;
-                row.segmentId = locateVehicle(scenario, *v, *runSession_->state.index).segmentId;
-            }
-            runSession_->clamps.push_back(std::move(row));
-        }
-    }
-    if (runSession_->movements) runSession_->movements->observe(runSession_->state);
-    if (runSession_->discharge) runSession_->discharge->observe(runSession_->state);
 }
 void EditorWindow::buildRunControls() {
     auto* bar=addToolBar(QString());bar->setObjectName("editorRunToolbar");texts_["editorRunToolbar"]=bar;
@@ -115,39 +96,24 @@ void EditorWindow::clearRun(const char* reason){
         runSession_->identity.lastId=runSession_->identity.id;runSession_->identity.lastEndReason=QString::fromLatin1(reason);runSession_->identity.id.clear();
     }
     cancelBatch(); // every edit, Undo, Open and Reset passes here, so it also ends a batch (M5.6)
-    runSession_->timer.stop();runSession_->credit=0;runSession_->snapshot.reset();runSession_->state={};runSession_->summary={};runSession_->movements.reset();
-    runSession_->discharge.reset();runSession_->dischargeError.clear();runSession_->clamps.clear();canvas_->clearRunFrame();refreshRun();
+    runSession_->timer.stop();runSession_->credit=0;runSession_->run.reset();canvas_->clearRunFrame();refreshRun();
 }
 bool EditorWindow::prepareRun(const std::function<void(const RunSnapshot&)>& check) {
-    if(runSession_->snapshot){if(check)check(*runSession_->snapshot);return true;}
+    if(runSession_->run){if(check)check(runSession_->run->snapshot());return true;}
     const auto sources=studyAreaSources(); // S5.5a (D331)
     try {
         std::uint32_t seed{};
         try{seed=parseSeed(runSeed_->text().toStdString());}catch(const std::exception&){throw std::invalid_argument("invalidSeed");}
-        auto snapshot=compileDocument(history_.document(),data_,nullptr,&sources);
-        if(check)check(snapshot);
-        runMarking_={exportMarking(history_.document(),snapshot.studyArea),snapshot.studyArea}; // S5.5b
-        auto state=createSimulation(snapshot.scenario,seed);
-        const auto evaluation=evaluationSpec(history_.document(),snapshot,data_);
-        MovementAccumulator movements(evaluation);
-        // The CLI's --discharge defaults: the whole run, no warmup, ranks 3-5 steady and 1-2 startup.
-        try {
-            DischargeSpec discharge; discharge.windowEnd=snapshot.scenario.duration; validateDischargeSpec(discharge);
-            runSession_->discharge.emplace(discharge,evaluation.queue);
-        }catch(const std::exception& e){runSession_->discharge.reset();runSession_->dischargeError=e.what();}
-        runSession_->snapshot=std::move(snapshot);runSession_->state=std::move(state);runSession_->movements.emplace(std::move(movements));
+        runSession_->run.emplace(SingleRun::start(history_.document(),data_,sources,seed,check)); // D716
         if(batchShown())cancelBatch(); // one table at a time: a single run replaces the batch or comparison
-        // createSimulation can already emit events at t=0; start the count from them, not from
-        // the first step, or a departure at time zero is missing from every later figure.
-        runSession_->summary={};runSession_->clamps.clear();observeRun();
-        canvas_->setRunNetwork(runSession_->snapshot->network);canvas_->setRunFrame(runSession_->state);
+        canvas_->setRunNetwork(runSession_->run->snapshot().network);canvas_->setRunFrame(runSession_->run->state());
         runSession_->identity.until={};
         runSession_->identity.id=QUuid::createUuid().toString(QUuid::WithoutBraces);
         runSession_->identity.generation=history_.generation();runSession_->identity.revision=history_.revision();
         error_->clear();return true;
     }catch(const CommandError&){throw;}catch(const std::exception& e){
         diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
-        showError(e);revealObjectPage(objectPages_.at("editorProblemTable"));return false;
+        showError(e);showObjectPage(objectPage("editorProblemTable"));return false;
     }
 }
 void EditorWindow::checkAutomationRunId(const QJsonObject& params,bool required) const {
@@ -160,14 +126,14 @@ void EditorWindow::checkAutomationRunId(const QJsonObject& params,bool required)
 QJsonObject EditorWindow::automationRunState() const {
     const bool active=!runSession_->identity.id.isEmpty();
     const auto nullable=[](const QString& s){return s.isEmpty()?QJsonValue(QJsonValue::Null):QJsonValue(s);};
-    const QString status=!active?"idle":runFinished()?"completed":runSession_->timer.isActive()?"running":runSession_->state.tick?"paused":"prepared";
+    const QString status=!active?"idle":runFinished()?"completed":runSession_->timer.isActive()?"running":runState().tick?"paused":"prepared";
     const auto& until=runSession_->identity.until;
     QJsonObject target{{"active",until.active},{"runId",nullable(until.runId)},{"outcome",until.outcome},
         {"targetTick",QString::number(until.targetTick)},{"timeoutMs",until.timeoutMs},
-        {"targetTime",runSession_->state.scenario?QJsonValue(until.targetTick*runSession_->state.scenario->timeStep):QJsonValue(QJsonValue::Null)}};
-    return {{"until",target},{"timeStep",runSession_->state.scenario?QJsonValue(runSession_->state.scenario->timeStep):QJsonValue(QJsonValue::Null)},
-        {"duration",runSession_->state.scenario?QJsonValue(runSession_->state.scenario->duration):QJsonValue(QJsonValue::Null)},{"prepared",runSession_->snapshot.has_value()},{"running",runSession_->timer.isActive()},{"finished",runFinished()},
-        {"tick",static_cast<qint64>(runSession_->state.tick)},{"time",runSession_->state.time},{"seed",runSeed_->text()},
+        {"targetTime",runState().scenario?QJsonValue(until.targetTick*runState().scenario->timeStep):QJsonValue(QJsonValue::Null)}};
+    return {{"until",target},{"timeStep",runState().scenario?QJsonValue(runState().scenario->timeStep):QJsonValue(QJsonValue::Null)},
+        {"duration",runState().scenario?QJsonValue(runState().scenario->duration):QJsonValue(QJsonValue::Null)},{"prepared",runSession_->run.has_value()},{"running",runSession_->timer.isActive()},{"finished",runFinished()},
+        {"tick",static_cast<qint64>(runState().tick)},{"time",runState().time},{"seed",runSeed_->text()},
         {"runId",nullable(runSession_->identity.id)},{"status",status},{"lastRunId",nullable(runSession_->identity.lastId)},
         {"lastEndReason",runSession_->identity.lastEndReason},{"sourceRevision",active?QJsonValue(QString::number(runSession_->identity.revision)):QJsonValue(QJsonValue::Null)},
         {"sourceDocumentId",active?QJsonValue(automationHost_->session+"-"+QString::number(runSession_->identity.generation)):QJsonValue(QJsonValue::Null)}};
@@ -199,7 +165,7 @@ void EditorWindow::runUntil(const QJsonObject& params) {
                 invalid("time","Time must be on the scenario time grid, within duration and exact tick range");
             target=static_cast<std::uint64_t>(ticks);
         }
-        if(runSession_->snapshot && target<runSession_->state.tick)invalid("time","Target cannot precede the current simulation tick");
+        if(runSession_->run && target<runSession_->run->state().tick)invalid("time","Target cannot precede the current simulation tick");
     };
     if(!prepareRun(check)) {
         QJsonArray rows;for(const auto& d:diagnostics_)rows.append(QJsonObject{{"code",QString::fromStdString(d.code)},
@@ -212,48 +178,50 @@ void EditorWindow::runUntil(const QJsonObject& params) {
         throw CommandError("RUN_TARGET_ACTIVE","Pause the existing target before choosing another");
     }
     goal={};goal.runId=runSession_->identity.id;goal.targetTick=target;goal.timeoutMs=static_cast<int>(ms);
-    goal.active=runSession_->state.tick<target;goal.outcome=goal.active?"running":"reached";goal.deadline.start();
+    goal.active=runSession_->run->state().tick<target;goal.outcome=goal.active?"running":"reached";goal.deadline.start();
     runSession_->credit=0;runSession_->elapsed.start();if(goal.active)runSession_->timer.start(16);else runSession_->timer.stop();refreshRun();
 }
 void EditorWindow::toggleRun(){
     if(runSession_->timer.isActive()){pauseRun();return;}
     if(!prepareRun())return;
-    if(runSession_->state.tick>=totalTicks(*runSession_->state.scenario)){refreshRun();return;}
+    if(runSession_->run->finished()){refreshRun();return;}
     runSession_->elapsed.start();runSession_->credit=0;runSession_->timer.start(16);refreshRun();
 }
 void EditorWindow::stepRun(){
     if(!prepareRun())return;
-    if(runSession_->state.tick<totalTicks(*runSession_->state.scenario)){runSession_->state=stepSimulation(std::move(runSession_->state));observeRun();}
-    if(runSession_->state.tick>=totalTicks(*runSession_->state.scenario))runSession_->timer.stop();
-    canvas_->setRunFrame(runSession_->state);refreshRun();
+    auto& run=*runSession_->run;run.step();
+    if(run.finished())runSession_->timer.stop();
+    canvas_->setRunFrame(run.state());refreshRun();
 }
 void EditorWindow::tickRun(){
-    if(!runSession_->snapshot)return;
+    if(!runSession_->run)return;
+    auto& run=*runSession_->run;
     auto& goal=runSession_->identity.until;
     if(goal.active) {
         QElapsedTimer slice;slice.start();int budget=200;
-        while(runSession_->timer.isActive() && runSession_->state.tick<goal.targetTick && budget-->0 && slice.elapsed()<8 && !goal.deadline.hasExpired(goal.timeoutMs)) {
-            runSession_->state=stepSimulation(std::move(runSession_->state));observeRun();
-        }
-        if(runSession_->state.tick>=goal.targetTick){endRunUntil("reached");runSession_->timer.stop();}
+        if(runSession_->timer.isActive())
+            run.advance(goal.targetTick,[&]{return budget-->0 && slice.elapsed()<8 && !goal.deadline.hasExpired(goal.timeoutMs);});
+        if(run.state().tick>=goal.targetTick){endRunUntil("reached");runSession_->timer.stop();}
         else if(goal.deadline.hasExpired(goal.timeoutMs)){endRunUntil("timeout");runSession_->timer.stop();}
-        canvas_->setRunFrame(runSession_->state);refreshRun();return;
+        canvas_->setRunFrame(run.state());refreshRun();return;
     }
+    const double timeStep=run.snapshot().scenario.timeStep;
     runSession_->credit+=std::min(.25,runSession_->elapsed.restart()/1000.)*runSpeed_->currentData().toDouble();
     // Bound work per callback, preserving every fixed step while keeping the UI responsive.
     int budget=200;
-    while(runSession_->credit>=runSession_->state.scenario->timeStep && runSession_->timer.isActive() && budget-->0) {
-        runSession_->credit-=runSession_->state.scenario->timeStep;
-        runSession_->state=stepSimulation(std::move(runSession_->state));observeRun();
-        if(runSession_->state.tick>=totalTicks(*runSession_->state.scenario))runSession_->timer.stop();
-    }
+    if(runSession_->timer.isActive())
+        run.advance(run.totalTicks(),[&]{
+            if(runSession_->credit<timeStep || budget--<=0)return false;
+            runSession_->credit-=timeStep;return true;
+        });
+    if(run.finished())runSession_->timer.stop();
     runSession_->credit=std::min(runSession_->credit,5.);
-    canvas_->setRunFrame(runSession_->state);refreshRun();
+    canvas_->setRunFrame(run.state());refreshRun();
 }
 void EditorWindow::refreshRun(){
     if(!runInfo_)return;
     refreshResults(); refreshNodeProposals(); // S4.4: a new result proposes
-    if(runProtection_)runProtection_->setVisible(runSession_->snapshot.has_value()); // M3.2.4: shown with every run
+    if(runProtection_)runProtection_->setVisible(runSession_->run.has_value()); // M3.2.4: shown with every run
     // D487: only when Run/Pause changes (or translate() reset the text). Setting the same text
     // and a new icon every Step relaid out the whole window, half of a Run view Step.
     if(auto* run=actions_.at("editorRun");run->text()!=text(runSession_->timer.isActive()?"editorPause":"editorRun")
@@ -281,7 +249,7 @@ void EditorWindow::refreshRun(){
     auto* sc=scPage==resultPages_.end()?nullptr:static_cast<ConsistencyPanel*>(scPage->second);if(sc)sc->refresh();
     const bool exportable=panel&&resultsTabs_->currentWidget()==panel?panel->exportable():trips&&resultsTabs_->currentWidget()==trips?trips->exportable()
         :dist&&resultsTabs_->currentWidget()==dist?dist->exportable():mc&&resultsTabs_->currentWidget()==mc?mc->exportable():ps&&resultsTabs_->currentWidget()==ps?ps->exportable():da&&resultsTabs_->currentWidget()==da?da->exportable():sc&&resultsTabs_->currentWidget()==sc?sc->exportable():macroTabShown()?macroResult()!=nullptr:mesoTabShown()?mesoResult()!=nullptr
-        :runFinished()||batch_.has_value()||comparison_.has_value();
+        :runFinished()||batches_->batch().has_value()||batches_->comparison().has_value();
     for(const char* key:{"editorExportResults","editorCopyResults"})
         if(const auto e=actions_.find(key);e!=actions_.end())e->second->setEnabled(exportable);
     for(const char* key:{"editorRunSeeds","editorCompareSeeds"})
@@ -289,13 +257,13 @@ void EditorWindow::refreshRun(){
     if(const auto e=actions_.find("editorCancelSeeds");e!=actions_.end())e->second->setEnabled(batchRunning());
     runSpeed_->setEnabled(!runSession_->identity.until.active);
     runSeed_->setAccessibleName(text("seed"));runSpeed_->setAccessibleName(text("speed"));
-    if(!runSession_->snapshot){runInfo_->setText(text(history_.document().network.links.empty()?(hasRecentFiles()?"editorEmptyHintRecent":"editorEmptyHint"):"editorRunReady"));runInfo_->setAccessibleDescription({});return;}
+    if(!runSession_->run){runInfo_->setText(text(history_.document().network.links.empty()?(hasRecentFiles()?"editorEmptyHintRecent":"editorEmptyHint"):"editorRunReady"));runInfo_->setAccessibleDescription({});return;}
     // All diagnostic figures wrap above the canvas; their interpretation is in the Shortcuts dialog (F1).
     runInfo_->setAccessibleDescription(text("editorRunStatusNote"));
-    const auto summary=runSession_->summary.summary();
-    runInfo_->setText((runSession_->identity.until.active?text("editorRunUntilTarget").arg(runSession_->identity.until.targetTick*runSession_->state.scenario->timeStep,0,'f',1):QString())+text("editorRunStatus").arg(runSession_->snapshot->revision).arg(runSession_->state.seed)
-        .arg(runSession_->state.time,0,'f',1).arg(runSession_->state.vehicles.size()).arg(pendingCount(runSession_->state)).arg(runSession_->state.completed)
+    const auto& run=*runSession_->run;const auto& state=run.state();const auto summary=run.summary();
+    runInfo_->setText((runSession_->identity.until.active?text("editorRunUntilTarget").arg(runSession_->identity.until.targetTick*state.scenario->timeStep,0,'f',1):QString())+text("editorRunStatus").arg(run.snapshot().revision).arg(state.seed)
+        .arg(state.time,0,'f',1).arg(state.vehicles.size()).arg(pendingCount(state)).arg(state.completed)
         .arg(summary.meanDelay?QString::number(*summary.meanDelay,'f',2):text("empty")).arg(summary.safetyClamps)
-        +(runSession_->state.lots.empty()?QString():text("editorRunParked").arg(parkedCount(runSession_->state)))); // M8.6b: closes the count
+        +(state.lots.empty()?QString():text("editorRunParked").arg(parkedCount(state)))); // M8.6b: closes the count
 }
 }

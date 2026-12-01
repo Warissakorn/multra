@@ -229,10 +229,9 @@ QJsonObject EditorWindow::automationRequest(const QJsonObject& request) {
                 if(command=="simulation.start") {if(!runSession_->timer.isActive())toggleRun();}
                 else {
                     pauseRun();
-                    for(int i=0;i<steps && !runFinished();++i) {
-                        runSession_->state=stepSimulation(std::move(runSession_->state));observeRun();
-                    }
-                    canvas_->setRunFrame(runSession_->state);refreshRun();
+                    auto& run=*runSession_->run;
+                    for(int i=0;i<steps && !run.finished();++i)run.step();
+                    canvas_->setRunFrame(run.state());refreshRun();
                 }
             }
         } else if(command=="results.get") {

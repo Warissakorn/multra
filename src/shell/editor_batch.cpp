@@ -5,7 +5,6 @@
 #include "editor_batch_cells.hpp"
 #include "node_analysis_panel.hpp"
 #include "../project/batch_output.hpp"
-#include "../project/parallel_seeds.hpp"
 #include "../project/load.hpp"
 #include "../project/los_output.hpp"
 #include <QAction>
@@ -17,7 +16,7 @@
 #include <QVBoxLayout>
 
 namespace multra {
-bool EditorWindow::batchRunning() const { return batchSession_->total > 0; }
+bool EditorWindow::batchRunning() const { return batches_->running(); }
 // M5.6 (BATCH §6): the editor's `--seeds`. The document is compiled here, on the UI thread, and
 // only value copies cross to the worker, which calls the CLI's runSeeds and aggregate; Export and
 // Copy then format with the CLI's batchCsv. Every number keeps the not-validated marker (rule 4).
@@ -55,17 +54,18 @@ void EditorWindow::translateBatch() {
 void EditorWindow::refreshBatch() {
     if(!batchSession_->view) return;
     // One table at a time: the single run, a batch, or a comparison (M5.8b).
-    const bool shown=(batchRunning()&&!batchSession_->comparing)||batch_;
+    const auto& batch=batches_->batch();
+    const bool shown=(batchRunning()&&!batches_->comparing())||batch;
     batchSession_->view->setVisible(shown);
     // The tables' own frame goes with them: left visible and empty it kept its share of the page.
     for(QWidget* single:{static_cast<QWidget*>(movementTable_),static_cast<QWidget*>(queueTable_),static_cast<QWidget*>(resultsNote_),movementTable_->parentWidget()})single->setVisible(!batchShown());
     refreshCompare();
     batchSession_->movementTable->setRowCount(0); batchSession_->sectionTable->setRowCount(0); batchSession_->queueTable->setRowCount(0);
     batchSession_->sectionTable->hide();
-    if(batchRunning()){ if(!batchSession_->comparing) batchSession_->note->setText(text("editorBatchProgress").arg(batchSession_->done).arg(batchSession_->total)); return; }
-    if(!batch_) return;
-    const auto& r=batch_->report;
-    const auto& first=batch_->runs.front().report;
+    if(batchRunning()){ if(!batches_->comparing()) batchSession_->note->setText(text("editorBatchProgress").arg(batches_->done()).arg(batches_->total())); return; }
+    if(!batch) return;
+    const auto& r=batch->report;
+    const auto& first=batch->runs.front().report;
     QString note=text("editorBatchNote").arg(r.seeds.size()).arg(seedText(r.seeds))
         .arg(first.warmup,0,'f',0).arg(first.evaluationEnd,0,'f',0);
     if(first.cooldown) note+=" "+text("editorCooldownNote").arg(*first.cooldown,0,'f',0); // M5.9
@@ -111,74 +111,30 @@ std::optional<std::vector<std::uint32_t>> EditorWindow::batchSeedList() {
     try{ return parseSeedList(batchSession_->seeds->text().toStdString()); }
     catch(const std::exception& e){ error_->setText(text("invalidSeeds")+" ("+QString::fromUtf8(e.what())+")"); return std::nullopt; }
 }
+std::optional<SeedBatches::Input> EditorWindow::compileBatchInput() {
+    const auto sources=studyAreaSources(); // S5.5a (D331)
+    try{ return SeedBatches::compile(history_.document(),data_,sources); }
+    catch(const std::exception& e){
+        diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
+        showError(e);showObjectPage(objectPage("editorProblemTable"));return std::nullopt;
+    }
+}
 void EditorWindow::startBatch() {
     auto list=batchSeedList(); if(!list) return;
-    auto seeds=std::move(*list);
     clearRun("replacedByBatch"); // one table at a time: the batch replaces the single run, and this cancels any batch
-    std::optional<RunSnapshot> snapshot; std::optional<EvaluationSpec> spec;
-    const auto sources=studyAreaSources(); // S5.5a (D331)
-    try{
-        snapshot=compileDocument(history_.document(),data_,nullptr,&sources);
-        spec=evaluationSpec(history_.document(),*snapshot,data_);
-        batchMarking_={exportMarking(history_.document(),snapshot->studyArea),snapshot->studyArea}; // S5.5b
-    }catch(const std::exception& e){
-        diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
-        showError(e);revealObjectPage(objectPages_.at("editorProblemTable"));return;
-    }
+    auto input=compileBatchInput(); if(!input) return;
     error_->clear();
     static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis"))->captureMicroSource(
-        history_.document(),snapshot->network,batchSession_->generation+1);
-    const auto total=seeds.size(); // read before the call: the capture below moves `seeds`
-    startWorker(total,false,[this,scenario=std::move(snapshot->scenario),spec=std::move(*spec),seeds=std::move(seeds)](const auto& progress, const auto& cancelled)
-        -> std::function<void()> {
-        auto runs=runSeedsParallel(scenario,spec,seeds,progress,0,cancelled);
-        if(runs.empty()) return {}; // cancelled
-        auto report=aggregate(runs);
-        auto result=std::make_shared<BatchResult>(BatchResult{std::move(report),std::move(runs)});
-        return [this,result]{ batch_=std::move(*result); };
-    });
+        history_.document(),input->snapshot.network,batches_->generation()+1);
+    batches_->startBatch(std::move(*input),std::move(*list));
+    showBatchJob();
 }
-void EditorWindow::startWorker(std::size_t total, bool comparing, BatchJob job) {
-    // A replaced worker is told to stop here and retires through its own finishBatch;
-    // starting a replacement never joins a seed on the event loop.
-    if(batchSession_->cancel) *batchSession_->cancel=true;
-    auto cancel=std::make_shared<std::atomic<bool>>(false); batchSession_->cancel=cancel;
-    const auto generation=++batchSession_->generation;
-    batchSession_->done=0; batchSession_->total=total; batchSession_->comparing=comparing;
-    auto& worker=batchSession_->workers[generation]; worker.cancel=cancel;
-    worker.thread=std::thread([this,cancel,generation,job=std::move(job)]() mutable {
-        std::function<void()> install; std::string error;
-        try{
-            install=job([&](std::size_t done){
-                if(*cancel) return false;
-                QMetaObject::invokeMethod(this,[this,generation,done]{
-                    if(generation!=batchSession_->generation) return;
-                    batchSession_->done=done; refreshBatch();
-                },Qt::QueuedConnection);
-                return true;
-            }, [&] { return cancel->load(); });
-        }catch(const std::exception& e){ error=e.what(); }
-        job = {}; // release scenario copies on the worker before posting completion
-        QMetaObject::invokeMethod(this,[this,generation,install,error]{ finishBatch(generation,install,error); },Qt::QueuedConnection);
-    });
-    objects_->setCurrentWidget(resultsPage_); resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMovements")); // the Movements tab holds the batch
-    refreshRun();
-}
-void EditorWindow::finishBatch(std::uint64_t generation, const std::function<void()>& install, const std::string& error) {
-    if(const auto worker=batchSession_->workers.find(generation); worker!=batchSession_->workers.end()) {
-        if(worker->second.thread.joinable()) worker->second.thread.join(); // it posted this as its last act
-        batchSession_->workers.erase(worker);
-    }
-    if(generation!=batchSession_->generation) return; // cancelled or replaced: whatever it carries is not shown
-    batchSession_->total=0; batchSession_->done=0;
-    if(!error.empty()) showError(std::runtime_error(error));
-    else if(install) install();
+void EditorWindow::showBatchJob() {
+    showObjectPage(resultsPage_); resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMovements")); // the Movements tab holds the batch
     refreshRun();
 }
 void EditorWindow::cancelBatch() {
-    if(batchSession_->cancel) *batchSession_->cancel=true;
-    ++batchSession_->generation;
-    batchSession_->total=0; batchSession_->done=0; batch_.reset(); comparison_.reset();
+    batches_->cancel();
     refreshBatch();
 }
 }

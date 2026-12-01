@@ -1,5 +1,6 @@
 #include "field_memory.hpp"
 #include "editor_window.hpp"
+#include "object_docks.hpp" // ~EditorWindow destroys it
 #include "conflicts_panel.hpp"
 #include "editor_automation_state.hpp"
 #include "editor_recovery_state.hpp"
@@ -31,10 +32,7 @@ bool EditorWindow::autosaveActive() const { return recoverySession_->autosaveTim
 EditorWindow::~EditorWindow() {
     disableAutomation();
     // Every worker can post to this window; cancel and join before QObject/member teardown.
-    if (batchSession_) {
-        for (auto& [generation, worker] : batchSession_->workers) *worker.cancel = true;
-        for (auto& [generation, worker] : batchSession_->workers) if (worker.thread.joinable()) worker.thread.join();
-    }
+    if (batches_) batches_->stopAll();
     if (macro_) macro_->stop(); // S2.4: the Macro worker too
     if (meso_) meso_->stop(); // M11.4: and the Meso one
 

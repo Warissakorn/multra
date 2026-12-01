@@ -4,6 +4,7 @@
 #include "presentation.hpp"
 #include "automation_server.hpp"
 #include "editor_window.hpp"
+#include "object_docks.hpp"
 #include "network_tables.hpp"
 #include "signal_head_editor.hpp"
 #include "connector_panel.hpp"
@@ -69,6 +70,9 @@
 namespace multra {
 EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& language,QWidget* parent,bool deferRecovery) : QMainWindow(parent), data_(data), deferRecovery_(deferRecovery) {
     batchSession_=std::make_unique<BatchSession>();runSession_=std::make_unique<RunSession>();recoverySession_=std::make_unique<RecoverySession>();automationHost_=std::make_unique<AutomationHost>();
+    // D717: the batch worker posts back to this window's thread; a post outlived by the window is dropped.
+    batches_=std::make_unique<SeedBatches>([this](std::function<void()> f){QMetaObject::invokeMethod(this,std::move(f),Qt::QueuedConnection);},
+        [this]{refreshBatch();},[this](const std::string& error){if(!error.empty())showError(std::runtime_error(error));refreshRun();});
     // Numbers are data a user reads back into the project file, so every widget shows Latin
     // digits whatever the system locale. setLocale as well as setDefault: the QMainWindow base has
     // already resolved the system locale, and every child and dialog inherits the window's.
@@ -145,11 +149,11 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         else if (index==4) properties_->setCurrentIndex(2);
         else if (index==1 || index==2) properties_->setCurrentIndex(0);
         else if (index==9 || index==15) showConflicts(); // the tool edits what that tab lists
-        else if (index==10) objects_->setCurrentWidget(counters_);
-        else if (index==11) objects_->setCurrentWidget(sections_);
-        else if (index==12) objects_->setCurrentWidget(zones_); // M8.6a
+        else if (index==10) showObjectPage(counters_);
+        else if (index==11) showObjectPage(sections_);
+        else if (index==12) showObjectPage(zones_); // M8.6a
         else if (index==13) showNodes(); // S0.1
-        else if (index==14) objects_->setCurrentWidget(streetSegments_); // S3.3b
+        else if (index==14) showObjectPage(streetSegments_); // S3.3b
     });
     connect(grid_,&QDoubleSpinBox::valueChanged,this,[this](double n){canvas_->grid=n;canvas_->redraw();});
     canvas_->hooks.selectionChanged=[this]{
@@ -207,7 +211,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         execute("editorMoveHead",[&](auto& d){moveSignalHead(d,id,station);});
     };
     canvas_->hooks.measured=[this](Point a,Point b,bool calibration){measure(a,b,calibration);};
-    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildConflicts(); counters_=new CountersPanel(objects_,objectTabContext());addObjectPage(counters_,"editorCounterTable"); canvas_->hooks.counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objects_,objectTabContext());addObjectPage(sections_,"editorSectionTable"); canvas_->hooks.sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objects_,objectTabContext());addObjectPage(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objects_,objectTabContext());addObjectPage(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objects_,objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});addObjectPage(zones_,"editorZoneTable"); canvas_->hooks.zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objects_,objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});addObjectPage(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objects_,objectTabContext());addObjectPage(periods_,"editorPeriodTable"); modes_=new ModesPanel(objects_,objectTabContext(),[this]{return compositionChoices();});addObjectPage(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objects_,objectTabContext());addObjectPage(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objects_,objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});addObjectPage(streetSegments_,"editorStreetSegmentTable"); canvas_->hooks.streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->hooks.streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objects_,objectTabContext(),[this]{return crossSectionRows();});addObjectPage(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
+    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildConflicts(); counters_=new CountersPanel(objectDocks_->host("editorCounterTable"),objectTabContext());objectDocks_->add(counters_,"editorCounterTable"); canvas_->hooks.counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objectDocks_->host("editorSectionTable"),objectTabContext());objectDocks_->add(sections_,"editorSectionTable"); canvas_->hooks.sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objectDocks_->host("editorSpeedDecisionTable"),objectTabContext());objectDocks_->add(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objectDocks_->host("editorReducedSpeedAreaTable"),objectTabContext());objectDocks_->add(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objectDocks_->host("editorZoneTable"),objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});objectDocks_->add(zones_,"editorZoneTable"); canvas_->hooks.zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objectDocks_->host("editorOdTable"),objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});objectDocks_->add(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objectDocks_->host("editorPeriodTable"),objectTabContext());objectDocks_->add(periods_,"editorPeriodTable"); modes_=new ModesPanel(objectDocks_->host("editorModeTable"),objectTabContext(),[this]{return compositionChoices();});objectDocks_->add(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objectDocks_->host("editorLinkTypeTable"),objectTabContext());objectDocks_->add(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objectDocks_->host("editorStreetSegmentTable"),objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});objectDocks_->add(streetSegments_,"editorStreetSegmentTable"); canvas_->hooks.streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->hooks.streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objectDocks_->host("editorCrossSectionTable"),objectTabContext(),[this]{return crossSectionRows();});objectDocks_->add(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
     buildMapActions();resize(1440,900);buildWorkspace();
     history_.reset(newProjectDocument()); translate(); refresh();canvas_->centerOn(0,0);
 }
@@ -291,7 +295,7 @@ void EditorWindow::showError(const std::exception& e) {
         }
     const auto translated=text(e.what()); error_->setText(translated.isEmpty()?text("editorError")+" "+QString::fromUtf8(e.what()):translated);
     refreshDiagnostics();
-    if (!rejected_.empty()) revealObjectPage(objectPages_.at("editorProblemTable"));
+    if (!rejected_.empty()) showObjectPage(objectPage("editorProblemTable"));
 }
 void EditorWindow::refresh(bool modelChanged) {
     // A revision is unique only inside one document; Open/New/Recover start another generation.

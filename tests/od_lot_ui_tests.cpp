@@ -149,9 +149,8 @@ int main(int argc, char** argv) {
         auto* step = act(w, "editorStep");
         for (int i = 0; i < 1300; ++i) { step->trigger(); if (i % 100 == 0) QApplication::processEvents(); }
         QApplication::processEvents();
-        auto* objects = child<QTabWidget>(w, "editorObjectTabs");
         auto* resultsTabs = child<QTabWidget>(w, "editorResultsTabs");
-        objects->setCurrentWidget(resultsTabs->parentWidget()); QApplication::processEvents();
+        test::showObjectPage(resultsTabs); QApplication::processEvents(); // the Results dock (D709)
         auto* lots = child<QTableWidget>(w, "editorLotTable");
         resultsTabs->setCurrentWidget(lots->parentWidget()); QApplication::processEvents();
         require(lots->rowCount() == 1 && lots->item(0, 0)->text() == "Site", "The lot row is missing");
@@ -166,7 +165,7 @@ int main(int argc, char** argv) {
         trigger(w, "editorUndo"); // one Undo brings it back: one step
         require(layer().odMatrices.size() == 1, "Delete was not one step");
         child<QComboBox>(w, "editorLanguage")->setCurrentIndex(1); QApplication::processEvents();
-        require(!objects->tabText(objects->indexOf(test::tabPage(objects,od))).isEmpty(), "Thai OD tab label missing");
+        require(!test::objectStrip(od)->tabText(test::objectStrip(od)->indexOf(test::tabPage(test::objectStrip(od),od))).isEmpty(), "Thai OD tab label missing");
         require(!resultsTabs->tabText(resultsTabs->indexOf(test::tabPage(resultsTabs,lots))).isEmpty(), "Thai lot tab label missing");
         require(!act(w, "editorEditLot")->text().isEmpty(), "Thai lot action label missing");
         const auto saved = documentJson(w.history().document());

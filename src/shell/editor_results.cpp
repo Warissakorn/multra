@@ -4,6 +4,8 @@
 #include "editor_interaction.hpp"
 #include "table_layout.hpp"
 #include "editor_window.hpp"
+#include "results_csv_source.hpp"
+#include "object_docks.hpp"
 #include "editor_recovery_state.hpp"
 #include "editor_run_state.hpp"
 #include "editor_batch_state.hpp"
@@ -100,7 +102,7 @@ QTableWidgetItem* figure(const std::optional<double>& value,int decimals=1) {
 }
 }
 void EditorWindow::buildResults() {
-    auto* page=new ResultsPage(objects_,[this]{refreshResults();}); auto* layout=new QVBoxLayout(page);
+    auto* page=new ResultsPage(objectDocks_->host("editorResultsTable"),[this]{refreshResults();}); auto* layout=new QVBoxLayout(page);
     layout->setContentsMargins(editorDesign::space1,editorDesign::space1,editorDesign::space1,editorDesign::space1);
     layout->setSpacing(editorDesign::space1);
     // Export writes exactly what `multra-cli --csv` writes, marker line first, and only for
@@ -136,17 +138,17 @@ void EditorWindow::buildResults() {
     nodeResultTable_=resultTable(page,"editorNodeResultTable",10); tab(nodeResultNote_,"editorNodeResultsNote","editorResultsTabNodes")->addWidget(nodeResultTable_,1); // S0.6
     macro_=std::make_unique<MacroPanel>(objectTabContext(),MacroHooks{[this]()->const std::string&{return projectSha();},[this]{return macroSideStale();},
         [this]{error_->clear();},[this]{refreshRun();},[this]{
-            writeMacroSide();objects_->setCurrentWidget(resultsPage_);resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMacro"));refreshRun();}});
+            writeMacroSide();showObjectPage(resultsPage_);resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMacro"));refreshRun();}});
     auto* macroBox=tab(macro_->note,"editorMacroNote","editorResultsTabMacro");
     macro_->build(localBar(macroBox,"editorMacroToolbar"),macroBox); // D524
     meso_=std::make_unique<MesoPanel>(objectTabContext(),MesoHooks{[this]()->const std::string&{return projectSha();},[this]{return mesoSideStale();},
         [this]{error_->clear();},[this]{refreshRun();},[this](const std::vector<std::string>& watched){
-            writeMesoSide(watched);objects_->setCurrentWidget(resultsPage_);resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMeso"));refreshRun();}});
+            writeMesoSide(watched);showObjectPage(resultsPage_);resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMeso"));refreshRun();}});
     auto* mesoBox=tab(meso_->note,"editorMesoNote","editorResultsTabMeso");
     meso_->build(localBar(mesoBox,"editorMesoToolbar"),mesoBox); // D524
     auto* analysis=new NodeAnalysisPanel(resultsTabs_,{[this]()->const ProjectDocument&{return history_.document();},
         [this]{return history_.generation();},[this]{return file_;},data_,[this](const char* key){return text(key);},
-        [this]{return NodeAnalysisMicroBatchView{batch_?&batch_->report:nullptr,batch_&&!batch_->runs.empty()?&batch_->runs.front().report:nullptr,batchSession_->generation};},
+        [this]{const auto& batch=batches_->batch();return NodeAnalysisMicroBatchView{batch?&batch->report:nullptr,batch&&!batch->runs.empty()?&batch->runs.front().report:nullptr,batches_->generation()};},
         [this]{refreshRun();}});
     resultPages_.emplace("editorResultsTabNodeAnalysis",analysis);resultsTabs_->addTab(analysis,{});
     // M10.2 G2 (TRIP_GENERATION §8, D471): self-owned like Node analysis; the window lends History and file dialogs.
@@ -197,7 +199,9 @@ void EditorWindow::buildResults() {
     addResultsLevels(resultsTabs_,resultPages_,bar); // D497: one level's tabs at a time
     sizeTabPages(resultsTabs_);
     connect(resultsTabs_,&QTabWidget::currentChanged,this,[this]{sizeTabPages(resultsTabs_);refreshResults();refreshRun();});
-    addObjectPage(page,"editorResultsTable");
+    objectDocks_->add(page,"editorResultsTable");
+    // D709: a dock brought to the front shows no page again, so its showEvent does not fire; rebuild here.
+    objectDocks_->onPageChanged([this](QWidget* shown){if(shown==resultsPage_)refreshResults();});
 }
 void EditorWindow::translateResults() {
     movementTable_->setHorizontalHeaderLabels({text("editorResultsMovement"),text("editorResultsVehicles"),
@@ -237,7 +241,7 @@ void EditorWindow::refreshResults() {
         if(const auto& a=history_.document().zones.studyArea;a.nodes.empty()||a.flowSource=="meso")withoutData.insert("editorResultsTabConsistency"); // D554
         applyResultsLevel(resultsTabs_,resultPages_,withoutData);
     }
-    if(!resultsPage_->isVisible())return;
+    if(!objectDocks_->isShown(resultsPage_))return; // D709: not behind another group's tab either
     // Only the inner tab on show is rebuilt; switching tabs refreshes the new one.
     refreshDischarge(); refreshClamps(); refreshLots(); refreshResultNodes();
     static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis"))->refresh();
@@ -285,33 +289,22 @@ void EditorWindow::refreshResults() {
 void EditorWindow::refreshDischarge() {
     if(!dischargeTable_->isVisible())return;
     dischargeTable_->setRowCount(0);
-    if(!runSession_->discharge){
-        dischargeNote_->setText(runSession_->dischargeError.empty()?text("editorResultsEmpty")
-                                 :text("editorDischargeUnavailable").arg(text(runSession_->dischargeError.c_str())));
+    const auto& run=runSession_->run;
+    const auto heads=run?run->discharge():std::nullopt;
+    if(!heads){
+        const auto error=run?run->dischargeError():std::string();
+        dischargeNote_->setText(error.empty()?text("editorResultsEmpty"):text("editorDischargeUnavailable").arg(text(error.c_str())));
         return;
     }
-    struct Head { std::string head,lane; int greens{},estimates{},startups{}; double headway{},rate{},startup{};
-                  std::map<std::string,int> reasons; };
-    std::vector<Head> heads;
-    DischargeSpec spec; spec.windowEnd=runSession_->state.scenario->duration;
-    for(const auto& cycle:runSession_->discharge->report()){
-        auto at=std::find_if(heads.begin(),heads.end(),[&](const auto& h){return h.head==cycle.headId&&h.lane==cycle.laneId;});
-        if(at==heads.end()){heads.push_back({cycle.headId,cycle.laneId});at=heads.end()-1;}
-        const auto e=estimateDischarge(cycle,spec); ++at->greens;
-        if(e.meanHeadway){++at->estimates;at->headway+=*e.meanHeadway;at->rate+=e.dischargeVehiclesPerHour.value_or(0);}
-        else ++at->reasons[e.reason.empty()?"unavailable":e.reason];
-        if(e.startupLostTime){++at->startups;at->startup+=*e.startupLostTime;}
-    }
-    dischargeTable_->setRowCount(static_cast<int>(heads.size()));
+    dischargeTable_->setRowCount(static_cast<int>(heads->size()));
     for(int r=0;r<dischargeTable_->rowCount();++r){
-        const auto& h=heads[static_cast<std::size_t>(r)];
-        const auto mean=[](double sum,int n){return n?std::optional(sum/n):std::nullopt;};
+        const auto& h=(*heads)[static_cast<std::size_t>(r)];
         dischargeTable_->setItem(r,0,new QTableWidgetItem(QString::fromStdString(h.head)));
         dischargeTable_->setItem(r,1,new QTableWidgetItem(QString::fromStdString(h.lane)));
         dischargeTable_->setItem(r,2,figure(double(h.greens),0)); dischargeTable_->setItem(r,3,figure(double(h.estimates),0));
-        dischargeTable_->setItem(r,4,figure(mean(h.headway,h.estimates),2));
-        dischargeTable_->setItem(r,5,figure(mean(h.rate,h.estimates),0));
-        dischargeTable_->setItem(r,6,figure(mean(h.startup,h.startups),2));
+        dischargeTable_->setItem(r,4,figure(h.headway,2));
+        dischargeTable_->setItem(r,5,figure(h.rate,0));
+        dischargeTable_->setItem(r,6,figure(h.startup,2));
         QStringList reasons; for(const auto& [reason,n]:h.reasons) reasons<<QString::fromStdString(reason)+" "+QString::number(n);
         dischargeTable_->setItem(r,7,new QTableWidgetItem(reasons.join(", ")));
     }
@@ -319,15 +312,17 @@ void EditorWindow::refreshDischarge() {
 }
 void EditorWindow::refreshClamps() {
     if(!clampTable_->isVisible())return;
-    clampTable_->setRowCount(static_cast<int>(runSession_->clamps.size()));
+    static const std::vector<SingleRun::ClampRow> none;
+    const auto& clamps=runSession_->run?runSession_->run->clamps():none;
+    clampTable_->setRowCount(static_cast<int>(clamps.size()));
     for(int r=0;r<clampTable_->rowCount();++r){
-        const auto& c=runSession_->clamps[static_cast<std::size_t>(r)];
+        const auto& c=clamps[static_cast<std::size_t>(r)];
         clampTable_->setItem(r,0,figure(c.time,1)); clampTable_->setItem(r,1,figure(double(c.vehicleId),0));
         clampTable_->setItem(r,2,new QTableWidgetItem(QString::fromStdString(c.typeId)));
         clampTable_->setItem(r,3,new QTableWidgetItem(QString::fromStdString(c.routeId)));
         clampTable_->setItem(r,4,new QTableWidgetItem(QString::fromStdString(c.segmentId)));
     }
-    clampNote_->setText(text("editorClampNote").arg(runSession_->clamps.size()));
+    clampNote_->setText(text("editorClampNote").arg(clamps.size()));
 }
 // D524: the Macro and Meso runs' state and functions are their panels'; these read it for Export, Copy and tests.
 bool EditorWindow::macroRunning() const { return macro_ && macro_->running; }
@@ -343,23 +338,11 @@ bool EditorWindow::mesoTabShown() const {
     return resultsTabs_ && resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabMeso");
 }
 bool EditorWindow::runFinished() const {
-    return runSession_->state.scenario && runSession_->state.tick>=totalTicks(*runSession_->state.scenario);
+    return runSession_->run && runSession_->run->finished();
 }
 std::string EditorWindow::resultsCsv() const {
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabNodeAnalysis"))
-        return static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabTripGeneration"))
-        return static_cast<TripGenerationPanel*>(resultPages_.at("editorResultsTabTripGeneration"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabTripDistribution"))
-        return static_cast<TripDistributionPanel*>(resultPages_.at("editorResultsTabTripDistribution"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabModeChoice"))
-        return static_cast<ModeChoicePanel*>(resultPages_.at("editorResultsTabModeChoice"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabProcedure"))
-        return static_cast<ProcedurePanel*>(resultPages_.at("editorResultsTabProcedure"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabDynamic"))
-        return static_cast<DynamicAssignmentPanel*>(resultPages_.at("editorResultsTabDynamic"))->csv();
-    if(resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabConsistency"))
-        return static_cast<ConsistencyPanel*>(resultPages_.at("editorResultsTabConsistency"))->csv(); // D554
+    // D714: a tab with its own CSV exports it; the rest are the window's (Macro, Meso, the run).
+    if(const auto* source=resultsCsvSource())return source->csv();
     if(macroTabShown()){ // S2.4: the Macro tab exports its own CSV, the CLI's --macro --csv
         if(const auto* r=macroResult())return markedCsv(macroCsv(*r),exportMarking(history_.document(),{},macroStale())); // S5.5b
         throw std::runtime_error("EDIT_CSV_UNFINISHED");
@@ -368,19 +351,19 @@ std::string EditorWindow::resultsCsv() const {
         if(const auto* r=mesoResult())return markedCsv(mesoCsv(*r),exportMarking(history_.document(),{},mesoStale()));
         throw std::runtime_error("EDIT_CSV_UNFINISHED");
     }
-    if(batch_)return markedCsv(batchCsv(batch_->report,batch_->runs),batchMarking_.marking,batchMarking_.flows);
-    if(comparison_)return markedComparisonCsv(comparisonCsv(comparison_->comparison,comparison_->base,comparison_->alternative),
-                                              baseMarking_.marking,alternativeMarking_.marking,baseMarking_.flows,alternativeMarking_.flows);
+    if(batches_->batch()||batches_->comparison())return batches_->csv(); // D717
     return singleRunCsv();
 }
+const ResultsCsvSource* EditorWindow::resultsCsvSource() const {
+    return resultsTabs_?dynamic_cast<const ResultsCsvSource*>(resultsTabs_->currentWidget()):nullptr;
+}
 std::string EditorWindow::singleRunCsv() const {
-    const auto report=runReport();
-    if(!report || !runFinished())throw std::runtime_error("EDIT_CSV_UNFINISHED");
-    return markedCsv(movementCsv(*report),runMarking_.marking,runMarking_.flows);
+    if(!runSession_->run)throw std::runtime_error("EDIT_CSV_UNFINISHED");
+    return runSession_->run->csv(); // D716
 }
 void EditorWindow::exportResults(const QString& file) const {
-    const bool analytical=resultsTabs_&&resultsTabs_->currentWidget()==resultPages_.at("editorResultsTabNodeAnalysis");
-    checkExportDestination(file,{file_,recoverySession_->file},analytical?"EDIT_ANALYSIS_EXPORT_PROTECTED":"EDIT_EXPORT_PROJECT");
+    const auto* source=resultsCsvSource();
+    checkExportDestination(file,{file_,recoverySession_->file},source?source->protectedExportCode():"EDIT_EXPORT_PROJECT");
     writeEditorBytes(file,resultsCsv(),"EDIT_CSV_WRITE");
 }
 void EditorWindow::copyResults() const {
