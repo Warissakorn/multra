@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "network_internal.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>

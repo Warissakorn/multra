@@ -1,4 +1,5 @@
 #include "connector_lane_mapping.hpp"
+#include "network_internal.hpp"
 #include "connector_surface.hpp"
 #include <algorithm>
 #include <cmath>

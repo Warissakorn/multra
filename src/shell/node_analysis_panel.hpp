@@ -1,4 +1,5 @@
 #pragma once
+#include "results_csv_source.hpp"
 #include "demand_catalog_dialog.hpp"
 #include "../project/document.hpp"
 #include <QWidget>
@@ -18,7 +19,7 @@ struct NodeAnalysisContext {
     std::function<void()> presentationChanged;
 };
 // Self-owned Results page; no EditorWindow state or method is added for a dialog.
-class NodeAnalysisPanel final:public QWidget {
+class NodeAnalysisPanel final : public QWidget, public ResultsCsvSource { // D714
 public:
     NodeAnalysisPanel(QWidget*,NodeAnalysisContext);
     ~NodeAnalysisPanel();
@@ -28,7 +29,9 @@ public:
     bool hasResult() const;
     bool exportable() const;
     void captureMicroSource(const ProjectDocument&,const Network&,std::uint64_t batchGeneration);
-    std::string csv() const;
+    std::string csv() const override;
+    // Analytical results have their own refusal for writing over the project (D714 keeps it).
+    const char* protectedExportCode() const override { return "EDIT_ANALYSIS_EXPORT_PROTECTED"; }
     std::string json() const; // full CLI-equivalent bytes, including source/build provenance
 private:
     struct Data;std::unique_ptr<Data> d_;

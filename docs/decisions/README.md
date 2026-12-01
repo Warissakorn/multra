@@ -177,5 +177,12 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D706](RECORD.md#d706) — the dialog sweep presses panel buttons that open dialogs; the Procedures dialog scrolls instead of overlapping at scale 1.5 and 2
 [D707](RECORD.md#d707) — G5: a column header shows its whole text; `fitHeaderWidths` in six dialogs (the owner found Fill from model's on #157)
 [D708](RECORD.md#d708) — the wheel never focuses a field; a message line keeps room for two lines; sweep checks W1 and M1
+[D709](RECORD.md#d709) — each task group of object tables is its own dock; changing group or page resizes nothing
+[D710](RECORD.md#d710) — Results and the automatic conflict areas are refreshed only while their dock is in front
+[D711](RECORD.md#d711) — a group dock left alone keeps its title row, name and close button
+[D712](RECORD.md#d712) — `dockInFront` is the one answer to whether a dock is on show; `ObjectDocks` has its own test
+[D713](RECORD.md#d713) — `ObjectDocks` asks less of callers: `dock(group)`, `bindOpenAction`; `dockOf` and `anyOpen` private
+[D715](RECORD.md#d715) — `network.hpp` keeps only what other modules call; three dead functions gone, four to `network_internal.hpp`
+[D714](RECORD.md#d714) — Results tabs with their own CSV export through `ResultsCsvSource`; no tab comparisons in the window
 [D716](RECORD.md#d716) — the single run is `SingleRun` (no Qt), stepped and read through one interface; `RunSession` keeps the timer and identity
 [D717](RECORD.md#d717) — the batch and comparison jobs are `SeedBatches` (no Qt): worker, generation, results, markings and CSV

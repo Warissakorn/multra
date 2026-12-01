@@ -116,7 +116,7 @@ std::optional<SeedBatches::Input> EditorWindow::compileBatchInput() {
     try{ return SeedBatches::compile(history_.document(),data_,sources); }
     catch(const std::exception& e){
         diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
-        showError(e);revealObjectPage(objectPages_.at("editorProblemTable"));return std::nullopt;
+        showError(e);showObjectPage(objectPage("editorProblemTable"));return std::nullopt;
     }
 }
 void EditorWindow::startBatch() {
@@ -130,7 +130,7 @@ void EditorWindow::startBatch() {
     showBatchJob();
 }
 void EditorWindow::showBatchJob() {
-    objects_->setCurrentWidget(resultsPage_); resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMovements")); // the Movements tab holds the batch
+    showObjectPage(resultsPage_); resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMovements")); // the Movements tab holds the batch
     refreshRun();
 }
 void EditorWindow::cancelBatch() {

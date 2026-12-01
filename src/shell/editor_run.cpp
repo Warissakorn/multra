@@ -113,7 +113,7 @@ bool EditorWindow::prepareRun(const std::function<void(const RunSnapshot&)>& che
         error_->clear();return true;
     }catch(const CommandError&){throw;}catch(const std::exception& e){
         diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
-        showError(e);revealObjectPage(objectPages_.at("editorProblemTable"));return false;
+        showError(e);showObjectPage(objectPage("editorProblemTable"));return false;
     }
 }
 void EditorWindow::checkAutomationRunId(const QJsonObject& params,bool required) const {

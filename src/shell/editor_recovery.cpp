@@ -1,5 +1,6 @@
 #include "field_memory.hpp"
 #include "editor_window.hpp"
+#include "object_docks.hpp" // ~EditorWindow destroys it
 #include "conflicts_panel.hpp"
 #include "editor_automation_state.hpp"
 #include "editor_recovery_state.hpp"
