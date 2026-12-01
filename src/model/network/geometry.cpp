@@ -10,9 +10,6 @@ namespace {
 // Longest miter, as a multiple of the offset, before a hairpin is cut back.
 constexpr double kMiterLimit=4;
 }
-std::string signalSegment(const NetworkSignalHead& head) {
-    return head.connectorId.empty()?head.lane.laneId:head.connectorId;
-}
 double stationOfClosestPoint(const std::vector<Point>& geometry, Point p) {
     double best=std::numeric_limits<double>::infinity(), station=0, result=0;
     for(std::size_t i=1;i<geometry.size();++i) {

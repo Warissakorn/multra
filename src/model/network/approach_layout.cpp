@@ -1,4 +1,5 @@
 #include "approach_layout.hpp"
+#include "network_internal.hpp"
 #include "connector_lane_mapping.hpp"
 #include "polygon.hpp"
 #include <algorithm>

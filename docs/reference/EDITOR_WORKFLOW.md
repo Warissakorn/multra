@@ -212,19 +212,21 @@ A manual choice remains through task switches and window resizing (D432, amendin
   screen. It cannot close and keeps its status and message lines. A window resize goes to it.
 - **Ctrl+Shift+F** (View → Focus on network) hides the other docks and restores the previous layout
   on the next press, including hidden and floating panels. Opening a panel also leaves focus mode.
-- The Objects panel shows one task group at a time, chosen in the combo left of its tabs:
-  Network (Links, Connectors, Link types, Street segments, Cross-sections), Control (Signal heads, Signal control, Conflict areas), Demand
-  (Routes, Vehicle inputs, Routing decisions, Zones, OD matrices), Measurement (Queue counters,
-  Travel-time sections), Results and Problems. A jump to a page (a tool, Show in table, a failed
-  check or run) switches to its group; Problems jumps also reopen the panel (D194).
+- **Each task group of object tables is its own dock (D709, superseding the one Objects panel and its group
+  combo):** Network (Links, Connectors, Link types, Street segments, Cross-sections), Control (Signal heads, Signal
+  control, Conflict areas), Demand (Routes, Vehicle inputs, Routing decisions, speed decisions and areas, Zones, OD
+  matrices, Study periods, Modes), Measurement (Queue counters, Travel-time sections, Nodes), Results and Problems.
+  They open tabbed together along the bottom; each can be moved, floated or closed on its own and keeps its own
+  size. Bringing a group or a page forward resizes nothing. A jump to a page (a tool, Show in table, a failed check
+  or run) opens and raises its group's dock (D194). View → Objects and problems lists the six docks.
 - **View → Workspace → Drawing / Tables / Results** changes the session layout. Drawing is the
   opening layout, with the palette and Properties beside the canvas and Objects hidden. Tables
   opens a bounded Objects area while keeping a readable network preview. Results hides the side panels and gives
-  the full dock area to results (a floating network view can remain visible). Navigating to an object page chooses
-  Tables; navigating to Results chooses Results. No document, selection or run state is changed.
-- **View → Reset panel layout** restores dock positions and the Drawing layout, with the
-  Objects panel's Network group selected for the next time it opens.
-- **Ctrl+I**, **Ctrl+Shift+O**, **Ctrl+Shift+H** and **Ctrl+Shift+T** toggle Properties, Objects,
+  the full dock area to results (a floating network view can remain visible). Navigating to a page no longer changes
+  the workspace (D709). No document, selection or run state is changed.
+- **View → Reset panel layout** restores dock positions and the Drawing layout, with the group docks tabbed along
+  the bottom and Network (Links) in front for the next time they open.
+- **Ctrl+I**, **Ctrl+Shift+O**, **Ctrl+Shift+H** and **Ctrl+Shift+T** toggle Properties, every group dock together (D709),
   History and the Network Objects palette respectively.
 - Properties has a scrollable common section (ID, Name and appearance) above independently
   scrolling tabs. Its content does not force a short window taller.

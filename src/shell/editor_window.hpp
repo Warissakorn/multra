@@ -61,6 +61,7 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
+class ObjectDocks; // D709: the task-group docks of the object tables
 class ResultsCsvSource; // D714: a Results tab that exports its own CSV
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
@@ -328,18 +329,16 @@ private:
     std::vector<std::function<void()>> validationRefresh_;
     EditorCanvas* canvas_{};
     QComboBox *language_{}, *tool_{};
-    QTabWidget *properties_{}, *objects_{};
+    QTabWidget *properties_{};
     // Page identity is registered once at construction; tab order is presentation only.
-    std::map<std::string,QWidget*> objectPages_, resultPages_;
-    void addObjectPage(QWidget* page,const std::string& key);
-    void translateObjectPages(); void updateObjectsHeader(); // D462: single-page strip and dock title
-    // Task groups (UI slice c): navigation only; the group always follows the current page.
-    QComboBox* objectGroup_{};
-    bool changingGroup_{};
-    void buildObjectGroups();
-    std::string objectGroupOf(const QWidget* page) const;
+    std::map<std::string,QWidget*> resultPages_;
+    // D709: one dock per task group (object_docks.hpp); a page is registered there by its key.
+    std::unique_ptr<ObjectDocks> objectDocks_;
+    QWidget* objectPage(const std::string& key) const;
+    void translateObjectPages();
+    // Brings the page forward in its group's dock and opens that dock (leaving focus mode); no
+    // other panel moves or resizes (D709).
     void showObjectPage(QWidget* page);
-    void revealObjectPage(QWidget* page); // also shows the Objects dock, leaving focus mode
     QTableWidget *problemTable_{};
     NetworkTables* networkTables_{}; // Links, Connectors, Signal heads and their canvas sync (network_tables.hpp, D701)
     // Diagnostics of the current revision, plus the issues of the most recent rejected edit.

@@ -126,9 +126,8 @@ int main(int argc, char** argv) {
             if (const auto e = estimateDischarge(cycle, spec); e.meanHeadway) h.second.push_back(*e.meanHeadway);
         }
 
-        auto* objects = item<QTabWidget>(w, "editorObjectTabs");
         auto* inner = item<QTabWidget>(w, "editorResultsTabs");
-        objects->setCurrentWidget(test::tabPage(objects,inner)); inner->setCurrentWidget(test::tabPage(inner,item<QWidget>(w,"editorDischargeTable"))); QApplication::processEvents();
+        test::showObjectPage(inner); inner->setCurrentWidget(test::tabPage(inner,item<QWidget>(w,"editorDischargeTable"))); QApplication::processEvents();
         auto* discharge = item<QTableWidget>(w, "editorDischargeTable");
         require(discharge->isVisible(), "Discharge tab did not open");
         // Optional screenshots (argv[2] is a path prefix): the discharge page, then the clamps page.

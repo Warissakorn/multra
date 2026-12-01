@@ -1,4 +1,5 @@
 #include "../src/shell/editor_window.hpp"
+#include "tab_page_helpers.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/commands/street_segment_commands.hpp"
 #include "../src/editor/ui_design_tokens.hpp"
@@ -120,8 +121,8 @@ int main(int argc, char** argv) {
         EditorWindow w{std::filesystem::path(argv[1])}; w.show(); QTest::qWait(30);
         w.openFile(file); QApplication::processEvents();
         auto* c = w.canvas();
-        auto* tabs = item<QTabWidget>(w, "editorObjectTabs");
         auto* roads = item<QTableWidget>(w, "editorStreetSegmentTable");
+        auto* tabs = test::objectStrip(roads); // D709: the Network dock
         auto* sections = item<QTableWidget>(w, "editorCrossSectionTable");
         auto* chosen = item<QComboBox>(w, "editorStreetSegmentTemplate");
         const auto& doc = [&]() -> const ProjectDocument& { return w.history().document(); };

@@ -125,7 +125,7 @@ void EditorWindow::compareWithFile(const QString& file) {
         baseMarking_={exportMarking(history_.document(),base->studyArea),base->studyArea}; // S5.5b
     }catch(const std::exception& e){
         diagnostics_=runDiagnostics(history_.document(),data_,&sources);diagnosticRevision_=history_.revision();
-        showError(e);revealObjectPage(objectPages_.at("editorProblemTable"));return;
+        showError(e);showObjectPage(objectPage("editorProblemTable"));return;
     }
     const auto alternativeName=QFileInfo(file).fileName();
     std::optional<RunSnapshot> alternative; std::optional<EvaluationSpec> alternativeSpec;
