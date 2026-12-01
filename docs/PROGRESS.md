@@ -21,6 +21,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   asks again for what a pass falls short by, since the group tab row sits inside the area but outside the dock.
 - **Asked whether to split each table into its own dock too:** advised against for now (22 docks along one edge);
   each group dock already keeps its size.
+- **Also (D710, small, from the owner's code review):** Qt keeps a dock behind another tab "visible", so Results
+  rebuilt its tables at every run update behind another group, and the automatic conflict areas were derived behind
+  Control's tab (against D68). Both now follow `ObjectDocks::isShown`, the dock in front by Qt's `visibilityChanged`;
+  bringing a dock forward refreshes its page. `object-groups-ui` checks both, each failing without its fix.
 - **Verified (Linux only):** `object-groups-ui` rewritten: raising any group or page changes neither the panel's
   height nor the canvas at 1360 × 860 and 1024 × 768. `check` passes, `ctest` 385/385, `check_no_pch.py` 712 units 0 failed.
 

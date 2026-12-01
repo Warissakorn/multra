@@ -55,6 +55,13 @@ ObjectDocks::ObjectDocks(QMainWindow& window) : window_(window) {
         window.addDockWidget(Qt::BottomDockWidgetArea, dock);
         docks_.push_back(dock); strips_.emplace(group, strip);
         connections_.push_back(QObject::connect(dock, &QDockWidget::topLevelChanged, dock, [this] { updateTitles(); }));
+        // Qt reports a tab picked or left in a dock tab group, and a dock shown or hidden, here.
+        front_[dock] = false;
+        connections_.push_back(QObject::connect(dock, &QDockWidget::visibilityChanged, dock, [this, dock, strip](bool front) {
+            const bool was = front_[dock]; front_[dock] = front;
+            if (front && !was && strip->currentWidget())
+                for (const auto& changed : changed_) changed(strip->currentWidget());
+        }));
         connections_.push_back(QObject::connect(dock, &QDockWidget::dockLocationChanged, dock, [this] { updateTitles(); }));
     }
 }
@@ -93,6 +100,10 @@ void ObjectDocks::show(QWidget* page, bool reveal) {
 bool ObjectDocks::isCurrent(const QWidget* page) const {
     auto* strip = stripOf(page);
     return strip && strip->currentWidget() == page;
+}
+bool ObjectDocks::isShown(const QWidget* page) const {
+    auto* dock = dockOf(page);
+    return dock && isCurrent(page) && front_.at(dock) && dock->isVisible();
 }
 QWidget* ObjectDocks::shownPage() const {
     for (std::size_t i = 0; i < docks_.size(); ++i)

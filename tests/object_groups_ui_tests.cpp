@@ -1,6 +1,7 @@
 #include "../src/shell/editor_window.hpp"
 #include "ui_test_storage.hpp"
 #include "tab_page_helpers.hpp"
+#include "../src/model/network/right_of_way.hpp"
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
@@ -163,12 +164,43 @@ int main(int argc,char** argv) {
         require(!demand->isFloating()&&std::string(shownGroup(window))=="editorObjectGroupNetwork"&&
                 strip(window,"editorObjectGroupNetwork")->currentWidget()==item<QWidget>(window,"editorLinkTable"),"Reset did not return Network/Links");
         require(window.history().revision()==revision&&window.runState().tick==tick,"Group navigation changed the document or run");
+        // Work done only for what is on show (review of D709). Qt keeps a dock behind another tab
+        // "visible", so each check first proves its dock is behind, then that the work waited.
+        {
+            EditorWindow probe(data);probe.resize(1360,860);probe.show();settle();
+            probe.openFile(QString::fromStdString((data/"projects/four-leg-signalised.traffic.json").string()));settle();
+            trigger(probe,"editorWorkspaceTables");
+            // (1) The Results tables are not rebuilt while Results is behind another group.
+            auto* movements=item<QTableWidget>(probe,"editorMovementTable");
+            raise(probe,"editorObjectGroupNetwork");
+            require(shownGroup(probe)&&std::string(shownGroup(probe))=="editorObjectGroupNetwork","Fixture: Results is not behind Network");
+            require(dock(probe,"editorObjectGroupResults")->isVisible(),"Fixture: Qt no longer keeps a tabbed-away dock visible");
+            for(int i=0;i<200;++i)item<QAction>(probe,"editorStep")->trigger();
+            settle();require(probe.runState().tick>0,"Fixture: the run did not step");
+            require(movements->rowCount()==0,"The Results tables were rebuilt behind another tab");
+            raise(probe,"editorObjectGroupResults");
+            require(movements->rowCount()>0,"Bringing Results forward did not rebuild its tables");
+            // (2) D68: the automatic conflict areas are derived only while their table is on show.
+            require(!automaticConflicts(probe.history().document().network).empty(),"Fixture: the project has no automatic conflict areas");
+            trigger(probe,"editorReset"); // a run in progress keeps the document read-only for some edits
+            auto* conflicts=item<QTableWidget>(probe,"editorConflictTable");
+            test::showObjectPage(conflicts);settle();
+            require(shownGroup(probe)&&std::string(shownGroup(probe))=="editorObjectGroupControl","Fixture: Conflict areas is not on show");
+            const int listed=conflicts->rowCount();
+            raise(probe,"editorObjectGroupNetwork");
+            require(dock(probe,"editorObjectGroupControl")->isVisible()&&test::objectStrip(conflicts)->currentWidget()==test::tabPage(test::objectStrip(conflicts),conflicts),
+                    "Fixture: Conflict areas is no longer current behind its tab");
+            probe.canvas()->select(probe.history().document().network.links.front().id);settle(); // any refresh
+            require(conflicts->rowCount()<listed,"Automatic conflict areas were derived behind another tab (D68)");
+            raise(probe,"editorObjectGroupControl");
+            require(conflicts->rowCount()==listed,"Bringing Control forward did not list the automatic areas again");
+        }
         if(argc>2) {
             language->setCurrentIndex(0);window.resize(1024,768);raise(window,"editorObjectGroupDemand");
             require(window.grab().save(QString::fromUtf8(argv[2])+"-en.png"),"English screenshot failed");
             language->setCurrentIndex(1);settle();
             require(window.grab().save(QString::fromUtf8(argv[2])+"-th.png"),"Thai screenshot failed");
         }
-        std::cout<<"Object groups: six docks, inventory, stable sizes, jumps, locales, focus and reset passed\n";return 0;
+        std::cout<<"Object groups: six docks, inventory, stable sizes, on-show work, jumps, locales, focus and reset passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

@@ -199,6 +199,8 @@ void EditorWindow::buildResults() {
     sizeTabPages(resultsTabs_);
     connect(resultsTabs_,&QTabWidget::currentChanged,this,[this]{sizeTabPages(resultsTabs_);refreshResults();refreshRun();});
     addObjectPage(page,"editorResultsTable");
+    // D709: a dock brought to the front shows no page again, so its showEvent does not fire; rebuild here.
+    objectDocks_->onPageChanged([this](QWidget* shown){if(shown==resultsPage_)refreshResults();});
 }
 void EditorWindow::translateResults() {
     movementTable_->setHorizontalHeaderLabels({text("editorResultsMovement"),text("editorResultsVehicles"),
@@ -238,7 +240,7 @@ void EditorWindow::refreshResults() {
         if(const auto& a=history_.document().zones.studyArea;a.nodes.empty()||a.flowSource=="meso")withoutData.insert("editorResultsTabConsistency"); // D554
         applyResultsLevel(resultsTabs_,resultPages_,withoutData);
     }
-    if(!resultsPage_->isVisible())return;
+    if(!objectDocks_->isShown(resultsPage_))return; // D709: not behind another group's tab either
     // Only the inner tab on show is rebuilt; switching tabs refreshes the new one.
     refreshDischarge(); refreshClamps(); refreshLots(); refreshResultNodes();
     static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis"))->refresh();

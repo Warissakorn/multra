@@ -61,6 +61,6 @@ void EditorWindow::translateConflicts() {
 }
 void EditorWindow::showConflicts() { showObjectPage(conflicts_); conflicts_->refresh(); }
 bool EditorWindow::automaticShown() const {
-    return tool_->currentIndex() == static_cast<int>(EditorCanvas::Tool::conflict) || objectDocks_->isCurrent(conflicts_);
+    return tool_->currentIndex() == static_cast<int>(EditorCanvas::Tool::conflict) || objectDocks_->isShown(conflicts_); // D68: only while the user can see the table (D709)
 }
 }

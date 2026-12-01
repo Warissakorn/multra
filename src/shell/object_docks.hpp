@@ -31,8 +31,13 @@ public:
     // Makes the page current in its strip and raises its dock; with `reveal` a closed dock opens first.
     void show(QWidget* page, bool reveal = true);
     bool isCurrent(const QWidget* page) const; // the current page of its own strip
+    // Current in its strip and its dock in front, where the user can see it. Qt keeps a dock behind
+    // another tab "visible" (moved outside the window), so this, not isVisible(), gates work done
+    // only for what is on show (the Results tables, the automatic conflict areas, D68).
+    bool isShown(const QWidget* page) const;
     QWidget* shownPage() const; // the current page of the first dock on screen (not behind a tab), or null
-    // Called with a strip's new current page whenever any strip changes page.
+    // Called with a page whenever it may have come on show: its strip changed to it, or its dock came
+    // to the front (a tab picked, the dock opened or floated).
     void onPageChanged(std::function<void(QWidget*)> changed);
     QDockWidget* dockOf(const QWidget* page) const;
     QVBoxLayout* body(const QWidget* page) const; // the dock's column above the strip, for a page's toolbar
@@ -49,6 +54,7 @@ private:
     QDockWidget* shown_{}; // the dock on show when they were last closed together
     std::map<std::string, QTabWidget*> strips_; // by group key
     std::map<std::string, QWidget*> pages_;     // by page key
+    std::map<const QDockWidget*, bool> front_;  // last visibilityChanged per dock: in front or not
     std::vector<std::function<void(QWidget*)>> changed_;
     std::vector<QMetaObject::Connection> connections_;
     QTabWidget* stripOf(const QWidget* page) const;
