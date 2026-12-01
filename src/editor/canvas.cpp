@@ -97,7 +97,7 @@ void EditorCanvas::resetGesture() {
     draft_.clear(); preview_.clear(); original_.clear(); vertex_ = -1; band_.reset();
     connectorFrom_.reset(); connectorHover_.reset(); dragging_ = false; panning_ = false;
     clearRouteDraft(); counterDraft_.clear(); sectionStart_.reset(); zoneDraft_.clear(); draftPointer_.reset();
-    if (connectorDraftChanged) connectorDraftChanged();
+    if (hooks.connectorDraftChanged) hooks.connectorDraftChanged();
 }
 Point EditorCanvas::world(QPoint position, bool snapped) const {
     const auto p = mapToScene(position); Point result{p.x(), p.y()};

@@ -56,15 +56,15 @@ int main(int argc,char** argv) {
         c.setDisplayCatalog(loadDisplayCatalog(std::filesystem::path(MULTRA_SOURCE_DIR)/"data"));
         History h;std::string error;
         const auto refresh=[&]{c.setDocument(&h.document());};
-        c.moveConnectorEndpoint=[&](bool source,LaneReference ref){
+        c.hooks.moveConnectorEndpoint=[&](bool source,LaneReference ref){
             const auto old=*c.selectedConnector();
             try {h.execute("endpoint",[&](auto& d){changeConnectorEndpoints(d,old.id,source?ref:old.from,source?old.to:ref);});}
             catch(const std::exception& e){error=e.what();}refresh();
         };
-        c.translateRequested=[&](Point delta){const auto ids=c.selection();h.execute("move",[&](auto& d){translateObjects(d,ids,delta);});refresh();};
-        c.resizeRangeRequested=[&](int from,int to,bool leading){const auto id=c.selected();
+        c.hooks.translateRequested=[&](Point delta){const auto ids=c.selection();h.execute("move",[&](auto& d){translateObjects(d,ids,delta);});refresh();};
+        c.hooks.resizeRangeRequested=[&](int from,int to,bool leading){const auto id=c.selected();
             h.execute("range",[&](auto& d){changeConnectorRange(d,id,from,to,leading);});refresh();};
-        c.editGeometry=[&](const std::string& id,const std::vector<Point>& g){
+        c.hooks.editGeometry=[&](const std::string& id,const std::vector<Point>& g){
             try {h.execute("geometry",[&](auto& d){if(c.selectedConnector())changeConnectorGeometry(d,id,g);else changeGeometry(d,id,g);});}
             catch(const std::exception& e){error=e.what();}refresh();
         };

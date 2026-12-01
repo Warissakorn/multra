@@ -21,7 +21,7 @@ void EditorCanvas::clearSelectionState() {
 }
 void EditorCanvas::clearHighlights() {
     highlightedRoute_.clear(); highlightedConflict_.clear(); highlightedNode_.clear();
-    if (selectionCleared) selectionCleared();
+    if (hooks.selectionCleared) hooks.selectionCleared();
 }
 void EditorCanvas::clearSelection(bool cancelGesture) {
     if (cancelGesture) resetGesture();

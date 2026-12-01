@@ -108,7 +108,7 @@ bool EditorCanvas::stopLinePress(QMouseEvent* e) {
     if (!place) selectedMarker_.reset();
     if (const auto id = waitingLineAt(p); !place && !id.empty()) {
         selectStopLine(id);
-        if (stopLinePicked) stopLinePicked(id);
+        if (hooks.stopLinePicked) hooks.stopLinePicked(id);
         for (const auto& line : document_->network.rightOfWay.waitingLines) if (line.id == id) {
             auto polyline = controlPathPolyline(document_->network, line.point.path);
             if (polyline.size() < 2) break;
@@ -120,12 +120,12 @@ bool EditorCanvas::stopLinePress(QMouseEvent* e) {
     if (!place) { selectStopLine({}); return true; }
     const auto at = headAt(p);
     const auto point = at ? slotControlPoint(document_->network, *at) : std::nullopt;
-    if (!point) { if (creationRejected) creationRejected(); return true; }
+    if (!point) { if (hooks.creationRejected) hooks.creationRejected(); return true; }
     // D616: with a line picked, another lane gets a marker of its rule; its own lane a new line.
     const auto& lines = document_->network.rightOfWay.waitingLines;
     const auto picked = std::find_if(lines.begin(), lines.end(), [&](const auto& w) { return w.id == selectedStopLine_; });
-    if (picked != lines.end() && picked->point.path != point->path) { if (priorityMarkerAdded) priorityMarkerAdded(picked->id, *point); return true; }
-    if (stopLinePlaced) stopLinePlaced(*point);
+    if (picked != lines.end() && picked->point.path != point->path) { if (hooks.priorityMarkerAdded) hooks.priorityMarkerAdded(picked->id, *point); return true; }
+    if (hooks.stopLinePlaced) hooks.stopLinePlaced(*point);
     return true;
 }
 bool EditorCanvas::conflictPress(QMouseEvent* e) {
@@ -151,18 +151,18 @@ bool EditorCanvas::conflictPress(QMouseEvent* e) {
         // No authored area here: an automatic one is authored by the click (D68), as Vissim's
         // first click sets a passive area's priority.
         if(const auto key=automaticAt(p);!key.empty()) {
-            if(conflictPicked)conflictPicked(key);
+            if(hooks.conflictPicked)hooks.conflictPicked(key);
             const auto group=std::find_if(conflictGroups_.begin(),conflictGroups_.end(),[&](const auto& g){return g.key==key;});
             const bool branching=group!=conflictGroups_.end() && group->geometryKind==ConflictGeometryKind::branching;
-            if(change && !branching && conflictAuthored)conflictAuthored(key);
+            if(change && !branching && hooks.conflictAuthored)hooks.conflictAuthored(key);
             return true;
         }
         clearSelection(false); return true;
     }
     const bool current = std::find(areas.begin(), areas.end(), highlightedConflict_) != areas.end();
     const auto area = current ? highlightedConflict_ : areas.front();
-    if (!current && conflictPicked) conflictPicked(area);
-    if (change && conflictCycled) conflictCycled(area);
+    if (!current && hooks.conflictPicked) hooks.conflictPicked(area);
+    if (change && hooks.conflictCycled) hooks.conflictCycled(area);
     return true;
 }
 void EditorCanvas::updateLineDrag(QPoint position) {
@@ -180,8 +180,8 @@ void EditorCanvas::finishLineDrag(QPoint position) {
     const auto drag = *lineDrag_; lineDrag_.reset();
     redraw();
     if (!drag.moved || std::abs(drag.station - drag.original) <= 1e-9) return;
-    if (drag.marker) { if (priorityMarkerMoved) priorityMarkerMoved(drag.id, *drag.marker, drag.station); } // D616
-    else if (waitingLineMoved) waitingLineMoved(drag.id, drag.station);
+    if (drag.marker) { if (hooks.priorityMarkerMoved) hooks.priorityMarkerMoved(drag.id, *drag.marker, drag.station); } // D616
+    else if (hooks.waitingLineMoved) hooks.waitingLineMoved(drag.id, drag.station);
 }
 void EditorCanvas::setAutomaticConflicts(std::vector<AutomaticConflict> automatic) {
     if (automatic_ == automatic) return;

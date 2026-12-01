@@ -34,7 +34,7 @@ void EditorCanvas::startRouteDraft(const std::string& objectId) {
     if(!document_ || objectId.empty())return;
     if(routeLaneChains(document_->network,{objectId}).empty())return;
     routeStartPosition_.reset();routeEnd_.reset();routeDraft_={objectId};routePreview_=routeDraft_;routeTracing_=true;hoverSegment_.clear();
-    if(routeDraftChanged)routeDraftChanged();
+    if(hooks.routeDraftChanged)hooks.routeDraftChanged();
     redraw();
 }
 std::pair<std::string,std::string> EditorCanvas::demandObjectAt(QPoint viewportPosition) const {
@@ -57,7 +57,7 @@ bool EditorCanvas::demandPress(QMouseEvent* e) {
     const auto target=objectAt(world(e->pos(),false));
     if(target.empty()){clearSelection(false);return true;}
     if(tool_==Tool::input) {
-        if(isLink(target)) {if(inputPlaced)inputPlaced(target);}else reject();
+        if(isLink(target)) {if(hooks.inputPlaced)hooks.inputPlaced(target);}else reject();
         return true;
     }
     if(trace) {
@@ -133,7 +133,7 @@ bool EditorCanvas::finishRoutePress(QPoint position) {
     if(!routePress_)return false;
     applyRoutePress(position); // native platforms may coalesce the last move
     routePress_.reset();hoverSegment_.clear();
-    if(routeDraftChanged)routeDraftChanged();
+    if(hooks.routeDraftChanged)hooks.routeDraftChanged();
     redraw();return true;
 }
 bool EditorCanvas::isLink(const std::string& objectId) const {
@@ -196,15 +196,13 @@ void EditorCanvas::commitRouteDraft() {
     const auto end=routeEnd_;
     const bool tracing=routeTracing_;
     clearRouteDraft();
-    if(routeDestinationCommitted)routeDestinationCommitted(segments,position,end);
-    else if(positionedRouteCommitted)positionedRouteCommitted(segments,position);
-    else if(routeDraftCommitted)routeDraftCommitted(segments);
+    if(hooks.routeCommitted)hooks.routeCommitted(segments,position,end);
     // D507: a traced route keeps its origin, so the next click is another destination from the
     // same start (and the same routing decision). Restored after the commit, which replaced the
     // document and reset every gesture. Esc, or Backspace on the bare origin, ends it.
     if(tracing && document_ && !routeLaneChains(document_->network,{segments.front()}).empty()) {
         routeDraft_={segments.front()};routeStartPosition_=position;routeTracing_=true;
-        if(routeDraftChanged)routeDraftChanged();
+        if(hooks.routeDraftChanged)hooks.routeDraftChanged();
     }
     redraw();
 }
@@ -215,15 +213,15 @@ void EditorCanvas::dropLastRouteSegment() {
     if(routeTracing_ && path.empty()){routeDraft_.clear();routeStartPosition_.reset();}
     else if(!routeTracing_)routePreview_=routeDraft_;
     routeEnd_.reset();hoverSegment_.clear();
-    if(routeDraftChanged)routeDraftChanged();
+    if(hooks.routeDraftChanged)hooks.routeDraftChanged();
     redraw();
 }
 void EditorCanvas::clearRouteDraft() {
     routeDraft_.clear();routePreview_.clear();routeStartPosition_.reset();routeEnd_.reset();routeTracing_=false;hoverSegment_.clear();routePress_.reset();
-    if(routeDraftChanged)routeDraftChanged();
+    if(hooks.routeDraftChanged)hooks.routeDraftChanged();
 }
 void EditorCanvas::reject() {
-    if(creationRejected)creationRejected();
+    if(hooks.creationRejected)hooks.creationRejected();
     redraw();
 }
 void EditorCanvas::setHighlightedRoute(std::string id) {

@@ -186,7 +186,7 @@ int main(int argc, char** argv) {
         require(proposals->item(0, 1)->text() == "No Node at " + QString::fromStdString(loose.front().end), "A junction without a Node is named by its end");
         proposals->selectRow(0); QApplication::processEvents();
         require(w.statusBar()->currentMessage().contains("Suggest nodes"), "Its row points at Suggest nodes");
-        require(w.canvas()->nodeCommitted({{-60, -10}, {10, -10}, {10, 50}, {-60, 50}}), "The Node tool commits a Node over the split");
+        require(w.canvas()->hooks.nodeCommitted({{-60, -10}, {10, -10}, {10, 50}, {-60, 50}}), "The Node tool commits a Node over the split");
         QApplication::processEvents();
         require(w.macroStale() && proposals->rowCount() == 0, "A stale result proposes nothing");
         runMacro(w, "matrix:am");

@@ -1,5 +1,6 @@
 #pragma once
 #include "canvas_labels.hpp"
+#include "canvas_hooks.hpp"
 #include <cmath>
 #include "../project/document.hpp"
 #include "../model/network/display.hpp"
@@ -42,9 +43,6 @@ public:
     bool centerOnGeographic(LonLat);
     void setDisplayCatalog(DisplayCatalog catalog) { display_=std::move(catalog); redraw(); }
     void setVisibleLevel(std::optional<int> level);
-    // Explicit selection from a table/inspector reveals hidden objects. Changing the
-    // level filter instead drops hidden selections before they can be edited.
-    std::function<void(std::optional<int>)> visibleLevelChanged;
     void setBackgroundVisible(bool visible) { backgroundVisible_=visible; redraw(); }
     // Vissim's simple link display (Ctrl+A): Links and Connectors draw, hit and select as their
     // centre line only. View state, never saved; vehicles keep their lane positions.
@@ -81,39 +79,18 @@ public:
     void setRunFollow(std::optional<std::uint64_t> vehicleId, bool headingUp = false);
     bool runHeadingUp() const { return runHeadingUp_; }
     std::optional<std::uint64_t> runFollow() const { return runFollow_; }
-    // A left click on a run vehicle, when set; the editor leaves it unset, so its clicks are unchanged.
-    std::function<void(std::uint64_t)> runVehicleClicked;
-    std::function<void()> stopRequested;
-    std::function<void()> deleteRequested;
     void redraw();
     void fitNetwork();
     void cancel();                                        // forget the gesture AND repaint
     void clearSelection(bool cancelGesture = true);       // includes table-owned highlights
-    std::function<void()> selectionCleared;
     void removeVertex();
     bool snap{false}; // D428: off by default (owner, 2026-11-01)
     double grid{1};
-    std::function<void(const std::vector<Point>&)> createLinkGesture;
-    // Creation previews (D433): the lanes a new Link gets, and the Links a StreetSegment drawn
-    // along `centreline` would generate now (empty when no template is chosen).
+    // Creation previews (D433): the lanes a new Link gets (the StreetSegment preview is a hook).
     void setNewLinkLanes(int count, double width);
-    std::function<std::vector<Link>(const std::vector<Point>& centreline)> streetSegmentPreview;
-    std::function<void(LaneReference,LaneReference,const std::vector<Point>&)> createRangeGesture;
-    // The head tool's click: the lane or Connector path under the pointer and the station on
-    // it, which is where the stop line goes. A drag of a selected head slides it along its lane.
-    std::function<void(const HeadPlacement&)> headPlaced;
-    std::function<void(const std::string&, double)> headMoved;
-    // A route drawn by pointer: the segments, in travel order, exactly as the dialog would
-    // have stored them. The canvas never writes to the document itself.
-    std::function<void(std::vector<std::string>)> routeDraftCommitted;
-    std::function<void(std::vector<std::string>,std::optional<double>)> positionedRouteCommitted;
-    std::function<void(std::vector<std::string>,std::optional<double>,std::optional<RouteDestination>)> routeDestinationCommitted;
     std::optional<double> routeStartPosition() const { return routeStartPosition_; }
-    std::function<void(const std::string&,double)> decisionMoved;
-    std::function<void(std::string)> inputPlaced;
     const std::vector<std::string>& routeDraft() const { return routeDraft_; }
     const std::vector<std::string>& routePreview() const { return routePreview_; }
-    std::function<void()> routeDraftChanged;
     void setDemandLabels(QString rate, QString periods) { inputRateLabel_=std::move(rate); inputPeriodsLabel_=std::move(periods); redraw(); }
     void commitRouteDraft();
     void dropLastRouteSegment();
@@ -125,7 +102,6 @@ public:
     // The demand object drawn under this viewport position, for the context menu. Returns the
     // id of a vehicle input or of the drawn route, and an empty string for anything else.
     std::pair<std::string,std::string> demandObjectAt(QPoint viewportPosition) const;
-    std::function<void(QPoint)> contextMenuRequested;
     const std::string& highlightedRoute() const { return highlightedRoute_; }
     // M3.2.4: the conflict area the shell's table has selected, drawn outlined. Areas are shown
     // green where a side has priority, red where it gives way and amber while undetermined.
@@ -142,19 +118,12 @@ public:
     // so a click at a junction under Select still selects the Link. A click picks an area; a click
     // on the highlighted one asks to cycle its priority; a drag on a waiting line slides it along
     // its own path. The canvas never writes to the document itself.
-    std::function<void(const std::string&)> conflictPicked, conflictCycled;
-    std::function<void(const std::string&, double)> waitingLineMoved;
     // M3.2.12 slice 3 (STOP_LINES §5): the Stop line tool. Ctrl+right-click on a lane places one,
     // a left click picks (and drags) a placed line, Delete removes the picked one.
-    std::function<void(const ControlPoint&)> stopLinePlaced;
-    std::function<void(const std::string&)> stopLinePicked, stopLineRemoved;
     const std::string& selectedStopLine() const { return selectedStopLine_; }
     void selectStopLine(std::string id);
     // PRIORITY_RULES slice 2 (D616): with a line picked, Ctrl+right-click on another lane adds a conflict
     // marker; a left click picks (and drags) a marker along its path; Delete removes the picked one.
-    std::function<void(const std::string& line, const ControlPoint&)> priorityMarkerAdded;
-    std::function<void(const std::string& rule, std::size_t, double)> priorityMarkerMoved;
-    std::function<void(const std::string& rule, std::size_t)> priorityMarkerRemoved;
     using MarkerRef = std::pair<std::string, std::size_t>; // rule id, marker index
     const std::optional<MarkerRef>& selectedMarker() const { return selectedMarker_; }
     std::vector<std::string> conflictsAt(Point) const;   // groups whose visible lane bands contain it
@@ -163,42 +132,21 @@ public:
     // dashed. A click on one where no authored area is asks to author it; the shell decides how.
     void setAutomaticConflicts(std::vector<AutomaticConflict>);
     std::string automaticAt(Point) const;               // the key of the automatic area under it
-    std::function<void(const std::string&)> conflictAuthored;
     // M3.2.6c, the Queue counter tool (docs/audits/VISSIM_PARITY.md §2b). A click adds one measurement
     // line to an open draft: a stop line references its head, a waiting line references itself,
     // and anywhere else on a Link lane is an explicit point. Enter hands the draft over as one
     // counter; Backspace drops its last line; Esc drops it all.
-    std::function<void(std::vector<MeasurementLine>)> counterDraftCommitted;
     const std::vector<MeasurementLine>& counterDraft() const { return counterDraft_; }
     void commitCounterDraft();
     // M5.4b, the Section tool (src/editor/canvas_sections.cpp): two Ctrl+right-clicks on Links
     // hand over a start and an end line; Esc drops a half-placed one.
-    std::function<void(SectionLine start, SectionLine end)> sectionCommitted;
     const std::optional<SectionLine>& sectionStart() const { return sectionStart_; }
     // M8.6a (D161): a zone polygon is Ctrl+right-clicked vertex by vertex; Enter hands it over once it
     // has three, and the draft stays when the receiver refuses it (returns false).
-    std::function<bool(std::vector<Point>)> zoneCommitted;
-    std::function<bool(std::vector<Point>)> nodeCommitted; // S0.1 (NODES §6): the Node tool shares the draft
-    std::function<bool(std::vector<Point>)> streetSegmentCommitted; // S3.3b: the StreetSegment tool's centreline, open, 2+ points
     const std::vector<Point>& zoneDraft() const { return zoneDraft_; }
-    std::function<void(Point)> duplicateRequested;
-    std::function<void(Point)> translateRequested;
-    std::function<void(Point,double)> rotateRequested;
     std::optional<Point> rotationPivot() const;
-    std::function<void(int,int,bool)> resizeRangeRequested;
-    std::function<void(int,bool)> resizeLinkRequested;
-    std::function<void()> creationRejected;
-    std::function<void()> selectionChanged;
-    std::function<void(const std::vector<Point>&)> createLink;
-    std::function<void(const LaneReference&, const LaneReference&)> createConnector;
-    // Dragging a connector's end grip onto another lane or another position along it.
-    std::function<void(bool leading, LaneReference)> moveConnectorEndpoint;
-    std::function<void(const LaneReference&)> connectorSourcePicked;
-    std::function<void()> connectorDraftChanged;
-    std::function<void(const std::string&, const std::vector<Point>&)> editGeometry;
-    std::function<void(const std::string&, double)> splitAt;
-    std::function<void(Point, Point, bool)> measured;
-    std::function<void(Point)> cursorMoved;
+    // D718: everything a gesture asks of the owner, grouped by task (canvas_hooks.hpp).
+    CanvasHooks hooks;
 protected:
     void mousePressEvent(QMouseEvent*) override;
     void mouseMoveEvent(QMouseEvent*) override;

@@ -152,7 +152,7 @@ void clearButtonCentred(QComboBox& box) {
 }
 void historyAndNavigation(const std::filesystem::path& data,const QString& screenshots) {
     EditorWindow window(data);window.resize(1000,700);window.show();QApplication::processEvents();
-    window.canvas()->setMapProviders({provider});window.canvas()->createLink({{-60,0},{60,0}});
+    window.canvas()->setMapProviders({provider});window.canvas()->hooks.createLink({{-60,0},{60,0}});
     const auto originalNetwork=window.history().document().network;const auto before=window.history().revision();
     auto* settings=item<QAction>(window,"editorMapSettings");
     modal([&]{settings->trigger();},[](QDialog& dialog){

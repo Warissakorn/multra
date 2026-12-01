@@ -25,16 +25,16 @@ std::string routeStartingOn(const AuthoringDefinition& definition,const std::str
 }
 }
 void EditorWindow::buildRouting() {
-    canvas_->selectionCleared=[this]{
+    canvas_->hooks.selectionCleared=[this]{
         objectSelection_.clear(); // D522, D696-D699: every object panel clears its own
     };
-    canvas_->routeDestinationCommitted=[this](const auto& segments,auto position,auto destination){commitDrawnRoute(segments,position,destination);};
-    canvas_->decisionMoved=[this](const auto& id,double position){
+    canvas_->hooks.routeCommitted=[this](const auto& segments,auto position,auto destination){commitDrawnRoute(segments,position,destination);};
+    canvas_->hooks.decisionMoved=[this](const auto& id,double position){
         execute("editorEditDecision",[&](auto& d){for(auto decision:demand(d).routingDecisions)if(decision.id==id){decision.position=position;putRoutingDecision(d,decision);break;}});
     };
-    canvas_->routeDraftChanged=[this]{refreshToolHint();};
-    canvas_->inputPlaced=[this](const auto& link){placeInputOnLink(link);};
-    canvas_->contextMenuRequested=[this](QPoint position){showDemandMenu(position);};
+    canvas_->hooks.routeDraftChanged=[this]{refreshToolHint();};
+    canvas_->hooks.inputPlaced=[this](const auto& link){placeInputOnLink(link);};
+    canvas_->hooks.contextMenuRequested=[this](QPoint position){showDemandMenu(position);};
     // The pointer tools are gestures with no dialog to explain them, so the status bar says
     // what a click will do while one of them is chosen.
     toolHint_=new QLabel(this);toolHint_->setObjectName("editorToolHint");

@@ -11,10 +11,10 @@ namespace multra {
 void EditorCanvas::mousePressEvent(QMouseEvent* e) {
     setFocus();
     // D165: the behaviour lab picks the vehicle to follow; an editor without the callback is unchanged.
-    if(runVehicleClicked && runFrame_.scenario && e->button()==Qt::LeftButton) {
+    if(hooks.runVehicleClicked && runFrame_.scenario && e->button()==Qt::LeftButton) {
         for(auto* item:items(e->pos()))
             if(item->data(0).toString()==QStringLiteral("run-vehicle")) {
-                runVehicleClicked(item->data(2).toULongLong());return;
+                hooks.runVehicleClicked(item->data(2).toULongLong());return;
             }
     }
     if(rotationPivot_) {if(e->button()==Qt::LeftButton)return;cancel();}
@@ -30,7 +30,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
         if(demandPress(e) || headPress(e) || conflictPress(e) || stopLinePress(e) || counterPress(e) || sectionPress(e) || zonePress(e))return;
         if(tool_==Tool::split) {
             const auto picked=hit(lastPick_,false);
-            if(picked.first.empty())clearSelection(false);else if(splitAt)splitAt(picked.first,picked.second);
+            if(picked.first.empty())clearSelection(false);else if(hooks.splitAt)hooks.splitAt(picked.first,picked.second);
             return;
         }
         if(tool_!=Tool::select && tool_!=Tool::draw && tool_!=Tool::connect)return;
@@ -39,7 +39,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
         cancel();connectorFrom_=source;creationStart_=e->pos();
         gestureFrom_=source?source:hitLanePosition(lastPick_,true);
         creationTool_=(tool_==Tool::connect || gestureFrom_)?Tool::connect:Tool::draw;
-        if(creationTool_==Tool::connect && !gestureFrom_) {if(creationRejected)creationRejected();return;}
+        if(creationTool_==Tool::connect && !gestureFrom_) {if(hooks.creationRejected)hooks.creationRejected();return;}
         creating_=true;draft_={world(e->pos()),world(e->pos())};
         if(gestureFrom_)draft_.front()=laneAttachment(document_->network,*gestureFrom_,true);
         redraw();return;
@@ -74,7 +74,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
         if (draft_.empty() || draft_.back()!=p) draft_.push_back(p);
         if (draft_.size()==2) {
             const auto a=draft_[0], b=draft_[1]; draft_.clear();
-            if (measured) measured(a,b,tool_==Tool::calibrate);
+            if (hooks.measured) hooks.measured(a,b,tool_==Tool::calibrate);
         }
         redraw(); return;
     }
@@ -100,9 +100,9 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
     // already returns -1 for a multi-selection -- so the two gestures cannot collide.
     if (selection_.size()>1 && isSelected(picked.first)) {
         groupDrag_=true; groupDragging_=false; groupOffset_={}; dragStart_=p; dragPress_=e->pos();
-        redraw(); if(selectionChanged) selectionChanged(); return;
+        redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;
     }
-    if (selection_.size()==1 && startHeadDrag(picked.first,e->pos())) {redraw(); if(selectionChanged) selectionChanged(); return;}
+    if (selection_.size()==1 && startHeadDrag(picked.first,e->pos())) {redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;}
     if (const auto* geometry=selectedGeometry()) {
         const auto handles=handleGeometry();
         const bool end=selectedConnector() && vertex_>=0 && (vertex_==0 || vertex_==static_cast<int>(geometry->size())-1);
@@ -122,7 +122,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
             }
         }
     }
-    redraw(); if(selectionChanged) selectionChanged();
+    redraw(); if(hooks.selectionChanged) hooks.selectionChanged();
 }
 int EditorCanvas::vertexAt(QPoint position) const {
     // Pick the nearest handle: dense curve points must not steal each other's drags.
@@ -139,7 +139,7 @@ int EditorCanvas::vertexAt(QPoint position) const {
     return found;
 }
 void EditorCanvas::mouseMoveEvent(QMouseEvent* e) {
-    if(cursorMoved) cursorMoved(world(e->pos(),false));
+    if(hooks.cursorMoved) hooks.cursorMoved(world(e->pos(),false));
     if(decisionDrag_) {updateDecisionDrag(e->pos());return;}
     if(rotationPivot_) {updateRotation(e->pos(),e->modifiers()&Qt::ShiftModifier);return;}
     if(creating_) {
@@ -202,7 +202,7 @@ void EditorCanvas::mouseReleaseEvent(QMouseEvent* e) {
         updateRotation(e->pos(),e->modifiers()&Qt::ShiftModifier);
         const auto pivot=*rotationPivot_;const double degrees=rotationDegrees_;
         cancel();
-        if(degrees!=0 && rotateRequested)rotateRequested(pivot,degrees);
+        if(degrees!=0 && hooks.rotateRequested)hooks.rotateRequested(pivot,degrees);
         return;
     }
     if(e->button()==Qt::RightButton && finishRoutePress(e->pos())) {panning_=false;return;} // D508
@@ -216,16 +216,16 @@ void EditorCanvas::mouseReleaseEvent(QMouseEvent* e) {
         const auto pick=lastPick_;const auto source=connectorFrom_;cancel();
         if(click && tool_==Tool::select){insertVertex(pick);return;}
         if(click && tool_==Tool::connect){connectorFrom_=source;pickConnector(pick);return;}
-        if(mode==Tool::draw && points.size()>=2 && points.front()!=points.back() && createLinkGesture)createLinkGesture(points);
-        else if(mode==Tool::connect && from && target && createRangeGesture)createRangeGesture(*from,*target,points);
-        else if(creationRejected)creationRejected();
+        if(mode==Tool::draw && points.size()>=2 && points.front()!=points.back() && hooks.createLinkGesture)hooks.createLinkGesture(points);
+        else if(mode==Tool::connect && from && target && hooks.createRangeGesture)hooks.createRangeGesture(*from,*target,points);
+        else if(hooks.creationRejected)hooks.creationRejected();
         return;
     }
     if(e->button()==Qt::LeftButton && !copyPick_.empty()) {
         const auto picked=copyPick_;const bool duplicate=copyArmed_ && (e->pos()-copyStart_).manhattanLength()>=QApplication::startDragDistance();
         const auto p=world(e->pos());const Point delta{p.x-dragStart_.x,p.y-dragStart_.y};
         copyPick_.clear();copyArmed_=copyDragging_=false;copyOffset_={};
-        if(duplicate) {if((delta.x!=0 || delta.y!=0) && duplicateRequested)duplicateRequested(delta);}
+        if(duplicate) {if((delta.x!=0 || delta.y!=0) && hooks.duplicateRequested)hooks.duplicateRequested(delta);}
         else {auto ids=selection_;if(!isSelected(picked))ids.push_back(picked);setSelection(std::move(ids));}
         redraw();return;
     }
@@ -239,7 +239,7 @@ void EditorCanvas::mouseReleaseEvent(QMouseEvent* e) {
         const auto p=world(e->pos());
         const Point delta{p.x-dragStart_.x,p.y-dragStart_.y};
         groupDrag_=groupDragging_=false;groupOffset_={};
-        if(moved && (delta.x!=0 || delta.y!=0) && translateRequested)translateRequested(delta);
+        if(moved && (delta.x!=0 || delta.y!=0) && hooks.translateRequested)hooks.translateRequested(delta);
         redraw();return;
     }
     if(e->button()==Qt::LeftButton && endpointDrag_) {
@@ -249,15 +249,15 @@ void EditorCanvas::mouseReleaseEvent(QMouseEvent* e) {
         if((e->pos()-dragPress_).manhattanLength()>=QApplication::startDragDistance())
             target=connectorEndpointTarget(world(e->pos(),false),leading);
         endpointDrag_.reset();endpointDraft_.reset();
-        if(target && moveConnectorEndpoint)moveConnectorEndpoint(leading,*target);
+        if(target && hooks.moveConnectorEndpoint)hooks.moveConnectorEndpoint(leading,*target);
         redraw();return;
     }
     if(e->button()==Qt::LeftButton && laneResize_) {
         updateLaneResize(e->pos());
         const int kind=laneResize_->kind, from=previewFromCount_,to=previewToCount_,count=previewLinkCount_;
         laneResize_.reset();rangeCorner_=0;
-        if(kind==4 || kind==8){if(resizeLinkRequested)resizeLinkRequested(count,kind==8);}
-        else if(resizeRangeRequested)resizeRangeRequested(from,to,kind>4);
+        if(kind==4 || kind==8){if(hooks.resizeLinkRequested)hooks.resizeLinkRequested(count,kind==8);}
+        else if(hooks.resizeRangeRequested)hooks.resizeRangeRequested(from,to,kind>4);
         redraw();return;
     }
     if(e->button()==Qt::MiddleButton || e->button()==Qt::RightButton) {
@@ -265,8 +265,8 @@ void EditorCanvas::mouseReleaseEvent(QMouseEvent* e) {
         panning_=false;updateHover(e->pos());
         // A right-DRAG pans, which is the gesture this editor already spends the button on.
         // A right-CLICK spent nothing until now, so a context menu displaces no gesture.
-        if(click && e->button()==Qt::RightButton && !(e->modifiers()&Qt::ControlModifier) && contextMenuRequested)
-            contextMenuRequested(e->pos());
+        if(click && e->button()==Qt::RightButton && !(e->modifiers()&Qt::ControlModifier) && hooks.contextMenuRequested)
+            hooks.contextMenuRequested(e->pos());
         return;
     }
     if(e->button()==Qt::LeftButton && band_) {
@@ -286,7 +286,7 @@ void EditorCanvas::mouseReleaseEvent(QMouseEvent* e) {
         else for(auto& point:preview_){point.x+=p.x-dragStart_.x;point.y+=p.y-dragStart_.y;}
         dragging_=false;
         const auto geometry=preview_; preview_.clear();
-        if(geometry!=original_ && editGeometry) editGeometry(selected(),geometry);
+        if(geometry!=original_ && hooks.editGeometry) hooks.editGeometry(selected(),geometry);
         original_.clear(); redraw();
     }
 }
@@ -311,7 +311,7 @@ void EditorCanvas::insertVertex(Point p) {
         if(picked.second<=distance+length) {
             if (picked.second-distance>0.01 && distance+length-picked.second>0.01) {
                 geometry.insert(geometry.begin()+static_cast<std::ptrdiff_t>(i),inserted);
-                if(editGeometry) editGeometry(selected(),geometry);
+                if(hooks.editGeometry) hooks.editGeometry(selected(),geometry);
             }
             break;
         }
@@ -325,11 +325,11 @@ void EditorCanvas::removeVertex() {
     if (selectedConnector() && (vertex_==0 || vertex_==static_cast<int>(geometry.size())-1)) return;
     if(geometry.size()<=2) return;
     geometry.erase(geometry.begin()+vertex_); vertex_=-1;
-    if(editGeometry) editGeometry(selected(),geometry);
+    if(hooks.editGeometry) hooks.editGeometry(selected(),geometry);
 }
 void EditorCanvas::keyPressEvent(QKeyEvent* e) {
     if(e->key()==Qt::Key_Escape) {
-        if(stopRequested)stopRequested();
+        if(hooks.stopRequested)hooks.stopRequested();
         if(mouseGestureActive() || !draft_.empty() || connectorFrom_)cancel();else clearSelection();
         return;
     }
@@ -348,12 +348,12 @@ void EditorCanvas::keyPressEvent(QKeyEvent* e) {
         cycleOverlap();e->accept();return;
     }
     if(e->key()==Qt::Key_Delete && tool_==Tool::stopLine && selectedMarker_ && !mouseGestureActive()) { // D616
-        const auto m=*selectedMarker_;selectedMarker_.reset();if(priorityMarkerRemoved)priorityMarkerRemoved(m.first,m.second);return;
+        const auto m=*selectedMarker_;selectedMarker_.reset();if(hooks.priorityMarkerRemoved)hooks.priorityMarkerRemoved(m.first,m.second);return;
     }
     if(e->key()==Qt::Key_Delete && tool_==Tool::stopLine && !selectedStopLine_.empty() && !mouseGestureActive()) {
-        const auto id=selectedStopLine_;selectedStopLine_.clear();if(stopLineRemoved)stopLineRemoved(id);return;
+        const auto id=selectedStopLine_;selectedStopLine_.clear();if(hooks.stopLineRemoved)hooks.stopLineRemoved(id);return;
     }
-    if(e->key()==Qt::Key_Delete && tool_==Tool::select && !mouseGestureActive()) {if(e->modifiers()&Qt::ControlModifier)removeVertex();else if(deleteRequested)deleteRequested();return;}
+    if(e->key()==Qt::Key_Delete && tool_==Tool::select && !mouseGestureActive()) {if(e->modifiers()&Qt::ControlModifier)removeVertex();else if(hooks.deleteRequested)hooks.deleteRequested();return;}
     const bool arrow = e->key()==Qt::Key_Left || e->key()==Qt::Key_Right ||
                        e->key()==Qt::Key_Up || e->key()==Qt::Key_Down;
     if (arrow && tool_==Tool::select &&
@@ -365,7 +365,7 @@ void EditorCanvas::keyPressEvent(QKeyEvent* e) {
             for (const auto& link : document_->network.links) movable = movable || isSelected(link.id);
             for (const auto& connector : document_->network.connectors) movable = movable || isSelected(connector.id);
         }
-        if (movable && translateRequested) {
+        if (movable && hooks.translateRequested) {
             double step = snap && std::isfinite(grid) && grid>0 ? grid : 1.;
             if (e->modifiers() & Qt::ShiftModifier) step *= 10;
             Point delta{};
@@ -374,7 +374,7 @@ void EditorCanvas::keyPressEvent(QKeyEvent* e) {
             if (e->key()==Qt::Key_Up) delta.y=step;
             if (e->key()==Qt::Key_Down) delta.y=-step;
             cancel();
-            translateRequested(delta);
+            hooks.translateRequested(delta);
             e->accept(); return;
         }
     }

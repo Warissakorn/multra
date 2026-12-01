@@ -78,10 +78,10 @@ bool EditorCanvas::drawCreationPreview() {
         }
     }
     if(tool_==Tool::connect && connectorFrom_ && connectorHover_)drawn=drawPreviewConnector(*connectorFrom_,*connectorHover_)||drawn;
-    if(tool_==Tool::road && streetSegmentPreview && !zoneDraft_.empty()) {
+    if(tool_==Tool::road && hooks.streetSegmentPreview && !zoneDraft_.empty()) {
         auto centreline=zoneDraft_;if(draftPointer_)centreline.push_back(*draftPointer_);
         if(centreline.size()>=2)
-            for(auto link:streetSegmentPreview(centreline)){link.level=level;link.id="creation-preview";drawn=drawPreviewLink(link)||drawn;}
+            for(auto link:hooks.streetSegmentPreview(centreline)){link.level=level;link.id="creation-preview";drawn=drawPreviewLink(link)||drawn;}
     }
     return drawn;
 }

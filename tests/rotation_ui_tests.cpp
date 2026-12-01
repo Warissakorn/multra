@@ -55,12 +55,12 @@ ProjectDocument roads(DrivingSide side) {
 void gestures(const QString& screenshot) {
     EditorCanvas c;c.resize(1000,760);c.show();QTest::qWait(20);
     History h;int rotations=0,otherEdits=0;double lastAngle=0;
-    c.rotateRequested=[&](Point pivot,double degrees) {
+    c.hooks.rotateRequested=[&](Point pivot,double degrees) {
         const auto ids=c.selection();++rotations;lastAngle=degrees;
         h.execute("rotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});c.setDocument(&h.document());
     };
-    c.translateRequested=[&](Point){++otherEdits;};
-    c.editGeometry=[&](const auto&,const auto&){++otherEdits;};
+    c.hooks.translateRequested=[&](Point){++otherEdits;};
+    c.hooks.editGeometry=[&](const auto&,const auto&){++otherEdits;};
     for(auto side:{DrivingSide::left,DrivingSide::right}) {
         h.reset(roads(side));c.setDocument(&h.document());c.setVisibleLevel({});
         c.setTransform(QTransform::fromScale(4,-4));c.centerOn(0,0);c.setTool(EditorCanvas::Tool::select);

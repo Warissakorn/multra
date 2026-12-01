@@ -23,7 +23,7 @@ void EditorWindow::createLinkDialog(const std::vector<Point>& points) {
     if(dialog.exec()!=QDialog::Accepted)return;
     linkPanel_->setDrawingLanes(count->value(),width->value());
     auto geometry=points;geometry.erase(std::unique(geometry.begin(),geometry.end()),geometry.end());
-    if(canvas_->createLink)canvas_->createLink(geometry);
+    if(canvas_->hooks.createLink)canvas_->hooks.createLink(geometry);
 }
 void EditorWindow::createRangeDialog(LaneReference from,LaneReference to,const std::vector<Point>& points) {
     pauseRun();QDialog dialog(this);dialog.setObjectName("editorRangeDialog");dialog.setWindowTitle(text("editorConnect"));

@@ -61,7 +61,7 @@ void EditorCanvas::commitCounterDraft() {
     if (counterDraft_.empty()) return;
     auto lines = std::move(counterDraft_); counterDraft_.clear();
     redraw();
-    if (counterDraftCommitted) counterDraftCommitted(std::move(lines));
+    if (hooks.counterDraftCommitted) hooks.counterDraftCommitted(std::move(lines));
 }
 void EditorCanvas::drawCounters() {
     if (!document_) return;

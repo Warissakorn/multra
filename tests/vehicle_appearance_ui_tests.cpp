@@ -162,7 +162,7 @@ void canvasContract(const std::filesystem::path& data) {
     canvas.setTransform(QTransform::fromScale(12,-12));canvas.setRunNetwork(document.network);canvas.setRunFrame(frame);
     canvas.show();settle();const auto originals=vehicles(canvas);
     require(originals.size()==frame.vehicles.size(),"The canvas omits a vehicle type");
-    std::optional<std::uint64_t> clicked;canvas.runVehicleClicked=[&](std::uint64_t id){clicked=id;};
+    std::optional<std::uint64_t> clicked;canvas.hooks.runVehicleClicked=[&](std::uint64_t id){clicked=id;};
     for(const auto& vehicle:frame.vehicles) {
         const auto& type=frame.scenario->vehicleTypes[vehicle.typeIndex];auto* item=originals.at(vehicle.id);
         const auto bounds=item->path().boundingRect();const auto axles=vehicleAxles(type);

@@ -53,9 +53,9 @@ ProjectDocument fixture(DrivingSide side=DrivingSide::left) {
 void selectionWorkflow(EditorCanvas& c) {
     auto d=fixture();c.setDocument(&d);c.setTransform(QTransform::fromScale(4,-4));c.centerOn(0,0);
     int edits=0,rejections=0,clears=0;
-    c.editGeometry=[&](const auto&,const auto&){++edits;};
-    c.deleteRequested=[&]{++edits;};c.creationRejected=[&]{++rejections;};
-    c.selectionCleared=[&]{++clears;};
+    c.hooks.editGeometry=[&](const auto&,const auto&){++edits;};
+    c.hooks.deleteRequested=[&]{++edits;};c.hooks.creationRejected=[&]{++rejections;};
+    c.hooks.selectionCleared=[&]{++clears;};
     QTest::mouseMove(c.viewport(),pixel(c,{-65,0}));
     require(feedback(c,"a","hover"),"Select hover has no feedback");
     // D611 (owner): pointing shows the edges with near-black arrows; selecting turns them the selection blue.
@@ -108,20 +108,20 @@ void selectionWorkflow(EditorCanvas& c) {
     click(c,{-50,-30});QTest::keyClick(&c,Qt::Key_Tab);
     require(c.routeDraft()==std::vector<std::string>{"a"} && c.selection().empty(),"Empty space or Tab discarded the route draft");
     // Splitting changes the network, so it is Ctrl+right-click too (D84).
-    int splits=0;c.splitAt=[&](const auto&,double){++splits;};
+    int splits=0;c.hooks.splitAt=[&](const auto&,double){++splits;};
     c.setTool(EditorCanvas::Tool::split);click(c,{-65,0});
     require(splits==0,"A left click split the link");
     author(c,{-65,0});require(splits==1,"Ctrl+right-click did not split the link");
-    c.splitAt={};
+    c.hooks.splitAt={};
     c.setTool(EditorCanvas::Tool::select);QTest::mouseMove(c.viewport(),pixel(c,{-60,0}));
     require(feedback(c,"a","hover"),"Hover fixture missing");
     QEvent leave(QEvent::Leave);QApplication::sendEvent(&c,&leave);
     require(!feedback(c,"a","hover"),"Hover remained after leaving canvas");
-    c.editGeometry={};c.deleteRequested={};c.creationRejected={};c.selectionCleared={};c.setDocument(nullptr);
+    c.hooks.editGeometry={};c.hooks.deleteRequested={};c.hooks.creationRejected={};c.hooks.selectionCleared={};c.setDocument(nullptr);
 }
 void moveFeedback(EditorCanvas& c) {
     auto d=fixture();c.setDocument(&d);c.setTransform(QTransform::fromScale(4,-4));c.centerOn(0,0);
-    int edits=0;c.editGeometry=[&](const auto&,const auto&){++edits;};
+    int edits=0;c.hooks.editGeometry=[&](const auto&,const auto&){++edits;};
     // Pointing at a road is still pointing: the arrow, never a hand.
     QTest::mouseMove(c.viewport(),pixel(c,{-65,0}));
     require(feedback(c,"a","hover") && c.cursor().shape()==Qt::ArrowCursor,"Hovering a road changed the pointer");
@@ -149,11 +149,11 @@ void moveFeedback(EditorCanvas& c) {
     require(edits==1,"The move did not commit once");
     require(count(c,"lane-resize")==6 && count(c,"geometry-point")==3,"Grips did not return on release");
     require(c.cursor().shape()==Qt::ArrowCursor,"The carrying pointer outlived the move");
-    c.editGeometry={};c.setDocument(nullptr);
+    c.hooks.editGeometry={};c.setDocument(nullptr);
 }
 void laneTabs(EditorCanvas& c) {
     History h;int commits=0;
-    c.resizeLinkRequested=[&](int lanes,bool leading){
+    c.hooks.resizeLinkRequested=[&](int lanes,bool leading){
         const auto id=c.selected();++commits;
         h.execute("resize",[&](auto& d){resizeLinkLanes(d,id,lanes,leading);});c.setDocument(&h.document());
     };
@@ -235,7 +235,7 @@ void laneTabs(EditorCanvas& c) {
     QTest::mouseRelease(c.viewport(),Qt::LeftButton,{},target);
     require(h.document().network.links.front().lanes.size()==3,"Curved Link resize fixture did not grow");
     require(preview.size()==6 && preview==tabs(),"Lane tabs jumped from the preview edge on release");
-    c.resizeLinkRequested={};c.setDocument(nullptr);
+    c.hooks.resizeLinkRequested={};c.setDocument(nullptr);
 }
 void connectorEndTabs(EditorCanvas& c) {
     for(const auto side:{DrivingSide::left,DrivingSide::right}) {

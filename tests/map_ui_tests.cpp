@@ -299,7 +299,7 @@ void editor(const char* data,const QString& screenshot) {
     auto* retry=window.findChild<QAction*>("editorMapRetry");
     require(retry && !retry->isEnabled(),"Map retry enabled without a map");
     Server fixture;fixture.invalid=true;window.canvas()->setMapProviders({fixture.provider("osm-standard")});
-    window.canvas()->createLink({{-60,0},{60,0}});
+    window.canvas()->hooks.createLink({{-60,0},{60,0}});
     require(!window.history().document().network.links.empty(),"Authored-network fixture failed");
     const auto before=window.history().document();bool filled=false;
     QTimer::singleShot(0,[&]{

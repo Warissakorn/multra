@@ -137,7 +137,7 @@ int main(int argc, char** argv) {
         std::uint64_t other = 0;
         for (const auto& v : lab->run().state().vehicles) if (v.id != lab->run().focusId()) { other = v.id; break; }
         require(other != 0, "No other vehicle");
-        lab->canvas()->runVehicleClicked(other);
+        lab->canvas()->hooks.runVehicleClicked(other);
         require(lab->followed() == other, "A click did not change the followed vehicle");
         lab->step(10); QApplication::processEvents();
         requireCentred(*lab);
