@@ -42,6 +42,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   at 1, 1.25, 1.5 and 2. `check` passes, `ctest` 385/385, `check_no_pch.py` 711 units 0 failed (Linux only).
   PR #237 applies the same reservation to the Macro run definitions and Vehicle Colors dialogs after M1 found
   their buttons moving on Windows CI.
+- **Also (D714, small, 2026-12-01):** Results tabs that export their own CSV implement `ResultsCsvSource`; the window
+  asks the tab on show instead of comparing it with seven pages. Behaviour unchanged. New test `results-csv-source-ui`.
+
 ## 2026-11-29 — The demand tabs, the head dialog and the network tables leave `EditorWindow` (D696–D701)
 
 - **Owner:** "ทำขั้นถัดไป" after D695.

@@ -61,6 +61,7 @@ class SelectionSummary; // D692: No., Name and the summary line above the pages
 class AppearancePanel; // D693: the Network and appearance section
 class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
+class ResultsCsvSource; // D714: a Results tab that exports its own CSV
 struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
@@ -310,6 +311,8 @@ public:
     void copyResults() const;
     std::string singleRunCsv() const;
     std::string resultsCsv() const; // what Export writes; throws EDIT_CSV_UNFINISHED without a finished run, batch or comparison
+    // D714: the Results tab on show when it exports its own CSV, else null (the window exports).
+    const ResultsCsvSource* resultsCsvSource() const;
     bool batchRunning() const;
     const std::optional<BatchResult>& batchResult() const { return batch_; }
     // The open project (base) against `file` (alternative) over the Seeds field. Refuses, before
