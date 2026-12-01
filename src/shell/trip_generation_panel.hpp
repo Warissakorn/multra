@@ -1,4 +1,5 @@
 #pragma once
+#include "results_csv_source.hpp"
 #include "od_lot_dialogs.hpp"
 #include "trip_rate_dialog.hpp"
 #include "../project/document.hpp"
@@ -21,7 +22,7 @@ struct TripGenerationContext {
 };
 // Self-owned Results page: a rate-set choice, Run, Trip-rate sets…, the stages and one row per
 // purpose and zone plus a totals row. Runs on a worker; never a History step. No EditorWindow member.
-class TripGenerationPanel final : public QWidget {
+class TripGenerationPanel final : public QWidget, public ResultsCsvSource { // D714
 public:
     TripGenerationPanel(QWidget*, TripGenerationContext);
     ~TripGenerationPanel();
@@ -32,7 +33,7 @@ public:
     bool running() const;
     bool exportable() const;
     bool stale() const;
-    std::string csv() const;  // marked; stale results say so
+    std::string csv() const override;  // marked; stale results say so
 private:
     struct Data; std::unique_ptr<Data> d_;
 };

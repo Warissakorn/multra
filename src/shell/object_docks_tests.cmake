@@ -1,0 +1,13 @@
+# The task-group docks of the object tables: ObjectDocks alone (D712), and in the editor (D709).
+add_executable(multra-object-groups-tests ${PROJECT_SOURCE_DIR}/tests/object_groups_ui_tests.cpp)
+target_link_libraries(multra-object-groups-tests PRIVATE multra_shell Qt6::Test multra_options)
+target_precompile_headers(multra-object-groups-tests REUSE_FROM ${MULTRA_UI_PCH})
+add_test(NAME object-groups-ui COMMAND multra-object-groups-tests "${PROJECT_SOURCE_DIR}/data" "${CMAKE_BINARY_DIR}/object-groups")
+set_tests_properties(object-groups-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+add_dependencies(check multra-object-groups-tests)
+add_executable(multra-object-docks-tests ${PROJECT_SOURCE_DIR}/tests/object_docks_tests.cpp)
+target_link_libraries(multra-object-docks-tests PRIVATE multra_shell Qt6::Test multra_options)
+target_precompile_headers(multra-object-docks-tests REUSE_FROM ${MULTRA_UI_PCH})
+add_test(NAME object-docks COMMAND multra-object-docks-tests)
+set_tests_properties(object-docks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+add_dependencies(check multra-object-docks-tests)

@@ -92,7 +92,7 @@ void run(const std::filesystem::path& data,const QString& lang){
     check(other.revision==d.revision,"Equal-revision forcing");const auto second=temp.filePath("second.traffic.json");write(second,other);w.openFile(second);
     for(const auto& pair:{std::pair{"editorZoneTable","Changed zone"},{"editorPeriodTable","Changed period"},{"editorSpeedDecisionTable","Changed speed"}})
         check(child<QTableWidget>(w,pair.first)->item(0,1)->text()==pair.second,"New document reused an old table");
-    w.openFile(file);auto* tabs=child<QTabWidget>(w,"editorObjectTabs");auto* routes=child<QTableWidget>(w,"editorRouteTable");auto* inputs=child<QTableWidget>(w,"editorInputTable");
+    w.openFile(file);auto* routes=child<QTableWidget>(w,"editorRouteTable");auto* inputs=child<QTableWidget>(w,"editorInputTable");auto* tabs=test::objectStrip(routes); // D709: the Demand dock
     tabs->setCurrentWidget(test::tabPage(tabs,routes));routes->selectRow(1);settle();check(w.canvas()->highlightedRoute()=="routeB","Route-selection forcing");
     tabs->setCurrentWidget(test::tabPage(tabs,inputs));inputs->selectRow(0);settle();check(w.canvas()->highlightedRoute()=="routeA","Input highlighted an older route");
     for(int k=0;k<20;++k)trigger(w,"editorStep");

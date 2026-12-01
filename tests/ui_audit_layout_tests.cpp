@@ -61,7 +61,7 @@ void labels(EditorWindow& w,int expectedInputs=12){
 void run(const std::filesystem::path& data,const QString& lang,const QString& evidence){
     EditorWindow w(data,lang,nullptr,true);w.resize(1366,768);w.show();
     w.openFile(QString::fromStdString((data/"projects/four-leg-signalised.traffic.json").string()));settle();
-    auto* objects=child<QDockWidget>(w,"editorObjectsDock");auto* inspector=child<QDockWidget>(w,"editorInspectorDock");
+    auto* objects=child<QDockWidget>(w,"editorObjectGroupNetworkDock");auto* inspector=child<QDockWidget>(w,"editorInspectorDock");
     check(!objects->isVisible()&&inspector->isVisible(),"Drawing preset visibility");
     std::cout<<lang.toStdString()<<" Drawing 1366: "<<w.canvas()->viewport()->width()<<'x'<<w.canvas()->viewport()->height()<<", Properties "<<inspector->width()<<std::endl;
     check(w.canvas()->viewport()->width()>=900&&w.canvas()->viewport()->height()>=530,"Drawing canvas remains crowded");
@@ -118,8 +118,9 @@ void run(const std::filesystem::path& data,const QString& lang,const QString& ev
     for(const int width:{1366,1024}) {
         w.resize(width,768);trigger(w,"editorWorkspaceResults");
         auto* movement=child<QTableWidget>(w,"editorMovementTable");auto* queue=child<QTableWidget>(w,"editorQueueTable");
-        check(objects->isVisible()&&!inspector->isVisible(),"Results preset visibility");
-        std::cout<<lang.toStdString()<<" Results sizing "<<width<<": dock "<<objects->height()<<", movement "<<movement->viewport()->height()<<", queue "<<queue->viewport()->height()<<", note "<<child<QLabel>(w,"editorResultsNote")->height()<<std::endl;
+        auto* resultsDock=child<QDockWidget>(w,"editorObjectGroupResultsDock"); // D709: Results is its own dock
+        check(resultsDock->isVisible()&&!inspector->isVisible(),"Results preset visibility");
+        std::cout<<lang.toStdString()<<" Results sizing "<<width<<": dock "<<resultsDock->height()<<", movement "<<movement->viewport()->height()<<", queue "<<queue->viewport()->height()<<", note "<<child<QLabel>(w,"editorResultsNote")->height()<<std::endl;
         if(!evidence.isEmpty())w.grab().save(evidence+lang+QString("-results-%1.png").arg(width));
         check(movement->viewport()->height()>=6*movement->rowHeight(0),"Results shows fewer than six movement rows");
         check(queue->columnWidth(0)>=140,"Queue approach names are squeezed");

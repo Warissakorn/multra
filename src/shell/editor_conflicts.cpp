@@ -1,6 +1,7 @@
 #include "conflicts_panel.hpp"
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
+#include "object_docks.hpp"
 #include "../commands/right_of_way_commands.hpp"
 #include "../commands/priority_marker_commands.hpp"
 #include <QAction>
@@ -16,13 +17,13 @@ PriorityDefaults EditorWindow::priorityDefaults() const {
     return resolveCatalogs(def ? *def : AuthoringDefinition{}, data_).priorityDefaults;
 }
 void EditorWindow::buildConflicts() {
-    conflicts_ = new ConflictsPanel(objects_, objectTabContext(), {
+    conflicts_ = new ConflictsPanel(objectDocks_->host("editorConflictTable"), objectTabContext(), {
         [this] { return priorityDefaults(); }, [this] { return automaticShown(); },
         [this] { const auto* c = canvas_->selectedConnector(); return c ? c->id : std::string{}; },
         [this](const std::vector<AutomaticConflict>& areas) { canvas_->setAutomaticConflicts(areas); },
         [this](const std::string& id) { canvas_->setHighlightedConflict(id); },
-        [this] { revealObjectPage(conflicts_); }});
-    addObjectPage(conflicts_, "editorConflictTable");
+        [this] { showObjectPage(conflicts_); }});
+    objectDocks_->add(conflicts_, "editorConflictTable");
     canvas_->addAction(conflicts_->cycleAction());
     // The Run UI says what the solver protects: authored areas only (M3_PLAN §2).
     runProtection_ = new ReflowLabel(canvasHost_); runProtection_->setObjectName("editorRunProtection");
@@ -33,7 +34,7 @@ void EditorWindow::buildConflicts() {
     canvas_->conflictPicked = [this](const std::string& id) { conflicts_->select(id); };
     canvas_->conflictCycled = [this](const std::string& id) { conflicts_->cyclePriority(id); };
     canvas_->conflictAuthored = [this](const std::string& key) { conflicts_->authorConflict(key); };
-    connect(objects_, &QTabWidget::currentChanged, this, [this](int index) { if (objects_->widget(index) == conflicts_) conflicts_->refresh(); });
+    objectDocks_->onPageChanged([this](QWidget* page) { if (page == conflicts_) conflicts_->refresh(); });
     canvas_->waitingLineMoved = [this](const std::string& id, double station) {
         execute("editorMoveWaitingLine", [&](auto& d) { moveWaitingLine(d, id, station); }); };
     // M3.2.12 slice 3: the Stop line tool (STOP_LINES §5), the same commands the tab would submit.
@@ -58,8 +59,8 @@ void EditorWindow::translateConflicts() {
     conflicts_->translate();
     if (runProtection_) runProtection_->setText(text("editorRunProtection"));
 }
-void EditorWindow::showConflicts() { objects_->setCurrentWidget(conflicts_); conflicts_->refresh(); }
+void EditorWindow::showConflicts() { showObjectPage(conflicts_); conflicts_->refresh(); }
 bool EditorWindow::automaticShown() const {
-    return tool_->currentIndex() == static_cast<int>(EditorCanvas::Tool::conflict) || objects_->currentWidget() == conflicts_;
+    return tool_->currentIndex() == static_cast<int>(EditorCanvas::Tool::conflict) || objectDocks_->isShown(conflicts_); // D68: only while the user can see the table (D709)
 }
 }

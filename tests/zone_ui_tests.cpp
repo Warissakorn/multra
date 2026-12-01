@@ -80,8 +80,8 @@ int main(int argc, char** argv) {
         EditorWindow w{std::filesystem::path(argv[1])}; w.show(); QTest::qWait(30);
         w.openFile(file); QApplication::processEvents();
         auto* c = w.canvas();
-        auto* tabs = w.findChild<QTabWidget*>("editorObjectTabs"); require(tabs, "No object tabs");
         auto* zones = w.findChild<QTableWidget*>("editorZoneTable"); require(zones, "No zone table");
+        auto* tabs = test::objectStrip(zones); // D709: the Demand dock
         auto* connectors = w.findChild<QTableWidget*>("editorZoneConnectorTable"); require(connectors, "No zone connector table");
         const auto layer = [&]() -> const ZoneLayer& { return w.history().document().zones; };
         require(layer().empty(), "The template already has zones");

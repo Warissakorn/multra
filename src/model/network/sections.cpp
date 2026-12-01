@@ -17,9 +17,10 @@ std::size_t sectionOf(const std::vector<double>& boundaries, double station) {
         if (station <= boundaries[i] + 1e-9) return i - 1;
     return boundaries.size() - 2;
 }
-}
+// A lane's first section keeps the lane's id (see runtimeSections in network.hpp); the rest number on.
 std::string sectionId(const std::string& laneId, int index) {
     return index == 0 ? laneId : laneId + "/sec-" + std::to_string(index + 1);
+}
 }
 RuntimeSections runtimeSections(const Network& network) {
     RuntimeSections table;

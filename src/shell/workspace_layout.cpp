@@ -7,6 +7,18 @@
 #include <algorithm>
 #include "../editor/ui_design_tokens.hpp"
 namespace multra {
+namespace { constexpr const char* inFrontKey="multraInFront"; }
+void trackInFront(QDockWidget* dock) {
+    if(dock->property(inFrontKey).isValid())return;
+    dock->setProperty(inFrontKey,true);
+    QObject::connect(dock,&QDockWidget::visibilityChanged,dock,[dock](bool front){dock->setProperty(inFrontKey,front);});
+}
+bool dockInFront(const QDockWidget* dock) {
+    const auto front=dock->property(inFrontKey);
+    // Floating a dock from behind a tab sends no visibilityChanged (it was "visible" all along), so
+    // a visible floating dock is in front whatever was last reported; docked again, Qt reports anew.
+    return dock->isVisible()&&(dock->isFloating()||!front.isValid()||front.toBool());
+}
 void resizePalette(QMainWindow& window,int requested,int inspectorWidth) {
     auto* dock=window.findChild<QDockWidget*>("editorPaletteDock");
     if(dock->isFloating())return;
