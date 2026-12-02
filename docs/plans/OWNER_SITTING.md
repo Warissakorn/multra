@@ -276,7 +276,7 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     or **(c)** not at all? With (a) or (b) a contract fixes the engine-side reduction before it runs. *Session's
     recommendation:* (a): published and independent, but US data with a mixed fleet, so it is not D720's trigger.
     Kind U still needs inD: apply at ind-dataset.com (non-commercial; a commercial MULTRA needs a bought licence).
-    *Owner:*
+    *Owner:* **"ตามแนะนำ", 2026-12-02: (a), shown (D742). Closed.**
 
 ## C–I — on the Windows machine
 

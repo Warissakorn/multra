@@ -154,3 +154,36 @@ contract. A change is its own decision, asked of the owner.
 - `summary.json` gains a `diagnostic` object.
 - The tool's source hashes add `m6_s1_diagnostic.hpp`.
 
+## 8. S1-g: a published NGSIM figure, shown (D742)
+
+The owner took [AbdelRahim11] as an S1 reference to be shown, like S1-f (OWNER_SITTING item 56, option (a)).
+S1's part of the gate stays S1-a alone (D720). Written before the reduction is coded or run. The source's
+figures were seen first ([m6-ngsim-sources](../evidence/m6-ngsim-sources.md)), and so was the engine's
+S1-a (D739).
+
+- **The reference.** [AbdelRahim11] Table 5 (p. 14): through-only lanes on NGSIM Peachtree, saturation headway
+  2.03 s, **1,773 veh/h**. Table 4 (p. 13): start-up lost time **1.79 s**. Its method (p. 12):
+  - headways at the stop bar by rear;
+  - rank 1 measured from the start of green;
+  - the saturation headway is the mean from the 4th queue position to the last;
+  - the lost time is the excess of the first three headways over it.
+- **The engine's side.** The usable cycles of §3 (ranks 1–12 queued at Go and crossed in the cycle), from the same
+  run, with no new run or setting. `h[r]` as in §3's S1-d.
+  - Per cycle: `H_c` = the mean of `h[4..12]`, and `L_c = h[1] + h[2] + h[3] − 3 · H_c`.
+  - Per seed: `s_seed = 3600 / mean(H_c)` and `L_seed = mean(L_c)` over the seed's usable cycles.
+  - Over seeds: the mean, `n`, SD and 95 % half-width as in §3. A seed without a usable cycle is listed, not
+    dropped.
+- **Declared differences, not corrected:**
+  - **Last rank:** 12, not the last queued, because the run records crossings to rank 12.
+  - **Crossing point:** the engine's crossing is the front's, not the rear's. With the queue still accelerating
+    through the line, a rear headway is shorter by the change in `length / speed` between the two vehicles.
+  - **Fleet and site:** the reference's fleet is mixed and its lanes are Peachtree's; the engine's are cars on
+    §1's lane.
+- **Verdicts.** `s` is shown with S1's ±5 % mark (§4's rule) and labelled `shown`; the lost time is shown with no
+  band.
+- **Output.** `summary.json` gains `s1g`: `figure`, `bySeed`, `reference` 1,773, `verdict`, `status` "shown", and
+  `lostTime`: `figure`, `reference` 1.79.
+
+| Row | What must hold | Test |
+|---|---|---|
+| MS12 | Synthetic cycles: seed A has two usable cycles with `h` = 3.0, 2.5, 2.2, then 2.0 nine times, and 3.2, 2.4, 2.1, then 2.2 nine times; seed B has one with 2.8, 2.6, 2.3, then 1.8 nine times. Then `s` is 1,714.29 (A, `H` 2.1) and 2,000 (B), so the figure is 1,857.14 with `n` 2. `L` is 1.4 (A: 1.7 and 1.1) and 2.3 (B), so the figure is 1.85. Against 1,773 the figure is +4.75 %: `pass`, status `shown`. A seed without usable cycles is listed and not in `n` | `m6s1` |
