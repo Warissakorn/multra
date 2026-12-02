@@ -164,7 +164,9 @@ fixtures with a two-connector join.
 
 ## 5. What stays out
 
-- J1 and J2 after the package (13 of the 17). They need anticipation across a join (off-by-default
+- J1 and J2 after the package (13 of the 17). Since D732 (RULE_LOOKBACK §8) the rule sees one segment upstream, which
+  removed W99's J1 on M2.6; W74's remaining dt 0.1 clamps there are mostly J2 (6 of 9, D737,
+  [evidence](../evidence/coarse-dt-clamps.md#w74-at-dt-01-after-d736-d737)). They need anticipation across a join (off-by-default
   `joinAnticipation`, D255), or a change to how a vehicle stops at its line (D227, D232; measured
   by D256, [LINE_APPROACH](LINE_APPROACH.md)).
 - Source-insertion clearance (M3.2.8a.1a, D108).

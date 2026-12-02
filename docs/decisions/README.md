@@ -205,3 +205,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D734](RECORD.md#d734) — §10–§12 apply to W74 under lineRest: W74 clamps −90 %, no project changes
 [D735](RECORD.md#d735) — coarse-step clamps: W99 restarts behind a faster leader (§10's speed gate), W74 joins; question asked
 [D736](RECORD.md#d736) — §10's speed gate dropped: W99 dt 0.5 clamps 0.82 → 0.05 per run on M2.6
+[D737](RECORD.md#d737) — W74's last dt 0.1 clamps on M2.6: 6 of 9 J2 late catch-ups; a known limit

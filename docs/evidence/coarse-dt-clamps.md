@@ -40,3 +40,19 @@ behind a faster, accelerating leader at dt 0.5, forcing first.
 *Session's recommendation:* yes. §10's trigger already fires only where a clamp is certain; the gate only hid
 the coarse-step restarts. W99's clamps at dt 0.5 drop about 95 %, nothing at dt 0.1 moves, and the one project
 that changes moves well inside its interval. W74's dt 0.5 joins stay a known limit of a coarse step.
+
+## W74 at dt 0.1 after D736 (D737)
+
+M2.6, W74 amber fixture, seeds 42–81, dt 0.1: 9 clamps (0.23 per run), all behind a leader on another route.
+- **6 are MERGE_CLAMPS's J2 (late catch-up).** The minor crossed its give-way line from near rest (0.02–1.1 m/s),
+  with the major 3.7–10 s from the point (one standing 106 m away), so the 3 s `gapTime` held. The W74 major then
+  meets the merged car still at 2.8–6 m/s while it runs at 6.4–8.4 m/s, 0.07–0.46 m beyond `ax`, braking too late
+  for its maximum: in none does a stop at the maximum fit.
+- **1 diverge** (seed 77: the leader turning off to another path of the link, 1.1 m of its body still on the
+  follower's lane, both at about 6 m/s).
+- **1 creeping at a join** (seed 64: 0.09 m/s behind a car entering beside it, 2 m of its body off the route).
+- **1 cut-in on the same lane** from another path of the link (seed 80: a standing car 9 m ahead of a car at 12.6 m/s,
+  13 ticks before).
+
+None is the floor's to brake (no stop within the maximum), and the gap the minors took is the rule's. Recorded as a
+known limit, with MERGE_CLAMPS §5's J1 and J2; raising `gapTime` is a study input, not an engine change.
