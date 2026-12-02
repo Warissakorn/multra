@@ -301,3 +301,32 @@ clamps only 10.53 → 10.35 per run (D723).
 | BA283 | The same with `lineRest` off, and the first case under W74 | W99 still clamps off `lineRest`; W74 still clamps |
 
 `stopfloor` holds both.
+
+## 12. The final millimetres behind a creeping vehicle (D728)
+
+**Why ([evidence](../evidence/w99-remaining-clamps.md), D726).** With the amber keys (D727), what
+was left behind a vehicle was a follower at 0.25–0.37 m/s a few millimetres beyond the standstill
+gap of a leader at 0.0001–0.008 m/s. §10 fires, but its stop uses a 0.01 m guard, so the stop still
+passes this tick's cap; §8's "final millimetres" (a cap hit within the maximum is braking) reads only
+a standing leader.
+
+**The rule (owner, 2026-12-02, "เอาตามแนะนำ", question 3).** In §10's scope (and §11's for W99), when
+§10 fires and its floor's move still passes this tick's cap `now`, the follower lands at the cap
+instead: `−v² / (2·now)` if it must stop within the tick (`v·dt/2 ≥ now`), else
+`2·(now − v·dt) / dt²`, capped at the maximum. Beyond the maximum it still clamps. No threshold on
+the leader's speed.
+
+**Measured (Linux, headless, against D727).**
+- `multra-cli 42` and every shipped project, seeds 42–51: byte-identical, except `line-stop-lab`:
+  its one clamp → 0, delays unchanged.
+- The weaving sweep (seeds 42–81, ×0.6–×1.2): identical.
+- The amber sweeps (seeds 42–81), clamps per run at dt 0.1 / 0.25 / 0.5: W99 four-leg 0.25 / 0.05 /
+  0.25 → 0.00 / 0.05 / 0.25; W99 M2.6 1.20 / 1.20 / 1.73 → 0.65 / 1.20 / 1.73; W74 unchanged (out of
+  scope); headways and startup lost time unchanged.
+- `ctest` 261/261.
+
+| Row | Case | Asserts |
+|---|---|---|
+| BA284 | W99 and the prototype at 0.255 m/s, 6.7 mm beyond the standstill gap, behind 0.003 m/s; W99 at 3 m/s in 5 mm | Off (`lineRest` off; the prototype's switch off): it clamps (forcing). On: no clamp within 20 ticks. Beyond the maximum: it still clamps |
+
+`stopfloor` holds it.

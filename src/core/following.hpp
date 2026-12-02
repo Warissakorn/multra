@@ -17,7 +17,8 @@ double standstillGap(const DriverBehaviour&);
 // distance short of the vehicle's rear, so the floor stops there, not at the rear. `body` is the
 // physical vehicle leader; only with stopFloor and the prototype law's braking mode. §10 (D722, D724): behind a
 // slower moving `body`, only where a clamp is certain this tick or the next, as the cap credits the leader;
-// §11 (D725): that moving branch also for a W99 behaviour under lineRest, at CC0.
+// §11 (D725): that moving branch also for a W99 behaviour under lineRest, at CC0; §12 (D728): when its stop still
+// passes this tick's cap, it lands at the cap within the maximum.
 void standingVehicleFloor(FollowingResult& result, double speed, const Leader& body, const VehicleType&, const DriverBehaviour&, double dt);
 double desiredGap(const DriverBehaviour&, double driverFactor, double speed, std::optional<double> cc1Share = {}); // D647: W99 reads the driver's CC1
 // The one dispatcher for every car-following evaluation, own motion and hypothetical alike: the

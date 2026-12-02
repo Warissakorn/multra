@@ -73,3 +73,11 @@ Seeds 42–81 (the lab 42–51), committed code:
 | `line-stop-lab` (all W99) | 51 clamps in 10 runs → 1 | — | — |
 
 W74's clamps, which D723's floor barely moved, were amber holds too.
+
+## Outcome of question 3 (D728)
+
+[LINE_APPROACH §12](../reference/LINE_APPROACH.md#12-the-final-millimetres-behind-a-creeping-vehicle-d728): the final
+millimetres behind a creeping leader are braking. W99 amber sweeps at dt 0.1: four-leg 0.25 → 0.00 per run, M2.6
+1.20 → 0.65; `line-stop-lab` 1 → 0. What is left at dt 0.1 on M2.6 (26 clamps over 40 seeds): 12 joins from another route and 14 behind a creeping
+leader within 5 cm, not yet traced. A candidate, unverified: the cap the floor mirrors credits the follower's maximum,
+the engine's credits the leader's type and subtracts a hidden length.

@@ -83,7 +83,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   - W99 behind a slower leader: §10's floor now applies to W99 too (D725, LINE_APPROACH §11): clamps per run 8.4 → 5.1
     (four-leg), 33.8 → 18.1 (M2.6), headways unchanged. The rest were amber holds (D726): the fixtures and `line-stop-lab` now carry
     `amberDeceleration` 3.0 (D727; new `*-discharge-behaviour-amber.json`). W99 0.25 / 1.20 per run, W74 0.33, the lab 51 → 1.
-    Next: the final millimetres behind a creeping leader, measured first.
+    The final millimetres behind a creeping leader are braking (D728, LINE_APPROACH §12): W99 four-leg 0.00 per run at dt 0.1,
+    M2.6 0.65; the lab 0. Left on M2.6 (26 in 40 runs): 12 joins from another route (MERGE_CLAMPS), 14 creeping cases
+    not yet traced (candidate: §10's cap credit differs from the engine's); and the coarser time steps.
   - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
     value needs a citation (D178).
   - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.

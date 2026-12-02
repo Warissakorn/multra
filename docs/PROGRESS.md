@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -57,6 +57,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Owner:** "เอาตามแนะนำ". **D727:** new W99 and W74 discharge fixtures with `amberDeceleration` 3.0 (the pinned files
   stay), and `line-stop-lab`'s three test behaviours carry it (builder and file; the lab's test checks it). Clamps per run:
   W99 four-leg 5.08 → 0.25, M2.6 18.12 → 1.20, W74 four-leg 10.53 → 0.33; the lab 51 → 1 in 10 runs. `ctest` 261/261.
+- **D728 (question 3):** when §10 fires and its floor still passes this tick's cap (the 0.01 m guard), the follower lands
+  at the cap within the maximum (LINE_APPROACH §12, row BA284, forcing first). Against D727: every shipped project and the
+  pin byte-identical except `line-stop-lab` 1 → 0 clamps; weaving identical; W99 amber sweeps at dt 0.1: four-leg
+  0.25 → 0.00, M2.6 1.20 → 0.65; headways unchanged; `ctest` 261/261.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 

@@ -81,6 +81,11 @@ void standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, 
     if (own.distance > now || (own.speed > 0 && integrate(own.speed, -max, dt).distance > next)) {
         const double point = body.gap - standstillGap(b) + body.speed * body.speed / (2 * max);
         r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * std::max(0.01, point))));
+        // D728, the final millimetres: if that still passes this tick's cap (the 0.01 m guard), land at the cap instead.
+        if (integrate(speed, r.acceleration, dt).distance > now && now > 0) {
+            const double fit = speed * dt / 2 >= now ? -(speed * speed) / (2 * now) : 2 * (now - speed * dt) / (dt * dt);
+            r.acceleration = std::max(-max, std::min(r.acceleration, fit));
+        }
     }
 }
 double desiredGap(const DriverBehaviour& b, double driverFactor, double speed, std::optional<double> cc1Share) {

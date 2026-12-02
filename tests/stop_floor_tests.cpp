@@ -242,3 +242,14 @@ TEST(stopfloor, ba283_w99_scope_is_line_rest_and_w74_is_unchanged) { // BA283
     const auto a = stepSimulation(w99Placed(true, 0.05, 0.8, 0.37, true));
     CHECK(clamped(a, 1));
 }
+TEST(stopfloor, ba284_the_final_millimetres_behind_a_creeping_vehicle_are_braking) { // BA284
+    // D728, the cases left after D727 (four-leg, W99): 0.255 m/s, 6.7 mm beyond the standstill gap, behind 0.003 m/s.
+    // §10 fires, but stopping over its 0.01 m guard passes this tick's cap; landing at the cap fits the maximum.
+    CHECK(w99ClampsWithin(w99Placed(false, 0.0067, 0.255, 0.003), 1)); // forcing (lineRest off)
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.0067, 0.255, 0.003), 20));
+    // The prototype, the same case.
+    CHECK(clamped(tick(3, false, behindCreeping(0.0067, 0.255, 0.003)), 1)); // forcing
+    CHECK(!clampsWithin(true, behindCreeping(0.0067, 0.255, 0.003), 20));
+    // Beyond the maximum (3 m/s in 5 mm) it still clamps.
+    CHECK(w99ClampsWithin(w99Placed(true, 0.005, 3.0, 0.003), 1));
+}
