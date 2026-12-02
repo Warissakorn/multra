@@ -81,3 +81,12 @@ millimetres behind a creeping leader are braking. W99 amber sweeps at dt 0.1: fo
 1.20 → 0.65; `line-stop-lab` 1 → 0. What is left at dt 0.1 on M2.6 (26 clamps over 40 seeds): 12 joins from another route and 14 behind a creeping
 leader within 5 cm, not yet traced. A candidate, unverified: the cap the floor mirrors credits the follower's maximum,
 the engine's credits the leader's type and subtracts a hidden length.
+
+## The 14 creeping cases traced (D729)
+
+Instrumented step, M2.6, seeds 42–81, dt 0.1: in all 14 the follower's move equalled the cap to six decimals.
+It passed it by 1e-18 to 2e-5 m: 11 by under a micrometre (the two sums round differently; §10 credits the
+leader the follower's maximum braking, the engine the leader's type's), two by 13–20 µm, behind leaders at
+0.025–0.031 m/s, where the credit differs, and one (0.021 m/s, leader on another route) by 20 µm because its
+stop is beyond the maximum. The landing now uses the engine's cap (LINE_APPROACH §12, D729): 26 → 13 clamps,
+all 13 behind a leader on another route.

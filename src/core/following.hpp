@@ -18,8 +18,10 @@ double standstillGap(const DriverBehaviour&);
 // physical vehicle leader; only with stopFloor and the prototype law's braking mode. §10 (D722, D724): behind a
 // slower moving `body`, only where a clamp is certain this tick or the next, as the cap credits the leader;
 // §11 (D725): that moving branch also for a W99 behaviour under lineRest, at CC0; §12 (D728): when its stop still
-// passes this tick's cap, it lands at the cap within the maximum.
-void standingVehicleFloor(FollowingResult& result, double speed, const Leader& body, const VehicleType&, const DriverBehaviour&, double dt);
+// passes this tick's cap, it lands at the cap within the maximum. True when §10's moving branch bound, and the caller
+// then calls landAtCap with the engine's own cap for that move (D729: the cap credits the leader its own type's maximum).
+bool standingVehicleFloor(FollowingResult& result, double speed, const Leader& body, const VehicleType&, const DriverBehaviour&, double dt);
+void landAtCap(FollowingResult& result, double speed, double cap, const VehicleType&, double dt);
 double desiredGap(const DriverBehaviour&, double driverFactor, double speed, std::optional<double> cc1Share = {}); // D647: W99 reads the driver's CC1
 // The one dispatcher for every car-following evaluation, own motion and hypothetical alike: the
 // prototype above, w74Acceleration with the driver's traits and the previous tick's state, or

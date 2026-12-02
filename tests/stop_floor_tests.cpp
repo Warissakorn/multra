@@ -253,3 +253,34 @@ TEST(stopfloor, ba284_the_final_millimetres_behind_a_creeping_vehicle_are_brakin
     // Beyond the maximum (3 m/s in 5 mm) it still clamps.
     CHECK(w99ClampsWithin(w99Placed(true, 0.005, 3.0, 0.003), 1));
 }
+namespace {
+// D729: W99 placed at an arbitrary position, the follower of `followerMax` braking and the leader a car.
+SimState w99At(double at, double room, double speed, double leaderSpeed, double followerMax) {
+    auto s = w99Head(true);
+    auto soft = s.vehicleTypes.front(); soft.id = "soft"; soft.maxDeceleration = followerMax;
+    s.vehicleTypes.push_back(soft);
+    const double length = s.vehicleTypes.front().length;
+    auto follower = test::vehicle(1, at - length - 1.5 - room, speed); follower.vehicleTypeId = "soft";
+    auto state = test::withVehicles(s, {test::vehicle(2, at, leaderSpeed), follower});
+    for (auto& v : state.vehicles) v.w99Trait = w99Trait(state.seed, v.id);
+    return state;
+}
+}
+TEST(stopfloor, ba285_the_final_millimetres_land_inside_the_engines_own_cap) { // BA285
+    // D729, M2.6's cases left after D728: the landing missed the cap by 1e-18 to 2e-5 m. The cap credits the leader its
+    // own type's maximum, not the follower's, and is summed in another order.
+    const double rows[][3] = {{0.0268754, 0.557017, 3.18469e-05}, {0.0125774, 0.323514, 0.000388354}, {0.0138157, 0.285314, 6.08159e-05},
+        {0.0210359, 0.496057, 0.000170718}, {0.0146535, 0.307059, 0.0246311}, {0.0110887, 0.303609, 0.0196597}, {0.0130752, 0.334931, 0.00483589},
+        {0.0234922, 0.528771, 0.00416213}, {0.00776997, 0.275269, 0.00181846}, {0.0216896, 0.581111, 0.000146516}, {0.0127115, 0.292428, 0.00231416},
+        {0.0142043, 0.298364, 0.0306574}};
+    const double positions[] = {60, 61.237, 73.71828, 87.31415926, 99.9};
+    int clamps = 0, cases = 0;
+    for (const double max : {test::straight().vehicleTypes.front().maxDeceleration, 6.0})
+        for (const double at : positions)
+            for (const auto& r : rows) {
+                if (r[1] * r[1] / (2 * max) > r[0]) continue; // beyond this follower's maximum: a clamp stays a clamp
+                ++cases; clamps += w99ClampsWithin(w99At(at, r[0], r[1], r[2], max), 1);
+            }
+    CHECK(cases > 100);
+    CHECK(clamps == 0);
+}

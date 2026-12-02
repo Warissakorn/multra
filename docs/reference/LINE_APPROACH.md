@@ -316,6 +316,16 @@ instead: `−v² / (2·now)` if it must stop within the tick (`v·dt/2 ≥ now`)
 `2·(now − v·dt) / dt²`, capped at the maximum. Beyond the maximum it still clamps. No threshold on
 the leader's speed.
 
+**The cap it lands at (D729, 2026-12-02).** The landing uses the engine's own cap for that move (`tickCap`,
+MERGE_CLAMPS §2 B), not §10's mirror of it, one nanometre inside it: the mirror credits the leader the
+follower's maximum braking where the engine credits the leader its own type's, and the two sums round
+differently. The landing applies only where the vehicle leader's cap binds, not a nearer hold. §10's trigger
+keeps the mirror. Measured against D728: every shipped project, the pin and the weaving sweep identical
+except one `line-stop-lab` queue-length mean at its 15th digit; W99 amber sweeps, clamps per run at dt 0.1 /
+0.25 / 0.5: four-leg 0.00 / 0.05 / 0.25 → 0.00 / 0.05 / 0.20, M2.6 0.65 / 1.20 / 1.73 → 0.33 / 0.42 / 1.40;
+headways and startup lost time unchanged. Left on M2.6 at dt 0.1 (13 in 40 runs): all behind a leader on
+another route, 12 joins and one at 0.02 m/s whose stop is beyond the maximum.
+
 **Measured (Linux, headless, against D727).**
 - `multra-cli 42` and every shipped project, seeds 42–51: byte-identical, except `line-stop-lab`:
   its one clamp → 0, delays unchanged.
@@ -328,5 +338,6 @@ the leader's speed.
 | Row | Case | Asserts |
 |---|---|---|
 | BA284 | W99 and the prototype at 0.255 m/s, 6.7 mm beyond the standstill gap, behind 0.003 m/s; W99 at 3 m/s in 5 mm | Off (`lineRest` off; the prototype's switch off): it clamps (forcing). On: no clamp within 20 ticks. Beyond the maximum: it still clamps |
+| BA285 | W99, M2.6's twelve cases left after D728 (5–27 mm beyond CC0, 0.27–0.58 m/s, behind 0.00003–0.03 m/s), at five positions on the road, the follower's maximum 8 or 6 m/s² behind a car's 8 | Every case whose stop fits the follower's maximum: no clamp on the tick (forcing: 55 of 120 clamped under D728) |
 
 `stopfloor` holds it.

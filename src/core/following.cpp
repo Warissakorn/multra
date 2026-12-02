@@ -57,23 +57,23 @@ FollowingResult followingAcceleration(double speed, double desiredSpeed, double 
     return {std::max(-type.maxDeceleration, acceleration), mode};
 }
 double standstillGap(const DriverBehaviour& b) { return b.w74 ? b.w74->ax : b.w99 ? b.w99->cc0 : b.standstillDistance; }
-void standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, const VehicleType& type, const DriverBehaviour& b,
+bool standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, const VehicleType& type, const DriverBehaviour& b,
                           double dt) {
-    if (speed <= 0) return;
+    if (speed <= 0) return false;
     const bool prototype = b.stopFloor && !b.w74 && !b.w99 && r.mode == FollowingMode::braking;
     const bool w99 = b.w99 && b.lineRest; // LINE_APPROACH §11 (D725): §10's moving floor, in any W99 mode
-    if (!prototype && !w99) return;
+    if (!prototype && !w99) return false;
     const double room = std::max(0.01, body.gap - b.standstillDistance);
     if (body.speed == 0) {
-        if (!prototype) return; // W99 at rest behind a vehicle is LINE_QUEUE Q2's (D656)
+        if (!prototype) return false; // W99 at rest behind a vehicle is LINE_QUEUE Q2's (D656)
         r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * room)));
-        return;
+        return false;
     }
     // LINE_APPROACH §10 (D722, D724): behind a moving vehicle, only where a clamp is certain: the law's own move passes
     // this tick's cap, or, after the law's own tick with the leader at its speed, not even the maximum fits inside the
     // next tick's. The cap credits the leader one tick of maximum braking (MERGE_CLAMPS §2 B; here the follower's type's
     // maximum). Then the stop at the leader's worst-case stop point, capped at the maximum.
-    if (speed <= body.speed) return;
+    if (speed <= body.speed) return false;
     const double max = type.maxDeceleration;
     const double credit = body.speed >= max * dt ? body.speed * dt - 0.5 * max * dt * dt : body.speed * body.speed / (2 * max);
     const auto own = integrate(speed, r.acceleration, dt);
@@ -81,12 +81,16 @@ void standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, 
     if (own.distance > now || (own.speed > 0 && integrate(own.speed, -max, dt).distance > next)) {
         const double point = body.gap - standstillGap(b) + body.speed * body.speed / (2 * max);
         r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * std::max(0.01, point))));
-        // D728, the final millimetres: if that still passes this tick's cap (the 0.01 m guard), land at the cap instead.
-        if (integrate(speed, r.acceleration, dt).distance > now && now > 0) {
-            const double fit = speed * dt / 2 >= now ? -(speed * speed) / (2 * now) : 2 * (now - speed * dt) / (dt * dt);
-            r.acceleration = std::max(-max, std::min(r.acceleration, fit));
-        }
+        return true;
     }
+    return false;
+}
+void landAtCap(FollowingResult& r, double speed, double cap, const VehicleType& type, double dt) {
+    // §12 (D728, D729): the engine's own cap, a nanometre inside it so the sums' rounding cannot pass it.
+    const double at = cap - 1e-9;
+    if (speed <= 0 || at <= 0 || integrate(speed, r.acceleration, dt).distance <= at) return;
+    const double fit = speed * dt / 2 >= at ? -(speed * speed) / (2 * at) : 2 * (at - speed * dt) / (dt * dt);
+    r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, fit));
 }
 double desiredGap(const DriverBehaviour& b, double driverFactor, double speed, std::optional<double> cc1Share) {
     if (b.w74) return b.w74->ax + (b.w74->bxAdd + b.w74->bxMult * driverFactor) * std::sqrt(std::max(speed, 0.1));

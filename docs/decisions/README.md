@@ -197,3 +197,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D726](RECORD.md#d726) — W99's remaining clamps are 93–96 % amber holds (fixtures without amberDeceleration); questions asked
 [D727](RECORD.md#d727) — amber versions of the W99/W74 fixtures; line-stop-lab's test behaviours carry amberDeceleration 3.0
 [D728](RECORD.md#d728) — the final millimetres behind a creeping vehicle are braking (LINE_APPROACH §12)
+[D729](RECORD.md#d729) — §12's landing uses the engine's own cap: W99 M2.6 clamps 0.65 → 0.33 per run
