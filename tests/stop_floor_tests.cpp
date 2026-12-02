@@ -235,12 +235,11 @@ TEST(stopfloor, ba282_w99_behind_a_creeping_vehicle_a_certain_clamp_is_braked_in
     // The clamp a tick later: 1.0 m/s, 0.1 m beyond CC0, behind 0.05.
     CHECK(!w99ClampsWithin(w99Placed(true, 0.1, 1.0, 0.05), 20));
 }
-TEST(stopfloor, ba283_w99_scope_is_line_rest_and_w74_is_unchanged) { // BA283
+TEST(stopfloor, ba283_w99_scope_is_line_rest) { // BA283
     // W99 with lineRest off: the floor stays out (a forcing of BA282 above).
     CHECK(w99ClampsWithin(w99Placed(false, 0.1, 1.0, 0.05), 20));
-    // W74 under lineRest stays out (D723 measured it barely helps): BA282's first case still clamps.
-    const auto a = stepSimulation(w99Placed(true, 0.05, 0.8, 0.37, true));
-    CHECK(clamped(a, 1));
+    // W74 joined the scope by D734 (BA286): with lineRest off, BA282's first case still clamps under W74.
+    CHECK(clamped(stepSimulation(w99Placed(false, 0.05, 0.8, 0.37, true)), 1));
 }
 TEST(stopfloor, ba284_the_final_millimetres_behind_a_creeping_vehicle_are_braking) { // BA284
     // D728, the cases left after D727 (four-leg, W99): 0.255 m/s, 6.7 mm beyond the standstill gap, behind 0.003 m/s.
@@ -283,4 +282,13 @@ TEST(stopfloor, ba285_the_final_millimetres_land_inside_the_engines_own_cap) { /
             }
     CHECK(cases > 100);
     CHECK(clamps == 0);
+}
+TEST(stopfloor, ba286_w74_behind_a_creeping_vehicle_a_certain_clamp_is_braked_instead) { // BA286
+    // D734: LINE_APPROACH §10–§12 for W74 under lineRest, as §11 for W99. BA282's cases at W74's ax (2 m).
+    CHECK(w99ClampsWithin(w99Placed(false, 0.05, 0.8, 0.37, true), 1)); // forcing: lineRest off, it clamps
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.05, 0.8, 0.37, true), 20));
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.1, 1.0, 0.05, true), 20));
+    // BA284's final millimetres (D728), and beyond the maximum it still clamps.
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.0067, 0.255, 0.003, true), 20));
+    CHECK(w99ClampsWithin(w99Placed(true, 0.005, 3.0, 0.003, true), 1));
 }

@@ -61,11 +61,11 @@ bool standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, 
                           double dt) {
     if (speed <= 0) return false;
     const bool prototype = b.stopFloor && !b.w74 && !b.w99 && r.mode == FollowingMode::braking;
-    const bool w99 = b.w99 && b.lineRest; // LINE_APPROACH §11 (D725): §10's moving floor, in any W99 mode
-    if (!prototype && !w99) return false;
+    const bool wiedemann = (b.w99 || b.w74) && b.lineRest; // LINE_APPROACH §11 (D725), and W74 (D734): §10's moving floor, any mode
+    if (!prototype && !wiedemann) return false;
     const double room = std::max(0.01, body.gap - b.standstillDistance);
     if (body.speed == 0) {
-        if (!prototype) return false; // W99 at rest behind a vehicle is LINE_QUEUE Q2's (D656)
+        if (!prototype) return false; // W99 and W74 at rest behind a vehicle: LINE_QUEUE Q2 (D656)
         r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * room)));
         return false;
     }

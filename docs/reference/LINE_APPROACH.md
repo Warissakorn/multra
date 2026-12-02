@@ -284,8 +284,14 @@ no more.
 **The rule (owner, 2026-12-02, "ขยาย D722 ไปใช้กับ W99 ตามแนะนำ").** §10's moving branch, unchanged,
 also for a W99 behaviour under `lineRest` (every W99 behaviour since D677), in any W99 mode, with
 `CC0` as the standstill gap. The standing branch stays the prototype's: a W99 vehicle behind a
-vehicle at rest already stops by LINE_QUEUE Q2 (D656). W74 stays out: the same variant moved its
-clamps only 10.53 → 10.35 per run (D723).
+vehicle at rest already stops by LINE_QUEUE Q2 (D656). W74 stayed out: the same variant moved its
+clamps only 10.53 → 10.35 per run (D723), but those were amber holds (D727).
+
+**W74 too (D734, owner "เอาตามแนะนำ", [evidence](../evidence/w74-moving-floor.md)).** The same branch, and §12, for a
+W74 behaviour under `lineRest`, with `ax` as the standstill gap. Against D732: every shipped project, the pin and
+the weaving sweep byte-identical; `multra-w74-discharge-sweep` (amber fixture, seeds 42–81) clamps per run at dt
+0.1 / 0.25 / 0.5: four-leg 0.33 / 0.25 / 0.82 → 0.03 / 0.03 / 0.23, M2.6 2.25 / 1.27 / 3.85 → 0.23 / 0.47 / 1.02;
+headways and startup lost time unchanged to the fourth decimal.
 
 **Measured (Linux, headless, against D724).**
 - `multra-cli 42` and every shipped project, seeds 42–51: byte-identical except `line-stop-lab`, the
@@ -298,9 +304,10 @@ clamps only 10.53 → 10.35 per run (D723).
 | Row | Case | Asserts |
 |---|---|---|
 | BA282 | W99 (§5's fixture), 0.8 m/s, 0.05 m beyond CC0, behind 0.37 m/s; and 1.0 m/s, 0.1 m beyond, behind 0.05 m/s | `lineRest` off: it clamps (forcing). On: no clamp within 20 ticks |
-| BA283 | The same with `lineRest` off, and the first case under W74 | W99 still clamps off `lineRest`; W74 still clamps |
+| BA283 | The same with `lineRest` off, under W99 and under W74 | Each still clamps (D734: W74 under `lineRest` is BA286's) |
+| BA286 | BA282's cases and BA284's final millimetres under W74 (`ax` 2 m); 3 m/s in 5 mm | `lineRest` off: it clamps (forcing). On: no clamp within 20 ticks; beyond the maximum it still clamps |
 
-`stopfloor` holds both.
+`stopfloor` holds them.
 
 ## 12. The final millimetres behind a creeping vehicle (D728)
 
