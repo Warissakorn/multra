@@ -64,7 +64,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **D729 ("ทำต่อตามแนะนำ"):** the 14 creeping M2.6 cases traced: the landing passed the cap by 1e-18 to 2e-5 m (the
   mirror's credit and rounding). §12 now lands one nanometre inside the engine's own cap (row BA285, forcing first:
   55 of 120). Against D728: projects, pin and weaving identical but one `line-stop-lab` mean at the 15th digit; W99 M2.6
-  0.65 / 1.20 / 1.73 → 0.33 / 0.42 / 1.40 per run, four-leg dt 0.5 0.25 → 0.20; headways unchanged; 1870/1870.
+  0.65 / 1.20 / 1.73 → 0.33 / 0.42 / 1.40 per run, four-leg dt 0.5 0.25 → 0.20; headways unchanged; 1870/1870, `ctest` 261/261, sanitizer clean.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
