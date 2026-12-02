@@ -1,5 +1,7 @@
 # RULE_LOOKBACK — how far upstream a priority rule looks (contract)
 
+> **Status:** G1R-1 (§8) is built (D732). §1–§7 are the history: G1R was measured and kept out (D675).
+
 Written 2026-11-26 (D674). It is a contract with measured options; **nothing is implemented**. The owner asked for
 D672's E2: "เขียน contract E2 และวัดทางเลือก". The measurements are in
 [rule-lookback-options](../evidence/rule-lookback-options.md).
@@ -140,13 +142,16 @@ only for a span that would block. The first ordering (route first) cost +3.25 % 
 major car inside the gap time. On M2.6, before `connector-50` and `connector-53` lies a 37 m lane (58 m in all, more
 than a 3 s gap covers at 16 m/s); before `connector-52` a 7 m section ending at a signal head.
 
-**Rows (for the code, once chosen).** PR18–PR20 of §6 with the car one segment upstream, and:
+**Rows** (`tests/priority_rule_tests.cpp`; PR18–PR20 of §6 with the car one segment upstream, and):
 
 | Row | What | Pass |
 |---|---|---|
 | PR22 | A major car one segment upstream, routed elsewhere (its route leaves before the conflict segment) | Does not hold |
 | PR23 | A major car upstream with a red head at the start of the conflict segment | Does not hold |
 | PR24 | Every shipped project but M2.6 and Ratchada–Lat Phrao, and `multra-cli 42` | Byte-identical |
+
+**PR17 changes (D732).** A front exactly at the conflict segment's start has still not entered it (D673), but the
+rule now reads the segment before: 3 m from the marker, within the headway, it holds from there.
 
 **The session's recommendation.** Adopt G1R-1. D675 kept G0 because +3.3 % bought almost nothing. Here +0.9–1.2 %
 removes 12 of W99's 13 M2.6 clamps and 9 of the prototype's 10, a release the rule was written to refuse.

@@ -6,6 +6,7 @@
 #include "detail.hpp"
 #include "following.hpp"
 #include "line_stop.hpp"
+#include "rule_lookback.hpp"
 #include "join_anticipation.hpp"
 #include "lanes.hpp"
 #include "lateral.hpp"
@@ -311,6 +312,8 @@ SimState stepSimulation(SimState&& state, double dt) {
                 else if (span.speed > 0 && reach / span.speed < needGap) giveWay = true;
                 if (giveWay) break;
             }
+            if (!giveWay && !goes) // RULE_LOOKBACK §8 (D731): one segment upstream, routed onto the conflict segment, not past a red
+                giveWay = upstreamBlocks(scenario, index, routeRule.ruleIndex, spans, buckets, vehicles, refs, headColors, vehicle.id, blocks, needGap);
             if (!giveWay) continue;
             holdCap = std::min(holdCap, std::max(0.0, gap)); giveWayLine = std::min(giveWayLine, std::max(0.0, gap));
             if (!leader || gap < leader->gap) leader = Leader{gap, 0, 0};

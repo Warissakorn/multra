@@ -232,7 +232,52 @@ TEST(priority_rule, pr17_a_front_exactly_at_the_segment_start_has_not_entered) {
     s.routes.push_back({"upRoute", {"majorUp", "major"}});
     s.priorityRules = {{"rule#0", "minor", 100, "major", 3, 3, 5}}; // a marker 3 m in, as a 2.73 m connector's end
     CHECK(!goes(s, {onMajor(2, 50.5, 0, "car", "upRoute")})); // forcing: 0.5 m in, within the headway, it holds
-    CHECK(goes(s, {onMajor(2, 50, 0, "car", "upRoute")}));    // exactly at the start: not entered
+    // Exactly at the start it has not entered the segment, but since D731 (RULE_LOOKBACK §8) the rule also reads the
+    // segment before: 3 m from the marker, within the headway, it holds from there.
+    CHECK(!goes(s, {onMajor(2, 50, 0, "car", "upRoute")}));
     s.priorityRules = {{"rule#0", "minor", 100, "major", 0, 3, 5}}; // the marker at the start itself
     CHECK(!goes(s, {onMajor(2, 50, 0, "car", "upRoute")}));
+}
+
+// RULE_LOOKBACK §8 (D731, G1R-1): the rule also tests a major car one segment upstream of its conflict segment, routed
+// onto it, unless a head that is not green stands between it and the marker. The marker is 3 m in, as a short connector.
+namespace {
+Scenario upstream(std::optional<SignalColor> headAtStart = {}, std::optional<double> headUp = {}) {
+    auto s = crossing(3, 5);
+    s.segments[1].length = 30; // "major" is the short conflict segment
+    s.segments.push_back({"majorUp", 50, {"major", "side"}});
+    s.segments.push_back({"side", 50, {}});
+    s.segments.push_back({"majorUp2", 50, {"majorUp"}});
+    s.routes.push_back({"upRoute", {"majorUp", "major"}});
+    s.routes.push_back({"sideRoute", {"majorUp", "side"}});
+    s.routes.push_back({"farUpRoute", {"majorUp2", "majorUp", "major"}});
+    s.priorityRules = {{"rule#0", "minor", 100, "major", 3, 3, 5}};
+    if (headAtStart || headUp) s.signalPrograms = {{"p", 0, {{60, headAtStart.value_or(SignalColor::red)}}}};
+    if (headAtStart) s.signalHeads.push_back({"h0", "major", 0, "p"});
+    if (headUp) s.signalHeads.push_back({"h1", "majorUp", *headUp, "p"});
+    return s;
+}
+}
+TEST(priority_rule, pr18_a_major_car_one_segment_upstream_inside_the_gap_time_holds_the_minor) { // PR18
+    // 13 m from the marker at 10 m/s: 1.3 s, inside the 3 s gap time. Today the rule reads only "major" (the forcing).
+    CHECK(!goes(upstream(), {onMajor(2, 40, 10, "car", "upRoute")}));
+    // 43 m from the marker at 10 m/s (4.3 s): outside the gap time, it goes.
+    CHECK(goes(upstream(), {onMajor(2, 10, 10, "car", "upRoute")}));
+    // Two segments upstream, 68 m at 30 m/s (2.3 s), inside the gap time: the look is one segment, so it goes.
+    CHECK(goes(upstream(), {onMajor(2, 35, 30, "car", "farUpRoute")}));
+}
+TEST(priority_rule, pr19_a_red_head_ahead_of_the_upstream_car_ends_the_look) { // PR19
+    CHECK(goes(upstream({}, 45.0), {onMajor(2, 40, 10, "car", "upRoute")}));                // red at 45 m on majorUp
+    CHECK(!goes(upstream(SignalColor::green, 45.0), {onMajor(2, 40, 10, "car", "upRoute")})); // green: it holds
+    CHECK(!goes(upstream({}, 30.0), {onMajor(2, 40, 10, "car", "upRoute")}));               // red behind the car: it holds
+}
+TEST(priority_rule, pr20_a_standing_major_car_upstream_beyond_the_headway_does_not_hold) { // PR20
+    CHECK(goes(upstream(), {onMajor(2, 40, 0, "car", "upRoute")}));
+}
+TEST(priority_rule, pr22_an_upstream_car_routed_elsewhere_does_not_hold) { // PR22
+    CHECK(goes(upstream(), {onMajor(2, 40, 10, "car", "sideRoute")}));
+}
+TEST(priority_rule, pr23_a_red_head_at_the_start_of_the_conflict_segment_ends_the_look) { // PR23
+    CHECK(goes(upstream(SignalColor::red), {onMajor(2, 40, 10, "car", "upRoute")}));
+    CHECK(!goes(upstream(SignalColor::green), {onMajor(2, 40, 10, "car", "upRoute")}));
 }

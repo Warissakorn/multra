@@ -264,6 +264,11 @@ struct RouteHead { std::size_t headIndex{}; double partStart{}; };
 // The same idea for a priority rule: a rule whose yield segment lies on this route, with the start
 // station of the first route part carrying it, so the stop line is a route coordinate.
 struct RouteRule { std::size_t ruleIndex{}; double partStart{}; };
+// RULE_LOOKBACK §8 (D731): per rule, the segments whose `next` is its conflict segment (with the distance from a
+// segment's start to the marker and its heads), the conflict segment's heads at or before the marker, and per route
+// whether it reaches the conflict segment.
+struct RuleLookback { struct Upstream { std::size_t segment{}; double toMarker{}; std::vector<std::size_t> heads; };
+    std::vector<Upstream> upstream; std::vector<std::size_t> headsBeforeMarker; std::vector<char> routeReaches; };
 // A conflict zone one of whose sides lies on this route, in route distances resolved once.
 // `entryAt`/`exitAt` bound the area along this route: a route joining the chain part way is in
 // the area from where it joins, one leaving part way is out where it leaves. For a minor role,
@@ -305,6 +310,7 @@ struct ScenarioIndex {
     // search by id. SIZE_MAX when the rule names a segment that does not exist; validation
     // rejects that scenario, but a hand-built index must not read out of bounds before it does.
     std::vector<std::size_t> conflictSegmentOfRule;  // parallel to Scenario::priorityRules
+    std::vector<RuleLookback> lookbackOfRule;        // parallel to Scenario::priorityRules (D731)
     // D606: per rule, which vehicle types wait at its line and which block at its marker, indexed
     // by Scenario::vehicleTypes; an empty row is every type. Both empty without a filtered rule.
     std::vector<std::vector<bool>> yieldTypesOfRule, blockTypesOfRule;

@@ -6,6 +6,7 @@
 #include "detail.hpp"
 #include "lateral.hpp"
 #include "join_anticipation.hpp"
+#include "rule_lookback.hpp"
 #include <cstdint>
 
 namespace multra {
@@ -117,6 +118,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         index.conflictSegmentOfRule.push_back(found == scenario.segments.end() ? SIZE_MAX :
             static_cast<std::size_t>(found - scenario.segments.begin()));
     }
+    indexRuleLookback(scenario, index); // RULE_LOOKBACK §8 (D731)
     // D606: type masks only when some authored marker rule filters, so a merge-only run builds none.
     const auto mask = [&](const std::optional<std::vector<std::string>>& ids) {
         std::vector<bool> row;

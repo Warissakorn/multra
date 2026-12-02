@@ -44,6 +44,7 @@ and then the step is unchanged to the bit.
 | `w99_types.hpp` | `W99Parameters` (CC0–CC9) | [W99](../../docs/reference/W99.md) §5 |
 | `w74_types.hpp` | `W74Parameters`, a driver's `W74Traits` and `W74State`, `PerceptionParameters` | [W74](../../docs/reference/W74.md), [PERCEPTION](../../docs/reference/PERCEPTION.md) §6 |
 | `join_anticipation.*` | `indexJoins`, `joinEntries`, `anticipateJoin`: a second following law across a join, only with `clampRules.joinAnticipation` | [JOIN_ANTICIPATION](../../docs/reference/JOIN_ANTICIPATION.md) |
+| `rule_lookback.*` | `indexRuleLookback`, `upstreamBlocks`: a priority rule also reads the segment before its conflict segment, up to a head that is not green (D731) | [RULE_LOOKBACK](../../docs/reference/RULE_LOOKBACK.md) §8 |
 | `perception.*` | Perception keys and ranges, the reaction-time action FIFO, `perceivedLeaders` | [PERCEPTION](../../docs/reference/PERCEPTION.md) |
 | `lateral_types.hpp` | `DrivingSide`, the compiled `SegmentCrossSection` | [LATERAL](../../docs/reference/LATERAL.md) |
 | `text.hpp` | `isBlank`: the one blank-id rule (empty or only spaces, tabs, line breaks) every validator and codec uses (D600) | [PROJECT_SCHEMA](../../docs/reference/PROJECT_SCHEMA.md) |
