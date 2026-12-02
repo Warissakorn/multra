@@ -34,8 +34,10 @@ main after PR #236; built 2026-11-30). Artifact `multra-windows-x64` expires 202
 
 ## C — Run view (the 125 % screen)
 
-17. **Dynamic assignment page** (listed 2026-11-13, D552, DYNAMIC_ASSIGNMENT §17). Open a project with a
-    routing decision. In *Results → Micro → Dynamic assignment*, Run at Micro, then at Meso (the seed is greyed).
+17. **Dynamic assignment page** (listed 2026-11-13, D552, DYNAMIC_ASSIGNMENT §17). Open
+    `c17-meso-two-route.traffic.json` (sent in chat on 2026-12-02): M11.5's fixture (`tools/meso_two_route_network.hpp`)
+    saved as a file. No shipped project runs at Meso: their Links have no `linkType`, so Meso refuses them with
+    `MACRO_LINK_TYPE_MISSING` (the owner met this on 2026-12-02). In *Results → Micro → Dynamic assignment*, Run at Micro, then at Meso (the seed is greyed).
     Check four things: the δ and cell tables fit; Cancel stops; *Apply weights* is one Undo step and greys after any
     edit; *Save route costs…* writes a file. Is the page where you expect it, and is the wording clear in
     Thai? *Owner:*

@@ -14,6 +14,11 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   (`missedExitAfter` is in seconds). No change made.
 - **Owner:** "C16 ผ่าน" — Run settings → Random streams (`shared` and `perInput`, a new project's and a shipped
   project's default, the Compare page's refusal line; D510). C16 leaves the Windows sheet.
+- **Owner, on C17:** "รัน meso ไม่ได้", with the line `MACRO_LINK_TYPE_MISSING: network.links[0].linkType and 11 more`
+  on a 12-Link four-leg. The refusal is by design (MESO_ASSIGNMENT, MACRO_NETWORK §4: no default link type), but the
+  sheet sent the owner to "a project with a routing decision", and no shipped project has link types. The M11.5
+  fixture is now saved as `c17-meso-two-route.traffic.json` and sent in chat; headless, it runs at Micro (8
+  iterations) and at Meso (6). C17's text names the file.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
