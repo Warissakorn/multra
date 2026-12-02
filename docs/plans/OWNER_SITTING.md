@@ -267,7 +267,8 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     0 → 2 of 5, U-a 0 of 5 (follow-up 13.7 → 6.5 s, HCM 3.3). Nothing was tuned. Do these figures replace the
     first runs as M6's verdicts (the first runs kept as history)? *Session's recommendation:* yes. They are what the
     engine a user runs gives, and the change came from line-stop rules adopted for their own reasons (D677,
-    D722–D736), not from M6. M6 stays open on U and `x` 0.85 either way. *Owner:*
+    D722–D736), not from M6. M6 stays open on U and `x` 0.85 either way. *Owner:* **"เอาตามแนะนำ", 2026-12-02: the re-run
+    figures are M6's verdicts; the first runs stay as history (D740). Closed.**
 
 ## C–I — on the Windows machine
 

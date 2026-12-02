@@ -107,6 +107,6 @@ is saturated. The CIs at `x` 1.0 and 1.05 are wide (± 14 and ± 22 s), as they 
 
 ## What this decides
 
-Nothing by itself: whether these figures replace the first runs as M6's verdicts is the owner's call (D739). The gate stays open: U-a misses at every
+The owner took these figures as M6's verdicts, the first runs kept as history ("เอาตามแนะนำ", D740). The gate stays open: U-a misses at every
 level, U-c at three, and S2-a and S2-b at `x` 0.85. The misses are still the uncalibrated engine's known deviations
 (D544), and calibration still waits for independent data (U-e inD, R7; Thai data, Q4 (d)).

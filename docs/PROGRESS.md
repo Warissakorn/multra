@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -104,6 +104,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   tuned): S1-a 1,944 → 1,895 veh/h (pass); S2-c 3/3; S2-b 1 → 3 and S2-a 0 → 3 of 4; U-c 0 → 2 of 5, U-a 0 of 5 (follow-up
   13.7 → 6.5 s: the Stop follower now stands at its line). Asked as OWNER_SITTING item 55 whether these replace the
   first runs as M6's verdicts ([evidence](evidence/m6-rerun.md)).
+- **Owner:** "เอาตามแนะนำ" on item 55. **D740:** the re-run's figures are M6's verdicts; the first runs stay as
+  history. The gate stays open on U and S2 at `x` 0.85.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
