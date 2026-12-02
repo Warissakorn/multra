@@ -99,7 +99,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   +0.48 % (D627's bar +0.5 %; variants of the same search swung ±0.3 % by code layout, one to +0.54 %, so the dispatch
   moved from the inline search to phase 1's call); a threshold of 4 cost the benchmark +6.15 %. Event hashes identical on every project and
   the study, also with the sorted path on every tick. Three rows compare it with the scan; the rounded-tie row was added
-  after disabling the tie rule passed the first.
+  after disabling the tie rule passed the first. `ctest` 261/261; sanitizer 1880/1880, clean.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
