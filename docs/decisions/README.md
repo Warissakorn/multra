@@ -211,3 +211,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D740](RECORD.md#d740) — the M6 re-run's figures are M6's verdicts; the first runs are history
 [D741](RECORD.md#d741) — independent data for M6: NGSIM open but not usable for an own figure; a published Peachtree figure asked (item 56)
 [D742](RECORD.md#d742) — S1-g ([AbdelRahim11], 1,773 veh/h) shown; contract M6_S1_RUN §8 and MS12 before code
+[D743](RECORD.md#d743) — S1-g: 1,876 veh/h against 1,773 (+5.8 %, shown); lost time 0.35 against 1.79 s

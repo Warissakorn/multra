@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -110,6 +110,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   file is one period without a matching signal time base, so no figure of the session's own; a published one from the same
   data ([AbdelRahim11], 1,773 veh/h through-only) is OWNER_SITTING item 56; inD needs the owner's application
   ([evidence](evidence/m6-ngsim-sources.md)).
+- **Owner:** "ตามแนะนำ" on item 56: (a). **D742:** S1-g is [AbdelRahim11], shown; contract M6_S1_RUN §8 and row MS12 first,
+  then the reduction. **D743:** run on `dff706d`: 1,876.4 veh/h against 1,773 (+5.8 %, a miss, shown); lost time 0.35 against
+  1.79 s, mostly the front-against-rear crossing. Every other S1 figure equals D739's ([evidence](evidence/m6-s1g-run.md)).
+  `m6s1` 11/11 (sanitizer clean), `ctest -R m6|doc` 15/15.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 

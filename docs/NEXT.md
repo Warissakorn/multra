@@ -106,7 +106,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   M6's verdicts (owner, D740); the first runs are history. Calibration still waits for independent data (R7 inD,
   Q4 (d)); S1's part of the gate is S1-a alone (D720). Independent data searched (D741,
   [evidence](evidence/m6-ngsim-sources.md)): NGSIM is open but its Peachtree file is one period with no usable signal
-  time base; a published Peachtree figure (1,773 veh/h) is shown as S1-g (D742, M6_S1_RUN §8); inD needs the owner's application.
+  time base; a published Peachtree figure is shown as S1-g (D742–D743: engine 1,876 against 1,773 veh/h, +5.8 %; lost time 0.35
+  against 1.79 s); inD needs the owner's application.
 - **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** a certain clamp behind a slower leader is braked instead (D722, corrected by D724, LINE_APPROACH §10): 3 → 1 over seeds 42–81 at ×0.6–×1.2; the one left is a steadily braking leader over several ticks. Times and capacity wait for NGSIM; the next step is the owner's. A routing
   decision on a weave is not supported.
 - **Lateral and gap seeking** are closed by the owner (D444–D458). There is no shipped preset without a citation.
