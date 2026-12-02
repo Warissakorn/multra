@@ -32,7 +32,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Owner:** "เอาตามแนะนำ" (option (a)). **D722:** behind a slow-moving vehicle, where the law's own tick would leave a
   stop beyond the maximum, the follower brakes to the leader's worst-case stop point instead (LINE_APPROACH §10, rows
   BA278–BA279, forcing first). Weaving clamps 3 → 0 over 320 runs; Ratchada 2 → 1 at seeds 42–51; `multra-cli 42`
-  and 11 of 12 shipped projects byte-identical; `ctest` 261/261 (Linux, headless).
+  and 11 of 12 shipped projects byte-identical; `ctest` 261/261 (Linux, headless); `multra-tests` under the sanitizer
+  1864/1864, no sanitizer report.
 - **W99 measured with D722's floor (D723), no code.** The open W99 question said a cap behind a moving leader needs the
   leader's braking; D722 credits the leader as the hard cap does instead. As a scratch variant: W99 clamps per run
   8.40 → 5.08 (four-leg) and 33.77 → 18.10 (M2.6), headways unchanged to four decimals. W74 barely moves (10.53 → 10.35),
