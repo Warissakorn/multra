@@ -100,8 +100,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
 
 ## Levels (Macro → Meso → Micro, D378)
 
-- **M9, M10, M11.5 and M12 are implemented and each waits for the owner:** C18 (C17 passed 2026-12-02), item 42, and whether M9's rows
-  close its gate. The contracts are linked from the archived NEXT.
+- **M9 is closed** (D719, 2026-12-02). **M10, M11.5 and M12 are implemented and each waits for the owner:** C18 and
+  item 42. The contracts are linked from the archived NEXT.
 - **Meso (M11):** the gate needs the benchmark, which waits on the owner's copy of Boyles et al. 2025 (D315).
   Priority at a Node waits on Brilon and Wu (2001).
 - **Macro:** B21 (Sheffi Fig. 5.1). Whether the Furness target and cap become a setting is still open from D1.

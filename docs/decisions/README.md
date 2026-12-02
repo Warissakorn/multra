@@ -187,3 +187,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D716](RECORD.md#d716) — the single run is `SingleRun` (no Qt), stepped and read through one interface; `RunSession` keeps the timer and identity
 [D717](RECORD.md#d717) — the batch and comparison jobs are `SeedBatches` (no Qt): worker, generation, results, markings and CSV
 [D718](RECORD.md#d718) — the canvas's hooks are one `CanvasHooks` struct; three route commits become one
+[D719](RECORD.md#d719) — M9 closes by the owner's ruling; gate rows re-run 5/5; A2b inside; marker stays

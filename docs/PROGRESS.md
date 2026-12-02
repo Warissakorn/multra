@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -21,6 +21,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   iterations) and at Meso (6). C17's text names the file.
 - **Owner:** "C17 ผ่าน" — the Dynamic assignment page on that file at Micro and Meso (D552, DYNAMIC_ASSIGNMENT §17).
   C17 leaves the Windows sheet.
+- **Owner:** "ปิด M9". Before recording, the gate rows were re-run: `dynassign`, `dynassignrun`, `dynassignloop`,
+  `mesoassign`, `dynassignplaced` 5/5 pass (Linux, headless). M9 closes (D719); the not-yet-validated marker stays.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
