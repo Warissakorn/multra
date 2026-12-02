@@ -188,3 +188,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D717](RECORD.md#d717) — the batch and comparison jobs are `SeedBatches` (no Qt): worker, generation, results, markings and CSV
 [D718](RECORD.md#d718) — the canvas's hooks are one `CanvasHooks` struct; three route commits become one
 [D719](RECORD.md#d719) — M9 closes by the owner's ruling; gate rows re-run 5/5; A2b inside; marker stays
+[D720](RECORD.md#d720) — S1's part of M6's gate is S1-a alone; weaving's next step is the seed-48 clamp

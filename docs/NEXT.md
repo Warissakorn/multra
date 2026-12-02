@@ -90,8 +90,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   `SimState` comes with the `types.hpp` split. Measure with callgrind and hash events
   ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.
-- **M6:** nothing until independent data (R7 inD, Q4 (d)). Ask (D535): is S1's gate S1-a alone?
-- **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** the owner chooses the next step. A routing
+- **M6:** nothing until independent data (R7 inD, Q4 (d)). S1's part of the gate is S1-a alone (D720), passed since D535.
+- **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** the next step is the one clamp at ×1.0 (seed 48, the 150 m weave; D720), failure-first; times and capacity wait for NGSIM. A routing
   decision on a weave is not supported.
 - **Lateral and gap seeking** are closed by the owner (D444–D458). There is no shipped preset without a citation.
 - **Counted study Ratchadaphisek × Lat Phrao** ([README](../studies/ratchada-latphrao/README.md)): the failing case of

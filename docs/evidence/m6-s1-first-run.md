@@ -103,4 +103,4 @@ The engine's queue reaches the line earlier: 2.4 s earlier at rank 1, narrowing 
 - **S1-d** passes 3 of its 8 banded ranks.
 - These are the verdicts of D516's bands, recorded as they fell. They neither calibrate nor change any model parameter (rule 4).
 - **Per §6**, a miss of S1-a or S1-f calls for the D530 diagnostic: `t_x`, `L_hj` and `v_S` against [AkcBes02]'s 1.17 s, 6.9 m and 45.1 km/h. Its measurement contract is still to write. Until then, the cause of the S1-f miss is not claimed.
-- **Owner's call:** whether S1's gate reads "S1-a passes" (the primary row, §6) or needs S1-f and S1-d as well. Recorded in NEXT.
+- **Owner's call, answered 2026-12-02 ([D720](../decisions/RECORD.md#d720)):** S1's gate reads "S1-a passes" (the primary row, §6); S1-f and S1-d stay shown as known deviations.

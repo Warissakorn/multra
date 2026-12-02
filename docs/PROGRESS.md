@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -23,6 +23,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   C17 leaves the Windows sheet.
 - **Owner:** "ปิด M9". Before recording, the gate rows were re-run: `dynassign`, `dynassignrun`, `dynassignloop`,
   `mesoassign`, `dynassignplaced` 5/5 pass (Linux, headless). M9 closes (D719); the not-yet-validated marker stays.
+- **Owner:** "เอาตามแนะนำ" to two questions (D720): M6 S1's gate is S1-a alone; weaving's next step is the seed-48
+  clamp at ×1.0, failure-first.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
