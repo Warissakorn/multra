@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -54,6 +54,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   amber line: the W99 fixture has no `amberDeceleration`, so amber is held as red (D147). With the key, clamps per run
   5.08 → 0.25 and 18.12 → 1.20. `line-stop-lab` too: 50 of 51. What is left: a creeping leader within millimetres of CC0
   (§10's 0.01 m guard), and joins from another route. Questions for the owner ([evidence](evidence/w99-remaining-clamps.md)).
+- **Owner:** "เอาตามแนะนำ". **D727:** new W99 and W74 discharge fixtures with `amberDeceleration` 3.0 (the pinned files
+  stay), and `line-stop-lab`'s three test behaviours carry it (builder and file; the lab's test checks it). Clamps per run:
+  W99 four-leg 5.08 → 0.25, M2.6 18.12 → 1.20, W74 four-leg 10.53 → 0.33; the lab 51 → 1 in 10 runs. `ctest` 261/261.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 

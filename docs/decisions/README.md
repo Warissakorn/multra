@@ -195,3 +195,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D724](RECORD.md#d724) — review of D722: the floor fired behind fast leaders with no clamp to prevent; corrected to mirror the cap; weaving 3 → 1, all projects identical
 [D725](RECORD.md#d725) — the moving floor also for W99 under lineRest: W99 clamps −40 %/−46 %, headways unchanged
 [D726](RECORD.md#d726) — W99's remaining clamps are 93–96 % amber holds (fixtures without amberDeceleration); questions asked
+[D727](RECORD.md#d727) — amber versions of the W99/W74 fixtures; line-stop-lab's test behaviours carry amberDeceleration 3.0

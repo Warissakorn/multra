@@ -21,6 +21,7 @@
         "standstillDistance": 2.0
       },
       {
+        "amberDeceleration": 3.0,
         "ax": 2.0,
         "bMaxAdd": 1.5,
         "bMaxMult": 0.5,
@@ -44,6 +45,7 @@
         "opdvMult": 0.5
       },
       {
+        "amberDeceleration": 3.0,
         "ax": 2.0,
         "bMaxAdd": 0.2,
         "bMaxMult": 2.08,
@@ -67,6 +69,7 @@
         "opdvMult": 2.0
       },
       {
+        "amberDeceleration": 3.0,
         "cc0": 1.5,
         "cc1": 1.3,
         "cc2": 4.0,

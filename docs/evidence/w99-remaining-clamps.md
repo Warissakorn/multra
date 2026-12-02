@@ -54,3 +54,22 @@ rule working, not a change to W99.
 
 *Session's recommendation:* 1 and 2 yes (the amber decision is what every shipped prototype already
 has; the clamps it removes are not about W99), then 3.
+
+## Outcome of questions 1 and 2 (D727)
+
+The owner took the recommendation ("เอาตามแนะนำ", 2026-12-02).
+- **New fixtures:** `w99-discharge-behaviour-amber.json` and `w74-discharge-behaviour-amber.json`, the pinned
+  files plus `amberDeceleration` 3.0 and an `-amber` id. The pinned files stay as the evidence of their runs.
+- **`line-stop-lab`:** `w74-lab`, `w74-sumo` and `w99-lab` carry `amberDeceleration` 3.0
+  (`tools/line_stop_lab_network.hpp`, regenerated; `linesetback.lab_committed_file_is_the_builder_output` checks it).
+
+Seeds 42–81 (the lab 42–51), committed code:
+
+| Run | dt 0.1 / 0.25 / 0.5 clamps per run | Mean headway (s), dt 0.1 | Startup lost time (s), dt 0.1 |
+|---|---|---|---|
+| W99, four-leg | 5.08 / 5.08 / 5.58 → 0.25 / 0.05 / 0.25 | 1.9781 → 1.9760 | −0.4262 → −0.4017 |
+| W99, M2.6 | 18.12 / 18.07 / 18.25 → 1.20 / 1.20 / 1.73 | 2.4439 → 2.4377 | −1.0912 → −1.0393 |
+| W74, four-leg | 10.53 / 11.70 / 13.90 → 0.33 / 0.25 / 0.82 | 3.2339 → 3.2289 | −1.5745 → −1.5331 |
+| `line-stop-lab` (all W99) | 51 clamps in 10 runs → 1 | — | — |
+
+W74's clamps, which D723's floor barely moved, were amber holds too.
