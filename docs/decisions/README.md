@@ -203,3 +203,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D732](RECORD.md#d732) — G1R-1 built: a rule reads one segment upstream, up to a red; M2.6 W99 clamps 13 → 1
 [D733](RECORD.md#d733) — W74's remaining clamps; §10–§12 for W74 measured (−90 %, no project changes); question asked
 [D734](RECORD.md#d734) — §10–§12 apply to W74 under lineRest: W74 clamps −90 %, no project changes
+[D735](RECORD.md#d735) — coarse-step clamps: W99 restarts behind a faster leader (§10's speed gate), W74 joins; question asked

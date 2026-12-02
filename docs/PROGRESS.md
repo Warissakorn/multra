@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced (D735)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -84,6 +84,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Owner:** "เอาตามแนะนำ". **D734:** §10–§12 apply to W74 under `lineRest` (row BA286, forcing first; BA283 keeps the
   `lineRest`-off cases). Every project, the pin and weaving byte-identical; the W74 sweeps identical to D733's
   prototype (four-leg 0.33 → 0.03, M2.6 2.25 → 0.23 per run at dt 0.1); `ctest` 261/261; sanitizer 1876/1876, clean.
+- **D735 ("ทำต่อตามแนะนำ"), no code:** the dt 0.5 clamps traced. W99 (0.82 per run on M2.6): queue restarts behind a
+  faster leader, outside §10's speed gate; W74 (1.02): joins. §10 without the gate (reverted): W99 M2.6 0.82 → 0.05, four-leg
+  0.20 → 0.03, W74 identical, every project but Ratchada byte-identical. Question for the owner
+  ([evidence](evidence/coarse-dt-clamps.md)).
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
