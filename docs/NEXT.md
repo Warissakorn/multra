@@ -81,7 +81,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
 - **Stopping at lines ([LINE_STOP](reference/LINE_STOP.md) §11, [LINE_SETBACK](reference/LINE_SETBACK.md) §9).**
   `lineRest` is always on, and an absent `lineSetback` is 1 m (D677). Open:
   - W99 behind a slower leader: §10's floor now applies to W99 too (D725, LINE_APPROACH §11): clamps per run 8.4 → 5.1
-    (four-leg), 33.8 → 18.1 (M2.6), headways unchanged. What the remaining W99 clamps are is not yet traced.
+    (four-leg), 33.8 → 18.1 (M2.6), headways unchanged. The rest are traced (D726, [evidence](evidence/w99-remaining-clamps.md)): 93–96 % are amber holds because the W99/W74
+    fixtures and `line-stop-lab` lack `amberDeceleration`. **Ask:** add the key (fixtures, the lab)? Then the final millimetres behind a creeping leader.
   - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
     value needs a citation (D178).
   - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.

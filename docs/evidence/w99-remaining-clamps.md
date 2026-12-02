@@ -1,0 +1,56 @@
+# What W99's remaining clamps are (D726)
+
+2026-12-02. Not validated; development evidence (rule 4). Linux, headless build at `4a538af` (D725).
+A scratch probe, not committed: for every safety clamp it records the vehicle's state before the
+tick, its physical leader on its own route parts (gap, speed, same route or not), and the nearest
+signal head ahead and its colour.
+
+## Finding: almost all are amber holds, from fixtures without `amberDeceleration`
+
+`docs/evidence/w99-discharge-behaviour.json` (BA231's W99 fixture, used by
+`multra-w99-discharge-sweep`) carries no `amberDeceleration`. Without the key, AMBER's bare rule
+(D147) holds amber as red: a vehicle too close to stop is held at the line, and the hard cap clamps
+it. The shipped behaviours (the prototype) carry 3.0, so their vehicles decide stop-or-go instead.
+
+Seeds 42–81, dt 0.1:
+
+| Project | W99 clamps | At an amber line (within 5 m, leader further) | Behind a vehicle within 5 cm of CC0 | Other |
+|---|---|---|---|---|
+| Four-leg | 203 | 195 (96 %; 1.3–16 m/s, median 9.6, braking at the maximum) | 8 | 0 |
+| M2.6 | 725 | 675 (93 %) | 39 | 11 |
+
+The same holds for the shipped `line-stop-lab` (seeds 42–51): 50 of its 51 clamps are amber holds. Its
+`w99-lab` and `w74-lab` are copies of the evidence fixtures (data/projects README), and neither carries
+the key. Nothing records leaving it out on purpose.
+
+## With `amberDeceleration` 3.0 (the prototype's value), scratch copy of the fixture
+
+| Project | dt | Clamps per run, D725 → with the key | Mean headway (s) | Startup lost time (s) |
+|---|---|---|---|---|
+| Four-leg | 0.1 / 0.25 / 0.5 | 5.08 / 5.08 / 5.58 → 0.25 / 0.05 / 0.25 | 1.9781 → 1.9760 (dt 0.1) | −0.4262 → −0.4017 |
+| M2.6 | 0.1 / 0.25 / 0.5 | 18.12 / 18.07 / 18.25 → 1.20 / 1.20 / 1.73 | 2.4439 → 2.4377 (dt 0.1) | −1.0912 → −1.0393 |
+
+The discharge figures move because cars that can no longer stop at amber now go: that is the amber
+rule working, not a change to W99.
+
+## What is left with the key (four-leg 10, M2.6 48, seeds 42–81 at dt 0.1)
+
+- **Behind a vehicle that has almost stopped** (four-leg 10 of 10, M2.6 36): the leader at
+  0.0001–0.008 m/s, the follower at 0.25–0.37 m/s, 7–10 mm beyond CC0. §10's floor fires but its
+  0.01 m guard under-brakes, and only a *standing* leader gets §8's "final millimetres" rule (a cap hit
+  within the maximum is braking, not a clamp).
+- **Behind a vehicle from another route** (M2.6 12): a leader 0.14–1.2 m beyond CC0 on a different
+  route, the follower often in free mode: a join that puts the leader in front at short range
+  (MERGE_CLAMPS territory, not the floor).
+
+## Questions for the owner
+
+1. **The fixtures.** Add `amberDeceleration` 3.0 to the W99 and W74 discharge fixtures? The pinned
+   files stay as evidence of their runs; new files would carry the key, and later sweeps would use them.
+2. **`line-stop-lab`.** Add `amberDeceleration` 3.0 to `w74-lab`, `w74-sumo` and `w99-lab`? Its outputs
+   change (50 of 51 clamps are amber holds).
+3. **Then the final millimetres behind a creeping leader:** §8's rule extended to a leader below a small
+   speed, measured first.
+
+*Session's recommendation:* 1 and 2 yes (the amber decision is what every shipped prototype already
+has; the clamps it removes are not about W99), then 3.

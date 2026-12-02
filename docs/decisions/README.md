@@ -194,3 +194,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D723](RECORD.md#d723) — W99 behind a moving leader: D722's floor measured (clamps −40 %/−45 %, headways unchanged); proposed
 [D724](RECORD.md#d724) — review of D722: the floor fired behind fast leaders with no clamp to prevent; corrected to mirror the cap; weaving 3 → 1, all projects identical
 [D725](RECORD.md#d725) — the moving floor also for W99 under lineRest: W99 clamps −40 %/−46 %, headways unchanged
+[D726](RECORD.md#d726) — W99's remaining clamps are 93–96 % amber holds (fixtures without amberDeceleration); questions asked
