@@ -150,6 +150,11 @@ than a 3 s gap covers at 16 m/s); before `connector-52` a 7 m section ending at 
 | PR23 | A major car upstream with a red head at the start of the conflict segment | Does not hold |
 | PR24 | Every shipped project but M2.6 and Ratchada–Lat Phrao, and `multra-cli 42` | Byte-identical |
 
+**Built (D732).** `src/core/rule_lookback.*`, called from the rule loop in `stepSimulation` when today's scan does not
+hold and the minor is not committed. Its output is identical to the prototype's on every project and arm above.
+Callgrind, Release, seed 42: M2.6 4,378,024,897 → 4,434,124,490 Ir (+1.28 %); `signalised-node-analysis`
+2,771,202,474 → 2,787,842,867 (+0.60 %).
+
 **PR17 changes (D732).** A front exactly at the conflict segment's start has still not entered it (D673), but the
 rule now reads the segment before: 3 m from the marker, within the headway, it holds from there.
 
