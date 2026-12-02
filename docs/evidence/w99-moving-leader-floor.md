@@ -43,3 +43,10 @@ D656).
 
 Extend D722's rule to W99 behaviours (scope: W99 under `lineRest`), with rows forcing first, and
 measure the remaining W99 clamps before any further step. W74 stays as it is.
+
+## Re-measured with D724's trigger
+
+D724 corrected D722's trigger (it fired behind fast leaders with no clamp to prevent). The same variant on the
+corrected rule, seeds 42–81: four-leg 8.40 → 5.08 / 5.08 / 5.58 per run at dt 0.1 / 0.25 / 0.5; M2.6 33.77 →
+18.12 / 18.07 / 18.25. Mean headways and startup lost time are now unchanged to four decimals at every dt. The
+proposal stands.

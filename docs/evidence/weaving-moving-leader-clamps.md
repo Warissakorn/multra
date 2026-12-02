@@ -68,3 +68,11 @@ in [LINE_APPROACH §10](../reference/LINE_APPROACH.md#10-behind-a-slow-moving-ve
 floor credits the leader as the hard cap does (it may stop at the maximum), not at its present
 speed: a first draft that held the leader at its speed still clamped BA278's case, because the cap
 treats a leader creeping at 0.37 m/s as nearly standing. Over the same 320 runs: 3 clamps → 0.
+
+## Review (D724)
+
+D722's trigger treated the leader as stopping dead. On M2.6 it braked 5 vehicles at up to 8 m/s² for 19
+ticks behind leaders at 3–13 m/s with no clamp to prevent; M2.6's summaries did not show it, a per-tick state
+hash did. The "3 → 0" above came from that early braking. Corrected to mirror the cap one tick at a time
+(LINE_APPROACH §10): weaving clamps 3 → 1, served and delay identical; every shipped project byte-identical.
+The one left, seed 58 at ×1.2 on, is a steadily braking leader over several ticks.

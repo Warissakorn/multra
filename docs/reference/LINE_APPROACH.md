@@ -236,36 +236,40 @@ leave the follower a few centimetres beyond `standstillDistance` while it still 
 the type allows then stops it, and the hard cap clamps it. Weaving lab, seeds 42–81 at ×0.6–×1.2:
 3 clamps in 320 runs, all of this kind.
 
-**The rule (owner, 2026-12-02, "เอาตามแนะนำ").** Same scope as §7 and §8 (`stopFloor`: the switch and
-`amberDeceleration`; prototype law, braking mode, the physical vehicle leader when it is the nearest
-obstacle):
-- **The stop point.** The leader is credited as the hard cap credits it (MERGE_CLAMPS §2 B): it may
-  stop at the maximum deceleration, here the follower's type's. The point is
-  `P = gap − standstillDistance + vL² / (2 · maxDeceleration)`.
-- **When.** Only where the law's own tick would leave a stop beyond the maximum: after integrating
-  this tick at the law's acceleration, `P − d ≤ 0`, or `v'² / (2 · (P − d)) > maxDeceleration`,
-  with `v'` and `d` the tick's end speed and distance and `v'` > 0. A leader as fast as the follower
-  or faster never binds it.
-- **Floor.** Then the acceleration is at most `−v² / (2 · max(0.01, P))`, capped at the type's
-  maximum. A case already beyond the maximum still clamps.
+**The rule (owner, 2026-12-02, "เอาตามแนะนำ"; trigger corrected by D724).** Same scope as §7 and §8
+(`stopFloor`: the switch and `amberDeceleration`; prototype law, braking mode, the physical vehicle leader
+when it is the nearest obstacle), behind a leader slower than the follower:
+- **The cap it mirrors.** MERGE_CLAMPS §2 B credits the leader one tick of maximum braking:
+  `c = vL·dt − ½·b·dt²` when `vL ≥ b·dt`, else `vL² / (2·b)`; here `b` is the follower's type's
+  `maxDeceleration`. This tick's cap is `now = gap − s0 + c`.
+- **When.** Only where a clamp is certain: the law's own move `d` passes `now`; or, after the law's own
+  tick (end speed `v'` > 0, the leader at its speed), not even the maximum fits inside the next tick's
+  cap, `next = now − d + vL·dt`.
+- **Floor.** Then the acceleration is at most `−v² / (2 · max(0.01, P))`, with
+  `P = gap − s0 + vL² / (2·b)` the leader's worst-case stop point, capped at the maximum. A case already
+  beyond the maximum still clamps.
 
-It is narrower than F2 (§2): it binds only where a clamp is otherwise certain on the next tick, not
-in ordinary braking.
+**D722's first trigger, corrected (D724).** D722 fired whenever the follower could not stop before `P`
+after the law's tick. That treats the leader as stopping dead, which the cap does not: on M2.6 it braked
+5 vehicles at up to 8 m/s² for 19 ticks behind leaders at 3–13 m/s, where no clamp followed (M2.6's
+summaries stayed identical only because they do not read those moments). The review (D724) found it with
+a per-tick state hash, and BA280 pins it.
 
-**Measured (Linux, headless, against `a0335c3` plus the rows).**
-- `multra-cli 42` byte-identical (the pin).
-- Every shipped project, seeds 42–51, `--seeds --csv` and its summary: byte-identical except the
-  weaving lab (one movement's mean delay moves in the sixth significant figure: 34.506017 →
-  34.506013 s).
+**Measured (Linux, headless, D724 against `a0335c3`).**
+- `multra-cli 42` and every shipped project, seeds 42–51, `--seeds --csv` and the summary:
+  byte-identical. Seeds 42–51 of M2.6, the four-leg, the weaving lab and the study: the floor binds in
+  no tick.
 - Ratchada × Lat Phrao, seeds 42–51: safety clamps 2 → 1.
-- Weaving sweep, seeds 42–81 at ×0.6, ×0.8, ×1.0 and ×1.2, off and on: clamps 3 → 0; served and
-  mean delay unchanged to the sweep's one decimal.
+- Weaving sweep, seeds 42–81 at ×0.6–×1.2, off and on: clamps 3 → 1; served and delay identical.
+  The one left (×1.2 on, seed 58) is behind a leader braking steadily from 3.9 to 2.9 m/s: the
+  follower runs out of room over several ticks, which a one-tick look cannot see. Left as a known limit.
 - `ctest` 261/261.
 
 | Row | Case | Asserts |
 |---|---|---|
 | BA278 | The weaving lab's case one tick before its clamp: 1.26 m/s, 0.13 m beyond the standstill gap, behind a car at 0.37 m/s | Switch off: it clamps within 20 ticks (forcing). On: no clamp within 20 ticks, no deceleration past the maximum; without `amberDeceleration` the tick is unchanged |
 | BA279 | Room enough for the law's braking (1 m), and a leader as fast or faster | Unchanged ticks; 3.4 m/s closing in 0.02 m still clamps |
+| BA280 | M2.6's case: 14.3 m/s, 2.51 m beyond the standstill gap, behind 13.0 m/s (and 14.5 behind 13.7 at 1.53 m) | No clamp within 20 ticks, and the tick is unchanged (fails under D722's first trigger) |
+| BA281 | The weaving case two ticks on: 0.575 m/s, 0.042 m beyond, behind 0.36 m/s; the law's move passes this tick's cap | Off: it clamps (forcing). On: no clamp, now or within 20 ticks |
 
-`stopfloor` holds both. BA175 is unchanged: its grid reads the law, which this rule does not touch,
-and its moving-leader tick has room enough.
+`stopfloor` holds all four. BA175 is unchanged: its grid reads the law, which this rule does not touch.

@@ -181,3 +181,19 @@ TEST(stopfloor, ba279_the_moving_floor_binds_only_where_the_next_tick_cannot_sto
     // Beyond the maximum even now (3 m/s closing in 0.02 m): it still clamps.
     CHECK(clamped(tick(3, true, behindCreeping(0.02, 3.4, 0.4)), 1));
 }
+TEST(stopfloor, ba280_behind_a_leader_at_speed_the_moving_floor_does_not_bind) { // BA280
+    // M2.6's case (D724): 14.3 m/s, 2.51 m beyond the standstill gap, behind a leader at 13.0 m/s. The cap credits
+    // the leader one tick of the maximum braking, so the law's own braking keeps clear of it: no clamp, no floor.
+    const auto atSpeed = behindCreeping(2.513, 14.302, 13.015);
+    CHECK(!clampsWithin(true, atSpeed, 20));
+    CHECK(sameTick(3, atSpeed));
+    CHECK(sameTick(3, behindCreeping(1.527, 14.508, 13.712)));
+}
+TEST(stopfloor, ba281_a_cap_hit_behind_a_creeping_vehicle_within_the_maximum_is_braking) { // BA281
+    // The weaving case two ticks on (D724): 0.575 m/s, 0.042 m beyond the standstill gap, behind 0.36 m/s. The law's
+    // own move passes this tick's cap, though the maximum fits inside it.
+    const auto late = behindCreeping(0.042, 0.575, 0.36);
+    CHECK(clamped(tick(3, false, late), 1)); // forcing
+    CHECK(!clamped(tick(3, true, late), 1));
+    CHECK(!clampsWithin(true, late, 20));
+}

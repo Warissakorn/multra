@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -38,6 +38,14 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   leader's braking; D722 credits the leader as the hard cap does instead. As a scratch variant: W99 clamps per run
   8.40 → 5.08 (four-leg) and 33.77 → 18.10 (M2.6), headways unchanged to four decimals. W74 barely moves (10.53 → 10.35),
   so it is not proposed. Waits for the owner.
+- **Owner:** "ทบทวน D722". **D724:** D722's trigger treated the leader as stopping dead, so on M2.6 it braked 5
+  vehicles at up to 8 m/s² for 19 ticks behind leaders at 3–13 m/s with no clamp to prevent. The summaries stayed
+  identical, which D722 had called byte-identical; a per-tick state hash showed it. Now the floor mirrors the cap one
+  tick at a time (rows BA280, BA281, forcing first): every shipped project and the pin byte-identical, no bind at all
+  in M2.6, the four-leg, the weaving lab or the study at seeds 42–51; Ratchada 2 → 1; weaving 3 → 1 (D722's 3 → 0 came
+  from the early braking). D723's W99 variant re-measured: unchanged in effect. `ctest` 261/261.
+  Also found on the way: a harness of mine compared two builds of the same code once (the "after" was linked before a
+  rebuild); caught when the instrumented build disagreed, and every number above is from rebuilt binaries.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
