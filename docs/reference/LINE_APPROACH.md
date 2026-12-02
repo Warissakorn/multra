@@ -238,7 +238,7 @@ the type allows then stops it, and the hard cap clamps it. Weaving lab, seeds 42
 
 **The rule (owner, 2026-12-02, "เอาตามแนะนำ"; trigger corrected by D724).** Same scope as §7 and §8
 (`stopFloor`: the switch and `amberDeceleration`; prototype law, braking mode, the physical vehicle leader
-when it is the nearest obstacle), behind a leader slower than the follower:
+when it is the nearest obstacle), behind a moving leader (slower than the follower until D736; see below):
 - **The cap it mirrors.** MERGE_CLAMPS §2 B credits the leader one tick of maximum braking:
   `c = vL·dt − ½·b·dt²` when `vL ≥ b·dt`, else `vL² / (2·b)`; here `b` is the follower's type's
   `maxDeceleration`. This tick's cap is `now = gap − s0 + c`.
@@ -248,6 +248,17 @@ when it is the nearest obstacle), behind a leader slower than the follower:
 - **Floor.** Then the acceleration is at most `−v² / (2 · max(0.01, P))`, with
   `P = gap − s0 + vL² / (2·b)` the leader's worst-case stop point, capped at the maximum. A case already
   beyond the maximum still clamps.
+
+**Any leader speed (D736, owner "เอาตามแนะนำ", [evidence](../evidence/coarse-dt-clamps.md)).** The rule first applied
+only behind a leader slower than the follower. At dt 0.5 a queue restarting puts a slower follower past the cap
+within one tick of its acceleration, since the cap credits the leader only a tick of maximum braking, so the
+condition is dropped; the trigger alone decides. Against D734 (amber sweeps, seeds 42–81, clamps per run at
+dt 0.1 / 0.25 / 0.5): W99 M2.6 0.03 / 0.25 / 0.82 → 0.03 / 0.12 / 0.05, four-leg 0.00 / 0.05 / 0.20 → 0.00 / 0.00 /
+0.03; W74 identical; headways and startup lost time unchanged. Every shipped project, the pin and the weaving sweep
+byte-identical but Ratchada–Lat Phrao (the prototype law): delay 649.508 (±16.224) → 649.543 s. Row BA287:
+W99 at dt 0.5, 0.29 m/s 0.03 m beyond CC0 behind 0.32 m/s (and two more) clamps today and not after; BA279's
+cases behind a faster leader with no certain clamp stay unchanged. W74's dt 0.5 clamps are joins from another
+route (MERGE_CLAMPS ground): a known limit of a coarse step.
 
 **D722's first trigger, corrected (D724).** D722 fired whenever the follower could not stop before `P`
 after the law's tick. That treats the leader as stopping dead, which the cap does not: on M2.6 it braked

@@ -292,3 +292,21 @@ TEST(stopfloor, ba286_w74_behind_a_creeping_vehicle_a_certain_clamp_is_braked_in
     CHECK(!w99ClampsWithin(w99Placed(true, 0.0067, 0.255, 0.003, true), 20));
     CHECK(w99ClampsWithin(w99Placed(true, 0.005, 3.0, 0.003, true), 1));
 }
+namespace {
+// D736: W99 at dt 0.5, the leader faster than the follower (a queue restarting).
+SimState w99AtHalfSecond(bool lineRest, double room, double speed, double leaderSpeed) {
+    auto s = w99Head(lineRest); s.timeStep = 0.5;
+    const double length = s.vehicleTypes.front().length;
+    auto state = test::withVehicles(s, {test::vehicle(2, 60, leaderSpeed), test::vehicle(1, 60 - length - 1.5 - room, speed)});
+    for (auto& v : state.vehicles) v.w99Trait = w99Trait(state.seed, v.id);
+    return state;
+}
+}
+TEST(stopfloor, ba287_a_certain_clamp_behind_a_faster_vehicle_is_braked_instead) { // BA287
+    // D735's M2.6 case at dt 0.5: 0.29 m/s, 0.03 m beyond CC0, behind 0.32 m/s. Over half a second the follower's
+    // acceleration passes the cap, which credits the leader one tick of maximum braking. §10's speed gate hid it.
+    CHECK(w99ClampsWithin(w99AtHalfSecond(false, 0.03, 0.29, 0.32), 6)); // forcing: lineRest off
+    CHECK(!w99ClampsWithin(w99AtHalfSecond(true, 0.03, 0.29, 0.32), 20));
+    CHECK(!w99ClampsWithin(w99AtHalfSecond(true, 0.03, 0.8, 0.85), 20));
+    CHECK(!w99ClampsWithin(w99AtHalfSecond(true, 0.03, 0.1, 0.2), 20));
+}

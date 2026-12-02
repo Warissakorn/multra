@@ -89,9 +89,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
     The joins came from a give-way rule that read only its 21 m conflict connector (D730); a rule now also reads the
     segment before, up to a red (D732, [RULE_LOOKBACK §8](reference/RULE_LOOKBACK.md#8-reopened-g1r-1-one-segment-upstream-d731)):
     W99 M2.6 13 → 1 in 40 runs (the one left is not a join), W74 141 → 90. §10–§12 now apply to W74 too (D734): W74
-    clamps per run at dt 0.1 four-leg 0.03, M2.6 0.23. **Waiting on the owner (D735, [evidence](evidence/coarse-dt-clamps.md)):**
-    drop §10's speed gate? At dt 0.5, W99's clamps are queue restarts behind a faster leader; without the gate M2.6 0.82 → 0.05
-    per run, nothing at dt 0.1 moves. W74's dt 0.5 clamps are joins (1.02 per run on M2.6): a known limit of a coarse step.
+    clamps per run at dt 0.1 four-leg 0.03, M2.6 0.23. §10 now fires whatever the leader's speed (D736): W99 at dt 0.5
+    M2.6 0.82 → 0.05 per run. W74's dt 0.5 clamps are joins (1.02 per run on M2.6): a known limit of a coarse step
+    ([evidence](evidence/coarse-dt-clamps.md)).
   - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
     value needs a citation (D178).
   - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.

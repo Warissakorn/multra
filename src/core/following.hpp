@@ -15,8 +15,8 @@ Motion integrate(double speed, double acceleration, double dt);
 double standstillGap(const DriverBehaviour&);
 // LINE_APPROACH §8 (D583): D258's floor behind a standing VEHICLE. Its hard cap is the standstill
 // distance short of the vehicle's rear, so the floor stops there, not at the rear. `body` is the
-// physical vehicle leader; only with stopFloor and the prototype law's braking mode. §10 (D722, D724): behind a
-// slower moving `body`, only where a clamp is certain this tick or the next, as the cap credits the leader;
+// physical vehicle leader; only with stopFloor and the prototype law's braking mode. §10 (D722, D724, D736): behind a
+// moving `body` (any speed since D736), only where a clamp is certain this tick or the next, as the cap credits the leader;
 // §11 (D725, D734): that moving branch also for a W99 or W74 behaviour under lineRest, at CC0 or ax; §12 (D728): when its stop still
 // passes this tick's cap, it lands at the cap within the maximum. True when §10's moving branch bound, and the caller
 // then calls landAtCap with the engine's own cap for that move (D729: the cap credits the leader its own type's maximum).

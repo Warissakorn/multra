@@ -72,8 +72,8 @@ bool standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, 
     // LINE_APPROACH §10 (D722, D724): behind a moving vehicle, only where a clamp is certain: the law's own move passes
     // this tick's cap, or, after the law's own tick with the leader at its speed, not even the maximum fits inside the
     // next tick's. The cap credits the leader one tick of maximum braking (MERGE_CLAMPS §2 B; here the follower's type's
-    // maximum). Then the stop at the leader's worst-case stop point, capped at the maximum.
-    if (speed <= body.speed) return false;
+    // maximum). Then the stop at the leader's worst-case stop point, capped at the maximum. D736: whatever the leader's
+    // speed; at a coarse step a slower follower's acceleration can pass the cap too.
     const double max = type.maxDeceleration;
     const double credit = body.speed >= max * dt ? body.speed * dt - 0.5 * max * dt * dt : body.speed * body.speed / (2 * max);
     const auto own = integrate(speed, r.acceleration, dt);
