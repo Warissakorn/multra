@@ -1,0 +1,376 @@
+{
+  "amber": 3.0,
+  "approachLength": 2001.0,
+  "band": 0.15,
+  "cooldown": 900.0,
+  "cycle": 90.0,
+  "declaredSaturation": 1900.0,
+  "green": 40.0,
+  "label": "M6 S2-b and S2-a (D539); a comparison, not a calibration",
+  "levels": [
+    {
+      "available": true,
+      "delta": {
+        "halfWidth95": 0.7714770766121926,
+        "mean": 19.463277560561323,
+        "n": 40,
+        "sd": 2.389446351324923
+      },
+      "differencePercent": -2.6042205205200064,
+      "flow": 422.22222222222223,
+      "inSlotBoundSeconds": 1.894736842105263,
+      "mu": 0.0,
+      "overloadedSeedsNone": [],
+      "overloadedSeedsSignal": [],
+      "pendingSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "reference": 19.98369710123012,
+      "rows": [
+        "S2-b"
+      ],
+      "seedsMissing": [],
+      "slotSeconds": 1.894736842105263,
+      "travelTimeNone": {
+        "halfWidth95": 0.328834227453832,
+        "mean": 158.55534392112105,
+        "n": 40,
+        "sd": 1.0184771120234875
+      },
+      "travelTimeSignal": {
+        "halfWidth95": 0.7663820174715763,
+        "mean": 178.01862148168237,
+        "n": 40,
+        "sd": 2.3736657522087548
+      },
+      "unfinishedSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "vehiclesSignal": {
+        "halfWidth95": 6.264836066695129,
+        "mean": 426.6,
+        "n": 40,
+        "sd": 19.403673984649508
+      },
+      "verdict": "pass",
+      "x": 0.5
+    },
+    {
+      "available": true,
+      "delta": {
+        "halfWidth95": 0.8805759924871801,
+        "mean": 22.52938969883816,
+        "n": 40,
+        "sd": 2.7273514095228295
+      },
+      "differencePercent": -10.20566207739595,
+      "flow": 591.1111111111111,
+      "inSlotBoundSeconds": 1.894736842105263,
+      "mu": 0.0,
+      "overloadedSeedsNone": [],
+      "overloadedSeedsSignal": [],
+      "pendingSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "reference": 25.089989213191586,
+      "rows": [
+        "S2-b"
+      ],
+      "seedsMissing": [],
+      "slotSeconds": 1.894736842105263,
+      "travelTimeNone": {
+        "halfWidth95": 0.2768453364770258,
+        "mean": 161.42732593358855,
+        "n": 40,
+        "sd": 0.85745526235367
+      },
+      "travelTimeSignal": {
+        "halfWidth95": 0.863785993338088,
+        "mean": 183.95671563242672,
+        "n": 40,
+        "sd": 2.6753488245831427
+      },
+      "unfinishedSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "vehiclesSignal": {
+        "halfWidth95": 6.961135117422503,
+        "mean": 598.025,
+        "n": 40,
+        "sd": 21.560276269577642
+      },
+      "verdict": "pass",
+      "x": 0.7
+    },
+    {
+      "available": true,
+      "delta": {
+        "halfWidth95": 1.6422095473760372,
+        "mean": 28.662532893293406,
+        "n": 40,
+        "sd": 5.0863100538515855
+      },
+      "differencePercent": -15.458587086235354,
+      "flow": 717.7777777777778,
+      "inSlotBoundSeconds": 1.894736842105263,
+      "mu": 0.0,
+      "overloadedSeedsNone": [],
+      "overloadedSeedsSignal": [],
+      "pendingSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "reference": 33.90354135970053,
+      "rows": [
+        "S2-b",
+        "S2-a"
+      ],
+      "seedsMissing": [],
+      "slotSeconds": 1.894736842105263,
+      "travelTimeNone": {
+        "halfWidth95": 0.2556119575461446,
+        "mean": 163.19231491866168,
+        "n": 40,
+        "sd": 0.7916904828796095
+      },
+      "travelTimeSignal": {
+        "halfWidth95": 1.6501555118002742,
+        "mean": 191.85484781195504,
+        "n": 40,
+        "sd": 5.110920578618733
+      },
+      "unfinishedSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "vehiclesSignal": {
+        "halfWidth95": 8.7611531332961,
+        "mean": 723.325,
+        "n": 40,
+        "sd": 27.135356347440215
+      },
+      "verdict": "miss",
+      "x": 0.85
+    },
+    {
+      "available": true,
+      "delta": {
+        "halfWidth95": 5.834562489282258,
+        "mean": 46.9838224821742,
+        "n": 40,
+        "sd": 18.07101529550803
+      },
+      "differencePercent": -13.533917075389123,
+      "flow": 802.2222222222222,
+      "inSlotBoundSeconds": 1.894736842105263,
+      "mu": 0.0,
+      "overloadedSeedsNone": [],
+      "overloadedSeedsSignal": [],
+      "pendingSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "reference": 54.33786392652832,
+      "rows": [
+        "S2-b",
+        "S2-a"
+      ],
+      "seedsMissing": [],
+      "slotSeconds": 1.894736842105263,
+      "travelTimeNone": {
+        "halfWidth95": 0.25964936011132345,
+        "mean": 164.23859039018254,
+        "n": 40,
+        "sd": 0.8041952702811488
+      },
+      "travelTimeSignal": {
+        "halfWidth95": 5.87680985408411,
+        "mean": 211.22241287235664,
+        "n": 40,
+        "sd": 18.201865342436413
+      },
+      "unfinishedSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "vehiclesSignal": {
+        "halfWidth95": 9.460230730964067,
+        "mean": 808.8,
+        "n": 40,
+        "sd": 29.300564447175372
+      },
+      "verdict": "pass",
+      "x": 0.95
+    },
+    {
+      "available": true,
+      "delta": {
+        "halfWidth95": 14.445165803308482,
+        "mean": 84.07179515198604,
+        "n": 40,
+        "sd": 44.74008336653344
+      },
+      "differencePercent": -3.301562881462039,
+      "flow": 844.4444444444445,
+      "inSlotBoundSeconds": 1.894736842105263,
+      "mu": 0.0,
+      "overloadedSeedsNone": [],
+      "overloadedSeedsSignal": [],
+      "pendingSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "reference": 86.94224814505168,
+      "rows": [
+        "S2-a"
+      ],
+      "seedsMissing": [],
+      "slotSeconds": 1.894736842105263,
+      "travelTimeNone": {
+        "halfWidth95": 0.2388140179579827,
+        "mean": 164.74729157522427,
+        "n": 40,
+        "sd": 0.739663304528481
+      },
+      "travelTimeSignal": {
+        "halfWidth95": 14.480715294539085,
+        "mean": 248.81908672721033,
+        "n": 40,
+        "sd": 44.850188520254186
+      },
+      "unfinishedSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "vehiclesSignal": {
+        "halfWidth95": 9.382992991127002,
+        "mean": 852.55,
+        "n": 40,
+        "sd": 29.061340961172775
+      },
+      "verdict": "pass",
+      "x": 1.0
+    },
+    {
+      "available": true,
+      "delta": {
+        "halfWidth95": 22.129557068488012,
+        "mean": 161.67641078713,
+        "n": 40,
+        "sd": 68.5404544046042
+      },
+      "differencePercent": 9.384625380265588,
+      "flow": 886.6666666666666,
+      "inSlotBoundSeconds": 1.894736842105263,
+      "mu": 0.0,
+      "overloadedSeedsNone": [],
+      "overloadedSeedsSignal": [],
+      "pendingSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "reference": 147.80542532835565,
+      "rows": [
+        "S2-a"
+      ],
+      "seedsMissing": [],
+      "slotSeconds": 1.894736842105263,
+      "travelTimeNone": {
+        "halfWidth95": 0.23211638934679799,
+        "mean": 165.20506680456438,
+        "n": 40,
+        "sd": 0.7189191700199069
+      },
+      "travelTimeSignal": {
+        "halfWidth95": 22.15233684088223,
+        "mean": 326.88147759169436,
+        "n": 40,
+        "sd": 68.61100872913502
+      },
+      "unfinishedSignal": {
+        "halfWidth95": 0.0,
+        "mean": 0.0,
+        "n": 40,
+        "sd": 0.0
+      },
+      "vehiclesSignal": {
+        "halfWidth95": 9.193347675176145,
+        "mean": 894.45,
+        "n": 40,
+        "sd": 28.473964716327558
+      },
+      "verdict": "pass",
+      "x": 1.05
+    }
+  ],
+  "measuredSaturationS1": 1944.0,
+  "reference": "HCM 7 d1 + d2",
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81
+  ]
+}

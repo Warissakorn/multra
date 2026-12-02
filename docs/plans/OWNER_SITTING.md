@@ -261,6 +261,13 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     *Owner, 2026-11-23, on the package (picture of a split):* asked whether the dark-red branching area could
     be adjustable like other conflict areas; after the Vissim review, "คงไว้แบบนี้ (แนะนำ)" (D624). The
     plausibility verdict itself is still open. *Owner:* **"สมจริง", 2026-11-23. Passed; closed.**
+55. **M6 on the current engine** (listed 2026-12-02, D739, [evidence](../evidence/m6-rerun.md)). Every M6 run was
+    re-run unchanged on `e048cf2`. Against the first runs (2026-11-12/13): S1-a 1,944 → 1,895 veh/h (still pass);
+    S2-c 3 of 3 pass (as before); S2-b 1 → 3 of 4 and S2-a 0 → 3 of 4 pass (both miss `x` 0.85 by 0.5 point); U-c
+    0 → 2 of 5, U-a 0 of 5 (follow-up 13.7 → 6.5 s, HCM 3.3). Nothing was tuned. Do these figures replace the
+    first runs as M6's verdicts (the first runs kept as history)? *Session's recommendation:* yes. They are what the
+    engine a user runs gives, and the change came from line-stop rules adopted for their own reasons (D677,
+    D722–D736), not from M6. M6 stays open on U and `x` 0.85 either way. *Owner:*
 
 ## C–I — on the Windows machine
 
