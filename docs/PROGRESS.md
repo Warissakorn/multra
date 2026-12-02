@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -65,6 +65,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   mirror's credit and rounding). §12 now lands one nanometre inside the engine's own cap (row BA285, forcing first:
   55 of 120). Against D728: projects, pin and weaving identical but one `line-stop-lab` mean at the 15th digit; W99 M2.6
   0.65 / 1.20 / 1.73 → 0.33 / 0.42 / 1.40 per run, four-leg dt 0.5 0.25 → 0.20; headways unchanged; 1870/1870, `ctest` 261/261, sanitizer clean.
+- **D730 ("ทำต่อตามแนะนำ"), no code:** the 12 M2.6 join clamps traced. In 10 the minor crossed with the major inside
+  the rule's 3 s gap, because the rule reads only its 21 m conflict connector. A one-segment look-back (vehicles routed
+  onto the conflict) measured 13 → 1, but `signalised-node-analysis` delay 34.9 → 42.4 s; reverted. Questions for the
+  owner ([evidence](evidence/w99-join-clamps.md)).
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 

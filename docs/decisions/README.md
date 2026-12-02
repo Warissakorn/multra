@@ -198,3 +198,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D727](RECORD.md#d727) — amber versions of the W99/W74 fixtures; line-stop-lab's test behaviours carry amberDeceleration 3.0
 [D728](RECORD.md#d728) — the final millimetres behind a creeping vehicle are braking (LINE_APPROACH §12)
 [D729](RECORD.md#d729) — §12's landing uses the engine's own cap: W99 M2.6 clamps 0.65 → 0.33 per run
+[D730](RECORD.md#d730) — W99's join clamps: the give-way rule sees only its 21 m conflict connector; look-back measured; questions asked
