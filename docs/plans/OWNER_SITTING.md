@@ -269,6 +269,14 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     engine a user runs gives, and the change came from line-stop rules adopted for their own reasons (D677,
     D722–D736), not from M6. M6 stays open on U and `x` 0.85 either way. *Owner:* **"เอาตามแนะนำ", 2026-12-02: the re-run
     figures are M6's verdicts; the first runs stay as history (D740). Closed.**
+56. **A published NGSIM saturation flow for M6 S1** (listed 2026-12-02, D741, [evidence](../evidence/m6-ngsim-sources.md)).
+    Abdel-Rahim, Kyte & Dixon (2011, Univ. of Idaho NIATT KLK716), from NGSIM Peachtree: through-only lanes 2.03 s,
+    1,773 veh/h (ranks 4 to last, rear at the stop bar); start-up lost time 1.79 s. The engine's S1-a is 1,894.7 (ranks
+    5–12, cars; not a verdict, the definitions differ). Take it as **(a)** shown, like S1-f; **(b)** a gate reference;
+    or **(c)** not at all? With (a) or (b) a contract fixes the engine-side reduction before it runs. *Session's
+    recommendation:* (a): published and independent, but US data with a mixed fleet, so it is not D720's trigger.
+    Kind U still needs inD: apply at ind-dataset.com (non-commercial; a commercial MULTRA needs a bought licence).
+    *Owner:*
 
 ## C–I — on the Windows machine
 

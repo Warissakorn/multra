@@ -209,3 +209,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D738](RECORD.md#d738) — the leader search bisects by rear on a queued tick: study −9.0 % Ir, M2.6 +0.42 %, benchmark +0.48 %, events identical
 [D739](RECORD.md#d739) — M6 re-run on the current engine: S2-b/S2-a 3 of 4, U-c 2 of 5, U-a 0 of 5; item 55 asked
 [D740](RECORD.md#d740) — the M6 re-run's figures are M6's verdicts; the first runs are history
+[D741](RECORD.md#d741) — independent data for M6: NGSIM open but not usable for an own figure; a published Peachtree figure asked (item 56)

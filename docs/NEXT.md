@@ -40,7 +40,7 @@ E32, item 42 (B46 passed 2026-11-30), B48, C18, I.5, G1, H1, then C12 (optional)
 looks (F14 Procedures, F13 fields in tables, J1 Properties).
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
-- Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
+- Chat decisions still open: B4, B21, B26, B29, B56 (a published NGSIM S1 figure, D741; B22 is a host question only).
 - A session prepares the build and records the owner's words. Linux tests close none of these (rule 3).
 
 ## Editor and tests
@@ -104,7 +104,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
 - **M6:** every run re-run on `e048cf2` (D739, [evidence](evidence/m6-rerun.md)): S1-a 1,895 veh/h (pass); S2-c 3/3;
   S2-b and S2-a 3 of 4 (both miss `x` 0.85 by 0.5 point); U-c 2 of 5, U-a 0 of 5 (follow-up 6.5 s against 3.3). These are
   M6's verdicts (owner, D740); the first runs are history. Calibration still waits for independent data (R7 inD,
-  Q4 (d)); S1's part of the gate is S1-a alone (D720).
+  Q4 (d)); S1's part of the gate is S1-a alone (D720). Independent data searched (D741,
+  [evidence](evidence/m6-ngsim-sources.md)): NGSIM is open but its Peachtree file is one period with no usable signal
+  time base; a published Peachtree figure (1,773 veh/h) is OWNER_SITTING item 56; inD needs the owner's application.
 - **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** a certain clamp behind a slower leader is braked instead (D722, corrected by D724, LINE_APPROACH §10): 3 → 1 over seeds 42–81 at ×0.6–×1.2; the one left is a steadily braking leader over several ticks. Times and capacity wait for NGSIM; the next step is the owner's. A routing
   decision on a weave is not supported.
 - **Lateral and gap seeking** are closed by the owner (D444–D458). There is no shipped preset without a citation.
