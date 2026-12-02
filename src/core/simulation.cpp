@@ -343,7 +343,7 @@ SimState stepSimulation(SimState&& state, double dt) {
         auto following = follow(vehicle.speed, vehicle, vehicle.w74State, vehicle.acceleration, dt, type, behaviour, modelLeader);
         if (behaviour.lineRest) applyLineStop(following, vehicle.speed, lawLine, vehicleLeader, type, behaviour, dt, lineTarget);
         if (vehicleLeader && (!leader || vehicleLeader->gap <= leader->gap + 1e-9)) // LINE_APPROACH §8 (D583)
-            standingVehicleFloor(following, vehicle.speed, *vehicleLeader, type, behaviour);
+            standingVehicleFloor(following, vehicle.speed, *vehicleLeader, type, behaviour, dt);
         anticipate(following, scenario, vehicles, refs, vehicle, type, behaviour, perceived); if (!joins.empty()) anticipateJoin(following, scenario, index, vehicles, refs, joins, v, type, behaviour);
         if (yields) {
             // Both from the same previous state; the kept result's state is the one stored, and

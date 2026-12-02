@@ -150,3 +150,34 @@ TEST(stopfloor, ba210_a_cap_hit_behind_a_standing_vehicle_within_the_maximum_is_
     // Beyond the maximum (1.5 m/s, 5 mm: 225 m/s²) it still clamps.
     CHECK(clamped(tick(3, true, behindStanding(0.005, 1.5)), 1));
 }
+namespace {
+// LINE_APPROACH §10 (D722): the weaving lab's clamp (seed 52, ×1.0) one tick before it: 1.26 m/s, 0.13 m beyond the
+// standstill gap, behind a vehicle creeping at 0.37 m/s.
+std::vector<test::Placement> behindCreeping(double room, double speed, double leaderSpeed) {
+    const auto s = test::straight();
+    const double length = s.vehicleTypes.front().length, s0 = s.behaviours.front().standstillDistance;
+    return {test::vehicle(2, 60, leaderSpeed), test::vehicle(1, 60 - length - s0 - room, speed)};
+}
+bool clampsWithin(bool floor, const std::vector<test::Placement>& vehicles, int ticks) {
+    auto s = test::withVehicles(redHead(3, floor), vehicles);
+    for (int t = 0; t < ticks; ++t) { s = stepSimulation(std::move(s)); if (clamped(s, 1)) return true; }
+    return false;
+}
+}
+TEST(stopfloor, ba278_behind_a_creeping_vehicle_a_certain_clamp_is_braked_instead) { // BA278
+    const auto creep = behindCreeping(0.13, 1.26, 0.37);
+    CHECK(clampsWithin(false, creep, 20)); // forcing: today's law meets the cap
+    CHECK(!clampsWithin(true, creep, 20));
+    const auto next = tick(3, true, creep);
+    CHECK(vehicleOf(next, 1).acceleration >= -test::straight().vehicleTypes.front().maxDeceleration - 1e-12);
+    CHECK(sameTick(std::nullopt, creep)); // without amberDeceleration: unchanged (BA174's scope)
+}
+TEST(stopfloor, ba279_the_moving_floor_binds_only_where_the_next_tick_cannot_stop) { // BA279
+    // Room enough for the law's own braking: unchanged.
+    CHECK(sameTick(3, behindCreeping(1.0, 1.08, 0.36)));
+    // A leader as fast or faster: unchanged.
+    CHECK(sameTick(3, behindCreeping(0.05, 0.36, 0.36)));
+    CHECK(sameTick(3, behindCreeping(0.05, 0.36, 1.0)));
+    // Beyond the maximum even now (3 m/s closing in 0.02 m): it still clamps.
+    CHECK(clamped(tick(3, true, behindCreeping(0.02, 3.4, 0.4)), 1));
+}

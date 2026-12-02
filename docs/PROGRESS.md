@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced (D721)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -29,6 +29,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   320 runs remain. Each is a follower in `braking` mode that reaches the standstill gap while still closing on a leader
   creeping at 0.1–3 m/s; the floor behind a leader acts only when it stands. The fix changes the following law, so it
   waits for the owner ([evidence](evidence/weaving-moving-leader-clamps.md)).
+- **Owner:** "เอาตามแนะนำ" (option (a)). **D722:** behind a slow-moving vehicle, where the law's own tick would leave a
+  stop beyond the maximum, the follower brakes to the leader's worst-case stop point instead (LINE_APPROACH §10, rows
+  BA278–BA279, forcing first). Weaving clamps 3 → 0 over 320 runs; Ratchada 2 → 1 at seeds 42–51; `multra-cli 42`
+  and 11 of 12 shipped projects byte-identical; `ctest` 261/261 (Linux, headless).
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 

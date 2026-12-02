@@ -91,7 +91,7 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.
 - **M6:** nothing until independent data (R7 inD, Q4 (d)). S1's part of the gate is S1-a alone (D720), passed since D535.
-- **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** seed 48 no longer clamps; 3 clamps in 320 runs remain, a follower braking into a slow-moving leader (D721, [evidence](evidence/weaving-moving-leader-clamps.md)). **Ask:** options (a)–(d), recommended (a). Times and capacity wait for NGSIM. A routing
+- **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** the clamps behind a slow-moving leader are braked instead (D722, LINE_APPROACH §10): 3 → 0 over seeds 42–81 at ×0.6–×1.2. Times and capacity wait for NGSIM; the next step is the owner's. A routing
   decision on a weave is not supported.
 - **Lateral and gap seeking** are closed by the owner (D444–D458). There is no shipped preset without a citation.
 - **Counted study Ratchadaphisek × Lat Phrao** ([README](../studies/ratchada-latphrao/README.md)): the failing case of

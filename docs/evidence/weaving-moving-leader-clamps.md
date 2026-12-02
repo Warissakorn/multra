@@ -60,3 +60,11 @@ None of the three leaders here is braking hard, so F2 as written would not catch
 
 *Session's recommendation:* **(a)**, scoped as above, measured first against the M0 pin, the M2.6
 clamp count and the four product projects, before any default changes.
+
+## Outcome (D722)
+
+The owner chose (a) ("เอาตามแนะนำ", 2026-12-02). The rule, rows BA278–BA279 and the measurements are
+in [LINE_APPROACH §10](../reference/LINE_APPROACH.md#10-behind-a-slow-moving-vehicle-d722). The
+floor credits the leader as the hard cap does (it may stop at the maximum), not at its present
+speed: a first draft that held the leader at its speed still clamped BA278's case, because the cap
+treats a leader creeping at 0.37 m/s as nearly standing. Over the same 320 runs: 3 clamps → 0.

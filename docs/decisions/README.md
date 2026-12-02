@@ -190,3 +190,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D719](RECORD.md#d719) — M9 closes by the owner's ruling; gate rows re-run 5/5; A2b inside; marker stays
 [D720](RECORD.md#d720) — S1's part of M6's gate is S1-a alone; weaving's next step is the seed-48 clamp
 [D721](RECORD.md#d721) — the weaving clamps are a follower braking into a slow-moving leader; options (a)–(d) wait for the owner
+[D722](RECORD.md#d722) — behind a slow-moving vehicle a certain clamp is braked instead (LINE_APPROACH §10); weaving clamps 3 → 0

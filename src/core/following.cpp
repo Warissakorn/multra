@@ -57,10 +57,23 @@ FollowingResult followingAcceleration(double speed, double desiredSpeed, double 
     return {std::max(-type.maxDeceleration, acceleration), mode};
 }
 double standstillGap(const DriverBehaviour& b) { return b.w74 ? b.w74->ax : b.w99 ? b.w99->cc0 : b.standstillDistance; }
-void standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, const VehicleType& type, const DriverBehaviour& b) {
-    if (!b.stopFloor || b.w74 || b.w99 || r.mode != FollowingMode::braking || body.speed != 0 || speed <= 0) return;
+void standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, const VehicleType& type, const DriverBehaviour& b,
+                          double dt) {
+    if (!b.stopFloor || b.w74 || b.w99 || r.mode != FollowingMode::braking || speed <= 0) return;
     const double room = std::max(0.01, body.gap - b.standstillDistance);
-    r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * room)));
+    if (body.speed == 0) {
+        r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * room)));
+        return;
+    }
+    // LINE_APPROACH §10 (D722): behind a moving vehicle, credited as the hard cap credits it (MERGE_CLAMPS §2 B: it may
+    // stop at the maximum, here the follower's type's), and only where the law's own tick would leave a stop beyond
+    // the maximum: then the stop at that point, capped at the maximum.
+    if (speed <= body.speed) return;
+    const double point = body.gap - b.standstillDistance + body.speed * body.speed / (2 * type.maxDeceleration);
+    const auto own = integrate(speed, r.acceleration, dt);
+    const double left = point - own.distance;
+    if (own.speed > 0 && (left <= 0 || own.speed * own.speed / (2 * left) > type.maxDeceleration))
+        r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * std::max(0.01, point))));
 }
 double desiredGap(const DriverBehaviour& b, double driverFactor, double speed, std::optional<double> cc1Share) {
     if (b.w74) return b.w74->ax + (b.w74->bxAdd + b.w74->bxMult * driverFactor) * std::sqrt(std::max(speed, 0.1));
