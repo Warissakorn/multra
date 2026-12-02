@@ -43,6 +43,9 @@ void appendVehicleSpans(std::vector<OccupiedSpan>& spans, const Scenario& scenar
 // strictly-less-than tie-break select exactly the same span as a full scan would.
 struct SpanBuckets {
     std::vector<std::uint32_t> start, items;
+    // D738: filled only on a tick with a bucket longer than byRearLongest (orderByRear, leaders.hpp):
+    // each bucket's items again by (rear, span index), and each bucket's largest front - rear.
+    std::vector<std::uint32_t> byRear; std::vector<double> reach;
 };
 SpanBuckets bucketSpans(const std::vector<OccupiedSpan>& spans, std::size_t segmentCount);
 }

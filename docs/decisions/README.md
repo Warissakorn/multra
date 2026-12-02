@@ -206,3 +206,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D735](RECORD.md#d735) — coarse-step clamps: W99 restarts behind a faster leader (§10's speed gate), W74 joins; question asked
 [D736](RECORD.md#d736) — §10's speed gate dropped: W99 dt 0.5 clamps 0.82 → 0.05 per run on M2.6
 [D737](RECORD.md#d737) — W74's last dt 0.1 clamps on M2.6: 6 of 9 J2 late catch-ups; a known limit
+[D738](RECORD.md#d738) — the leader search bisects by rear on a queued tick: study −9.0 % Ir, M2.6 +0.42 %, benchmark +0.48 %, events identical

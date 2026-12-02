@@ -41,6 +41,15 @@ void forCoveredSpans(const Vehicle& vehicle, const std::vector<OccupiedSpan>& sp
 // vehicle id -- only admission needs it (M3.2.3c).
 // Inline, as it was in simulation.cpp before D210 (D212): out of line, with the covered scan inside,
 // it cost the switched-off four-leg run 1.7 % Ir.
+// D738: fills buckets.byRear and buckets.reach only when some bucket holds more than `longest` spans;
+// otherwise byRear stays empty. stepSimulation passes byRearLongest, and its phase 1 then calls closestByRear:
+// below it the sort and the out-of-line call cost more than the scan saves (callgrind, ENGINEERING_NOTES).
+inline constexpr std::size_t byRearLongest = 16;
+void orderByRear(const std::vector<OccupiedSpan>& spans, SpanBuckets& buckets, std::size_t longest);
+// closestVehicle over byRear: bisects each bucket past the spans that cannot reach the vehicle's front and
+// stops at the first rear beyond the nearest gap. Same leader, gap and id as the scan, ties included.
+std::optional<Leader> closestByRear(const Vehicle& vehicle, const std::vector<RoutePart>& parts, const std::vector<OccupiedSpan>& spans,
+                                    const SpanBuckets& buckets, std::uint64_t* id, const LateralFilter* lateral);
 inline std::optional<Leader> closestVehicle(const Vehicle& vehicle, const std::vector<RoutePart>& parts,
                                             const std::vector<OccupiedSpan>& spans, const SpanBuckets& buckets,
                                             std::uint64_t* id = nullptr, const LateralFilter* lateral = nullptr) {

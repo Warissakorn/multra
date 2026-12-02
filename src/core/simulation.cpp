@@ -175,6 +175,7 @@ SimState stepSimulation(SimState&& state, double dt) {
             buckets = bucketSpans(spans, scenario.segments.size());
         }
     }
+    orderByRear(spans, buckets, byRearLongest); // D738: a queued tick's leader search bisects by rear
     // Cooperation, from the post-change snapshot: who holds back for a vehicle waiting to change.
     const auto courtesy = index.laneChanges ? courtesyHolds(scenario, index, vehicles, refs, spans, buckets)
                                             : std::vector<CourtesyHold>{};
@@ -203,6 +204,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     std::vector<std::optional<VehicleLeader>> leaders(zones.empty() ? 0 : vehicles.size()); // phase 2 only
     std::vector<char> gateHeld(next.lots.empty() ? 0 : vehicles.size()); // M8.4a: stopped at a lot's line
     std::vector<RedRun> ran(carriesRedRunning(scenario) ? vehicles.size() : 0); std::vector<RedRelease> released; // B-9 (D238, D246): empty without the keys
+    const bool byRear = !buckets.byRear.empty(); // D738: the same leader as the scan, found faster on a queued tick
     for (std::size_t v = 0; v < vehicles.size(); ++v) {
         const auto& vehicle = vehicles[v];
         const auto& type = scenario.vehicleTypes[refs[v].type];
@@ -210,7 +212,8 @@ SimState stepSimulation(SimState&& state, double dt) {
         const auto& parts = index.parts[refs[v].route];
         std::uint64_t leaderId = 0;
         const auto lateral = followerFilter(scenario, index, parts, vehicle.distance, type.width, vehicle.lateral, behaviour, vehicle.speed); // §6
-        auto leader = closestVehicle(vehicle, parts, spans, buckets, zones.empty() ? nullptr : &leaderId, &lateral);
+        auto leader = byRear ? closestByRear(vehicle, parts, spans, buckets, zones.empty() ? nullptr : &leaderId, &lateral)
+                             : closestVehicle(vehicle, parts, spans, buckets, zones.empty() ? nullptr : &leaderId, &lateral);
         const auto vehicleLeader = leader; // receiving space is about vehicles, not stop lines
         if (leader && !zones.empty()) leaders[v] = VehicleLeader{leader->gap, leader->speed, leaderId};
         const double leaderCap = leader ? std::max(0.0, leader->gap - standstillGap(behaviour)) : std::numeric_limits<double>::infinity(); double holdCap = std::numeric_limits<double>::infinity(), headLine = holdCap; // every other hold; the nearest signal-head hold (MERGE_CLAMPS §2 Q)

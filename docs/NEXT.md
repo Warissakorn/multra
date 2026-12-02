@@ -97,9 +97,10 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
     value needs a citation (D178).
   - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.
   - A priority rule sees only its conflict segment: a known limit (D675; G1R kept as a patch).
-- **The lever left for speed:** `closestVehicle`, at 15.7 % of the oversaturated study. An order stored in
-  `SimState` comes with the `types.hpp` split. Measure with callgrind and hash events
-  ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
+- **Speed:** on a tick with a bucket of more than 16 spans the leader search bisects by rear (D738): study −9.0 %,
+  M2.6 +0.42 %, the 48-crossing benchmark +0.48 % (bar +0.5 %: both near it), events identical. No order is kept in `SimState`, so the
+  `types.hpp` split still waits for the first slice that edits `Vehicle` or `SimState`. Measure with callgrind and hash
+  events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.
 - **M6:** nothing until independent data (R7 inD, Q4 (d)). S1's part of the gate is S1-a alone (D720), passed since D535.
 - **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** a certain clamp behind a slower leader is braked instead (D722, corrected by D724, LINE_APPROACH §10): 3 → 1 over seeds 42–81 at ×0.6–×1.2; the one left is a steadily braking leader over several ticks. Times and capacity wait for NGSIM; the next step is the owner's. A routing

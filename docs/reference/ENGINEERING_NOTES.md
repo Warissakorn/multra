@@ -305,6 +305,21 @@ Pick one per session, as the user asks. Rows and contract come first for engine 
   entries above. Event hashes (every shipped project that runs and the study, seeds 42 and 43) identical.
   Left: an arrival tick still resolves refs, spans and buckets twice (insertion's over the survivors, then the
   step's over the merged fleet); reusing insertion's would need the snapshot permuted into id order.
+- **Leader search by rear on a queued tick (D738, 2026-12-02, GCC 13.3, Release, seed 42, whole-run Ir):** after the
+  step's buckets are built, `orderByRear` returns at once unless some bucket holds more than 16 spans. Then it
+  fills a second item order per bucket, back to front (the fleet's id order puts older vehicles further along) and
+  repaired by insertion on (rear, span index), with each bucket's largest front − rear. Phase 1 of `stepSimulation` then calls the
+  out-of-line `closestByRear` instead of the inline `closestVehicle` (other callers keep the scan; both give the same leader): `lower_bound` past rears that cannot reach the vehicle's front (largest extent plus
+  1e-6 m spare), stop at the first rear beyond the nearest gap, a rounded tie to the lower span index. Study / M2.6 / `48 900`: baseline 44,394.0 / 4,439.1 / 10,517.2 M Ir;
+  **shipped: −8.95 % / +0.42 % / +0.48 %**. Variants: the dispatch inside the inline `closestVehicle` (every caller)
+  −9.24 % / −0.30 % / +0.43 % as first built, −9.17 % / −0.20 % / +0.54 % once its prototype's environment read was
+  removed (code layout alone: the benchmark's `stepSimulation` +38 M); threshold 4 −9.22 % / +4.38 % / +6.15 %; the
+  longest bucket counted inside `bucketSpans` (insertion calls it per arrival) +0.85 % and +0.86 % on the benchmark,
+  branch-free over the segments +0.83 %, through the spans +0.55 %; threshold 4 −9.22 % / +4.38 % / +6.15 %; the benchmark never takes the sorted path; its
+  cost is the per-tick pass over the segments (≈25 M) and code layout. Equivalent variants swing ±0.3 %, so M2.6 and
+  the benchmark both sit near the bar. Event hashes (every
+  shipped project that runs and the study, seeds 42 and 43) identical at threshold 16 and with the sorted path forced
+  on every tick. Not tried: keeping the order in `SimState` across ticks (the `types.hpp` split).
 - **Not booked:** `compileDocument` (paid once per Run) and the `push_back` work left in
   `occupiedSpans`. The per-tick fleet sort is already a merge.
 - **Measure the engine with callgrind, not the clock,** when resolving a few percent: wall time

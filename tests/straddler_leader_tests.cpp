@@ -1,6 +1,8 @@
 #include "lateral_test_support.hpp"
 #include "../src/core/leaders.hpp"
+#include <algorithm>
 #include <cmath>
+#include <random>
 using namespace multra;
 using namespace lateral_test;
 // BA55 (D210, docs/reference/LATERAL.md §6): a body over a lane line follows the leaders of the lane it
@@ -201,4 +203,73 @@ TEST(straddlerleader, a_long_route_bisects_to_the_same_leader_as_the_full_scan) 
         if (leader && expected) { CHECK(leader->gap == expected->first); CHECK(id == expected->second); ++compared; }
     }
     CHECK(compared > 300); // most positions have a leader ahead; the last ones none
+}
+// D738: on a tick with a long bucket the search bisects each bucket by rear (closestByRear). It must pick
+// the leader the scan picks (gap, speed and id), with ties on rear going to the lower span index, spans
+// that overlap the follower, the follower's own span, and short and long routes.
+TEST(straddlerleader, the_search_by_rear_picks_the_scans_leader) {
+    std::mt19937 random(738);
+    std::uniform_real_distribution<double> at(0, 40), length(0.5, 12);
+    int compared = 0, ties = 0;
+    for (std::size_t partCount : {3u, 12u}) {
+        std::vector<RoutePart> parts;
+        for (std::size_t i = 0; i < partCount; ++i) parts.push_back({"s" + std::to_string(i), i, 40.0 * static_cast<double>(i), 40});
+        for (int round = 0; round < 40; ++round) {
+            std::vector<OccupiedSpan> spans;
+            for (std::uint64_t id = 1; id <= 60; ++id) {
+                const double rear = id % 7 == 0 ? 20.0 : std::round(at(random) * 4) / 4; // repeated rears: ties
+                spans.push_back({id, static_cast<std::size_t>(id % partCount), rear, rear + length(random), static_cast<double>(id)});
+            }
+            auto ordered = bucketSpans(spans, partCount);
+            const auto plain = ordered;
+            orderByRear(spans, ordered, 0);
+            CHECK(!ordered.byRear.empty()); // the forcing: the order closestByRear reads is filled
+            CHECK(plain.byRear.empty());
+            for (double distance = 0; distance <= 40.0 * static_cast<double>(partCount); distance += 0.25) {
+                Vehicle vehicle; vehicle.id = 1 + static_cast<std::uint64_t>(distance * 4) % 60; vehicle.distance = distance;
+                std::uint64_t idScan = 0, idByRear = 0;
+                const auto scan = closestVehicle(vehicle, parts, spans, plain, &idScan);
+                const auto byRear = closestByRear(vehicle, parts, spans, ordered, &idByRear, nullptr);
+                CHECK(scan.has_value() == byRear.has_value());
+                if (scan && byRear) {
+                    CHECK(scan->gap == byRear->gap); CHECK(scan->speed == byRear->speed); CHECK(idScan == idByRear);
+                    ++compared;
+                    if (std::count_if(spans.begin(), spans.end(), [&](const OccupiedSpan& s) { return s.vehicleId != vehicle.id && s.vehicleId != idScan && s.rear == spans[idScan - 1].rear && s.segmentIndex == spans[idScan - 1].segmentIndex; }) > 0) ++ties;
+                }
+            }
+        }
+    }
+    CHECK(compared > 10000);
+    CHECK(ties > 100); // ties on rear were exercised
+}
+// D738: below the threshold the buckets carry no order, and stepSimulation keeps the scan.
+TEST(straddlerleader, short_buckets_keep_the_scan) {
+    std::vector<OccupiedSpan> spans;
+    for (std::uint64_t id = 1; id <= byRearLongest; ++id) spans.push_back({id, 0, static_cast<double>(id) * 5, static_cast<double>(id) * 5 + 4, 1});
+    auto buckets = bucketSpans(spans, 2);
+    orderByRear(spans, buckets, byRearLongest);
+    CHECK(buckets.byRear.empty());
+    spans.push_back({99, 0, 200, 204, 1});
+    buckets = bucketSpans(spans, 2);
+    orderByRear(spans, buckets, byRearLongest);
+    CHECK(buckets.byRear.size() == spans.size());
+}
+// D738: two rears that differ but round to the same gap far along a route. The scan keeps the lower span
+// index; the search by rear meets the lower rear first and must still hand the tie to the lower index.
+TEST(straddlerleader, the_search_by_rear_breaks_a_rounded_tie_as_the_scan) {
+    const double far = 1099511627776.0; // 2^40 m: one ulp of a gap is about 1e-4 m here
+    const std::vector<RoutePart> parts{{"s0", 0, far, 100}};
+    const std::vector<OccupiedSpan> spans{{7, 0, 10.00003, 14, 2}, {8, 0, 10.00001, 14, 3}};
+    Vehicle vehicle; vehicle.id = 1; vehicle.distance = far + 1;
+    CHECK(far + spans[0].rear - vehicle.distance == far + spans[1].rear - vehicle.distance); // the forcing: equal gaps
+    CHECK(spans[1].rear < spans[0].rear);                                                  // and the lower rear second
+    auto ordered = bucketSpans(spans, 1);
+    const auto plain = ordered;
+    orderByRear(spans, ordered, 0);
+    std::uint64_t idScan = 0, idByRear = 0;
+    const auto scan = closestVehicle(vehicle, parts, spans, plain, &idScan);
+    const auto byRear = closestByRear(vehicle, parts, spans, ordered, &idByRear, nullptr);
+    CHECK(idScan == 7);
+    CHECK(idByRear == 7);
+    CHECK(scan && byRear && scan->speed == byRear->speed);
 }
