@@ -199,3 +199,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D728](RECORD.md#d728) — the final millimetres behind a creeping vehicle are braking (LINE_APPROACH §12)
 [D729](RECORD.md#d729) — §12's landing uses the engine's own cap: W99 M2.6 clamps 0.65 → 0.33 per run
 [D730](RECORD.md#d730) — W99's join clamps: the give-way rule sees only its 21 m conflict connector; look-back measured; questions asked
+[D731](RECORD.md#d731) — RULE_LOOKBACK reopened as G1R-1 (one segment upstream, stops at red): clamps 13 → 1, +0.9–1.2 % cost; awaiting go-ahead

@@ -1,0 +1,47 @@
+diff --git a/src/core/simulation.cpp b/src/core/simulation.cpp
+index 575760d..137c5a8 100644
+--- a/src/core/simulation.cpp
++++ b/src/core/simulation.cpp
+@@ -1,3 +1,4 @@
++#include <cstdlib>
+ #include "missed_exit.hpp"
+ #include "diffusion.hpp"
+ #include "yield_time.hpp"
+@@ -311,6 +312,37 @@ SimState stepSimulation(SimState&& state, double dt) {
+                 else if (span.speed > 0 && reach / span.speed < needGap) giveWay = true;
+                 if (giveWay) break;
+             }
++            static const bool protoL = std::getenv("PROTO_L") != nullptr;
++            if (!giveWay && protoL) { // PROTOTYPE G1R-1: one segment upstream of the conflict segment, routed onto it, not past a red
++                thread_local std::vector<std::vector<std::size_t>> pred, headsOn; thread_local const Scenario* built = nullptr;
++                if (built != &scenario) { built = &scenario; pred.assign(scenario.segments.size(), {}); headsOn.assign(scenario.segments.size(), {});
++                    for (std::size_t k = 0; k < scenario.segments.size(); ++k) for (const auto& n : scenario.segments[k].next)
++                        for (std::size_t j = 0; j < scenario.segments.size(); ++j) if (scenario.segments[j].id == n) pred[j].push_back(k);
++                    for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) for (std::size_t j = 0; j < scenario.segments.size(); ++j)
++                        if (scenario.segments[j].id == scenario.signalHeads[h].segmentId) headsOn[j].push_back(h); }
++                const bool redOk = true;
++                for (const auto k : pred[conflict]) {
++                    for (auto i = buckets.start[k]; i < buckets.start[k + 1] && !giveWay; ++i) {
++                        const auto& span = spans[buckets.items[i]];
++                        if (span.vehicleId == vehicle.id || goes) continue;
++                        const double reach = rule.conflictPosition + scenario.segments[k].length - span.front;
++                        const bool near = reach <= rule.headway && (!rule.maxSpeed || span.speed <= *rule.maxSpeed);
++                        if (!near && !(span.speed > 0 && reach / span.speed < needGap)) continue; // cheap test first
++                        const auto at = std::lower_bound(vehicles.begin(), vehicles.end(), span.vehicleId, [](const auto& x, std::uint64_t id) { return x.id < id; });
++                        if (at == vehicles.end() || at->id != span.vehicleId) continue;
++                        const auto q = static_cast<std::size_t>(at - vehicles.begin());
++                        const auto& vp = index.parts[refs[q].route];
++                        if (std::none_of(vp.begin(), vp.end(), [&](const RoutePart& p) { return p.segmentIndex == conflict; })) continue;
++                        if (blocks && !(*blocks)[refs[q].type]) continue;
++                        if (redOk && std::any_of(headsOn[k].begin(), headsOn[k].end(), [&](std::size_t h) {
++                                return scenario.signalHeads[h].position >= span.front - 1e-9 && headColors[h] != SignalColor::green; })) continue;
++                        if (redOk && std::any_of(headsOn[conflict].begin(), headsOn[conflict].end(), [&](std::size_t h) {
++                                return scenario.signalHeads[h].position <= rule.conflictPosition + 1e-9 && headColors[h] != SignalColor::green; })) continue;
++                        giveWay = true;
++                    }
++                    if (giveWay) break;
++                }
++            }
+             if (!giveWay) continue;
+             holdCap = std::min(holdCap, std::max(0.0, gap)); giveWayLine = std::min(giveWayLine, std::max(0.0, gap));
+             if (!leader || gap < leader->gap) leader = Leader{gap, 0, 0};

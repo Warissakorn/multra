@@ -1,5 +1,10 @@
 # W99's join clamps on M2.6: the give-way rule's sight (D730)
 
+> **Correction (D731).** This note missed [RULE_LOOKBACK](../reference/RULE_LOOKBACK.md) (D674–D675), which had already
+> measured a look-back (G1, G1R) and kept it out for its cost. L1/L2 below are G1 bounded to one segment; the
+> `signalised-node-analysis` change is G1's (looking past red signals). With the red-signal rule the project is
+> byte-identical, and the recommendation below is replaced by RULE_LOOKBACK §8.
+
 Written 2026-12-02 after D729, on the owner's "ทำต่อตามแนะนำ" (trace the 12 joins from another route).
 No code: one prototype was measured and reverted. Not validated; development evidence.
 

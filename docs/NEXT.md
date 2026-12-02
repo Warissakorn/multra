@@ -86,8 +86,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
     The final millimetres behind a creeping leader are braking (D728, LINE_APPROACH §12): W99 four-leg 0.00 per run at dt 0.1,
     M2.6 0.65; the lab 0. The landing uses the engine's own cap (D729): M2.6 0.33 per run. Left on M2.6 (13 in 40 runs):
     12 joins and one beyond the maximum; and the coarser time steps (M2.6 0.42 / 1.40 per run at dt 0.25 / 0.5).
-    **Waiting on the owner (D730, [evidence](evidence/w99-join-clamps.md)):** the joins come from a give-way rule that reads
-    only its 21 m conflict connector, shorter than its 3 s gap covers. Should a rule look further back, how far, or stay?
+    The joins come from a give-way rule that reads only its 21 m conflict connector (D730). **Waiting on the owner (D731,
+    [RULE_LOOKBACK §8](reference/RULE_LOOKBACK.md#8-reopened-g1r-1-one-segment-upstream-d731)):** build G1R-1 (one segment
+    upstream, stops at a red head; W99 13 → 1, +0.9–1.2 % cost; it reverses D675's G0)?
   - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
     value needs a citation (D178).
   - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.

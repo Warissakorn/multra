@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened (D731)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -69,6 +69,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   the rule's 3 s gap, because the rule reads only its 21 m conflict connector. A one-segment look-back (vehicles routed
   onto the conflict) measured 13 → 1, but `signalised-node-analysis` delay 34.9 → 42.4 s; reverted. Questions for the
   owner ([evidence](evidence/w99-join-clamps.md)).
+- **Owner:** "เอาตามแนะนำ" (D731). D730 had missed RULE_LOOKBACK (D674–D675, a look-back kept out for +3.3 % cost).
+  Vissim sets no distance and stops at red; D730's node-analysis change was G1's (past red). G1R-1 (one segment, stops at
+  red): W99 M2.6 13 → 1, node analysis byte-identical, Release callgrind +0.91 % / +1.18 %. Contract only (§8); the
+  build waits on the owner, since it reverses D675.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 

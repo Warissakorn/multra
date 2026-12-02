@@ -97,3 +97,56 @@ is above the gain.
   An example of a cheaper index is to scan only vehicles on the segment just before the conflict segment, which
   needs its own measurement. The patch applies to `05a28fd`.
 
+## 8. Reopened: G1R-1, one segment upstream (D731)
+
+Reopened on D730's evidence ([w99-join-clamps](../evidence/w99-join-clamps.md)), which is §7's reopen case: on M2.6 the
+derived merge rules' 21.4 m conflict connectors released minor vehicles into major cars 0.74–2.6 s away, inside the
+3 s `gapTime`. Those are 12 of W99's 13 clamps there. The owner took the session's recommendation ("เอาตามแนะนำ",
+2026-12-02): a rule should see the major approach beyond its conflict segment, checked against Vissim first.
+
+- **Vissim (§2, re-read).** The gap time is measured to "the first upstream vehicle", with no distance limit, and the
+  look ends at a red signal unless *Look beyond red signals* is on. D730's suggested `gapTime` × speed limit has no
+  basis in the manual and is dropped: the gap-time test already bounds who can block.
+- **D730's +21 % on `signalised-node-analysis` was G1.** Its look-back ignored red signals, and its heads stand at the
+  start of the conflict connectors. With §3 rule 2 the project is byte-identical.
+
+**The rule proposed (G1R-1).** §3 with the look bounded to one segment, §7's "cheaper index":
+1. A major vehicle on a segment whose `next` includes the rule's conflict segment, whose route reaches that
+   segment, is also tested. Its reach is the conflict position plus the rest of its segment ahead of its front.
+2. It is not tested if a signal head that is not green lies between its front and the marker: on its segment ahead
+   of its front, or on the conflict segment at or before the conflict position.
+3. Today's tests, unchanged: headway (with `maxSpeed`), gap time (with the driver's reduction), the class filter. A
+   standing vehicle beyond the headway does not block. A minor that is `committed` is held only by occupancy, as today.
+4. No new key, no value. Spans on the conflict segment are scanned as today.
+
+**Measured** (reverted prototype, [patch](../archive/patches/rule-lookback-g1r1.patch), applies to `cf1cbed`; against D729):
+
+| Run | Today | G1R-1 |
+|---|---|---|
+| M2.6, W99 amber fixture, clamps in 40 runs (seeds 42–81) | 13 | 1 (not a join) |
+| M2.6, W74 amber fixture | 141 | 90 |
+| M2.6, project behaviours | 10 | 1 |
+| `signalised-node-analysis`, all three arms (seeds 42–51) | — | byte-identical |
+| Every shipped project but M2.6 and Ratchada–Lat Phrao, the pin, the weaving sweep | — | byte-identical |
+| M2.6, `multra-cli` seeds 42–51: delay; clamps | 45.915 (±0.904) s; 3 | 45.967 s; 0 |
+| Ratchada–Lat Phrao: delay; completed | 649.05 (±15.98) s; 6450.7 | 649.51 s; 6450.8 |
+| Callgrind, Release, GCC 13.3, seed 42: M2.6 | 4,378,024,897 Ir | 4,418,003,833 (+0.91 %) |
+| Callgrind: `signalised-node-analysis` | 2,771,202,474 Ir | 2,803,946,961 (+1.18 %) |
+
+The cost is the scan of the upstream segment's spans, with the gap test first and the route, class and signal tests
+only for a span that would block. The first ordering (route first) cost +3.25 % and +2.68 %, as D675's G1R.
+
+**Limit.** One segment, not the whole route: a network cut into short segments upstream of a marker can still hide a
+major car inside the gap time. On M2.6, before `connector-50` and `connector-53` lies a 37 m lane (58 m in all, more
+than a 3 s gap covers at 16 m/s); before `connector-52` a 7 m section ending at a signal head.
+
+**Rows (for the code, once chosen).** PR18–PR20 of §6 with the car one segment upstream, and:
+
+| Row | What | Pass |
+|---|---|---|
+| PR22 | A major car one segment upstream, routed elsewhere (its route leaves before the conflict segment) | Does not hold |
+| PR23 | A major car upstream with a red head at the start of the conflict segment | Does not hold |
+| PR24 | Every shipped project but M2.6 and Ratchada–Lat Phrao, and `multra-cli 42` | Byte-identical |
+
+**The session's recommendation.** Adopt G1R-1. D675 kept G0 because +3.3 % bought almost nothing. Here +0.9–1.2 %
+removes 12 of W99's 13 M2.6 clamps and 9 of the prototype's 10, a release the rule was written to refuse.
