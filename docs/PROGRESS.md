@@ -76,7 +76,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Owner:** "เอาตามแนะนำ". **D732:** G1R-1 built (`src/core/rule_lookback.*`), rows PR18–PR23 forcing first; PR17's
   front-at-the-start case now holds from the segment before. Output identical to the prototype; the pin, weaving and
   every project but M2.6 and Ratchada byte-identical; M2.6 clamps W99 13 → 1, W74 141 → 90, project behaviours 10 → 1;
-  callgrind +1.28 % (M2.6), +0.60 % (node analysis); 1875/1875.
+  callgrind +1.28 % (M2.6), +0.60 % (node analysis); 1875/1875, sanitizer clean, `ctest` 261/261 once D732 was recorded.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
