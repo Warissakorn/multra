@@ -60,7 +60,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **D728 (question 3):** when §10 fires and its floor still passes this tick's cap (the 0.01 m guard), the follower lands
   at the cap within the maximum (LINE_APPROACH §12, row BA284, forcing first). Against D727: every shipped project and the
   pin byte-identical except `line-stop-lab` 1 → 0 clamps; weaving identical; W99 amber sweeps at dt 0.1: four-leg
-  0.25 → 0.00, M2.6 1.20 → 0.65; headways unchanged; `ctest` 261/261.
+  0.25 → 0.00, M2.6 1.20 → 0.65; headways unchanged; `ctest` 261/261; sanitizer `multra-tests` 1869/1869 with no report (D727–D728).
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
