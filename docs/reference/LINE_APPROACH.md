@@ -273,3 +273,31 @@ a per-tick state hash, and BA280 pins it.
 | BA281 | The weaving case two ticks on: 0.575 m/s, 0.042 m beyond, behind 0.36 m/s; the law's move passes this tick's cap | Off: it clamps (forcing). On: no clamp, now or within 20 ticks |
 
 `stopfloor` holds all four. BA175 is unchanged: its grid reads the law, which this rule does not touch.
+
+## 11. W99 behind a slower vehicle (D725)
+
+**Why ([evidence](../evidence/w99-moving-leader-floor.md), D723).** Most of W99's remaining clamps lie
+behind a leader still creeping. The note left open by D656 said a cap there needs the leader's
+braking, which `Leader` does not carry; §10 credits the leader as the cap does instead, so it needs
+no more.
+
+**The rule (owner, 2026-12-02, "ขยาย D722 ไปใช้กับ W99 ตามแนะนำ").** §10's moving branch, unchanged,
+also for a W99 behaviour under `lineRest` (every W99 behaviour since D677), in any W99 mode, with
+`CC0` as the standstill gap. The standing branch stays the prototype's: a W99 vehicle behind a
+vehicle at rest already stops by LINE_QUEUE Q2 (D656). W74 stays out: the same variant moved its
+clamps only 10.53 → 10.35 per run (D723).
+
+**Measured (Linux, headless, against D724).**
+- `multra-cli 42` and every shipped project, seeds 42–51: byte-identical except `line-stop-lab`, the
+  one with W99 vehicles: safety clamps 85 → 51, mean delays move in the sixth significant figure.
+- `multra-w99-discharge-sweep` (seeds 42–81): clamps per run on the four-leg 8.40 → 5.08 / 5.08 / 5.58
+  at dt 0.1 / 0.25 / 0.5, on M2.6 33.77 → 18.12 / 18.07 / 18.25; mean headways and startup lost time
+  unchanged to four decimals.
+- `ctest` 261/261.
+
+| Row | Case | Asserts |
+|---|---|---|
+| BA282 | W99 (§5's fixture), 0.8 m/s, 0.05 m beyond CC0, behind 0.37 m/s; and 1.0 m/s, 0.1 m beyond, behind 0.05 m/s | `lineRest` off: it clamps (forcing). On: no clamp within 20 ticks |
+| BA283 | The same with `lineRest` off, and the first case under W74 | W99 still clamps off `lineRest`; W74 still clamps |
+
+`stopfloor` holds both.

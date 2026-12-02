@@ -80,8 +80,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
 
 - **Stopping at lines ([LINE_STOP](reference/LINE_STOP.md) §11, [LINE_SETBACK](reference/LINE_SETBACK.md) §9).**
   `lineRest` is always on, and an absent `lineSetback` is 1 m (D677). Open:
-  - W99 behind a moving leader: D722's floor as a variant cuts W99 clamps 8.4 → 5.1 per run (four-leg) and 33.8 → 18.1
-    (M2.6), headways unchanged (D723, re-measured under D724, [evidence](evidence/w99-moving-leader-floor.md)). **Ask:** extend D722 to W99?
+  - W99 behind a slower leader: §10's floor now applies to W99 too (D725, LINE_APPROACH §11): clamps per run 8.4 → 5.1
+    (four-leg), 33.8 → 18.1 (M2.6), headways unchanged. What the remaining W99 clamps are is not yet traced.
   - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
     value needs a citation (D178).
   - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.

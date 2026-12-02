@@ -59,9 +59,13 @@ FollowingResult followingAcceleration(double speed, double desiredSpeed, double 
 double standstillGap(const DriverBehaviour& b) { return b.w74 ? b.w74->ax : b.w99 ? b.w99->cc0 : b.standstillDistance; }
 void standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, const VehicleType& type, const DriverBehaviour& b,
                           double dt) {
-    if (!b.stopFloor || b.w74 || b.w99 || r.mode != FollowingMode::braking || speed <= 0) return;
+    if (speed <= 0) return;
+    const bool prototype = b.stopFloor && !b.w74 && !b.w99 && r.mode == FollowingMode::braking;
+    const bool w99 = b.w99 && b.lineRest; // LINE_APPROACH §11 (D725): §10's moving floor, in any W99 mode
+    if (!prototype && !w99) return;
     const double room = std::max(0.01, body.gap - b.standstillDistance);
     if (body.speed == 0) {
+        if (!prototype) return; // W99 at rest behind a vehicle is LINE_QUEUE Q2's (D656)
         r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * room)));
         return;
     }
@@ -73,9 +77,9 @@ void standingVehicleFloor(FollowingResult& r, double speed, const Leader& body, 
     const double max = type.maxDeceleration;
     const double credit = body.speed >= max * dt ? body.speed * dt - 0.5 * max * dt * dt : body.speed * body.speed / (2 * max);
     const auto own = integrate(speed, r.acceleration, dt);
-    const double now = body.gap - b.standstillDistance + credit, next = now - own.distance + body.speed * dt;
+    const double now = body.gap - standstillGap(b) + credit, next = now - own.distance + body.speed * dt;
     if (own.distance > now || (own.speed > 0 && integrate(own.speed, -max, dt).distance > next)) {
-        const double point = body.gap - b.standstillDistance + body.speed * body.speed / (2 * max);
+        const double point = body.gap - standstillGap(b) + body.speed * body.speed / (2 * max);
         r.acceleration = std::max(-type.maxDeceleration, std::min(r.acceleration, -(speed * speed) / (2 * std::max(0.01, point))));
     }
 }

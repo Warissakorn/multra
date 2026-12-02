@@ -50,3 +50,9 @@ D724 corrected D722's trigger (it fired behind fast leaders with no clamp to pre
 corrected rule, seeds 42–81: four-leg 8.40 → 5.08 / 5.08 / 5.58 per run at dt 0.1 / 0.25 / 0.5; M2.6 33.77 →
 18.12 / 18.07 / 18.25. Mean headways and startup lost time are now unchanged to four decimals at every dt. The
 proposal stands.
+
+## Outcome (D725)
+
+The owner extended the rule to W99 ("ขยาย D722 ไปใช้กับ W99 ตามแนะนำ", 2026-12-02):
+[LINE_APPROACH §11](../reference/LINE_APPROACH.md#11-w99-behind-a-slower-vehicle-d725). On the committed code the
+sweep repeats the variant's figures exactly; the shipped `line-stop-lab` goes from 85 to 51 clamps at seeds 42–51.

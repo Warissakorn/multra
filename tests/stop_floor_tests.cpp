@@ -1,5 +1,7 @@
 #include "test.hpp"
 #include "../src/core/following.hpp"
+#include "../src/core/w74.hpp"
+#include "../src/core/w99.hpp"
 #include "../src/project/document.hpp"
 #include "../src/project/json.hpp"
 #include "../src/project/run.hpp"
@@ -196,4 +198,47 @@ TEST(stopfloor, ba281_a_cap_hit_behind_a_creeping_vehicle_within_the_maximum_is_
     CHECK(clamped(tick(3, false, late), 1)); // forcing
     CHECK(!clamped(tick(3, true, late), 1));
     CHECK(!clampsWithin(true, late, 20));
+}
+namespace {
+// LINE_APPROACH §11 (D725): §10's floor for a W99 behaviour under lineRest. W99 §5's fixture values.
+Scenario w99Head(bool lineRest, bool w74 = false) {
+    auto s = test::straight();
+    s.signalPrograms = {{"p", 0, {{60, SignalColor::red}}}};
+    s.signalHeads = {{"h", "road", 100, "p"}};
+    for (auto& b : s.behaviours) {
+        if (w74) b.w74 = W74Parameters{.ax = 2, .bxAdd = 2, .bxMult = 1, .exAdd = 2, .exMult = 0, .cxAdd = 16, .cxMult = 0,
+            .opdvAdd = 0.5, .opdvMult = 0, .dMax = 20, .bMaxAdd = 1, .bMaxMult = 1, .bMaxSpeedRoot = 3, .bNullAdd = 0.25,
+            .bNullMult = 0, .bMinAdd = -1, .leaderAccelerationWeight = 0.5, .emergencyLeaderWeight = 0.25};
+        else b.w99 = W99Parameters{1.5, 1.3, 4, -12, -0.25, 0.35, 6, 0.25, 2, 1.5};
+    }
+    s.clampRules.lineRest = lineRest;
+    return s;
+}
+SimState w99Placed(bool lineRest, double room, double speed, double leaderSpeed, bool w74 = false) {
+    const auto s = w99Head(lineRest, w74);
+    const double length = s.vehicleTypes.front().length, gap = w74 ? 2.0 : 1.5; // cc0, or W74's ax
+    auto state = test::withVehicles(s, {test::vehicle(2, 60, leaderSpeed), test::vehicle(1, 60 - length - gap - room, speed)});
+    for (auto& v : state.vehicles) {
+        if (w74) v.w74Traits = w74Traits(state.seed, v.id, v.driverFactor); else v.w99Trait = w99Trait(state.seed, v.id);
+    }
+    return state;
+}
+bool w99ClampsWithin(SimState s, int ticks) {
+    for (int t = 0; t < ticks; ++t) { s = stepSimulation(std::move(s)); if (clamped(s, 1)) return true; }
+    return false;
+}
+}
+TEST(stopfloor, ba282_w99_behind_a_creeping_vehicle_a_certain_clamp_is_braked_instead) { // BA282
+    // The law's own move passes this tick's cap, though the maximum fits: 0.8 m/s, 0.05 m beyond CC0, behind 0.37.
+    CHECK(w99ClampsWithin(w99Placed(false, 0.05, 0.8, 0.37), 1)); // forcing: today's W99 clamps (lineRest off)
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.05, 0.8, 0.37), 20));
+    // The clamp a tick later: 1.0 m/s, 0.1 m beyond CC0, behind 0.05.
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.1, 1.0, 0.05), 20));
+}
+TEST(stopfloor, ba283_w99_scope_is_line_rest_and_w74_is_unchanged) { // BA283
+    // W99 with lineRest off: the floor stays out (a forcing of BA282 above).
+    CHECK(w99ClampsWithin(w99Placed(false, 0.1, 1.0, 0.05), 20));
+    // W74 under lineRest stays out (D723 measured it barely helps): BA282's first case still clamps.
+    const auto a = stepSimulation(w99Placed(true, 0.05, 0.8, 0.37, true));
+    CHECK(clamped(a, 1));
 }

@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -46,6 +46,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   from the early braking). D723's W99 variant re-measured: unchanged in effect. `ctest` 261/261.
   Also found on the way: a harness of mine compared two builds of the same code once (the "after" was linked before a
   rebuild); caught when the instrumented build disagreed, and every number above is from rebuilt binaries.
+- **Owner:** "ขยาย D722 ไปใช้กับ W99 ตามแนะนำ". **D725:** §10's moving branch also for W99 under `lineRest`, at CC0
+  (LINE_APPROACH §11, rows BA282–BA283, forcing first). W99 clamps per run 8.40 → 5.08 (four-leg), 33.77 → 18.12 (M2.6),
+  headways unchanged; `line-stop-lab` 85 → 51 at seeds 42–51; every other shipped project and the pin byte-identical;
+  `ctest` 261/261. D724's sanitizer run: 1866/1866, no report.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
