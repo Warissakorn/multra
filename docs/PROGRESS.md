@@ -5,13 +5,15 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows look at item 50 passes
+## 2026-12-02 — The owner's Windows looks at item 50 and C16 pass
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
   (option B, unticked, D581). OWNER_SITTING item 50 is closed and leaves the sheet.
 - **Not raised by the owner, noted only:** the behaviour editor shows every key with six decimals and no unit
   (`missedExitAfter` is in seconds). No change made.
+- **Owner:** "C16 ผ่าน" — Run settings → Random streams (`shared` and `perInput`, a new project's and a shipped
+  project's default, the Compare page's refusal line; D510). C16 leaves the Windows sheet.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 

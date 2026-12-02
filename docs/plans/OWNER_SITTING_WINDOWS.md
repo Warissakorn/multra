@@ -6,11 +6,11 @@ Older looks were carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) (ROAD
 `git log -p` on this file before D602); I.1, I.3, I.4, F2, D2 and E22 closed. Item names are unchanged
 and never reused; an item that took in an older one says so.
 
-**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → OWNER_SITTING item 42 and B48 → C16 → C17, C18 →
+**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → OWNER_SITTING item 42 and B48 → C17, C18 →
 I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS](../PROGRESS.md): C14, C15,
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
-PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor) passed 2026-12-02.
+PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor) and C16 (random streams) passed 2026-12-02.
 
 
 **Package for the next sitting: #157** ([run](https://github.com/Warissakorn/multra/actions/runs/46354525274), `d748b45`,
@@ -33,10 +33,6 @@ main after PR #236; built 2026-11-30). Artifact `multra-windows-x64` expires 202
 ---
 
 ## C — Run view (the 125 % screen)
-
-16. **Random streams** (listed 2026-11-12, D510). *Run settings → Random streams*: does the list show
-    `shared` and `perInput`, a new project `perInput`, and a shipped project `shared`? Compare a
-    `perInput` project with a `shared` one: is the refusal line on the Compare page clear? *Owner:*
 
 17. **Dynamic assignment page** (listed 2026-11-13, D552, DYNAMIC_ASSIGNMENT §17). Open a project with a
     routing decision. In *Results → Micro → Dynamic assignment*, Run at Micro, then at Meso (the seed is greyed).
