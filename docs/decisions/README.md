@@ -191,3 +191,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D720](RECORD.md#d720) — S1's part of M6's gate is S1-a alone; weaving's next step is the seed-48 clamp
 [D721](RECORD.md#d721) — the weaving clamps are a follower braking into a slow-moving leader; options (a)–(d) wait for the owner
 [D722](RECORD.md#d722) — behind a slow-moving vehicle a certain clamp is braked instead (LINE_APPROACH §10); weaving clamps 3 → 0
+[D723](RECORD.md#d723) — W99 behind a moving leader: D722's floor measured (clamps −40 %/−45 %, headways unchanged); proposed

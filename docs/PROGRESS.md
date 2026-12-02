@@ -33,6 +33,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   stop beyond the maximum, the follower brakes to the leader's worst-case stop point instead (LINE_APPROACH §10, rows
   BA278–BA279, forcing first). Weaving clamps 3 → 0 over 320 runs; Ratchada 2 → 1 at seeds 42–51; `multra-cli 42`
   and 11 of 12 shipped projects byte-identical; `ctest` 261/261 (Linux, headless).
+- **W99 measured with D722's floor (D723), no code.** The open W99 question said a cap behind a moving leader needs the
+  leader's braking; D722 credits the leader as the hard cap does instead. As a scratch variant: W99 clamps per run
+  8.40 → 5.08 (four-leg) and 33.77 → 18.10 (M2.6), headways unchanged to four decimals. W74 barely moves (10.53 → 10.35),
+  so it is not proposed. Waits for the owner.
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
