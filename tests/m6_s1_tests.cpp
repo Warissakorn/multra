@@ -184,3 +184,31 @@ TEST(m6s1, ms11_a_cycle_without_records_is_counted_unavailable) {
     records[105] = {0.0, 290.0, .1, 1.0, 10.0, 3.0};
     CHECK(m6s1::diagnosticCycle(c, records).complete());
 }
+// MS12 (D742, M6_S1_RUN §8): S1-g's reduction, ranks 4-12 and the lost time over ranks 1-3, by hand.
+namespace {
+m6s1::Cycle headways(std::uint32_t seed, double go, double h1, double h2, double h3, double rest) {
+    m6s1::Cycle c{seed, go, "", 99.0, {}}; // meanHeadway is S1-a's (ranks 5-12) and unused by S1-g
+    double t = go;
+    for (std::size_t r = 0; r < m6s1::kRanks; ++r) { t += r == 0 ? h1 : r == 1 ? h2 : r == 2 ? h3 : rest; c.times.push_back(t); }
+    return c;
+}
+}
+TEST(m6s1, ms12_s1g_ranks_four_to_twelve_and_the_lost_time) {
+    std::vector<m6s1::Cycle> cycles{headways(42, 0, 3.0, 2.5, 2.2, 2.0), headways(42, 90, 3.2, 2.4, 2.1, 2.2),
+                                    headways(43, 0, 2.8, 2.6, 2.3, 1.8)};
+    cycles.push_back(headways(43, 90, 9, 9, 9, 9)); cycles.back().reason = "queueTooShort"; // unusable: not counted
+    const auto g = m6s1::rankFour(cycles, {42, 43, 44});
+    CHECK(near(g.flow.bySeed.at(42), 3600 / 2.1, 1e-9));
+    CHECK(near(g.flow.bySeed.at(43), 2000, 1e-9));
+    CHECK(g.flow.flow.n == 2);
+    CHECK(near(*g.flow.flow.mean, 1857.142857, 1e-5));
+    CHECK(g.flow.seedsWithoutCycles == std::vector<std::uint32_t>{44});
+    CHECK(g.flow.usableCycles == 3);
+    CHECK(g.lostTime.n == 2);
+    CHECK(near(*g.lostTime.mean, 1.85, 1e-9));
+    const auto summary = m6s1::summaryJson(cycles, {42, 43, 44});
+    CHECK(summary.at("s1g").at("reference") == 1773);
+    CHECK(summary.at("s1g").at("verdict") == "pass"); // +4.75 %
+    CHECK(summary.at("s1g").at("status") == "shown");
+    CHECK(near(summary.at("s1g").at("lostTime").at("reference").get<double>(), 1.79, 1e-12));
+}
