@@ -36,9 +36,9 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-E32, item 42 (B46 passed 2026-11-30), B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (optional). Package #157 carries E32 and three
+E32, item 42 (B46 passed 2026-11-30), B48, C16, C17/C18, I.5, G1, H1, then C12 (optional). Package #157 carries E32 and three
 looks (F14 Procedures, F13 fields in tables, J1 Properties).
-- F7–F12 passed on 2026-11-26 and 2026-11-27.
+- F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
 - A session prepares the build and records the owner's words. Linux tests close none of these (rule 3).
@@ -95,8 +95,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   decision on a weave is not supported.
 - **Lateral and gap seeking** are closed by the owner (D444–D458). There is no shipped preset without a citation.
 - **Counted study Ratchadaphisek × Lat Phrao** ([README](../studies/ratchada-latphrao/README.md)): the failing case of
-  the lane-lock defect, not tuned further (D544). The owner has never opened `entryLanes` or `missedExitAfter` in
-  the editor (item 50).
+  the lane-lock defect, not tuned further (D544). The owner saw `entryLanes` and `missedExitAfter` in the editor and
+  passed them (item 50, 2026-12-02).
 
 ## Levels (Macro → Meso → Micro, D378)
 
