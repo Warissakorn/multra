@@ -88,7 +88,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
     12 joins and one beyond the maximum; and the coarser time steps (M2.6 0.42 / 1.40 per run at dt 0.25 / 0.5).
     The joins came from a give-way rule that read only its 21 m conflict connector (D730); a rule now also reads the
     segment before, up to a red (D732, [RULE_LOOKBACK §8](reference/RULE_LOOKBACK.md#8-reopened-g1r-1-one-segment-upstream-d731)):
-    W99 M2.6 13 → 1 in 40 runs (the one left is not a join), W74 141 → 90. Left: the coarser time steps.
+    W99 M2.6 13 → 1 in 40 runs (the one left is not a join), W74 141 → 90. **Waiting on the owner (D733,
+    [evidence](evidence/w74-moving-floor.md)):** apply §10–§12 to W74 under `lineRest`? Measured: W74 clamps −90 %, headways
+    unchanged, every project byte-identical. Left after that: the coarser time steps.
   - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
     value needs a citation (D178).
   - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.

@@ -201,3 +201,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D730](RECORD.md#d730) — W99's join clamps: the give-way rule sees only its 21 m conflict connector; look-back measured; questions asked
 [D731](RECORD.md#d731) — RULE_LOOKBACK reopened as G1R-1 (one segment upstream, stops at red): clamps 13 → 1, +0.9–1.2 % cost; awaiting go-ahead
 [D732](RECORD.md#d732) — G1R-1 built: a rule reads one segment upstream, up to a red; M2.6 W99 clamps 13 → 1
+[D733](RECORD.md#d733) — W74's remaining clamps; §10–§12 for W74 measured (−90 %, no project changes); question asked

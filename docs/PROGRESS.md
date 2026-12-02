@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732)
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced (D733)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
   serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
@@ -77,6 +77,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   front-at-the-start case now holds from the segment before. Output identical to the prototype; the pin, weaving and
   every project but M2.6 and Ratchada byte-identical; M2.6 clamps W99 13 → 1, W74 141 → 90, project behaviours 10 → 1;
   callgrind +1.28 % (M2.6), +0.60 % (node analysis); 1875/1875, sanitizer clean, `ctest` 261/261 once D732 was recorded.
+- **D733 ("ทำต่อตามแนะนำ"), no code:** `ctest` 261/261 re-run. W74's 90 M2.6 clamps traced: 66 behind a restarting
+  queue a few millimetres beyond `ax`. §10–§12 for W74 under `lineRest` measured (reverted): four-leg 0.33 → 0.03, M2.6
+  2.25 → 0.23 per run at dt 0.1, headways unchanged, every project byte-identical. Question for the owner
+  ([evidence](evidence/w74-moving-floor.md)).
 
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
