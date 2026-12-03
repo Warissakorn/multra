@@ -14,7 +14,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 
 
 **Package for the next sitting: #159** ([run](https://github.com/Warissakorn/multra/actions/runs/47064815300),
-`3ae9f38` on `claude/vibrant-cerf-8nf4pu`; started 2026-12-03, artifact `multra-windows-x64`, kept 14 days). It replaces
+`3ae9f38` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17). It replaces
 #157 and carries everything since: D707–D754. Five items, in order (the rest of #157's list below waits for the next
 round):
 

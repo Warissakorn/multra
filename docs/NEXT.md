@@ -29,7 +29,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** Package
-  [#159](https://github.com/Warissakorn/multra/actions/runs/47064815300) (`3ae9f38`, this branch) carries D707–D754,
+  [#159](https://github.com/Warissakorn/multra/actions/runs/47064815300) (`3ae9f38`, built, kept to 2026-12-17) carries D707–D754,
   replaces #157 and waits for the owner's sitting; its five items are at the top of the
   [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
@@ -93,7 +93,7 @@ G1, H1, F13, F14, then C12 (optional).
     would be its own contract, the owner's call.
   - **Cost:** +55.9 % (D750); shared bodies −0.13 %, not kept (D753). A real cut picks bodies by segment; ask first.
   - **Values (slice 4):** the cited rider preset `presets/rider-lateral-cited.json` (0.36 / 0.60 m, 0.6 m/s; D757),
-    not loaded. `reactionTime` 0.79 s added (D759). **Waiting** for the owner's PDF of Promraksa et al. (item 62).
+    not loaded. `reactionTime` 0.79 s added (D759). Promraksa et al. read (D760): **item 63**, the filtering keys.
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
   the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.

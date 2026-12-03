@@ -365,7 +365,21 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     *Session's recommendation:* (a). A rider's reaction time is measured on riders, unlike the preset's car
     longitudinal keys; the two filtering keys must come together (BA289), and only Promraksa et al. look able to
     give the speed. *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D759).** `reactionTime` 0.79 s added to the preset.
-    Open until the owner attaches Promraksa et al.'s PDF.
+    Open until the owner attaches Promraksa et al.'s PDF. **The owner attached it, 2026-12-03 (D760).** Closed.
+
+63. **The rider preset's filtering keys** (listed 2026-12-03, D760,
+    [evidence](../evidence/motorcycle-sources.md#promraksa-et-al-2022-read-in-full-d760)). Promraksa et al. define
+    filtering as riding between vehicles slower than 30 km/h (a definition, from Australian rules, not a measured
+    threshold); filtering riders average 13 km/h and keep 64 cm beside them. No source gives where in a queue riders
+    start. Options:
+    - **(a)** add `filterBelowSpeed` 8.3333 m/s (30 km/h) and `filterStartGap` 14 m (Minh et al. 2007 Eq. 18, the
+      session's evaluation) to `rider-lateral-cited.json`, both flagged uncertain, no `desiredLateralPosition`;
+      a rider from the preset then filters (MOTORCYCLES §4);
+    - **(b)** as (a) with `filterStartGap` 10.8 m (Eq. 18 at 5 m/s, a slower approach);
+    - **(c)** record the values only; the preset does not filter.
+
+    *Session's recommendation:* (a). Both keys must come together (BA289); 14 m uses the paper's own desired speed
+    rather than a speed the session picks. The lab probe with these values: all arrive, no overlap, clamps fall.
 
 ## C–I — on the Windows machine
 

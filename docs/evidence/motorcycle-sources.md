@@ -247,3 +247,54 @@ Sano and Nguyen (2007) §4.3, flagged uncertain. New SHA-256
 preset is recorded: it is not loaded, and the motorcycle lab's rider is a prototype behaviour.
 
 **Waiting on the owner:** Promraksa et al. (2022)'s PDF, for `filterBelowSpeed`.
+
+## Promraksa et al. (2022), read in full (D760)
+
+The owner attached the PDF (item 62 (a)). Promraksa, T., Satiennam, T., Satiennam, W., Kronprasert, N. (2022).
+Lane-filtering behavior of motorcycle riders at signalized urban intersections. *Journal of Advanced Transportation*
+2022, 5662117 (CC BY).
+- **Site and method (pp. 3–4):** Khon Kaen University's three-leg signal, the eastbound approach: two 3 m lanes, 100 m
+  from the stop bar (its longest queue). One instrumented Honda Wave 110 (W 709 mm × L 1,919 mm), a lidar beside the
+  rider and a Hall-effect speed sensor, logged each second. Thirty student riders (half female, 20–23 years), one peak
+  hour each; 11,701 filtering seconds over 14.4 km. Riders "may have been ridden slightly more carefully than usual"
+  on an unfamiliar motorcycle (p. 10).
+- **Definition (pp. 1–2):** filtering is riding "at a low speed (5–30 km/h) between two lanes of stationary or
+  slow-moving vehicles (less than 30 km/h)" in the same direction; riding beside the kerb or parked vehicles is
+  excluded. The 30 km/h follows Australian states' rules (p. 2). It is the authors' definition, used to select
+  data, not a threshold they measured.
+- **Filtering speed (Table 7, p. 9):** mean 13.0 km/h, SD 3.0, min 7.4 and max 19.9 (its "Average" row), 85th percentile
+  17.4 km/h. Slightly faster beside moving vehicles (14.4) than stopped ones (13.0).
+- **Lateral clearance (Table 6, p. 9),** edge of the motorcycle to the vehicle beside: per-second mean 64.3 cm overall;
+  beside stopped vehicles 65.8 cm (min 14.4, SD 31.3), beside moving ones 85.6 cm (min 44.1, SD 20.9); beside cars
+  71.0 cm, motorcycles 61.4 cm, trucks and buses 104.0 cm. 8.6 % of seconds are below 25 cm, 24.6 % below 50 cm.
+- **Model (Table 8):** clearance (cm) rises 5.12 cm per km/h of the rider's speed and 6.9 cm beside a moving
+  vehicle; 43.9 cm more beside a truck or bus. R² 0.70.
+- **Not given:** where in a queue riders start filtering (a distance to the leader), a lateral speed, a lane position.
+
+### What it gives MULTRA (OWNER_SITTING item 63)
+
+- **`filterBelowSpeed`:** 30 km/h = 8.3333 m/s, the paper's bound on a "slow-moving" vehicle beside which riders
+  filter. A definition with a legal origin, not a measured threshold.
+- **`filterStartGap`:** still only Minh et al. (2007) Eq. 18's ~14 m (the session's evaluation, D758).
+- **A check on D756's clearances, not a change:** filtering riders keep 65.8 cm on average beside stopped vehicles,
+  with a quarter of seconds below 50 cm. The preset's 0.36 m standing clearance sits inside that spread.
+- **Body size:** the test motorcycle is 0.709 × 1.919 m, close to Agrawal et al.'s 0.73 × 2.01 m medians; the
+  catalog's 0.8 × 2.1 m is noted again, not changed.
+
+### The motorcycle lab with cited filtering keys (a probe, not shipped)
+
+The lab's rider with the preset's lateral keys (0.36 / 0.60 m, 0.6 m/s) in both rows; the second row also takes
+`filterBelowSpeed` 8.3333 m/s and `filterStartGap` 14 m in place of the lab's 5 m/s and 30 m (the lab's
+`desiredLateralPosition` kerb kept). Each scene alone, 900 s, seeds 42–51 summed; a scratch test, removed after.
+
+| Scene | Filtering keys | Departed = arrived | Clamps | Removed | Overlap | Sharing ticks | Kerb ticks |
+|---|---|---|---|---|---|---|---|
+| 1, queue | lab (5 m/s, 30 m) | 2,477 | 406 | 0 | no | 22,913 | 390,079 |
+| 1, queue | cited (8.33 m/s, 14 m) | 2,477 | 396 | 0 | no | 21,644 | 476,157 |
+| 2, wide lane | lab | 1,226 | 145 | 0 | no | 18,620 | 179,854 |
+| 2, wide lane | cited | 1,226 | 116 | 0 | no | 16,491 | 256,352 |
+| 3, kerb | lab | 1,226 | 0 | 0 | no | 0 | 258,915 |
+| 3, kerb | cited | 1,226 | 0 | 0 | no | 0 | 413,734 |
+
+Every vehicle arrives, none removed, no overlap. A shorter start gap means riders seek later and settle at the kerb
+longer; sharing beside a car drops 6 % and 11 %; clamps fall 2 % and 20 %.
