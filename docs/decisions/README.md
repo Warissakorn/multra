@@ -230,3 +230,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D759](RECORD.md#d759) — Item 62 (a): the rider preset gains `reactionTime` 0.79 s; waiting for the Promraksa PDF
 [D760](RECORD.md#d760) — Promraksa et al. 2022 read (filter between vehicles < 30 km/h; 13 km/h; 64 cm); item 63
 [D761](RECORD.md#d761) — Item 63 (a): the rider preset gains `filterBelowSpeed` 30 km/h and `filterStartGap` 14 m
+[D762](RECORD.md#d762) — Owner finding on #159: the mouse wheel no longer changes any tab page

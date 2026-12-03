@@ -28,6 +28,8 @@ round):
 5. **[J1, Properties after the panels](#j--panels-moved-out-of-the-window-d685d701):** select a Link, a Connector and
    nothing in turn: does every Properties section show and edit as before?
 
+Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปนี้เปลี่ยนแท็ปให้ โดยการ scroll mouse ตรวจสอบทุกแท็ปในโปรแกรม"; fixed by D762, look again on the next package.
+
 **Package #157** (superseded by #159; its F13 and F14 look again on #159 in the next round):
 
 1. **E32** (below), on the four files sent in chat on 2026-11-30 (D707), not `signalised-node-analysis`: its routing

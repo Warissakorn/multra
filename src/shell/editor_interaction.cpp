@@ -22,6 +22,7 @@
 #include <QPointer>
 #include <QScreen>
 #include <QScrollBar>
+#include <QTabBar>
 #include <QTextEdit>
 #include <QTextDocument>
 #include <QTimer>
@@ -270,7 +271,8 @@ private:
             for(auto* at=widget;at;at=at->parentWidget()) {
                 // An open combo's list can scroll; its closed field never changes a value.
                 if(qobject_cast<QAbstractItemView*>(at))break;
-                if(qobject_cast<QAbstractSpinBox*>(at) || qobject_cast<QComboBox*>(at)){field=at;break;}
+                // D762: nor does a tab bar change its page -- the owner found the wheel switching analysis tabs.
+                if(qobject_cast<QAbstractSpinBox*>(at) || qobject_cast<QComboBox*>(at) || qobject_cast<QTabBar*>(at)){field=at;break;}
             }
             if(field) {
                 const auto* wheel=static_cast<QWheelEvent*>(event);
