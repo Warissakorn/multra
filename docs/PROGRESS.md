@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface and slices 1–2 (D745–D749)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface and slices 1–2 (D745–D750)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -43,6 +43,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   lasts one tick, so the lane-change readers of `lateralTarget` are unchanged. BA290–BA299 were written failing first
   (7 of 10 on a stub), then all pass; three mutations are caught. BA288 kept. Off-path Ir +0.0016 %. Switched on, the
   six-vehicle BA290 scene costs +50 %, over §8's 10 % bar; the decision is open. [Evidence](evidence/lane-sharing-target.md).
+- **Owner:** "ตามแนะนำ". **D750:** the cost is accepted for now (read as option 1, said so) and measured again on
+  slice 3's lab.
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 

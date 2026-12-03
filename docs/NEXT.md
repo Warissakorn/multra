@@ -89,9 +89,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   - A priority rule sees only its conflict segment: a known limit (D675; G1R kept as a patch).
 - **M3.8 motorcycles ([MOTORCYCLES](reference/MOTORCYCLES.md), D745):** the contract is written (docs only, rows
   BA288–BA299), with a desired position in the lane (D746, item 57 (4)). Slices 1–2 are in (D748 keys at schema 89; D749 §4 in the tick, with
-  a target that lasts one tick). **Open for the owner:** switched on, BA290's six-vehicle scene costs +50 % (§8's bar is
-  10 %, D749). Either accept it, or have a later slice share the published bodies with `moveLaterally`. Next is
-  slice 3: the motorcycle lab and the dialog fields, then the owner's look on Windows.
+  a target that lasts one tick). The switched-on cost (+50 % on BA290's six-vehicle scene) is accepted for
+  now and measured again on the lab (D750). Next is slice 3: the motorcycle lab and the dialog fields, then the
+  owner's look on Windows.
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
   the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.

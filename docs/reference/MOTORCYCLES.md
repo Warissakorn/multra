@@ -205,8 +205,8 @@ Candidate sources found 2026-12-03, **none read yet**, so none is cited for a va
   [evidence](../evidence/lane-sharing-target.md)):**
   - **Off:** `48 900` 10,560,354,564 → 10,560,525,527 Ir (+0.0016 %).
   - **On:** the BA290 scene (five cars and one rider, 20 × 95 s) costs 263.8 M Ir for `stepSimulation` without the
-    keys and 395.1 M with them (+50 %); §4 itself is 115.9 M. This is over the 10 % bar, and the decision is open
-    (NEXT).
+    keys and 395.1 M with them (+50 %); §4 itself is 115.9 M. This is over the 10 % bar. The owner accepted it for
+    now, to be measured again on slice 3's lab (D750).
 
 ## 9. Failure-first acceptance rows
 
