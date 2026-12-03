@@ -1,7 +1,7 @@
 # Motorcycles contract: lane sharing and filtering (M3.8.0)
 
-Written 2026-12-03 (D745), after the owner's "เริ่ม M3.8". **Slice 1 implemented (D748): the keys at schema 89; no engine
-reading and no value yet.**
+Written 2026-12-03 (D745), after the owner's "เริ่ม M3.8". **Slices 1–2 implemented: the keys at schema 89 (D748) and §4 in
+the tick (D749); no value, lab or dialog field yet (slice 3).**
 It is the first M3.8 contract ([ROADMAP](../ROADMAP.md#m38--motorcycles-and-lane-sharing),
 [review](../audits/DRIVING_BEHAVIOUR_REVIEW.md) §3 I). It builds on [LATERAL](LATERAL.md) (M3.7.0, slices 1–4 in) and
 does not reopen it. Rule 4 applies: nothing here is validated, and the not-yet-validated marker stays.
@@ -115,6 +115,21 @@ For a vehicle `m` that §3 names, with speed `v`, front `f`, rear `r` and curren
 `moveLaterally` then moves and admits as LATERAL §7 states, unchanged. A refused move keeps the rider where it is,
 so a target can be written in one tick and reached over several.
 
+**Implementation notes (slice 2, D749):**
+- **The target lasts one tick.** §4 writes `lateralTarget`, `moveLaterally` takes one capped step, and the targets §4
+  wrote are cleared again (`clearLaneSharingTargets`). §4 runs every tick, so it writes the target again while it still
+  holds. The seven places that read a present `lateralTarget` as "a lane change is under way" (D206) never see a
+  filtering target, and step 1's precedence holds as written. `Vehicle` does not change.
+- **The clamp is shared.** Step 4's "reachable" is `lateralReach` (`lateral_motion.hpp`), the clamp `moveLaterally`
+  applies.
+- **A margin of 1e-6 m.** Step 3's candidate clears the leader by `dLat` plus 1e-6 m, a numerical margin. Touching
+  counts as overlapping (LATERAL §6), so a body exactly `dLat` away would still follow its leader and never pass.
+- **Only nearby bodies are built.** The published bodies are rebuilt only for vehicles on a named vehicle's segments
+  from its rear to `filterStartGap` ahead, and on the lanes beside them (D209's pattern). Without a §6 key nothing runs
+  (`LateralIndex::sharing`).
+- **A stated limit.** The clear test reads the vehicle's own route parts and the lanes beside them on the same
+  carriageway. A body on another carriageway is not read.
+
 **What follows without new code:**
 - **Passing:** once `m` clears `L` by `dLat`, `L` is no longer `m`'s leader, and `m` follows whatever is next.
 - **Forming at the line:** a rider that filters past a standing queue stops at its route's line beside the
@@ -186,6 +201,12 @@ Candidate sources found 2026-12-03, **none read yet**, so none is cited for a va
   the body would cover, `O(k)` for `k` neighbours.
 - **Measured:** slice 2 re-runs `multra-engine-benchmark` before and after. A regression above 10 % with filtering on
   needs its own decision (D164). With it off, no change is expected, and the slice shows that.
+- **Slice 2's measurement (D749,
+  [evidence](../evidence/lane-sharing-target.md)):**
+  - **Off:** `48 900` 10,560,354,564 → 10,560,525,527 Ir (+0.0016 %).
+  - **On:** the BA290 scene (five cars and one rider, 20 × 95 s) costs 263.8 M Ir for `stepSimulation` without the
+    keys and 395.1 M with them (+50 %); §4 itself is 115.9 M. This is over the 10 % bar, and the decision is open
+    (NEXT).
 
 ## 9. Failure-first acceptance rows
 

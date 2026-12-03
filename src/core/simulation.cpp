@@ -12,6 +12,7 @@
 #include "lateral.hpp"
 #include "leaders.hpp"
 #include "lateral_motion.hpp"
+#include "lane_sharing.hpp"
 #include "parking.hpp"
 #include "start_up.hpp"
 #include "perception.hpp"
@@ -443,7 +444,10 @@ SimState stepSimulation(SimState&& state, double dt) {
     // Phase 3: publish, in vehicle order, exactly the events one pass always emitted.
     detail::publishMoves(next, vehicles, index, refs, moves, decisions, ran, gateHeld, speedAreas, time, dt, events); // publish.cpp
     // LATERAL §7 (D189): sideways moves after the longitudinal step, against the published bodies.
+    // MOTORCYCLES §4 (D749): this tick's filtering and settling targets, against the same published bodies.
+    const auto sharing = index.lateral.sharing ? laneSharingTargets(scenario, index, next.vehicles) : std::vector<std::size_t>{};
     if (index.lateral.on) moveLaterally(scenario, index, next.vehicles, startTick, time, dt, events);
+    clearLaneSharingTargets(next.vehicles, sharing);
     // The tick's start colour is headColors[h] already; only the end colour is new.
     for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) {
         const auto color = signalColorAt(scenario.signalPrograms[index.programOfHead[h]], time);

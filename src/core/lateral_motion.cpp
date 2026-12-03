@@ -43,6 +43,24 @@ std::optional<Crossing> crossingOn(const Scenario& s, const ScenarioIndex& index
         }
     return std::nullopt;
 }
+// The clamp of LATERAL §7, with the crossings it allows (moveLaterally needs them; lateralReach not).
+struct Reach { double low, high; std::optional<Crossing> toRight, toLeft; };
+Reach reachAt(const Scenario& s, const ScenarioIndex& index, std::size_t route, const Place& at,
+              double front, double rear, double width) {
+    const double centre = at.section->centre, half = at.width / 2;
+    // The carriageway's outer edges at this station, then the lane on each side no span covers.
+    double right = centre - half, left = centre + half;
+    forNeighbours(s, index, at, [&](const auto& c) {
+        right = std::min(right, c.centre - c.startWidth / 2); left = std::max(left, c.centre + c.startWidth / 2);
+    });
+    Reach r{right + width / 2 - centre, left - width / 2 - centre,
+            crossingOn(s, index, route, at, front, rear, -1), crossingOn(s, index, route, at, front, rear, +1)};
+    // D444: on a side it cannot cross, the whole body stays in its lane (a body over that line comes back).
+    const double inside = std::max(0.0, half - width / 2);
+    if (!r.toRight) r.low = std::max(r.low, -inside);
+    if (!r.toLeft) r.high = std::min(r.high, inside);
+    return r;
+}
 // LANE_CHANGE_DURATION §4 (D208): a move that puts the body further over a lane line waits at the
 // line until that lane is as safe as a start (M3_8_CONTRACT §2 rules 3-5): no vehicle of that lane
 // alongside the body, and the car-following model accepts the nearest leader ahead of it and the
@@ -121,18 +139,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         const double front = vehicle.distance, rear = front - type.length;
         const auto at = placeAt(s, index.parts[refs[v].route], front);
         const double centre = at.section->centre, half = at.width / 2;
-        // The carriageway's outer edges at this station, then the lane on each side no span covers.
-        double right = centre - half, left = centre + half;
-        forNeighbours(s, index, at, [&](const auto& c) {
-            right = std::min(right, c.centre - c.startWidth / 2); left = std::max(left, c.centre + c.startWidth / 2);
-        });
-        double low = right + type.width / 2 - centre, high = left - type.width / 2 - centre;
-        const auto toRight = crossingOn(s, index, refs[v].route, at, front, rear, -1);
-        const auto toLeft = crossingOn(s, index, refs[v].route, at, front, rear, +1);
-        // D444: on a side it cannot cross, the whole body stays in its lane (a body over that line comes back).
-        const double inside = std::max(0.0, half - type.width / 2);
-        if (!toRight) low = std::max(low, -inside);
-        if (!toLeft) high = std::min(high, inside);
+        const auto [low, high, toRight, toLeft] = reachAt(s, index, refs[v].route, at, front, rear, type.width);
         if (low > high) continue;
         const double step = *behaviour.lateral.maxLateralSpeed * dt;
         const double delta = std::clamp(std::clamp(*vehicle.lateralTarget, low, high) - vehicle.lateral, -step, step);
@@ -193,5 +200,11 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
             }
         arrive();
     }
+}
+LateralReach lateralReach(const Scenario& s, const ScenarioIndex& index, std::size_t route,
+                          double front, double rear, double width) {
+    const auto at = placeAt(s, index.parts[route], front);
+    const auto r = reachAt(s, index, route, at, front, rear, width);
+    return {at.section, at.width, r.low, r.high};
 }
 }

@@ -16,4 +16,11 @@ namespace multra {
 // A body centred on its target clears it (LANE_CHANGE_DURATION §5, D206).
 void moveLaterally(const Scenario& scenario, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
                    std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events);
+// The clamp moveLaterally applies to a body of `width` whose front is at `front` on `route` (MOTORCYCLES
+// §4 step 4 reads the same one): the front's lane section and its width there, and the offsets from that
+// lane's centre the body may take -- inside the carriageway's outer edges and, on a side no lane-change
+// span covers, inside its lane. low > high: none.
+struct LateralReach { const SegmentCrossSection* section{}; double laneWidth{}, low{}, high{}; };
+LateralReach lateralReach(const Scenario& scenario, const ScenarioIndex& index, std::size_t route,
+                          double front, double rear, double width);
 }

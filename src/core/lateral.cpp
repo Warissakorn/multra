@@ -89,6 +89,7 @@ LateralIndex buildLateralIndex(const Scenario& s) {
     LateralIndex index;
     if (!lateralSwitch(s.behaviours) || s.segmentCrossSections.size() != s.segments.size()) return index;
     index.on = true;
+    index.sharing = std::any_of(s.behaviours.begin(), s.behaviours.end(), [](const auto& b) { return hasLaneSharing(b.lateral.sharing); });
     index.neighbours.resize(s.segments.size());
     std::map<std::size_t, std::vector<std::size_t>> byCarriageway;
     for (std::size_t i = 0; i < s.segmentCrossSections.size(); ++i) byCarriageway[s.segmentCrossSections[i].carriageway].push_back(i);

@@ -55,6 +55,7 @@ struct SegmentZoneSide {
 // walks the lane it covers along it.
 struct LateralIndex {
     bool on{};
+    bool sharing{}; // M3.8 (D749): some behaviour carries a lane-sharing key (MOTORCYCLES §4 runs)
     std::vector<std::vector<std::size_t>> neighbours;
     std::vector<double> clearLeft, clearRight;
     std::vector<std::size_t> onlyNext;
