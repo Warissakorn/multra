@@ -13,9 +13,9 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #160** ([run](https://github.com/Warissakorn/multra/actions/runs/47108860117),
-`f7fd291` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17). It carries
-#159's fixes, D762–D766. Four items, in order:
+**Package for the next sitting: #161** ([run](https://github.com/Warissakorn/multra/actions/runs/47129625470),
+`46c6000` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, artifact `multra-windows-x64`). It replaces #160
+(`f7fd291`) and carries #159's fixes, D762–D767. Five items, in order:
 
 1. **D762, the wheel on tabs:** scroll over any tab bar (Node analysis, Properties, the group and page tabs): does the
    page stay?
@@ -28,6 +28,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
    drop another tab on the right half; ✕ on the right side and Reset join them back. Are the tabs easy to hit and
    the Thai labels whole?
 4. **F14** (D706): the Procedures dialog at 125 % and 150 %.
+5. **D767, signal poles:** open E32 and Run: does each approach show one pole for all its heads?
 
 **Package #159** (superseded by #160; [run](https://github.com/Warissakorn/multra/actions/runs/47064815300),
 `3ae9f38` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17) replaced
@@ -44,7 +45,7 @@ round):
 5. **[J1, Properties after the panels](#j--panels-moved-out-of-the-window-d685d701):** select a Link, a Connector and
    nothing in turn: does every Properties section show and edit as before?
 
-Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปนี้เปลี่ยนแท็ปให้ โดยการ scroll mouse ตรวจสอบทุกแท็ปในโปรแกรม"; fixed by D762, look again on the next package. Answered 2026-12-03 on #159: E32 passed ("E32 ผ่าน"); J1 passed ("แผง Properties (J1) ผ่าน ทุกส่วนของ Properties ยังแสดงและแก้ไขได้เหมือนเดิม"); item 4 (D708): "ลูกกลิ้งเมาส์ในไดอะล็อก แล้วค่าไม่เปลี่ยน แต่การชี้ที่ตารางแล้วเข้าสถานะแก้ไขข้อมูล ยังพบอยู่ เช่นในตาราง OD ตารางค่าสัญญาณไฟจราจร ช่วยตรวจสอบอย่างละเอียด" -- the wheel part passed, the hover state is fixed by D765 (Excel-style table fields), look again; signal poles: "สัญญาณไฟจราจรไม่การซ้อนกันหลายต้น", then "แก้เลย" -- one pole per stop line (D767), in the package after #160; item 3: "กลุ่มแผงด้านล่าง (D709–D713) ลากกลุ่มหนึ่งออกมาให้ลอยไม่ได้ ลากออกมาทั้งแถบหลักที่มี 6 แถบ ไม่ได้ หรือปิดก็ไม่ได้" -- a tab now drags its group out (D763); the panels are redesigned on the owner's proposal (D764, built D766): look again.
+Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปนี้เปลี่ยนแท็ปให้ โดยการ scroll mouse ตรวจสอบทุกแท็ปในโปรแกรม"; fixed by D762, look again on the next package. Answered 2026-12-03 on #159: E32 passed ("E32 ผ่าน"); J1 passed ("แผง Properties (J1) ผ่าน ทุกส่วนของ Properties ยังแสดงและแก้ไขได้เหมือนเดิม"); item 4 (D708): "ลูกกลิ้งเมาส์ในไดอะล็อก แล้วค่าไม่เปลี่ยน แต่การชี้ที่ตารางแล้วเข้าสถานะแก้ไขข้อมูล ยังพบอยู่ เช่นในตาราง OD ตารางค่าสัญญาณไฟจราจร ช่วยตรวจสอบอย่างละเอียด" -- the wheel part passed, the hover state is fixed by D765 (Excel-style table fields), look again; signal poles: "สัญญาณไฟจราจรไม่การซ้อนกันหลายต้น", then "แก้เลย" -- one pole per stop line (D767), in #161; item 3: "กลุ่มแผงด้านล่าง (D709–D713) ลากกลุ่มหนึ่งออกมาให้ลอยไม่ได้ ลากออกมาทั้งแถบหลักที่มี 6 แถบ ไม่ได้ หรือปิดก็ไม่ได้" -- a tab now drags its group out (D763); the panels are redesigned on the owner's proposal (D764, built D766): look again.
 
 **Package #157** (superseded by #159; its F13 and F14 look again on #159 in the next round):
 
