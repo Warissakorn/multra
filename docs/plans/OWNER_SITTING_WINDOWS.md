@@ -13,8 +13,24 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #159** ([run](https://github.com/Warissakorn/multra/actions/runs/47064815300),
-`3ae9f38` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17). It replaces
+**Package for the next sitting: #160** ([run](https://github.com/Warissakorn/multra/actions/runs/47108860117),
+`f7fd291` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17). It carries
+#159's fixes, D762–D766. Four items, in order:
+
+1. **D762, the wheel on tabs:** scroll over any tab bar (Node analysis, Properties, the group and page tabs): does the
+   page stay?
+2. **D765, table fields:** in the OD grid, a controller's signal groups, junction template roles and Node analysis,
+   are the cells plain values under the pointer, an editor on a click (frame, arrow or step buttons), and is a typed
+   value kept on leaving the cell? Is an empty cell still easy to find? (F13 is looked at in this new form.)
+3. **D764/D766, the panels:** View → Reset, then Tables: is Network alone open, with small page and group tabs below
+   the table? Call up Demand with "+" on the title row; drag the title row (both move), drag the Demand tab out
+   (it floats alone), close one with ✕. Right-click the Connectors tab → Show beside (Links beside Connectors), then
+   drop another tab on the right half; ✕ on the right side and Reset join them back. Are the tabs easy to hit and
+   the Thai labels whole?
+4. **F14** (D706): the Procedures dialog at 125 % and 150 %.
+
+**Package #159** (superseded by #160; [run](https://github.com/Warissakorn/multra/actions/runs/47064815300),
+`3ae9f38` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17) replaced
 #157 and carries everything since: D707–D754. Five items, in order (the rest of #157's list below waits for the next
 round):
 
