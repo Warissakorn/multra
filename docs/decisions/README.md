@@ -227,3 +227,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D756](RECORD.md#d756) — Item 60 (a): clearances 0.36 / 0.60 m taken; Agrawal et al. 2026 read; `maxLateralSpeed` is item 61
 [D757](RECORD.md#d757) — Item 61 (a): `maxLateralSpeed` 0.6 m/s; the cited rider preset `rider-lateral-cited.json`, not loaded
 [D758](RECORD.md#d758) — "หาต่อ": Minh et al. 2007 read (reaction time 0.79 s, ~14 m start-to-act); Promraksa et al. 2022 unreachable; item 62
+[D759](RECORD.md#d759) — Item 62 (a): the rider preset gains `reactionTime` 0.79 s; waiting for the Promraksa PDF

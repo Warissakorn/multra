@@ -364,7 +364,8 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
 
     *Session's recommendation:* (a). A rider's reaction time is measured on riders, unlike the preset's car
     longitudinal keys; the two filtering keys must come together (BA289), and only Promraksa et al. look able to
-    give the speed.
+    give the speed. *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D759).** `reactionTime` 0.79 s added to the preset.
+    Open until the owner attaches Promraksa et al.'s PDF.
 
 ## C–I — on the Windows machine
 

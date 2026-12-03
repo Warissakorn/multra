@@ -222,7 +222,7 @@ TEST(lateralcodec, ba39_keys_absent_leave_the_four_leg_scenario_unchanged) { // 
     // The switched-on run is lateral_span_tests.cpp's BA39 (D188).
 }
 
-TEST(lateralcodec, the_cited_rider_preset_is_valid_and_not_in_the_auto_loaded_catalog) { // D757
+TEST(lateralcodec, the_cited_rider_preset_is_valid_and_not_in_the_auto_loaded_catalog) { // D757, D759
     const auto data = test::root() / "data";
     std::ifstream in(data / "driver-behaviour/presets/rider-lateral-cited.json");
     CHECK(in.good());
@@ -230,11 +230,12 @@ TEST(lateralcodec, the_cited_rider_preset_is_valid_and_not_in_the_auto_loaded_ca
     CHECK(preset.w74.has_value());
     CHECK(w74ParameterIssues(*preset.w74, "preset").empty());
     CHECK(lateralParameterIssues(preset.lateral, "preset").empty());
-    // OWNER_SITTING items 60 and 61: Wong, Lee and Chen (2016) P5; Agrawal et al. (2026) Figure 8c.
+    // OWNER_SITTING items 60-62: Wong, Lee and Chen (2016) P5; Agrawal et al. (2026) Figure 8c; Minh et al. (2007).
     CHECK(preset.lateral.lateralMinDistanceStanding == 0.36);
     CHECK(preset.lateral.lateralMinDistanceAt50 == 0.6);
     CHECK(preset.lateral.maxLateralSpeed == 0.6);
     CHECK(!hasLaneSharing(preset.lateral.sharing)); // the filtering keys have no source yet
+    CHECK(preset.perception.reactionTime == 0.79); // item 62 (a): Minh, Sano and Nguyen (2007), the mean
     const auto catalog = resolveDemandCatalog(AuthoringDefinition{}, data);
     for (const auto& b : catalog.behaviours) CHECK(b.id != preset.id);
 }

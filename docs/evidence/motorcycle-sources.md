@@ -236,3 +236,14 @@ vehicles" and accumulate behind the stop line (p. 7, Figures 2–4). The histogr
 - `reactionTime` 0.79 s on the rider preset, from Minh et al. (2007).
 - `filterStartGap` about 14 m from Eq. 18, flagged as the session's evaluation. MOTORCYCLES §9 needs it with
   `filterBelowSpeed` (BA289), which has no source read, so it cannot ship alone.
+
+## After item 62 (a) (D759): the rider preset's reaction time
+
+Owner: "ตามแนะนำ" (item 62, option (a)). `rider-lateral-cited.json` gains `reactionTime` 0.79 s, the mean of Minh,
+Sano and Nguyen (2007) §4.3, flagged uncertain. New SHA-256
+`208b7b01a08540851334984c72cca2864fbe88d78e4e28faf70abd17e0679bba` (D757's
+`a254ba7a…` is superseded). PERCEPTION §5 quantises it to ticks: 8 at dt 0.1 s, 3 at 0.25 s, 2 at 0.5 s. The test
+`lateralcodec.the_cited_rider_preset_is_valid_and_not_in_the_auto_loaded_catalog` checks the value. No run of the
+preset is recorded: it is not loaded, and the motorcycle lab's rider is a prototype behaviour.
+
+**Waiting on the owner:** Promraksa et al. (2022)'s PDF, for `filterBelowSpeed`.
