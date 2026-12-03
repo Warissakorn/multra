@@ -308,6 +308,8 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     - **(4) The dialog:** in the behaviour library, edit `motorcycle-lab-rider`. Are `filterBelowSpeed`,
       `filterStartGap` and `desiredLateralPosition` shown after the lateral keys, and does an edit stay?
 
+    *Owner:* **"ห้องทดลองรถจักรยานยนต์ ผ่าน ดูฉาก 1–3 รถจักรยานยนต์วิ่งแทรก แซง และไม่ทับกัน ปิดหน้าต่าง Behaviour ดูว่าช่องใหม่ 3 ช่องแสดงและแก้ไขได้", 2026-12-03, on #159 (D763).** Passed.
+
     Values are lab placeholders. Riders still have counted safety clamps in scenes 1–2 (MOTORCYCLE_LAB §4, a LATERAL
     §6 limit); whether to fix them next is in NEXT.
 

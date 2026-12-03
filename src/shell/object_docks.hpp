@@ -19,6 +19,7 @@ namespace multra {
 // the window, so focus mode, Reset and the remembered panel sizes (D431) treat each like any other.
 class ObjectDocks {
 public:
+    // Turns on the window's GroupedDragging (D763): a dock's tab drags that dock out of its tab group.
     explicit ObjectDocks(QMainWindow& window);
     // The docks are the window's children and outlive this; their strips stop calling back here.
     ~ObjectDocks();

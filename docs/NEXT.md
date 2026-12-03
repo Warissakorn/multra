@@ -88,10 +88,10 @@ G1, H1, F13, F14, then C12 (optional).
   - A priority rule sees only its conflict segment: a known limit (D675; G1R kept as a patch).
 - **M3.8 motorcycles ([MOTORCYCLES](reference/MOTORCYCLES.md), D745):** slices 1–3 are in (D748 keys; D749 §4 in
   the tick, amended by D752; D751 [the lab](reference/MOTORCYCLE_LAB.md) and the dialog fields). Waiting on the owner:
-  - **Item 58:** the look on Windows.
+  - **Owner asked (D763):** a car past a roadside rider: only where widths clear; lane parking, M3.7.1 not built.
   - **Clamps** in scenes 1–2 come from LATERAL §6's speed-widened band (MOTORCYCLE_LAB §4); a passing-speed rule
     would be its own contract, the owner's call.
-  - **Cost:** +55.9 % (D750); shared bodies −0.13 %, not kept (D753). A real cut picks bodies by segment; ask first.
+  - **Cost:** +55.9 % (D750); shared bodies −0.13 % not kept (D753); a real cut picks bodies by segment, ask first.
   - **Values (slice 4):** the cited rider preset `presets/rider-lateral-cited.json` (0.36 / 0.60 m, 0.6 m/s; D757),
     not loaded. `reactionTime` 0.79 s (D759), filtering keys 30 km/h and 14 m (D760–D761). Open: lane position, W74 keys.
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near

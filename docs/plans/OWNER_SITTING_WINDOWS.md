@@ -28,7 +28,7 @@ round):
 5. **[J1, Properties after the panels](#j--panels-moved-out-of-the-window-d685d701):** select a Link, a Connector and
    nothing in turn: does every Properties section show and edit as before?
 
-Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปนี้เปลี่ยนแท็ปให้ โดยการ scroll mouse ตรวจสอบทุกแท็ปในโปรแกรม"; fixed by D762, look again on the next package.
+Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปนี้เปลี่ยนแท็ปให้ โดยการ scroll mouse ตรวจสอบทุกแท็ปในโปรแกรม"; fixed by D762, look again on the next package. Answered 2026-12-03 on #159: E32 passed ("E32 ผ่าน"); J1 passed ("แผง Properties (J1) ผ่าน ทุกส่วนของ Properties ยังแสดงและแก้ไขได้เหมือนเดิม"); item 4 (D708): "ลูกกลิ้งเมาส์ในไดอะล็อก แล้วค่าไม่เปลี่ยน แต่การชี้ที่ตารางแล้วเข้าสถานะแก้ไขข้อมูล ยังพบอยู่ เช่นในตาราง OD ตารางค่าสัญญาณไฟจราจร ช่วยตรวจสอบอย่างละเอียด" -- the wheel part passed, the hover state is the Excel-style tables (next); item 3: "กลุ่มแผงด้านล่าง (D709–D713) ลากกลุ่มหนึ่งออกมาให้ลอยไม่ได้ ลากออกมาทั้งแถบหลักที่มี 6 แถบ ไม่ได้ หรือปิดก็ไม่ได้" -- a tab now drags its group out (D763, look again); dragging all six and closing wait on the owner's choice of title row.
 
 **Package #157** (superseded by #159; its F13 and F14 look again on #159 in the next round):
 

@@ -126,6 +126,31 @@ int main(int argc,char** argv) {
         require(!network->isFloating()&&!dockInFront(network),"Docked back behind its tab, a dock still counts as in front");
         network->setFloating(true);settle();
         require(!measurement->titleBarWidget(),"The dock left docked alone has no title row");
+        // D763: a tab dragged out of the bar floats its dock alone (Qt does this only with GroupedDragging).
+        {
+            require(window.dockOptions().testFlag(QMainWindow::GroupedDragging),"The window does not drag dock groups");
+            docks.arrange();settle();
+            for(std::size_t i=0;i<docks.docks().size();++i)docks.docks()[i]->setWindowTitle(QString("Group %1").arg(i));
+            settle();
+            QTabBar* bar=nullptr;
+            for(auto* candidate:window.findChildren<QTabBar*>())
+                for(int i=0;i<candidate->count();++i)if(candidate->tabText(i)==network->windowTitle()&&candidate->count()>2)bar=candidate;
+            require(bar,"Fixture: no tab bar holds the docks");
+            int at=-1;for(int i=0;i<bar->count();++i)if(bar->tabText(i)==network->windowTitle())at=i;
+            const QPoint from=bar->tabRect(at).center();
+            QTest::mousePress(bar,Qt::LeftButton,{},from);
+            for(int step=1;step<=30;++step) {
+                const QPointF to(from+QPoint(step*3,-step*10));
+                QMouseEvent move(QEvent::MouseMove,to,bar->mapToGlobal(to),Qt::NoButton,Qt::LeftButton,{});
+                QApplication::sendEvent(bar,&move);QTest::qWait(5);
+            }
+            QTest::mouseRelease(bar,Qt::LeftButton,{},from+QPoint(90,-300));settle();
+            require(network->isFloating(),"Dragging a tab out did not float its dock");
+            int floating=0;for(auto* dock:docks.docks())floating+=dock->isFloating();
+            require(floating==1,"Dragging one tab out floated other docks");
+            docks.arrange();settle();
+            for(auto* dock:docks.docks())require(!dock->isFloating()&&window.dockWidgetArea(dock)==Qt::BottomDockWidgetArea,"Reset left a dragged dock out");
+        }
         // dockInFront on a dock nobody tracks is isVisible(); tracking twice changes nothing.
         auto* other=new QDockWidget(&window);window.addDockWidget(Qt::RightDockWidgetArea,other);other->show();settle();
         require(dockInFront(other),"An untracked visible dock is not in front");

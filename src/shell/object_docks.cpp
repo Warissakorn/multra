@@ -26,6 +26,9 @@ const std::vector<std::pair<std::string, std::vector<std::string>>>& ObjectDocks
 }
 ObjectDocks::ObjectDocks(QMainWindow& window) : window_(window) {
     window.setTabPosition(Qt::BottomDockWidgetArea, QTabWidget::North); // the group names above the pages, as the strip was
+    // D763: a group's tab drags that group out to float; Qt drags a tab out of a dock tab bar only with
+    // GroupedDragging (the owner on #159 could not drag a group out).
+    window.setDockOptions(window.dockOptions() | QMainWindow::GroupedDragging);
     for (const auto& [group, keys] : groups()) {
         auto* dock = new QDockWidget(&window);
         dock->setObjectName(QString::fromStdString(group + "Dock"));
