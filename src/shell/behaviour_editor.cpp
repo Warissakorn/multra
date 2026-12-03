@@ -269,7 +269,8 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         to.yieldTimeMaximum = either.yieldTimeMaximum; to.impatience = either.impatience; to.timeToImpatience = either.timeToImpatience;
         to.lineSetback = either.lineSetback; // D670
         to.inattentionDuration = either.inattentionDuration; to.inattentionProbability = either.inattentionProbability; // D608
-        to.lateral = {};
+        const auto sharing = either.lateral.sharing; // M3.8 (D748): no fields yet, so never dropped by an edit
+        to.lateral = {}; to.lateral.sharing = sharing;
         if (lateral->isChecked()) for (const auto& [key, spin] : lateralKeys) to.lateral.*key->member = spin->value();
     };
     auto* error = new ReflowLabel(&dialog); error->setObjectName("editorBehaviourEditError"); error->setWordWrap(true); outer->addWidget(error);

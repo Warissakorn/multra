@@ -5,6 +5,7 @@
 #include "../core/w99.hpp"
 #include "../core/perception.hpp"
 #include "../core/lateral.hpp"
+#include "../core/lane_sharing.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cmath>
@@ -243,6 +244,8 @@ std::vector<Field> behaviourRow(Model model) {
     for(const auto& key:sharedOptional)row.push_back({key.name,Kind::number,false,0,key.floor});
     for(const auto& key:perceptionParameterKeys())row.push_back({key.name,key.integer?Kind::integerToken:Kind::number,false,0,perceptionVersion});
     for(const auto& key:lateralParameterKeys())row.push_back({key.name,Kind::number,false,0,lateralVersion});
+    for(const auto& key:laneSharingNumberKeys())row.push_back({key.name,Kind::number,false,0,laneSharingVersion}); // D748
+    row.push_back({kDesiredLateralPositionKey,Kind::lateralPosition,false,0,laneSharingVersion});
     return row;
 }
 }
@@ -394,7 +397,7 @@ const Json& value(const Json& j,Object object,const char* name) {
     if(found==list.end())throw std::logic_error("Unknown network codec field");
     const char* expected=nullptr;
     switch(found->kind) {
-    case Kind::text:case Kind::behaviourModel:case Kind::w74Model:case Kind::w99Model:case Kind::side:case Kind::color:case Kind::conflictKind:case Kind::conflictPriority:case Kind::stopMode:case Kind::sectionControl:if(!v.is_string())expected="Expected text: ";break;
+    case Kind::text:case Kind::behaviourModel:case Kind::w74Model:case Kind::w99Model:case Kind::side:case Kind::color:case Kind::conflictKind:case Kind::conflictPriority:case Kind::stopMode:case Kind::lateralPosition:case Kind::sectionControl:if(!v.is_string())expected="Expected text: ";break;
     case Kind::boolean:if(!v.is_boolean())expected="Expected true or false: ";break;
     case Kind::number:if(!v.is_number())expected="Expected number: ";break;
     case Kind::level:

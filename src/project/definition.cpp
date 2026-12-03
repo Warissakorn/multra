@@ -1,6 +1,7 @@
 #include "demand_paths.hpp"
 #include "../core/text.hpp"
 #include "document.hpp"
+#include "behaviour_lane_sharing.hpp"
 #include "../core/w74.hpp"
 #include "../core/w99.hpp"
 #include "../core/perception.hpp"
@@ -168,6 +169,7 @@ Json definitionJson(const AuthoringDefinition& d) {
                 }
             for (const auto& key : lateralParameterKeys()) // M3.7 (D187)
                 if (const auto& v = b.lateral.*key.member) item[key.name] = *v;
+            writeLaneSharing(b.lateral.sharing, item); // M3.8 (D748)
             if (b.curveLateralAcceleration) item["curveLateralAcceleration"] = *b.curveLateralAcceleration; // M3.6 (D212)
             if (b.kerbLaneBias) item["kerbLaneBias"] = *b.kerbLaneBias; // M3.4 (D215)
             if (b.commitmentDeceleration) item["commitmentDeceleration"] = *b.commitmentDeceleration; // B-2 (D219)

@@ -457,6 +457,25 @@ int main(int argc, char** argv) {
             require(!behaviour(kDefault).w99 && behaviour(kDefault).followingTime > 0
                     && behaviour(kDefault).followingTime == prototypeSource.followingTime, "Prototype values taken from a w99 entry");
         }
+        { // BA289 (MOTORCYCLES §11, D748): the dialog has no lane-sharing fields yet, so an edit keeps the keys as they are.
+            auto withSharing = w.history().document();
+            auto sharing = behaviour(kDefault); sharing.id = "sharing-set";
+            sharing.lateral.lateralMinDistanceStanding = .3; sharing.lateral.lateralMinDistanceAt50 = .6; sharing.lateral.maxLateralSpeed = 1;
+            sharing.lateral.sharing.filterBelowSpeed = 5; sharing.lateral.sharing.filterStartGap = 30;
+            sharing.lateral.sharing.desiredLateralPosition = LateralPosition::kerb;
+            putBehaviour(withSharing, sharing, ""); validateDocument(withSharing);
+            QFile s(path); require(s.open(QIODevice::WriteOnly), "Fixture write failed");
+            s.write(QByteArray::fromStdString(documentJson(withSharing).dump())); s.close(); w.openFile(path);
+            const auto kept = behaviour("sharing-set").lateral.sharing;
+            require(kept == sharing.lateral.sharing, "Lane-sharing keys not read");
+            library([](QDialog& d) {
+                modal([&] { click(d, "editorBehaviours", "catalogEdit", "sharing-set"); }, [](QDialog& e) {
+                    item<QDoubleSpinBox>(e, "maxLateralSpeed")->setValue(1.5); confirm(e);
+                });
+            });
+            require(behaviour("sharing-set").lateral.maxLateralSpeed == 1.5, "Lateral edit not applied");
+            require(behaviour("sharing-set").lateral.sharing == kept, "An edit dropped the lane-sharing keys");
+        }
         item<QComboBox>(w, "editorLanguage")->setCurrentIndex(1); QApplication::processEvents();
         const std::string shot = argc > 2 ? argv[2] : "";
         library([&](QDialog& d) {

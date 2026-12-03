@@ -11,8 +11,17 @@ namespace multra {
 enum class DrivingSide { left, right };
 // §9: optional behaviour keys on either model. All absent switches the lateral layer off; any one
 // present requires all three.
+// M3.8 (MOTORCYCLES.md §6, D747): where in its lane a vehicle settles when it is not passing.
+enum class LateralPosition { kerb, centre, offside, any };
+// MOTORCYCLES §6: optional and void without the three keys below (lane_sharing.hpp validates both).
+struct LaneSharingParameters {
+    std::optional<double> filterBelowSpeed, filterStartGap;
+    std::optional<LateralPosition> desiredLateralPosition;
+    bool operator==(const LaneSharingParameters&) const = default;
+};
 struct LateralParameters {
     std::optional<double> lateralMinDistanceStanding, lateralMinDistanceAt50, maxLateralSpeed;
+    LaneSharingParameters sharing; // M3.8 (D747): not one of the §9 keys; hasLateral ignores it
     bool operator==(const LateralParameters&) const = default;
 };
 // §3: parallel to Scenario::segments. `carriageway` groups the lane sections of one Link; each

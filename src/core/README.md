@@ -49,6 +49,7 @@ and then the step is unchanged to the bit.
 | `lateral_types.hpp` | `DrivingSide`, the compiled `SegmentCrossSection` | [LATERAL](../../docs/reference/LATERAL.md) |
 | `text.hpp` | `isBlank`: the one blank-id rule (empty or only spaces, tabs, line breaks) every validator and codec uses (D600) | [PROJECT_SCHEMA](../../docs/reference/PROJECT_SCHEMA.md) |
 | `lateral.*` | The lateral key table (one list for codec, validator and serializer), lateral spans and filters | [LATERAL §3, §9](../../docs/reference/LATERAL.md) |
+| `lane_sharing.*` | The lane-sharing keys (M3.8): number-key list, position names and their validation | [MOTORCYCLES §6, §11](../../docs/reference/MOTORCYCLES.md) |
 | `lateral_motion.*` | Lateral motion toward a `lateralTarget` after the longitudinal step, admitted in vehicle-id order without 2D overlap | [LATERAL §7](../../docs/reference/LATERAL.md) |
 | `speed_control.*` | Curve speed: the switch, key checks and `speedTarget` from `Segment::curvature` | [SPEED_CONTROL](../../docs/reference/SPEED_CONTROL.md) |
 | `speed_decision_types.hpp` | A type's desired-speed range and curve; a desired-speed decision as run | [SPEED_DISTRIBUTION](../../docs/reference/SPEED_DISTRIBUTION.md), [SPEED_DECISIONS](../../docs/reference/SPEED_DECISIONS.md) |

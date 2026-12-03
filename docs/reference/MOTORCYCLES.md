@@ -1,6 +1,7 @@
 # Motorcycles contract: lane sharing and filtering (M3.8.0)
 
-Written 2026-12-03 (D745), after the owner's "เริ่ม M3.8". **Docs only: no code, no schema step and no value.**
+Written 2026-12-03 (D745), after the owner's "เริ่ม M3.8". **Slice 1 implemented (D748): the keys at schema 89; no engine
+reading and no value yet.**
 It is the first M3.8 contract ([ROADMAP](../ROADMAP.md#m38--motorcycles-and-lane-sharing),
 [review](../audits/DRIVING_BEHAVIOUR_REVIEW.md) §3 I). It builds on [LATERAL](LATERAL.md) (M3.7.0, slices 1–4 in) and
 does not reopen it. Rule 4 applies: nothing here is validated, and the not-yet-validated marker stays.

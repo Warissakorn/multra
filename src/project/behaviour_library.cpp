@@ -285,7 +285,6 @@ void rejectLateralBefore33(const Json& j) {
             if (behaviours[i].is_object() && behaviours[i].contains(key.name))
                 throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", at("behaviours", i) + "." + key.name}});
 }
-namespace {
 // An owned behaviour carrying `key` below its floor: EDIT_UNSUPPORTED_FIELD at the key.
 void rejectBehaviourKey(const Json& j, const char* key) {
     if (!j.contains("definition") || !j.at("definition").is_object()) return;
@@ -295,7 +294,6 @@ void rejectBehaviourKey(const Json& j, const char* key) {
     for (std::size_t i = 0; i < behaviours.size(); ++i)
         if (behaviours[i].is_object() && behaviours[i].contains(key))
             throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", at("behaviours", i) + "." + key}});
-}
 }
 void rejectAmberBefore28(const Json& j) { rejectBehaviourKey(j, "amberDeceleration"); }
 bool ownsW99Cc1Curve(const ProjectDocument& d) { // W99 §5a (D646)

@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract and slice 1's interface (D745–D747)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface and slice 1 (D745–D748)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -35,6 +35,10 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   [MOTORCYCLES §11](reference/MOTORCYCLES.md#11-slice-1s-interface-d747): the keys inside `LateralParameters`, a core
   `lane_sharing` module, a project JSON module, a `Kind::lateralPosition` row. Reading the dialog found it would drop
   the keys on any edit (`keepShared` resets `lateral`), so the carry-through is in the slice and in BA289.
+- **Owner:** "ทำต่อเลย". **D748:** slice 1 implemented: the three keys at schema 89 (`lane_sharing` in core,
+  `behaviour_lane_sharing` in project, a `Kind::lateralPosition` schema row), the dialog carries them through an edit.
+  BA289 written failing first (6 of 8 on stubs; the dialog case without the carry-through), then 8 of 8 and the dialog
+  case pass; BA288 kept (`multra-cli 42` unchanged). [Evidence](evidence/lane-sharing-codec.md).
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 

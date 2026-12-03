@@ -69,6 +69,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [perception-lane.md](perception-lane.md) | M3.5 slice 3: look-back, rear TTC and perceived lane-change evidence — 2026-10-15 | D183 |
 | [windows-ui-red.md](windows-ui-red.md) | Main's Windows-only UI reds: rounding at the lane threshold, unbreakable Thai label word — 2026-10-16; a scrolled page wider than its panel a top button, a wrapped text's minimum, and Thai without libthai — 2026-10-18 | D195, D200, D205, D242, D243, D244, D245 |
 | [lateral-perf.md](lateral-perf.md) | Switched-on engine round: lateral cost back inside LATERAL §11 — 2026-10-16 | D206, D209 |
+| [lane-sharing-codec.md](lane-sharing-codec.md) | M3.8 slice 1: the three lane-sharing keys at schema 89, BA289 forcing first (codec and dialog), BA288 kept — 2026-12-03 | D748 |
 | [lane-change-gap.md](lane-change-gap.md) | Mid-change gap loss: waiting at the line — 2026-10-16 | D208 |
 | [straddler-leaders.md](straddler-leaders.md) | A straddler follows the other lane's leaders — 2026-10-16 | D210 |
 | [lateral-run-audit.md](lateral-run-audit.md) | Lateral behaviour in product runs, switched on: invariants hold; a stuck straddler, waiting-changer clamps, swap lock — 2026-10-23 | D204, D208, D210 |

@@ -20,7 +20,7 @@ enum class Kind { text,number,level,side,array,links,lanes,geometry,markings,unc
     conflictKind,conflictPriority,stopMode,texts,queueCounters,measurementLines,travelTimeSections,sectionLine,sectionControl,boolean,routes,inputs,volumeIntervals,
     routingDecisions,routingRoutes,routingIntervals,routingTypeRules,numberMatrix,
     compositions,compositionShares,compositionIntervals,modes,vehicleTypes,speedRange,speedCurve,accelerationCurve,axles,kerbLanes,pcu,
-    behaviours,behaviourModel,w74Model,w99Model,w99Cc1Curve,integerToken,vehicleClasses,linkBehaviourTypes,behaviourOverrides,
+    behaviours,behaviourModel,lateralPosition,w74Model,w99Model,w99Cc1Curve,integerToken,vehicleClasses,linkBehaviourTypes,behaviourOverrides,
     zones,zoneConnectors,odMatrices,parkingLots,pairs,numberMap,zoneDirection,travelDirection,segmentId,unsignedCount,generatedBy,
     studyPeriods,studyArea,nonemptyTexts,flowSource,gateFlows,
     map,mapReference,providerId,opacity,utmCrs,longitude,latitude,worldAnchor,rotation,
@@ -88,7 +88,8 @@ inline constexpr int modeChoiceVersion=70,modeNestVersion=71,logsumVersion=76,en
     w99ModelVersion=85, // D639 (W99 §9): an owned behaviour's model `w99` and its cc keys
     w99Cc1CurveVersion=86, // D646 (W99 §5a): a w99 behaviour's cc1Curve
     lineRestVersion=87, // D652 (LINE_STOP §5): definition.clampRules.lineRest written as false
-    lineSetbackVersion=88; // D670 (LINE_SETBACK §2): a behaviour's lineSetback
+    lineSetbackVersion=88, // D670 (LINE_SETBACK §2): a behaviour's lineSetback
+    laneSharingVersion=89; // D748 (MOTORCYCLES §6): a behaviour's lane-sharing keys
 // D636: the root procedures (D484) is refused below 73, even null; a procedure's feedback (D547) below 75,
 // checked after parsing (document.cpp).
 inline constexpr int procedureVersion=73,feedbackVersion=75;

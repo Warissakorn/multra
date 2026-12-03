@@ -216,3 +216,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D745](RECORD.md#d745) — M3.8.0 motorcycles contract: filtering and lane sharing by one lateral-target rule; item 57 asked
 [D746](RECORD.md#d746) — M3.8.0 gains `desiredLateralPosition` (kerb, centre, offside, any); item 57 (4) answered
 [D747](RECORD.md#d747) — item 57 closed; M3.8 slice 1's interface: `lane_sharing` in core, a JSON module in project, the dialog carries the keys
+[D748](RECORD.md#d748) — M3.8 slice 1 implemented: the three lane-sharing keys at schema 89, BA289 forcing first, BA288 kept

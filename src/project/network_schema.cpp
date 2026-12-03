@@ -5,6 +5,7 @@
 #include "document_envelope.hpp"
 #include "map_settings.hpp"
 #include "procedure_codec.hpp"
+#include "../core/lane_sharing.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 #include <map>
@@ -190,6 +191,7 @@ class NetworkSchema {
         case Kind::texts:rule={{"type","array"},{"items",{{"type","string"}}}};break;
         case Kind::conflictKind:rule={{"type","string"},{"enum",Json::array({conflictKindName(ConflictKind::crossing),conflictKindName(ConflictKind::merge)})}};break;
         case Kind::conflictPriority:rule={{"type","string"},{"enum",Json::array({conflictPriorityName(ConflictPriority::firstYields),conflictPriorityName(ConflictPriority::secondYields),conflictPriorityName(ConflictPriority::undetermined)})}};break;
+        case Kind::lateralPosition:rule={{"type","string"},{"enum",Json::array({lateralPositionName(LateralPosition::kerb),lateralPositionName(LateralPosition::centre),lateralPositionName(LateralPosition::offside),lateralPositionName(LateralPosition::any)})}};break; // D748
         case Kind::stopMode:rule={{"type","string"},{"enum",Json::array({stopModeName(StopMode::stop),stopModeName(StopMode::yield)})}};break;
         case Kind::reference:rule=reference(Object::reference,version);break;
         case Kind::numbers:rule={{"type","array"},{"items",{{"type","number"}}}};break;
