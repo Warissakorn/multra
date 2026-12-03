@@ -1,0 +1,610 @@
+{
+  "background": {
+    "metresPerPixel": 1.0,
+    "opacity": 0.5,
+    "pngBase64": "",
+    "rotation": 0.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "definition": {
+    "behaviours": [
+      {
+        "additiveSafetyDistance": 2.0,
+        "amberDeceleration": 3.0,
+        "followingTime": 1.5,
+        "id": "wiedemann-inspired-prototype",
+        "lateralMinDistanceAt50": 1.0,
+        "lateralMinDistanceStanding": 0.5,
+        "maxDecelerationCooperativeBraking": 3.0,
+        "maxLateralSpeed": 1.0,
+        "model": "prototype",
+        "multiplicativeSafetyDistance": 3.0,
+        "speedThreshold": 0.2,
+        "standstillDistance": 2.0
+      },
+      {
+        "acceptedDecelerationTrailingVehicle": 1.0,
+        "additiveSafetyDistance": 2.0,
+        "amberDeceleration": 3.0,
+        "desiredLateralPosition": "kerb",
+        "discretionaryLaneChangeThreshold": 0.5,
+        "filterBelowSpeed": 5.0,
+        "filterStartGap": 30.0,
+        "followingTime": 1.5,
+        "id": "motorcycle-lab-rider",
+        "lateralMinDistanceAt50": 0.5,
+        "lateralMinDistanceStanding": 0.2,
+        "maxDecelerationCooperativeBraking": 3.0,
+        "maxLateralSpeed": 1.0,
+        "model": "prototype",
+        "multiplicativeSafetyDistance": 3.0,
+        "speedThreshold": 0.2,
+        "standstillDistance": 2.0
+      }
+    ],
+    "compositions": [
+      {
+        "id": "car-only",
+        "types": [
+          {
+            "share": 1.0,
+            "vehicleTypeId": "car"
+          }
+        ]
+      },
+      {
+        "id": "urban-diverse",
+        "name": "Urban diverse (illustrative)",
+        "types": [
+          {
+            "share": 0.45,
+            "vehicleTypeId": "car"
+          },
+          {
+            "share": 0.2,
+            "vehicleTypeId": "motorcycle"
+          },
+          {
+            "share": 0.15,
+            "vehicleTypeId": "pickup"
+          },
+          {
+            "share": 0.08,
+            "vehicleTypeId": "van"
+          },
+          {
+            "share": 0.04,
+            "vehicleTypeId": "bus"
+          },
+          {
+            "share": 0.05,
+            "vehicleTypeId": "rigid-truck"
+          },
+          {
+            "share": 0.03,
+            "vehicleTypeId": "heavy-vehicle"
+          }
+        ]
+      },
+      {
+        "id": "urban-mixed",
+        "types": [
+          {
+            "share": 0.95,
+            "vehicleTypeId": "car"
+          },
+          {
+            "share": 0.05,
+            "vehicleTypeId": "heavy-vehicle"
+          }
+        ]
+      }
+    ],
+    "duration": 900.0,
+    "inputs": [
+      {
+        "endTime": 600.0,
+        "id": "input-12",
+        "routeId": "route-11",
+        "startTime": 0.0,
+        "vehicleTypeId": "car",
+        "vehiclesPerHour": 900.0
+      },
+      {
+        "endTime": 600.0,
+        "id": "input-13",
+        "routeId": "route-11",
+        "startTime": 0.0,
+        "vehicleTypeId": "motorcycle",
+        "vehiclesPerHour": 600.0
+      },
+      {
+        "endTime": 600.0,
+        "id": "input-22",
+        "routeId": "route-21",
+        "startTime": 0.0,
+        "vehicleTypeId": "car",
+        "vehiclesPerHour": 400.0
+      },
+      {
+        "endTime": 600.0,
+        "id": "input-23",
+        "routeId": "route-21",
+        "startTime": 0.0,
+        "vehicleTypeId": "motorcycle",
+        "vehiclesPerHour": 300.0
+      },
+      {
+        "endTime": 600.0,
+        "id": "input-27",
+        "routeId": "route-26",
+        "startTime": 0.0,
+        "vehicleTypeId": "car",
+        "vehiclesPerHour": 400.0
+      },
+      {
+        "endTime": 600.0,
+        "id": "input-28",
+        "routeId": "route-26",
+        "startTime": 0.0,
+        "vehicleTypeId": "motorcycle",
+        "vehiclesPerHour": 300.0
+      }
+    ],
+    "routes": [
+      {
+        "id": "route-11",
+        "segmentIds": [
+          "link-1",
+          "connector-7",
+          "link-4"
+        ]
+      },
+      {
+        "id": "route-21",
+        "segmentIds": [
+          "link-14",
+          "connector-18",
+          "link-16"
+        ]
+      },
+      {
+        "id": "route-26",
+        "segmentIds": [
+          "link-24"
+        ]
+      }
+    ],
+    "signalControllers": [
+      {
+        "cycle": 60.0,
+        "groups": [
+          {
+            "amber": 3.0,
+            "greenEnd": 30.0,
+            "greenStart": 0.0,
+            "name": "Through",
+            "number": 1
+          }
+        ],
+        "id": "controller-8",
+        "name": "Signal queue signal",
+        "offset": 0.0
+      },
+      {
+        "cycle": 60.0,
+        "groups": [
+          {
+            "amber": 3.0,
+            "greenEnd": 30.0,
+            "greenStart": 0.0,
+            "name": "Through",
+            "number": 1
+          }
+        ],
+        "id": "controller-19",
+        "name": "Wide lane signal",
+        "offset": 0.0
+      }
+    ],
+    "signalPrograms": [],
+    "timeStep": 0.1,
+    "vehicleTypes": [
+      {
+        "axles": {
+          "frontOverhang": 2.7,
+          "rearOverhang": 3.3,
+          "wheelbase": 6.0
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.3,
+        "desiredSpeed": {
+          "max": 13.89,
+          "min": 8.33
+        },
+        "id": "bus",
+        "length": 12.0,
+        "maxAcceleration": 1.0,
+        "maxDeceleration": 6.0,
+        "name": "Bus",
+        "width": 2.5
+      },
+      {
+        "axles": {
+          "frontOverhang": 0.9,
+          "rearOverhang": 0.9,
+          "wheelbase": 2.7
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 2.0,
+        "desiredSpeed": {
+          "max": 16.67,
+          "min": 11.11
+        },
+        "id": "car",
+        "length": 4.5,
+        "maxAcceleration": 2.5,
+        "maxDeceleration": 8.0,
+        "width": 1.8
+      },
+      {
+        "axles": {
+          "frontOverhang": 2.0,
+          "rearOverhang": 4.0,
+          "wheelbase": 6.0
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.5,
+        "desiredSpeed": {
+          "max": 13.89,
+          "min": 11.11
+        },
+        "id": "heavy-vehicle",
+        "length": 12.0,
+        "maxAcceleration": 1.0,
+        "maxDeceleration": 6.0,
+        "width": 2.5
+      },
+      {
+        "axles": {
+          "frontOverhang": 0.3,
+          "rearOverhang": 0.4,
+          "wheelbase": 1.4
+        },
+        "behaviourId": "motorcycle-lab-rider",
+        "comfortableDeceleration": 2.5,
+        "desiredSpeed": {
+          "max": 16.67,
+          "min": 11.11
+        },
+        "id": "motorcycle",
+        "length": 2.1,
+        "maxAcceleration": 3.0,
+        "maxDeceleration": 8.0,
+        "name": "Motorcycle",
+        "width": 0.8
+      },
+      {
+        "axles": {
+          "frontOverhang": 0.9,
+          "rearOverhang": 1.3,
+          "wheelbase": 3.1
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 2.0,
+        "desiredSpeed": {
+          "max": 16.67,
+          "min": 11.11
+        },
+        "id": "pickup",
+        "length": 5.3,
+        "maxAcceleration": 2.2,
+        "maxDeceleration": 7.5,
+        "name": "Pickup",
+        "width": 1.9
+      },
+      {
+        "axles": {
+          "frontOverhang": 1.3,
+          "rearOverhang": 2.4,
+          "wheelbase": 4.8
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.5,
+        "desiredSpeed": {
+          "max": 13.89,
+          "min": 8.33
+        },
+        "id": "rigid-truck",
+        "length": 8.5,
+        "maxAcceleration": 1.2,
+        "maxDeceleration": 6.0,
+        "name": "Rigid truck",
+        "width": 2.5
+      },
+      {
+        "axles": {
+          "frontOverhang": 1.0,
+          "rearOverhang": 1.3,
+          "wheelbase": 3.2
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.8,
+        "desiredSpeed": {
+          "max": 15.28,
+          "min": 11.11
+        },
+        "id": "van",
+        "length": 5.5,
+        "maxAcceleration": 1.8,
+        "maxDeceleration": 7.0,
+        "name": "Van",
+        "width": 2.0
+      }
+    ]
+  },
+  "format": "TrafficSim",
+  "network": {
+    "connectors": [
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-2",
+          "linkId": "link-1"
+        },
+        "fromLaneCount": 2,
+        "geometry": [
+          {
+            "x": 400.0,
+            "y": 1.75
+          },
+          {
+            "x": 405.0,
+            "y": 1.75
+          },
+          {
+            "x": 410.0,
+            "y": 1.75
+          },
+          {
+            "x": 415.0,
+            "y": 1.75
+          },
+          {
+            "x": 420.0,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-7",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "Signal queue through",
+        "to": {
+          "laneId": "lane-5",
+          "linkId": "link-4"
+        },
+        "toLaneCount": 2
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-15",
+          "linkId": "link-14"
+        },
+        "fromLaneCount": 1,
+        "geometry": [
+          {
+            "x": 400.0,
+            "y": -60.0
+          },
+          {
+            "x": 405.0,
+            "y": -60.0
+          },
+          {
+            "x": 410.0,
+            "y": -60.0
+          },
+          {
+            "x": 415.0,
+            "y": -60.0
+          },
+          {
+            "x": 420.0,
+            "y": -60.0
+          }
+        ],
+        "id": "connector-18",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "Wide lane through",
+        "to": {
+          "laneId": "lane-17",
+          "linkId": "link-16"
+        },
+        "toLaneCount": 1
+      }
+    ],
+    "drivingSide": "left",
+    "id": "motorcycle-lab",
+    "links": [
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 0.0,
+            "y": 0.0
+          },
+          {
+            "x": 400.0,
+            "y": 0.0
+          }
+        ],
+        "id": "link-1",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-2",
+            "width": 3.5
+          },
+          {
+            "id": "lane-3",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "name": "Signal queue"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 420.0,
+            "y": 0.0
+          },
+          {
+            "x": 620.0,
+            "y": 0.0
+          }
+        ],
+        "id": "link-4",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-5",
+            "width": 3.5
+          },
+          {
+            "id": "lane-6",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "name": "Signal queue exit"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 0.0,
+            "y": -60.0
+          },
+          {
+            "x": 400.0,
+            "y": -60.0
+          }
+        ],
+        "id": "link-14",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-15",
+            "width": 4.5
+          }
+        ],
+        "level": 0,
+        "name": "Wide lane"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 420.0,
+            "y": -60.0
+          },
+          {
+            "x": 620.0,
+            "y": -60.0
+          }
+        ],
+        "id": "link-16",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-17",
+            "width": 4.5
+          }
+        ],
+        "level": 0,
+        "name": "Wide lane exit"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 0.0,
+            "y": -120.0
+          },
+          {
+            "x": 1000.0,
+            "y": -120.0
+          }
+        ],
+        "id": "link-24",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-25",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "name": "Kerb riding"
+      }
+    ],
+    "signalHeads": [
+      {
+        "connectorId": "",
+        "controllerId": "controller-8",
+        "groupNumber": 1,
+        "id": "head-9",
+        "lane": {
+          "laneId": "lane-2",
+          "linkId": "link-1"
+        },
+        "name": "Signal queue stop line 1",
+        "position": 350.0,
+        "programId": ""
+      },
+      {
+        "connectorId": "",
+        "controllerId": "controller-8",
+        "groupNumber": 1,
+        "id": "head-10",
+        "lane": {
+          "laneId": "lane-3",
+          "linkId": "link-1"
+        },
+        "name": "Signal queue stop line 2",
+        "position": 350.0,
+        "programId": ""
+      },
+      {
+        "connectorId": "",
+        "controllerId": "controller-19",
+        "groupNumber": 1,
+        "id": "head-20",
+        "lane": {
+          "laneId": "lane-15",
+          "linkId": "link-14"
+        },
+        "name": "Wide lane stop line 1",
+        "position": 350.0,
+        "programId": ""
+      }
+    ]
+  },
+  "nextId": 29,
+  "revision": 0,
+  "schemaVersion": 89
+}

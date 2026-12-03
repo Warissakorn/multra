@@ -1,12 +1,13 @@
 # Motorcycles contract: lane sharing and filtering (M3.8.0)
 
-Written 2026-12-03 (D745), after the owner's "เริ่ม M3.8". **Slices 1–2 implemented: the keys at schema 89 (D748) and §4 in
-the tick (D749); no value, lab or dialog field yet (slice 3).**
+Written 2026-12-03 (D745), after the owner's "เริ่ม M3.8". **Slices 1–3 implemented: the keys at schema 89 (D748), §4 in
+the tick (D749, amended by D752), and the motorcycle lab with the dialog's fields ([MOTORCYCLE_LAB](MOTORCYCLE_LAB.md),
+D751). No cited value yet (slice 4).**
 It is the first M3.8 contract ([ROADMAP](../ROADMAP.md#m38--motorcycles-and-lane-sharing),
 [review](../audits/DRIVING_BEHAVIOUR_REVIEW.md) §3 I). It builds on [LATERAL](LATERAL.md) (M3.7.0, slices 1–4 in) and
 does not reopen it. Rule 4 applies: nothing here is validated, and the not-yet-validated marker stays.
 
-Rows BA288–BA299 are in §9. Choices that belong to the owner are OWNER_SITTING item 57; this contract states the
+Rows BA288–BA299, BA304 and BA305 are in §9; the lab's BA300–BA303 are in [MOTORCYCLE_LAB](MOTORCYCLE_LAB.md) §3. Choices that belong to the owner are OWNER_SITTING item 57; this contract states the
 session's recommendation for each and marks it **(item 57)**.
 
 ## 1. Scope
@@ -94,8 +95,9 @@ For a vehicle `m` that §3 names, with speed `v`, front `f`, rear `r` and curren
 4. **Admission of a candidate.** `y_s` is taken if both hold:
    - **Reachable:** it lies inside LATERAL §7's clamp (the carriageway edges; the current lane, unless a lane-change
      span covers that side);
-   - **Clear:** no published body other than `L` overlaps, longitudinally, `[r, L's front]` and, laterally, `m`'s body
-     at `y_s` widened by `dLat(v)` on each side. Exact touching counts as overlapping, as in LATERAL §6.
+   - **Clear:** no published body other than `L` overlaps, longitudinally, `[r, L's front]` and, laterally, the band
+     `m`'s body sweeps from where it stands to `y_s`, its body at `y_s` widened by `dLat(v)` on each side (D752: so a
+     candidate beyond a body is not taken across it). Exact touching counts as overlapping, as in LATERAL §6.
 
    The first admitted side in step 3's order becomes `lateralTarget`. If neither side is admitted, `m` writes
    nothing and keeps following `L`, as today.
@@ -112,8 +114,19 @@ For a vehicle `m` that §3 names, with speed `v`, front `f`, rear `r` and curren
    - **Why the test:** without it, a rider still alongside the car it has just passed would move back toward that car,
      and the car would become its leader again while beside it.
 
-`moveLaterally` then moves and admits as LATERAL §7 states, unchanged. A refused move keeps the rider where it is,
-so a target can be written in one tick and reached over several.
+`moveLaterally` then moves and admits as LATERAL §7 states, with one change for a §4 target (D752): D208's
+lane-based test does not refuse its step over a line. A refused move keeps the rider where it is, so a target can be
+written in one tick and reached over several.
+
+**Amendment (slice 3, D752), found by the lab's clamps:**
+- **D208 is skipped for a §4 target.** It reads whole lanes: a rider between two queues always has a vehicle of the
+  lane it reaches into alongside, and that lane's nearest leader may lie outside its band. §4's own clear test reads
+  the band, and 2D overlap still refuses (BA304).
+- **The clear test reads the swept band.** In a wide lane, a kerb target beyond a car beside the rider is clear where
+  it lies but not on the way. The rider stepped toward the car until the car fell inside its band (BA305).
+- **Tried and not kept:** `dLat` at the speed reachable by the next tick; a leader and follower acceptance in the
+  clear test; holding a refused §4 move in place instead of stepping back. Each changed the lab's clamps by at most a
+  few, so the contract keeps `dLat(v)` as written.
 
 **Implementation notes (slice 2, D749):**
 - **The target lasts one tick.** §4 writes `lateralTarget`, `moveLaterally` takes one capped step, and the targets §4
@@ -207,6 +220,9 @@ Candidate sources found 2026-12-03, **none read yet**, so none is cited for a va
   - **On:** the BA290 scene (five cars and one rider, 20 × 95 s) costs 263.8 M Ir for `stepSimulation` without the
     keys and 395.1 M with them (+50 %); §4 itself is 115.9 M. This is over the 10 % bar. The owner accepted it for
     now, to be measured again on slice 3's lab (D750).
+- **The lab's measurement (D751, [MOTORCYCLE_LAB](MOTORCYCLE_LAB.md) §5):** the whole lab,
+  900 s, costs 941.2 M Ir for `stepSimulation` without the rider's §6 keys and 1,466.9 M with them (+55.9 %); §4 is
+  343.3 M. Still over the bar, so sharing the published bodies with `moveLaterally` is its own slice (D750).
 
 ## 9. Failure-first acceptance rows
 
@@ -227,6 +243,9 @@ Each row is written as a test that fails before its slice, and is shown to fail.
 | BA298 | One 4.5 m lane, left-hand traffic: a rider at the kerb at 30 km/h, a car centred at 60 km/h behind it; every behaviour's `dLat` 0.2 m at both speeds | The car passes the rider inside the lane: the car's widened body reaches 1.1 m, and the rider's starts at 1.25 m. In a 3.5 m lane with the same values it follows the rider (§4, stated limits) |
 | BA299 | BA290 with the rider set to `kerb` | After passing the queue's head it settles at the kerb only once no body overlaps the kerb position, widened by `dLat`, from its rear to `filterStartGap` ahead; no move toward a car it is alongside |
 
+| BA304 (D752) | BA290 with both lanes queued (five cars in lane 0, six in lane 1); the rider stands 2 m behind lane 0's fifth car, with lane 1's sixth car beside it | It filters between the queues to the line: level with both first cars, beside each, `lateral` below −1.2 m; no overlap, no clamp. Without D752's skip of D208 it stays behind |
+| BA305 (D752) | One 5 m lane at red: a standing car centred short of the line, a `kerb` rider standing beside it on the offside, 0.4 m between their bodies (`dLat` 0.3 m) | The rider never moves toward the car while beside it, and settles at the kerb (1.8 m) once the car has gone; no overlap, no clamp. Without the swept band it steps toward the car and is clamped |
+
 Measurements of queue length and discharge with riders are M6's (ROADMAP M3.8's gate), not rows here.
 
 ## 10. Delivery order
@@ -234,7 +253,8 @@ Measurements of queue length and discharge with riders are M6's (ROADMAP M3.8's 
 One slice per session:
 1. **Keys and codec:** schema step, key table, refusal (BA289); BA288 kept.
 2. **The target and its rows:** §4 in core (BA290–BA299), with the benchmark before and after.
-3. **A motorcycle lab:** a shipped project with lab placeholders, and the dialog's keys; the owner's look on Windows.
+3. **A motorcycle lab:** a shipped project with lab placeholders, and the dialog's keys; the owner's look on Windows
+   ([MOTORCYCLE_LAB](MOTORCYCLE_LAB.md), D751; in).
 4. **Values:** cited sources read, a preset flagged uncertain (D178), then M6 measurements of motorcycle discharge
    before any result is reported as more than not-yet-validated.
 
@@ -289,7 +309,7 @@ Designed before code. Three modules change, and one is new in each of core and p
 boxes. Without a change, an unrelated edit would silently drop the §6 keys.
 - **The change:** carry `either.lateral.sharing` through. If the lateral group is unticked while §6 keys are
   present, the validator's issue is shown, and nothing is dropped silently.
-- **Not in slice 1:** fields for the keys come in slice 3. BA289's last case tests the carry-through.
+- **Not in slice 1:** fields for the keys come in slice 3 (D751, BA303). BA289's last case tests the carry-through.
 
 **Tests through the interfaces, not past them:**
 - core `laneSharingIssues` on plain structs;

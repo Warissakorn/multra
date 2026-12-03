@@ -87,11 +87,13 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question (S1-g by rear
     0.72–0.95 s against 1.79, D744). Any `reactionTime` value needs a citation (D178).
   - A priority rule sees only its conflict segment: a known limit (D675; G1R kept as a patch).
-- **M3.8 motorcycles ([MOTORCYCLES](reference/MOTORCYCLES.md), D745):** the contract is written (docs only, rows
-  BA288–BA299), with a desired position in the lane (D746, item 57 (4)). Slices 1–2 are in (D748 keys at schema 89; D749 §4 in the tick, with
-  a target that lasts one tick). The switched-on cost (+50 % on BA290's six-vehicle scene) is accepted for
-  now and measured again on the lab (D750). Next is slice 3: the motorcycle lab and the dialog fields, then the
-  owner's look on Windows.
+- **M3.8 motorcycles ([MOTORCYCLES](reference/MOTORCYCLES.md), D745):** slices 1–3 are in (D748 keys; D749 §4 in
+  the tick, amended by D752; D751 [the lab](reference/MOTORCYCLE_LAB.md) and the dialog fields). Waiting on the owner:
+  - **Item 58:** the look on Windows.
+  - **Clamps** in scenes 1–2 come from LATERAL §6's speed-widened band (MOTORCYCLE_LAB §4); a passing-speed rule
+    would be its own contract, the owner's call.
+  - **Cost:** +55.9 % on the lab (D750), so sharing the published bodies with `moveLaterally` is the next engine
+    slice; then cited values (slice 4).
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
   the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.

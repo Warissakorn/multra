@@ -8,9 +8,9 @@ it is a claim about a real road (rule 4), and its results stay "not yet validate
 
 ## 1. The exception to D178
 
-- **The only shipped project with the keys:** every behaviour in the project carries the lateral
-  keys of [LATERAL](LATERAL.md) §9, so `ScenarioIndex::lateral` is on. No other shipped project
-  does, and no `data/` behaviour does.
+- **The keys:** every behaviour in the project carries the lateral keys of [LATERAL](LATERAL.md) §9,
+  so `ScenarioIndex::lateral` is on. Only one other shipped project does, the
+  [motorcycle lab](MOTORCYCLE_LAB.md) (D751), and no `data/` behaviour does.
 - **The values are lab placeholders:** uncited, not a preset, and never to be copied into a study.
 
   | Key | Value | Source |

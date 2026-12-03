@@ -219,3 +219,5 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D748](RECORD.md#d748) — M3.8 slice 1 implemented: the three lane-sharing keys at schema 89, BA289 forcing first, BA288 kept
 [D749](RECORD.md#d749) — M3.8 slice 2 implemented: §4's targets in the tick, lasting one tick; BA290–BA299 forcing first; the switched-on cost over 10 %, open
 [D750](RECORD.md#d750) — the switched-on cost accepted for now, measured again on slice 3's lab; slice 3 next
+[D751](RECORD.md#d751) — M3.8 slice 3 implemented: the motorcycle lab and the dialog's fields, BA300–BA303; the lab's cost +55.9 %; clamps stated (item 58)
+[D752](RECORD.md#d752) — MOTORCYCLES §4 amended: D208 skipped for a §4 target, the clear test reads the swept band; BA304–BA305

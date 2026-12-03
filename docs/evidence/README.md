@@ -71,6 +71,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [lateral-perf.md](lateral-perf.md) | Switched-on engine round: lateral cost back inside LATERAL §11 — 2026-10-16 | D206, D209 |
 | [lane-sharing-codec.md](lane-sharing-codec.md) | M3.8 slice 1: the three lane-sharing keys at schema 89, BA289 forcing first (codec and dialog), BA288 kept — 2026-12-03 | D748 |
 | [lane-sharing-target.md](lane-sharing-target.md) | M3.8 slice 2: §4 in the tick, BA290–BA299 forcing first, three mutations caught, BA288 kept; the switched-on cost +50 % in a six-vehicle scene — 2026-12-03 | D749 |
+| [motorcycle-lab.md](motorcycle-lab.md) | M3.8 slice 3: the motorcycle lab and the dialog's fields, BA300–BA305 forcing first; §4 amended (D752) from the lab's clamps; the clamps left are LATERAL §6's; the lab's cost +55.9 % — 2026-12-03 | D751, D752 |
 | [lane-change-gap.md](lane-change-gap.md) | Mid-change gap loss: waiting at the line — 2026-10-16 | D208 |
 | [straddler-leaders.md](straddler-leaders.md) | A straddler follows the other lane's leaders — 2026-10-16 | D210 |
 | [lateral-run-audit.md](lateral-run-audit.md) | Lateral behaviour in product runs, switched on: invariants hold; a stuck straddler, waiting-changer clamps, swap lock — 2026-10-23 | D204, D208, D210 |

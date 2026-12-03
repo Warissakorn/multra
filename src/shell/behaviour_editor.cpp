@@ -2,6 +2,7 @@
 #include "behaviour_editor.hpp"
 #include "dialog_fit.hpp"
 #include "field_memory.hpp"
+#include "../core/lane_sharing.hpp"
 #include "../core/lateral.hpp"
 #include "../core/line_stop.hpp"
 #include "../core/perception.hpp"
@@ -233,6 +234,16 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         QObject::connect(lateral, &QCheckBox::toggled, spin, &QWidget::setEnabled);
         lanes->addRow(key.name, spin); lateralKeys.push_back({&key, spin});
     }
+    // MOTORCYCLES §6 (D751): the two numbers as optional rows and the position as a list, after the lateral
+    // group they need; the validator's issue keeps the dialog open (keepShared).
+    for (const auto& key : laneSharingNumberKeys())
+        shared.push_back(optional(lanePage, lanes, key.name, &(either.lateral.sharing.*key.member)));
+    auto* position = new QComboBox(lanePage); position->setObjectName(kDesiredLateralPositionKey);
+    position->addItem(text("editorBehaviourPositionNotSet"));
+    constexpr LateralPosition positions[]{LateralPosition::kerb, LateralPosition::centre, LateralPosition::offside, LateralPosition::any};
+    for (const auto at : positions) position->addItem(lateralPositionName(at));
+    if (const auto at = b.lateral.sharing.desiredLateralPosition) position->setCurrentIndex(1 + static_cast<int>(*at));
+    lanes->addRow(kDesiredLateralPositionKey, position);
     shared.push_back(optional(lanePage, lanes, "missedExitAfter", &either.missedExitAfter)); // D581 (LANE_LOCKS option B)
     shared.push_back(optional(lanePage, lanes, "diffusionTime", &either.diffusionTime)); // D613 (DIFFUSION)
     shared.push_back(optional(junctionPage, junctions, "commitmentDeceleration", &either.commitmentDeceleration)); // B-2 (D219)
@@ -255,7 +266,8 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         // CC1: the Fixed value and the Distribution curve, each kept while the other is in use.
         rememberField(b.w99 && !curved, cc1Edit, scope + "cc1"); rememberTable(curved, cc1Curve, scope + "cc1Curve");
     }
-    const auto keepShared = [&](DriverBehaviour& to) {
+    auto* error = new ReflowLabel(&dialog); error->setObjectName("editorBehaviourEditError"); error->setWordWrap(true); // added below the tabs
+    const auto keepShared = [&](DriverBehaviour& to) { // false: refused, with the reason shown
         for (const auto& o : shared) *o.value = o.on->isChecked() ? std::optional<double>(o.spin->value()) : std::nullopt;
         to.perception = either.perception; to.curveLateralAcceleration = either.curveLateralAcceleration;
         to.commitmentDeceleration = either.commitmentDeceleration;
@@ -269,11 +281,18 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         to.yieldTimeMaximum = either.yieldTimeMaximum; to.impatience = either.impatience; to.timeToImpatience = either.timeToImpatience;
         to.lineSetback = either.lineSetback; // D670
         to.inattentionDuration = either.inattentionDuration; to.inattentionProbability = either.inattentionProbability; // D608
-        const auto sharing = either.lateral.sharing; // M3.8 (D748): no fields yet, so never dropped by an edit
+        auto sharing = either.lateral.sharing; // the number rows wrote theirs above (D751)
+        sharing.desiredLateralPosition = position->currentIndex() > 0
+            ? std::optional<LateralPosition>(positions[position->currentIndex() - 1]) : std::nullopt;
         to.lateral = {}; to.lateral.sharing = sharing;
         if (lateral->isChecked()) for (const auto& [key, spin] : lateralKeys) to.lateral.*key->member = spin->value();
+        for (const auto& issue : laneSharingIssues(to.lateral, "behaviour")) {
+            error->setText(text("INVALID_BEHAVIOUR_PARAMETER") + " · " + q(issue.path.substr(std::string("behaviour.").size())));
+            return false;
+        }
+        return true;
     };
-    auto* error = new ReflowLabel(&dialog); error->setObjectName("editorBehaviourEditError"); error->setWordWrap(true); outer->addWidget(error);
+    outer->addWidget(error);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); outer->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm")); buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -287,7 +306,8 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
             staged.discretionaryLaneChangeHoldTime = prototype.discretionaryLaneChangeHoldTime;
             staged.kerbLaneBias = prototype.kerbLaneBias;
             staged.amberDeceleration = prototype.amberDeceleration;
-            staged.w74.reset(); staged.w99.reset(); keepShared(staged); dialog.accept(); return;
+            staged.w74.reset(); staged.w99.reset(); if (keepShared(staged)) dialog.accept();
+            return;
         }
         // A w74 behaviour (all 18 keys) or a w99 one (all ten), in range; its prototype fields are
         // unused and not written, and the other model's keys are dropped.
@@ -328,7 +348,7 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         result.maxDecelerationCooperativeBraking = otherCooperative.on->isChecked()
             ? std::optional<double>(otherCooperative.spin->value()) : std::nullopt;
         result.amberDeceleration = otherAmber.on->isChecked() ? std::optional<double>(otherAmber.spin->value()) : std::nullopt;
-        keepShared(result); // D217 (D213: rebuilt from the id, so nothing else may be dropped)
+        if (!keepShared(result)) return; // D217 (D213: rebuilt from the id, so nothing else may be dropped)
         staged = std::move(result); dialog.accept();
     });
     fitToScreen(dialog);

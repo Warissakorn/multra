@@ -300,6 +300,17 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     No value ships: a preset waits for cited sources the session has read (D178; candidates in the contract's §7,
     none read yet).
 
+58. **The motorcycle lab on Windows** (listed 2026-12-03, D751, [MOTORCYCLE_LAB](../reference/MOTORCYCLE_LAB.md)). On the
+    next Windows package, *File → Open example → Motorcycle lab*, Run, and watch:
+    - **(1) Scene 1 at red:** do riders filter between the two queues to the line and start first at green?
+    - **(2) Scene 2:** do riders pass a standing car inside the 4.5 m lane, on the side away from the kerb?
+    - **(3) Scene 3:** do riders keep the kerb, with cars following them?
+    - **(4) The dialog:** in the behaviour library, edit `motorcycle-lab-rider`. Are `filterBelowSpeed`,
+      `filterStartGap` and `desiredLateralPosition` shown after the lateral keys, and does an edit stay?
+
+    Values are lab placeholders. Riders still have counted safety clamps in scenes 1–2 (MOTORCYCLE_LAB §4, a LATERAL
+    §6 limit); whether to fix them next is in NEXT.
+
 ## C–I — on the Windows machine
 
 Sections C (Run view), D (Right-of-way), E (Drawing and gestures), F (Dialogs), G (Object

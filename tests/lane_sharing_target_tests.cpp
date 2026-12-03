@@ -68,13 +68,16 @@ Queue queue(const LaneSharingParameters& sharing, int lanes = 2, double width = 
     q.lane = q.s.segments[laneSegment(q.s, 0)].id;
     return q;
 }
-SimState withCars(const Queue& q, int cars, std::vector<std::tuple<double, double, double>> riders) {
+// `beside`: as many standing cars in lane 1 too (ids after lane 0's), so both lanes queue.
+SimState withCars(const Queue& q, int cars, std::vector<std::tuple<double, double, double>> riders, int beside = 0) {
     std::vector<std::tuple<std::string, double, double, double>> at;
     const double length = carLength(q.s);
     for (int i = 0; i < cars; ++i) at.emplace_back(q.lane, q.line - 3 - i * (length + 2.5), 0, 0); // about where the line law stops a car
+    const auto other = beside ? q.s.segments[laneSegment(q.s, 1)].id : std::string{};
+    for (int i = 0; i < beside; ++i) at.emplace_back(other, q.line - 3 - i * (length + 2.5), 0, 0);
     for (const auto& [distance, speed, lateral] : riders) at.emplace_back(q.lane, distance, speed, lateral);
     auto state = place(q.s, at);
-    for (std::size_t r = 0; r < riders.size(); ++r) makeRider(state, cars + 1 + r);
+    for (std::size_t r = 0; r < riders.size(); ++r) makeRider(state, cars + beside + 1 + r);
     return state;
 }
 // Bodies of `a` and `b` overlap along the road (their own route distances, one Link, so comparable).
@@ -105,6 +108,23 @@ TEST(lanesharingtarget, ba290_a_rider_filters_past_a_standing_queue_to_the_line)
     run(still, 55);
     CHECK(byId(still, 6)->distance < byId(still, 5)->distance - carLength(plain.s));
     CHECK(byId(still, 6)->lateral == 0);
+}
+
+TEST(lanesharingtarget, ba304_a_rider_filters_between_two_queued_lanes) { // BA304 (D752)
+    // Both lanes queue. The rider straddles the dashed line between them, beside cars of both lanes, at
+    // dLat from each: 1.7 m between the queues, a 0.8 m body and 0.3 m each side. D208's "no vehicle of that
+    // lane alongside" would refuse every step over the line; a §4 target skips D208, and the 2D overlap and
+    // §4's clear test hold.
+    // The forcing: the rider stands 2 m behind lane 0's fifth car with lane 1's sixth car beside it, so
+    // its first step over the line has a vehicle of that lane alongside.
+    auto q = queue(filtering());
+    const double length = carLength(q.s), fifthRear = q.line - 3 - 4 * (length + 2.5) - length;
+    auto state = withCars(q, 5, {{fifthRear - 2, 0, 0}}, 6);
+    const auto r = run(state, 55);
+    const auto& rider = *byId(state, 12); const auto& first = *byId(state, 1); const auto& other = *byId(state, 6);
+    CHECK(r.clamps == 0); CHECK(!r.overlap);
+    CHECK(alongside(state, rider, first)); CHECK(alongside(state, rider, other));
+    CHECK(rider.lateral < -1.2);
 }
 
 TEST(lanesharingtarget, ba291_no_room_in_a_solid_lane_means_no_pass) { // BA291
@@ -270,4 +290,23 @@ TEST(lanesharingtarget, ba299_a_kerb_rider_returns_to_the_kerb_only_into_clear_s
     CHECK(!towardAlongside);
     const auto* rider = byId(state, 6);
     CHECK(rider && std::abs(rider->lateral - 1.05) < 1e-9); // at the kerb in the end
+}
+
+TEST(lanesharingtarget, ba305_a_target_beyond_a_car_beside_is_not_taken_across_it) { // BA305 (D752)
+    // One 5 m lane at red: a standing car centred short of the line, a kerb rider standing beside it on the
+    // offside with 0.4 m between their bodies (dLat 0.3). The kerb place (lateral 1.8) clears the car by
+    // 0.9 m, so the band there alone is clear; the band swept on the way crosses the car. The rider never
+    // moves toward the car while beside it, and settles at the kerb once the car has gone.
+    auto q = queue(positioned(LateralPosition::kerb), 1, 5.0);
+    const double beside = -(0.9 + 0.4 + kRiderWidth / 2);
+    auto state = withCars(q, 1, {{q.line - 3, 0, beside}});
+    bool towardCar = false;
+    const auto r = run(state, 90, [&](const SimState& now) {
+        const auto* rider = byId(now, 2); const auto* car = byId(now, 1);
+        if (rider && car && alongside(now, *rider, *car) && rider->lateral > beside + 1e-12) towardCar = true;
+    });
+    CHECK(r.clamps == 0); CHECK(!r.overlap);
+    CHECK(!towardCar);
+    const auto* rider = byId(state, 2);
+    CHECK(rider && std::abs(rider->lateral - 1.8) < 1e-9);
 }

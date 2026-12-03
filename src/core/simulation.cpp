@@ -446,7 +446,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     // LATERAL §7 (D189): sideways moves after the longitudinal step, against the published bodies.
     // MOTORCYCLES §4 (D749): this tick's filtering and settling targets, against the same published bodies.
     const auto sharing = index.lateral.sharing ? laneSharingTargets(scenario, index, next.vehicles) : std::vector<std::size_t>{};
-    if (index.lateral.on) moveLaterally(scenario, index, next.vehicles, startTick, time, dt, events);
+    if (index.lateral.on) moveLaterally(scenario, index, next.vehicles, startTick, time, dt, events, sharing);
     clearLaneSharingTargets(next.vehicles, sharing);
     // The tick's start colour is headColors[h] already; only the end colour is new.
     for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) {

@@ -66,6 +66,9 @@ Reach reachAt(const Scenario& s, const ScenarioIndex& index, std::size_t route, 
 // alongside the body, and the car-following model accepts the nearest leader ahead of it and the
 // nearest follower behind it with the changer as leader. Each vehicle whose route runs on the covered
 // segment is compared in its own route's distances, so the test sees across segment ends.
+// D752: a MOTORCYCLES §4 target skips this test, which reads whole lanes: a rider between two queues has a
+// vehicle of the lane it reaches into alongside, and that lane's nearest leader may be outside its band.
+// §4's own clear test reads the band, and 2D overlap still refuses.
 bool coversSafely(const Scenario& s, const ScenarioIndex& index, const std::vector<Vehicle>& vehicles,
                   const std::vector<VehicleRefs>& refs, std::size_t v, const std::vector<OccupiedSpan>& body) {
     const auto& vehicle = vehicles[v];
@@ -100,7 +103,8 @@ bool bodiesOverlap(const OccupiedSpan& a, const OccupiedSpan& b) {
 }
 }
 void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
-                   std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events) {
+                   std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events,
+                   const std::vector<std::size_t>& sharing) {
     for (auto& vehicle : vehicles) vehicle.lateralSpeed = 0;
     if (std::none_of(vehicles.begin(), vehicles.end(), [](const auto& v) { return v.lateralTarget.has_value(); })) return;
     const auto refs = resolveRefs(s, vehicles, index);
@@ -165,6 +169,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         auto body = bodyAt(move);
         // D208, and D447 for a move refused by 2D overlap: a refused move waits in its own lane, so a
         // body already over the line steps back toward its centre by up to one step. False: no move.
+        const bool filtering = std::binary_search(sharing.begin(), sharing.end(), v); // MOTORCYCLES §4's target (D752)
         const auto stepBack = [&] {
             const auto now = bodyAt(0);
             if (std::all_of(now.begin(), now.end(), [](const auto& x) { return x.own; })) return false;
@@ -178,7 +183,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         const bool intoPartner = outward && side &&
             landsInWaitingPlace(s, index, vehicles, refs, spans, buckets, v, *side->change, mappedOnto(*side->change, front));
         if (blocked(body)) { if (!stepBack()) continue; }
-        else if (outward && (intoPartner || !coversSafely(s, index, vehicles, refs, v, body)) && !stepBack()) continue;
+        else if (outward && (intoPartner || (!filtering && !coversSafely(s, index, vehicles, refs, v, body))) && !stepBack()) continue;
         vehicle.lateral += move; vehicle.lateralSpeed = move / dt;
         moved.insert(moved.end(), body.begin(), body.end()); movedIds.push_back(vehicle.id);
         // Crossing: the centre strictly past a boundary only a covering span lets it reach.

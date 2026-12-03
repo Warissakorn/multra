@@ -147,6 +147,7 @@ TEST(lanesharingcodec, ba289_wrong_types_unknown_names_and_older_schemas_are_ref
 TEST(lanesharingcodec, ba288_no_shipped_project_carries_a_key_and_the_four_leg_compiles_unchanged) {
     for (const auto& entry : std::filesystem::directory_iterator(test::root() / "data/projects")) {
         if (entry.path().extension() != ".json") continue;
+        if (entry.path().filename() == "motorcycle-lab.traffic.json") continue; // D751: the one lab that carries them (BA300)
         std::ifstream file(entry.path()); Json project; file >> project;
         CHECK(project.value("schemaVersion", 0) < 89);
         const auto text = project.dump();

@@ -123,7 +123,15 @@ std::vector<std::size_t> laneSharingTargets(const Scenario& s, const ScenarioInd
         const double front = m.distance, rear = front - type.length, width = type.width;
         const double dLat = lateralDistance(behaviour.lateral, m.speed);
         const auto reach = lateralReach(s, index, refs[v].route, front, rear, width);
-        const auto bandAt = [&](double lateral) { return bodyBand(*reach.section, width, lateral, dLat); };
+        // D752: the band swept on the way -- from the body where it stands to the body at `lateral` widened by
+        // dLat -- so a candidate beyond a body is not taken across it. The body where it stands is not widened:
+        // a body already within dLat of it must not refuse a move away.
+        const auto now = bodyBand(*reach.section, width, m.lateral);
+        const auto bandAt = [&](double lateral) {
+            auto band = bodyBand(*reach.section, width, lateral, dLat);
+            band.right = std::min(band.right, now.right); band.left = std::max(band.left, now.left);
+            return band;
+        };
         std::optional<double> target;
         bool seeking = false;
         if (sharing.filterBelowSpeed && sharing.filterStartGap) { // step 2: something to pass
