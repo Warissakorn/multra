@@ -1,4 +1,8 @@
 #include "../src/shell/object_docks.hpp"
+#include "../src/shell/group_title.hpp"
+#include <QMenu>
+#include <QTimer>
+#include <QToolButton>
 #include "../src/shell/workspace_layout.hpp"
 #include <QAction>
 #include <QApplication>
@@ -11,6 +15,7 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <map>
 #include <stdexcept>
@@ -63,12 +68,17 @@ int main(int argc,char** argv) {
             require(strip->tabText(strip->indexOf(page))==QString::fromStdString(key)+"*","A page labelled by position");
         }
         docks.host("editorLinkTable")->tabBar()->moveTab(2,0);
-        // arrange (Reset): all six tabbed in the bottom area, Network in front on Links.
+        // arrange (Reset): the six tabbed in the bottom area, only Network open, on Links (D764).
         window.show();docks.arrange();settle();
         for(auto* dock:docks.docks())
-            require(window.dockWidgetArea(dock)==Qt::BottomDockWidgetArea&&!dock->isFloating()&&!dock->isHidden(),"A dock is not open in the bottom area");
+            require(window.dockWidgetArea(dock)==Qt::BottomDockWidgetArea&&!dock->isFloating()&&dock->isHidden()==(dock!=docks.docks().front()),"Reset did not leave Network alone open in the bottom area");
         require(window.tabifiedDockWidgets(docks.docks().front()).size()==5,"The six docks are not one tab group");
         auto* network=docks.docks()[0];auto* control=docks.docks()[1];auto* measurement=docks.docks()[3];
+        // callUp: a closed group comes back stacked with the open one, in front (D764).
+        docks.callUp(control);settle();
+        require(!control->isHidden()&&dockInFront(control)&&window.dockWidgetArea(control)==Qt::BottomDockWidgetArea&&!control->isFloating(),"callUp did not stack the group in front");
+        require(window.tabifiedDockWidgets(network).contains(control),"A called-up group is not stacked with the open one");
+        network->raise();settle();
         require(docks.shownPage()==pages["editorLinkTable"],"Network is not in front on Links");
         // Why dockInFront exists: Qt keeps a dock behind a tab "visible".
         require(control->isVisible(),"Fixture: Qt no longer keeps a tabbed-away dock visible; dockInFront may be simpler now");
@@ -108,28 +118,52 @@ int main(int argc,char** argv) {
         measurement->close();settle();
         require(open.isChecked(),"Closing one dock unchecked the action while others are open");
         measurement->show();settle();
-        // Title rows: none while tabbed with an open group; back when alone or floating (D711).
-        for(auto* dock:docks.docks())require(dock->titleBarWidget(),"A tabbed dock kept its title row");
-        for(auto* dock:docks.docks())if(dock!=measurement)dock->close();
-        settle();require(!measurement->titleBarWidget(),"A dock left alone has no title row");
-        network->show();settle();
-        require(measurement->titleBarWidget()&&network->titleBarWidget(),"Two tabbed docks kept their title rows");
+        // D764: every group has its own title row (GroupTitle), tabbed, alone or floating: name, "+", float, close.
+        for(std::size_t i=0;i<docks.docks().size();++i)docks.docks()[i]->setWindowTitle(QString("Group %1").arg(i));
+        settle();
+        for(auto* dock:docks.docks()) {
+            auto* title=dynamic_cast<GroupTitle*>(dock->titleBarWidget());
+            require(title&&title->objectName()=="editorDockTitle","A group has no title row of its own");
+            require(title->findChild<QLabel*>("editorDockTitleName")->text()==dock->windowTitle(),"A title row does not name its group");
+        }
+        {
+            auto* title=dynamic_cast<GroupTitle*>(measurement->titleBarWidget());
+            require(title->isVisible(),"A tabbed group's title row is hidden");
+            // "+" lists the six groups, the open ones ticked; picking a closed one calls it up stacked.
+            auto* results=docks.dock("editorObjectGroupResults");results->close();settle();
+            auto* menu=title->callUpButton()->menu();emit menu->aboutToShow();
+            require(menu->actions().size()==6,"The + menu does not list the six groups");
+            QAction* pick=nullptr;
+            for(auto* entry:menu->actions()) {
+                require(entry->isChecked()==!docks.dock("editorObjectGroupNetwork")->isHidden()||entry->text()!=network->windowTitle(),"The + menu ticks a group wrongly");
+                if(entry->text()==results->windowTitle())pick=entry;
+            }
+            require(pick&&!pick->isChecked(),"The + menu ticks a closed group");
+            pick->trigger();settle();
+            require(!results->isHidden()&&dockInFront(results)&&window.tabifiedDockWidgets(measurement).contains(results),"+ did not call the group up stacked");
+            // Close and float on the row.
+            dynamic_cast<GroupTitle*>(results->titleBarWidget())->closeButton()->click();settle();
+            require(results->isHidden(),"The title row's close did not close its group");
+            measurement->raise();settle();
+            title->floatButton()->click();settle();
+            require(measurement->isFloating()&&measurement->titleBarWidget()->isVisible(),"The title row's float did not float its group, or lost its row");
+            title->floatButton()->click();settle();
+            require(!measurement->isFloating(),"The title row's float did not dock its group back");
+        }
         // Floating a dock out from behind its tab brings it on show: no visibilityChanged comes, so
         // dockInFront and the page report must not wait for one.
         measurement->raise();settle();
         require(!dockInFront(network)&&network->isVisible(),"Fixture: Network is not behind Measurement");
         reported.clear();network->setFloating(true);settle();
-        require(network->isFloating()&&!network->titleBarWidget(),"A floating dock has no title row");
+        require(network->isFloating(),"The dock did not float");
         require(dockInFront(network)&&docks.isShown(pages["editorLinkTable"]),"A dock floated out from behind its tab is not in front");
         require(std::find(reported.begin(),reported.end(),pages["editorLinkTable"])!=reported.end(),"Floating a dock out did not report its page");
         network->setFloating(false);settle();
         require(!network->isFloating()&&!dockInFront(network),"Docked back behind its tab, a dock still counts as in front");
-        network->setFloating(true);settle();
-        require(!measurement->titleBarWidget(),"The dock left docked alone has no title row");
         // D763: a tab dragged out of the bar floats its dock alone (Qt does this only with GroupedDragging).
         {
             require(window.dockOptions().testFlag(QMainWindow::GroupedDragging),"The window does not drag dock groups");
-            docks.arrange();settle();
+            docks.arrange();for(auto* dock:docks.docks())docks.callUp(dock);settle();
             for(std::size_t i=0;i<docks.docks().size();++i)docks.docks()[i]->setWindowTitle(QString("Group %1").arg(i));
             settle();
             QTabBar* bar=nullptr;
@@ -150,6 +184,49 @@ int main(int argc,char** argv) {
             require(floating==1,"Dragging one tab out floated other docks");
             docks.arrange();settle();
             for(auto* dock:docks.docks())require(!dock->isFloating()&&window.dockWidgetArea(dock)==Qt::BottomDockWidgetArea,"Reset left a dragged dock out");
+        }
+        // D764: a group splits into two sides -- Lanes (here Connectors) beside Links in one panel.
+        {
+            docks.arrange();settle();
+            auto* links=pages["editorLinkTable"];auto* connectors=pages["editorConnectorTable"];auto* types=pages["editorLinkTypeTable"];
+            auto* left=docks.host("editorLinkTable");auto* right=window.findChild<QTabWidget*>("editorObjectGroupNetworkBeside");
+            require(right&&right->isHidden()&&network->isAncestorOf(right),"The right side is missing, outside its group, or shown empty");
+            reported.clear();docks.showBeside(connectors);settle();
+            require(docks.isBeside(connectors)&&right->isVisible()&&right->currentWidget()==connectors&&left->indexOf(connectors)<0,"Show beside did not move the page right");
+            require(docks.isShown(links)&&docks.isShown(connectors),"Both sides are not shown at once");
+            require(std::abs(right->width()-left->width())<=right->width()/4,"The right side did not open at half the group");
+            require(std::find(reported.begin(),reported.end(),connectors)!=reported.end(),"A page shown beside was not reported");
+            require(right->tabPosition()==QTabWidget::South&&left->tabPosition()==QTabWidget::South,"Page tabs are not below the table");
+            // A jump to a right-side page picks it there; moving back restores its own place.
+            docks.show(types);docks.show(connectors);settle();require(right->currentWidget()==connectors&&docks.isCurrent(connectors),"A jump did not find the page beside");
+            docks.showBeside(types);settle();require(right->count()==2,"A second page did not join the right side");
+            docks.moveBack(connectors);settle();
+            require(left->indexOf(connectors)==1&&!docks.isBeside(connectors),"Move back did not restore the page's place");
+            // The right side's close joins its pages back and hides it; so does Reset.
+            qobject_cast<QToolButton*>(right->cornerWidget(Qt::BottomRightCorner))->click();settle();
+            require(right->isHidden()&&right->count()==0&&left->count()==5&&left->indexOf(types)==2,"Closing the right side did not join its pages back in order");
+            docks.showBeside(types);docks.arrange();settle();
+            require(right->isHidden()&&left->count()==5,"Reset did not join the sides");
+            // A side keeps at least one page: a one-page group cannot split.
+            docks.showBeside(pages["editorProblemTable"]);settle();
+            require(!docks.isBeside(pages["editorProblemTable"]),"The only page left its side");
+            // The page tab's menu offers it; a tab dropped on the right half does it.
+            QTimer::singleShot(0,[&]{
+                auto* menu=qobject_cast<QMenu*>(QApplication::activePopupWidget());
+                require(menu&&menu->actions().size()==1,"The page tab has no Show beside menu");
+                menu->actions().front()->trigger();menu->close();
+            });
+            const auto tab=left->tabBar()->tabRect(left->indexOf(connectors)).center();
+            emit left->tabBar()->customContextMenuRequested(tab);settle();
+            require(docks.isBeside(connectors),"The tab menu did not show the page beside");
+            docks.joinBeside("editorObjectGroupNetwork");settle();
+            auto* sides=window.findChild<QWidget*>("editorObjectGroupNetworkSides");
+            const auto from=left->tabBar()->tabRect(left->indexOf(types)).center();
+            const auto drop=sides->mapToGlobal(QPoint(sides->width()*3/4,sides->height()/2));
+            QTest::mousePress(left->tabBar(),Qt::LeftButton,{},from);
+            QTest::mouseRelease(left->tabBar(),Qt::LeftButton,{},left->tabBar()->mapFromGlobal(drop));settle();
+            require(docks.isBeside(types),"A tab dropped on the right half did not go beside");
+            docks.arrange();settle();
         }
         // dockInFront on a dock nobody tracks is isVisible(); tracking twice changes nothing.
         auto* other=new QDockWidget(&window);window.addDockWidget(Qt::RightDockWidgetArea,other);other->show();settle();

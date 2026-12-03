@@ -216,17 +216,21 @@ A manual choice remains through task switches and window resizing (D432, amendin
   combo):** Network (Links, Connectors, Link types, Street segments, Cross-sections), Control (Signal heads, Signal
   control, Conflict areas), Demand (Routes, Vehicle inputs, Routing decisions, speed decisions and areas, Zones, OD
   matrices, Study periods, Modes), Measurement (Queue counters, Travel-time sections, Nodes), Results and Problems.
-  They open tabbed together along the bottom; each can be moved, floated or closed on its own and keeps its own
-  size. Bringing a group or a page forward resizes nothing. A jump to a page (a tool, Show in table, a failed check
-  or run) opens and raises its group's dock (D194). View → Objects and problems lists the six docks.
+  D764 (owner): one group is open after Reset (Network); the "+" on a group's title row, View → Objects and
+  problems, or a jump to a page (a tool, Show in table, a failed check or run, D194) calls another up, stacked with
+  the open ones. The group tabs and each group's page tabs sit below the table, small, like Excel's sheet tabs.
+  Every group has its own title row (name, "+", float, close): dragging it moves the whole stack, dragging a group
+  tab moves that group alone (D763). A page tab's menu "Show beside", or dropping the tab on the right half, shows
+  it on the group's right side (Links beside Connectors); "Move back" or the right side's close returns it. Two
+  groups side by side: drag one's tab to the other's edge. Switching group or page resizes nothing.
 - **View → Workspace → Drawing / Tables / Results** changes the session layout. Drawing is the
   opening layout, with the palette and Properties beside the canvas and Objects hidden. Tables
   opens a bounded Objects area while keeping a readable network preview. Results hides the side panels and gives
   the full dock area to results (a floating network view can remain visible). Navigating to a page no longer changes
   the workspace (D709). No document, selection or run state is changed.
 - **View → Reset panel layout** restores dock positions and the Drawing layout, with the group docks tabbed along
-  the bottom and Network (Links) in front for the next time they open.
-- **Ctrl+I**, **Ctrl+Shift+O**, **Ctrl+Shift+H** and **Ctrl+Shift+T** toggle Properties, every group dock together (D709),
+  the bottom, the sides joined, and Network (Links) alone open for the next time they open (D764).
+- **Ctrl+I**, **Ctrl+Shift+O**, **Ctrl+Shift+H** and **Ctrl+Shift+T** toggle Properties, the open group docks together (D709; reopening brings back the same ones, D764),
   History and the Network Objects palette respectively.
 - Properties has a scrollable common section (ID, Name and appearance) above independently
   scrolling tabs. Its content does not force a short window taller.

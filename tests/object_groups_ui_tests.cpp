@@ -53,7 +53,8 @@ const char* shownGroup(EditorWindow& window) {
     }
     return shown;
 }
-void raise(EditorWindow& window,const char* group){dock(window,group)->raise();settle();}
+// D764: a closed group is called up (stacked with the open ones) before it is raised, as "+" does.
+void raise(EditorWindow& window,const char* group){auto* d=dock(window,group);if(d->isHidden())d->show();d->raise();settle();}
 }
 int main(int argc,char** argv) {
     QApplication app(argc,argv);useTestStorage();
@@ -98,6 +99,8 @@ int main(int argc,char** argv) {
         // The reason for D709: bringing any group forward, Results included, moves no panel and
         // resizes neither the bottom area nor the canvas.
         for(const auto& size:{QSize(1360,860),QSize(1024,768)}) {
+            // D764: the group tabs appear once a second group is called up, so every group is called up first.
+            for(const auto& group:groups)raise(window,group.key);
             window.resize(size);settle();raise(window,"editorObjectGroupNetwork");
             const auto view=canvas->viewport()->size();const int height=dock(window,"editorObjectGroupNetwork")->height();
             require(canvas->isVisible()&&view.width()>0,"Fixture: the canvas is not on show");
@@ -150,24 +153,20 @@ int main(int argc,char** argv) {
         for(const auto& group:groups)require(dock(window,group.key)->isHidden(),"The Objects action left a dock open behind a tab");
         objects->trigger();settle();
         require(objects->isChecked()&&std::string(shownGroup(window))=="editorObjectGroupDemand","Reopening forgot the group on show");
-        // Review of D709: with the other five closed, the group left alone has its title row back (its
-        // name, drag handle and close button), since no tab names it; reopening one hides it again.
-        trigger(window,"editorWorkspaceTables");
-        for(const auto& group:groups)if(std::string(group.key)!="editorObjectGroupMeasurement")dock(window,group.key)->close();
-        settle();
-        auto* alone=dock(window,"editorObjectGroupMeasurement");
-        require(alone->isVisible()&&shownGroup(window)&&std::string(shownGroup(window))=="editorObjectGroupMeasurement","Fixture: Measurement is not the one group left");
-        for(const auto& group:groups)if(std::string(group.key)!="editorObjectGroupMeasurement")require(dock(window,group.key)->isHidden(),"Fixture: a group did not close");
-        require(!alone->titleBarWidget(),"The one open group has no title row");
-        dock(window,"editorObjectGroupDemand")->show();settle();
-        require(alone->titleBarWidget()&&dock(window,"editorObjectGroupDemand")->titleBarWidget(),"Two tabbed groups kept their title rows");
+        // D764: Reset opens Network alone; every group has its own title row, alone or stacked.
+        trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");
+        for(const auto& group:groups)require(dock(window,group.key)->isHidden()==(std::string(group.key)!="editorObjectGroupNetwork"),"Reset did not leave Network alone open");
+        for(const auto& group:groups)require(dock(window,group.key)->titleBarWidget()&&dock(window,group.key)->titleBarWidget()->objectName()=="editorDockTitle","A group has no title row of its own");
+        require(dock(window,"editorObjectGroupNetwork")->titleBarWidget()->isVisible(),"The one open group's title row is hidden");
+        raise(window,"editorObjectGroupDemand");
+        require(dock(window,"editorObjectGroupNetwork")->titleBarWidget()->isVisible()||dock(window,"editorObjectGroupDemand")->titleBarWidget()->isVisible(),"A stacked group's title row is hidden");
+        require(window.tabifiedDockWidgets(dock(window,"editorObjectGroupNetwork")).contains(dock(window,"editorObjectGroupDemand")),"A called-up group is not stacked");
         trigger(window,"editorWorkspaceTables");
         // Each group floats on its own, leaving the others where they were.
         auto* demand=dock(window,"editorObjectGroupDemand");demand->setFloating(true);settle();
         require(demand->isFloating()&&!dock(window,"editorObjectGroupNetwork")->isFloating(),"Floating one group floated another");
         require(demand->isVisible(),"A floated group closed");
-        // Tabbed, a group has no title row of its own (its tab names it); floating, it has one back.
-        require(!demand->titleBarWidget()&&dock(window,"editorObjectGroupNetwork")->titleBarWidget(),"A title row is shown where the tab names the group, or missing on a floating one");
+        require(demand->titleBarWidget()->isVisible(),"A floating group lost its title row");
         // Focus keeps the groups; Reset returns them to the bottom with Network on Links.
         raise(window,"editorObjectGroupNetwork");
         trigger(window,"editorFocusCanvas");require(!dock(window,"editorObjectGroupNetwork")->isVisible(),"Focus fixture did not hide the docks");
@@ -185,7 +184,7 @@ int main(int argc,char** argv) {
             trigger(probe,"editorWorkspaceTables");
             // (1) The Results tables are not rebuilt while Results is behind another group.
             auto* movements=item<QTableWidget>(probe,"editorMovementTable");
-            raise(probe,"editorObjectGroupNetwork");
+            raise(probe,"editorObjectGroupResults");raise(probe,"editorObjectGroupNetwork");
             require(shownGroup(probe)&&std::string(shownGroup(probe))=="editorObjectGroupNetwork","Fixture: Results is not behind Network");
             require(dock(probe,"editorObjectGroupResults")->isVisible(),"Fixture: Qt no longer keeps a tabbed-away dock visible");
             for(int i=0;i<200;++i)item<QAction>(probe,"editorStep")->trigger();

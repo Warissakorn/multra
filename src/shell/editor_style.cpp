@@ -88,6 +88,16 @@ QString editorStyleSheet() {
         QTabBar::tab:selected { color: palette(text); border-bottom: 2px solid palette(highlight); background: palette(base); }
         QTabBar::tab:hover { background: palette(midlight); }
         QTabBar::tab:focus { color: palette(highlight); }
+        /* D764 (owner): a group's page tabs and the group tabs sit below the table, small, like Excel's sheet tabs. */
+        /* The size on the bar, not the tab: a tab's own font-size is drawn but not measured, so labels were cut. */
+        QMainWindow > QTabBar, QTabWidget[editorSheetTabs="true"] > QTabBar { font-size: @fontLabelpx; }
+        QMainWindow > QTabBar::tab, QTabWidget[editorSheetTabs="true"] > QTabBar::tab { min-height: 0; padding: 1px @space2px; border-bottom: 0; border-top: 2px solid transparent; }
+        QMainWindow > QTabBar::tab:selected, QTabWidget[editorSheetTabs="true"] > QTabBar::tab:selected { border-bottom: 0; border-top: 2px solid palette(highlight); }
+        QWidget#editorDockTitle { background: palette(window); border-bottom: 1px solid palette(mid); }
+        QLabel#editorDockTitleName { font-size: @fontBodypx; font-weight: 600; color: palette(text); }
+        QWidget#editorDockTitle QToolButton { min-height: 0; max-height: 9999px; padding: 0 2px; border: 0; background: transparent; }
+        QWidget#editorDockTitle QToolButton:hover { background: palette(midlight); }
+        QToolButton#editorDockCallUp::menu-indicator { image: none; width: 0; }
         QLineEdit, QComboBox, QAbstractSpinBox { min-height: @fieldContentpx; max-height: @fieldContentpx; background: palette(base); border: 1px solid palette(dark); border-radius: @radiuspx; padding: 0 @space2px; selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }
         QAbstractSpinBox, QLineEdit[numeric="true"], QComboBox[numeric="true"] { font-size: @fontNumericpx; }
         QAbstractSpinBox, QLineEdit[numeric="true"] { qproperty-alignment: 'AlignRight | AlignVCenter'; }
