@@ -193,7 +193,7 @@ Each row is written as a test that fails before its slice, and is shown to fail.
 | Row | Fixture / forcing condition | Required outcome |
 |---|---|---|
 | BA288 | Every shipped project and the CLI seed 42 pin, with the slices in and no §6 key | Byte-identical to before; so is the lateral lab |
-| BA289 | Behaviours with one filtering key; with §6 keys but no lateral keys; an unknown `desiredLateralPosition`; out-of-range values; a key in an older schema | Each refused with `INVALID_BEHAVIOUR_PARAMETER` (or the schema error) and the path to the first offending key; a valid pair round-trips byte-identically |
+| BA289 | Behaviours with one filtering key; with §6 keys but no lateral keys; `filterBelowSpeed` 0 and 13.89 m/s (refused) and 13.8889 (taken); an unknown or non-text `desiredLateralPosition`; a §6 key in a schema below its floor; an edit of another field through the behaviour dialog | Each refused with `INVALID_BEHAVIOUR_PARAMETER` (or `EDIT_UNSUPPORTED_FIELD` below the floor) at the path of the first offending key; a valid set round-trips byte-identically; the dialog edit keeps the §6 keys unchanged |
 | BA290 | Two 3.5 m lanes with a dashed line (change spans both ways), a red head, five standing cars centred in the left lane; one filtering rider arrives at 30 km/h in that lane | The rider reaches the line before green, beside the first car, without a clamp or a 2D overlap at any tick. With the lateral keys but no filtering keys, it stops behind the fifth car (today's behaviour) |
 | BA291 | One 3.5 m lane, solid edges (no change span), a standing 1.8 m car centred; `dLat` at standstill 0.3 m | The rider does not pass: 0.85 m each side is less than the rider's 0.8 m plus 0.3 m of clearance from the car. It stops behind the car with `lateral` unchanged |
 | BA292 | As BA291 with a 4.5 m lane (1.35 m each side) | The rider passes on the side away from the kerb and stands at the line beside the car |
@@ -217,3 +217,61 @@ One slice per session:
    before any result is reported as more than not-yet-validated.
 
 BA288 runs in every slice. The later M3.8 items (§1's out-of-scope list) each get their own contract.
+
+## 11. Slice 1's interface (D747)
+
+Designed before code. Three modules change, and one is new in each of core and project.
+
+**Where the values live: inside `LateralParameters`.**
+- `LaneSharingParameters { optional<double> filterBelowSpeed, filterStartGap; optional<LateralPosition>
+  desiredLateralPosition; }` is a member `sharing` of `LateralParameters` (`lateral_types.hpp`), with
+  `enum class LateralPosition { kerb, centre, offside, any }`.
+- **Why there:** the keys mean nothing without the lateral keys (§5), so one value holds both and one function
+  validates both. `DriverBehaviour` and `types.hpp` do not change. `lateralParameterKeys()`, `hasLateral` and
+  `lateralSwitch` keep their meaning: the three LATERAL §9 keys.
+- **Rejected:** adding the keys to `lateralParameterKeys()`. That table is three numbers that must come together, and
+  five consumers (parser, serializer, schema floor, schema rows, dialog) loop over it as numbers. A text key and a
+  different completeness rule would add a special case to each. The Lab panel names the three and edits them in
+  place, so it keeps `sharing` as it is.
+- **Rejected:** a sibling field of `DriverBehaviour`. It splits one rule (§5) across two values.
+
+**Core: `lane_sharing.hpp` (new; slice 2 adds §4's targets to the same module).**
+- `laneSharingNumberKeys()`: the two numbers, `{name, member}`, the one list the codec and validator read
+  (D136/D179).
+- `kDesiredLateralPositionKey`, `lateralPositionName(LateralPosition)` and
+  `lateralPositionFromName(std::string_view) → optional<LateralPosition>`: the enum's names exist once
+  (as `stopModeName` does for Stop controls).
+- `laneSharingIssues(const LateralParameters&, const std::string& path) → vector<ValidationIssue>`: §6's ranges, both
+  or neither, and "needs the lateral keys". One `INVALID_BEHAVIOUR_PARAMETER` at the path of the first offending key.
+  `lateralParameterIssues` calls it, so the two existing validator call sites (`validate.cpp:297`, `:320`) do not
+  change.
+- `hasLaneSharing(const LaneSharingParameters&)`.
+
+**Project: `behaviour_lane_sharing.hpp` (new).** The JSON seam, so the five loops stay as they are:
+- `readLaneSharing(const Json& behaviour, const std::string& path, LaneSharingParameters&)`: a number for each
+  number key, a text for the position; anything else throws `INVALID_BEHAVIOUR_PARAMETER` at the key. Ranges and
+  unknown names are the validator's, as for the lateral keys.
+- `writeLaneSharing(const LaneSharingParameters&, Json& behaviour)`: writes only present keys, after the lateral
+  keys. Absent keys write nothing, which is BA288.
+- `rejectLaneSharingBefore(const Json& document)`: a §6 key in a schema below `laneSharingVersion` is
+  `EDIT_UNSUPPORTED_FIELD`, even null (D564's rule).
+- **Callers:** `parse.cpp` (after `readLateral`) and `definition.cpp` (after the lateral loop) each add one call. The
+  schema check calls the floor guard. `behaviour_library.cpp` is at 488 lines, so the guard does not go there.
+
+**Schema rows (`network_fields.cpp`, `network_schema.cpp`).**
+- The two numbers are `Kind::number` rows with floor `laneSharingVersion`, the next free schema number.
+- The position is a new `Kind::lateralPosition`, a string `enum` built from `lateralPositionName`, as
+  `Kind::stopMode` is.
+
+**The dialog (`behaviour_editor.cpp`).** `keepShared` sets `to.lateral = {}` and rebuilds it from the three spin
+boxes. Without a change, an unrelated edit would silently drop the §6 keys.
+- **The change:** carry `either.lateral.sharing` through. If the lateral group is unticked while §6 keys are
+  present, the validator's issue is shown, and nothing is dropped silently.
+- **Not in slice 1:** fields for the keys come in slice 3. BA289's last case tests the carry-through.
+
+**Tests through the interfaces, not past them:**
+- core `laneSharingIssues` on plain structs;
+- the codec on JSON text (refusals, byte-identical round trip, the floor);
+- the dialog through the existing `behaviour-library-ui` harness.
+
+BA288 is the existing pins plus `multra-cli 42`.
