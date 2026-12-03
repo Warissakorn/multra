@@ -1,5 +1,6 @@
 #include "tab_page_helpers.hpp"
 #include "ui_test_storage.hpp"
+#include "cell_field_helpers.hpp"
 #include "../src/shell/editor_window.hpp"
 #include "../src/commands/zone_commands.hpp"
 #include "../src/commands/network_commands.hpp"
@@ -91,6 +92,11 @@ int main(int argc, char** argv) {
         require(act(w, "editorAddOdMatrix")->isEnabled(), "Add matrix is disabled with zones");
         auto revision = w.history().revision();
         onDialog([](QDialog& d) {
+            { // D765: the grid opens as values, with no cell already in its editor.
+                QApplication::processEvents(); auto* focus = QApplication::focusWidget();
+                require(!focus || !child<QTableWidget>(d, "editorOdGrid")->viewport()->isAncestorOf(focus), "The OD grid opened with a cell in its editor");
+                require(cellFields::idle(cell(d, "editorOdGrid", 0, 1)), "An OD cell reads as an open field before it is clicked");
+            }
             child<QDoubleSpinBox>(d, "editorOdEnd")->setValue(600);
             cell(d, "editorOdGrid", 0, 1)->setValue(40); // town -> site
             cell(d, "editorOdGrid", 1, 0)->setValue(1);  // site -> town

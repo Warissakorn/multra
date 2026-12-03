@@ -3,6 +3,7 @@
 #include "../src/project/run.hpp"
 #include <nlohmann/json.hpp>
 #include <QApplication>
+#include "cell_field_helpers.hpp"
 #include <QAction>
 #include <QGraphicsItem>
 #include <QDialogButtonBox>
@@ -140,6 +141,7 @@ int main(int argc,char** argv) {
             require(dialog->findChild<QDoubleSpinBox*>("editorControllerCycle")->value()==120,"The 4-phase template's cycle is not 120 s");
             require(ok->isEnabled(),"A template's own timing was refused");
             auto* amber=qobject_cast<QDoubleSpinBox*>(groups->cellWidget(3,4));
+            require(cellFields::idle(amber),"A signal group's time reads as an open field before it is clicked (D765)");
             amber->setValue(200);QApplication::processEvents();
             require(!ok->isEnabled() && !status->text().isEmpty(),"A group overflowing the cycle was not flagged before OK");
             amber->setValue(3);QApplication::processEvents();

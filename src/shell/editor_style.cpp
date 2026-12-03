@@ -138,6 +138,19 @@ QString editorStyleSheet() {
            editor does: the 24 px field rule made a combo 1 px taller than a 23 px row and left 4 px under a spin box. */
         QTableView QComboBox, QTableView QAbstractSpinBox, QTableView QLineEdit { min-height: 0; max-height: 9999px; border-radius: 0; }
         QTableView QComboBox:focus, QTableView QAbstractSpinBox:focus, QTableView QLineEdit:focus { min-height: 0; max-height: 9999px; }
+        /* D765 (owner on package 159: "แบบ Excel"): a field set on a cell reads as the cell's value, Excel-like -- no frame,
+           arrow or step buttons, and the pointer over it changes nothing; a click (or Tab) makes it the editor, with
+           the focus frame, and leaving it keeps the value. An invalid value keeps its red frame. */
+        QTableView QLineEdit, QTableView QComboBox, QTableView QAbstractSpinBox,
+        QTableView QLineEdit:hover:!focus, QTableView QComboBox:hover:!focus, QTableView QAbstractSpinBox:hover:!focus { border: 1px solid transparent; background: transparent; }
+        QTableView QComboBox::drop-down:!focus { width: 0; border: 0; }
+        QTableView QComboBox::down-arrow:!focus { image: none; width: 0; }
+        QTableView QAbstractSpinBox::up-button:!focus, QTableView QAbstractSpinBox::down-button:!focus { width: 0; border: 0; }
+        QTableView QAbstractSpinBox::up-arrow:!focus, QTableView QAbstractSpinBox::down-arrow:!focus { image: none; width: 0; }
+        QTableView QLineEdit:focus, QTableView QComboBox:focus, QTableView QAbstractSpinBox:focus { background: palette(base); }
+        QTableView QLineEdit:read-only { background: transparent; }
+        QTableView QLineEdit[validationState="invalid"], QTableView QAbstractSpinBox[validationState="invalid"],
+        QTableView QLineEdit[validationState="invalid"]:hover, QTableView QAbstractSpinBox[validationState="invalid"]:hover { border: 2px solid palette(bright-text); }
         /* F8: a table that is not used (disabled) reads as such: muted cells and headers, no current-cell frame. */
         QTableView:disabled { background: palette(midlight); color: palette(dark); }
         QTableView::item:disabled, QTableView::item:focus:disabled { border: 0; background: transparent; color: palette(dark); }
