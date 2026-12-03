@@ -5,5 +5,5 @@ never part of a project's behaviours (D176). Copy one into a project's library t
 
 | File | Source | Status |
 |---|---|---|
-| `rider-lateral-cited.json` | LATERAL §9's keys from Wong, Lee and Chen (2016) and Agrawal et al. (2026) and `reactionTime` from Minh, Sano and Nguyen (2007) on `w74-sumo-defaults`, mapped in [the evidence](../../../docs/evidence/motorcycle-sources.md#after-item-61-a-d757-the-cited-rider-preset) (D757) | Uncertain, uncalibrated, not validated; the longitudinal keys are a car's; no filtering keys |
+| `rider-lateral-cited.json` | LATERAL §9's keys from Wong, Lee and Chen (2016) and Agrawal et al. (2026) `reactionTime` and `filterStartGap` from Minh, Sano and Nguyen (2007), and `filterBelowSpeed` from Promraksa et al. (2022), on `w74-sumo-defaults`, mapped in [the evidence](../../../docs/evidence/motorcycle-sources.md#after-item-61-a-d757-the-cited-rider-preset) (D757) | Uncertain, uncalibrated, not validated; the longitudinal keys are a car's; no lane position |
 | `w74-sumo-defaults.json` | Eclipse SUMO `MSCFModel_Wiedemann.cpp` defaults at `79e42b50`, mapped in [the evidence](../../../docs/evidence/w74-preset.md) | Uncalibrated, not validated, not equivalent to SUMO or Vissim results |

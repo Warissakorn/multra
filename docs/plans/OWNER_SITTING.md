@@ -380,6 +380,7 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
 
     *Session's recommendation:* (a). Both keys must come together (BA289); 14 m uses the paper's own desired speed
     rather than a speed the session picks. The lab probe with these values: all arrive, no overlap, clamps fall.
+    *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D761).** Closed: both keys are in the preset.
 
 ## C–I — on the Windows machine
 

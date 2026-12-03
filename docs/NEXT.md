@@ -93,7 +93,7 @@ G1, H1, F13, F14, then C12 (optional).
     would be its own contract, the owner's call.
   - **Cost:** +55.9 % (D750); shared bodies −0.13 %, not kept (D753). A real cut picks bodies by segment; ask first.
   - **Values (slice 4):** the cited rider preset `presets/rider-lateral-cited.json` (0.36 / 0.60 m, 0.6 m/s; D757),
-    not loaded. `reactionTime` 0.79 s added (D759). Promraksa et al. read (D760): **item 63**, the filtering keys.
+    not loaded. `reactionTime` 0.79 s (D759), filtering keys 30 km/h and 14 m (D760–D761). Open: lane position, W74 keys.
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
   the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.

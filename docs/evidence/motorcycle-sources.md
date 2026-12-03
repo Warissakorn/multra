@@ -298,3 +298,22 @@ The lab's rider with the preset's lateral keys (0.36 / 0.60 m, 0.6 m/s) in both 
 
 Every vehicle arrives, none removed, no overlap. A shorter start gap means riders seek later and settle at the kerb
 longer; sharing beside a car drops 6 % and 11 %; clamps fall 2 % and 20 %.
+
+## After item 63 (a) (D761): the rider preset filters
+
+Owner: "ตามแนะนำ" (item 63, option (a)). `rider-lateral-cited.json` gains the two filtering keys, flagged uncertain.
+New SHA-256 `2d818286a47216d6857da5e1781cfd6b44da884c25796cf401c669cbf8faa3aa` (D757's and D759's hashes are
+superseded). Not loaded into projects (D176).
+
+| Key | Value | Source |
+|---|---|---|
+| `lateralMinDistanceStanding` | 0.36 m | Wong, Lee and Chen (2016) Figure 11, P5 below 20 km/h (item 60) |
+| `lateralMinDistanceAt50` | 0.60 m | The same, P5 at 40–60 km/h (item 60) |
+| `maxLateralSpeed` | 0.6 m/s | Agrawal et al. (2026) Figure 8c (item 61) |
+| `reactionTime` | 0.79 s | Minh, Sano and Nguyen (2007) §4.3, the mean (item 62) |
+| `filterBelowSpeed` | 8.3333 m/s (30 km/h) | Promraksa et al. (2022), its definition of a slow vehicle beside a filtering rider (item 63) |
+| `filterStartGap` | 14 m | Minh, Sano and Nguyen (2007) Eq. 18 at their desired speed, the session's evaluation (item 63) |
+| The `w74` keys | SUMO's defaults | A car's ([w74-preset](w74-preset.md)) |
+
+No `desiredLateralPosition`: no source gives a rider's position in a lane. The lab probe with the lateral and
+filtering values is in D760's section. The test checks every value above.

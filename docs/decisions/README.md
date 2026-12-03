@@ -229,3 +229,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D758](RECORD.md#d758) — "หาต่อ": Minh et al. 2007 read (reaction time 0.79 s, ~14 m start-to-act); Promraksa et al. 2022 unreachable; item 62
 [D759](RECORD.md#d759) — Item 62 (a): the rider preset gains `reactionTime` 0.79 s; waiting for the Promraksa PDF
 [D760](RECORD.md#d760) — Promraksa et al. 2022 read (filter between vehicles < 30 km/h; 13 km/h; 64 cm); item 63
+[D761](RECORD.md#d761) — Item 63 (a): the rider preset gains `filterBelowSpeed` 30 km/h and `filterStartGap` 14 m
