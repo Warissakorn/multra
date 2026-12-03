@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract (D745)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -19,6 +19,14 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
     changed too);
   - the 8.1 km/h is cited to its file.
 - **Unchanged:** no figure, verdict, code or contract.
+- **Owner:** asked how motorcycles behave (as small cars: one per lane, centred, the car's laws), then "เริ่ม M3.8".
+  **D745:** [MOTORCYCLES](reference/MOTORCYCLES.md), docs only:
+  - one rule: a filtering rider sets a lateral target beside a slow leader where its body fits clear by `dLat`, and
+    returns inside its lane when nothing is left to pass;
+  - lane sharing and forming at the line then follow from LATERAL §6–§7;
+  - behaviour keys `filterBelowSpeed` and `filterStartGap`, which need the lateral keys; rows BA288–BA296; no value;
+  - choices (keys on the behaviour, the side order, going ahead of M3.7.1) are OWNER_SITTING item 57.
+  - SIMULATION's stale "motorcycles are not offered" is corrected: the type ships as data (D333).
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 

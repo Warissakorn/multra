@@ -265,7 +265,10 @@ lane sharing, filtering through standing queues, forming at the stop line, small
 gaps, and PCU values handed to M10. Values start from cited published standards, flagged
 uncertain; the owner's later research and M6 replace them through data (D178). **Gate:** contract and failure-first rows,
 then M6 measurements of motorcycle discharge and PCU before any result is reported as more than
-not-yet-validated.
+not-yet-validated. **M3.8.0 contract written** ([MOTORCYCLES](reference/MOTORCYCLES.md), D745, rows BA288–BA296): filtering
+and lane sharing through one lateral-target rule past a slow leader, behaviour keys `filterBelowSpeed` and `filterStartGap`,
+no value shipped; started before M3.7.1 on the owner's word ("เริ่ม M3.8"). Choices in OWNER_SITTING item 57. Advanced stop
+lines, smaller accepted gaps and the PCU hand-off are later contracts.
 
 ### M3.9 — Intersection behaviour extensions
 

@@ -278,6 +278,21 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     Kind U still needs inD: apply at ind-dataset.com (non-commercial; a commercial MULTRA needs a bought licence).
     *Owner:* **"ตามแนะนำ", 2026-12-02: (a), shown (D742). Closed.**
 
+57. **M3.8.0: filtering and lane sharing** (listed 2026-12-03, D745, [contract](../reference/MOTORCYCLES.md)). Owner:
+    "เริ่ม M3.8". The contract is docs only; slice 1 (keys and codec) waits for these:
+    - **(1) Where the switch lives:** **(a)** behaviour keys `filterBelowSpeed` and `filterStartGap`, assigned to
+      motorcycles through the library's classes; or **(b)** a flag on the vehicle type. *Session's recommendation:*
+      (a). Filtering is how a rider drives, and a study can switch it off on one road type.
+    - **(2) Which side first:** **(a)** the side away from the kerb (the right in Thailand), then the kerb side; or
+      **(b)** the wider side. *Session's recommendation:* (a). It follows D178's keep-left, and the order is fixed,
+      so runs replay exactly.
+    - **(3) Order against M3.7.1:** the contract adds the second writer of a lateral target before M3.7.1 (desired
+      position for every vehicle) is built. *Session's recommendation:* go on with M3.8's slices; M3.7.1 can
+      generalise the rule later without changing a rider's outcome.
+
+    No value ships: a preset waits for cited sources the session has read (D178; candidates in the contract's §7,
+    none read yet).
+
 ## C–I — on the Windows machine
 
 Sections C (Run view), D (Right-of-way), E (Drawing and gestures), F (Dialogs), G (Object

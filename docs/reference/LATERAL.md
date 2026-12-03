@@ -28,7 +28,7 @@ In scope:
 Later, each its own contract or slice:
 - desired lateral position at free flow and overtaking inside a lane (M3.7.1+);
 - the lane-change manoeuvre that sets a lateral target (M3.4);
-- filtering, lane sharing and forming at the stop line (M3.8);
+- filtering, lane sharing and forming at the stop line (M3.8; contract [MOTORCYCLES](MOTORCYCLES.md), D745);
 - swept-body clearance on Connectors;
 - lateral perception (PERCEPTION is longitudinal);
 - lateral dynamics beyond a speed limit.

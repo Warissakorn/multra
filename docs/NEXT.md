@@ -80,26 +80,18 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
 
 - **Stopping at lines ([LINE_STOP](reference/LINE_STOP.md) §11, [LINE_SETBACK](reference/LINE_SETBACK.md) §9).**
   `lineRest` is always on, and an absent `lineSetback` is 1 m (D677). Open:
-  - W99 behind a slower leader: §10's floor now applies to W99 too (D725, LINE_APPROACH §11): clamps per run 8.4 → 5.1
-    (four-leg), 33.8 → 18.1 (M2.6), headways unchanged. The rest were amber holds (D726): the fixtures and `line-stop-lab` now carry
-    `amberDeceleration` 3.0 (D727; new `*-discharge-behaviour-amber.json`). W99 0.25 / 1.20 per run, W74 0.33, the lab 51 → 1.
-    The final millimetres behind a creeping leader are braking (D728, LINE_APPROACH §12): W99 four-leg 0.00 per run at dt 0.1,
-    M2.6 0.65; the lab 0. The landing uses the engine's own cap (D729): M2.6 0.33 per run. Left on M2.6 (13 in 40 runs):
-    12 joins and one beyond the maximum; and the coarser time steps (M2.6 0.42 / 1.40 per run at dt 0.25 / 0.5).
-    The joins came from a give-way rule that read only its 21 m conflict connector (D730); a rule now also reads the
-    segment before, up to a red (D732, [RULE_LOOKBACK §8](reference/RULE_LOOKBACK.md#8-reopened-g1r-1-one-segment-upstream-d731)):
-    W99 M2.6 13 → 1 in 40 runs (the one left is not a join), W74 141 → 90. §10–§12 now apply to W74 too (D734): W74
-    clamps per run at dt 0.1 four-leg 0.03, M2.6 0.23. §10 now fires whatever the leader's speed (D736): W99 at dt 0.5
-    M2.6 0.82 → 0.05 per run. Known limits ([evidence](evidence/coarse-dt-clamps.md)): W74's dt 0.5 clamps are joins
-    (1.02 per run on M2.6); W74's 0.23 at dt 0.1 are mostly MERGE_CLAMPS J2 late catch-ups (D737). Nothing open here
-    without new data.
-  - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
-    value needs a citation (D178).
+  - The clamps behind slower or creeping leaders, amber holds and joins are braked or traced (D725–D737,
+    [LINE_APPROACH](reference/LINE_APPROACH.md) §10–§12, [RULE_LOOKBACK §8](reference/RULE_LOOKBACK.md#8-reopened-g1r-1-one-segment-upstream-d731)).
+    What is left per run is in [the evidence](evidence/coarse-dt-clamps.md): W74's dt 0.5 joins (1.02 on M2.6) and
+    MERGE_CLAMPS J2 late catch-ups (0.23 at dt 0.1, D737). Nothing open here without new data.
+  - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question (S1-g by rear
+    0.72–0.95 s against 1.79, D744). Any `reactionTime` value needs a citation (D178).
   - A priority rule sees only its conflict segment: a known limit (D675; G1R kept as a patch).
-- **Speed:** on a tick with a bucket of more than 16 spans the leader search bisects by rear (D738): study −9.0 %,
-  M2.6 +0.42 %, the 48-crossing benchmark +0.48 % (bar +0.5 %: both near it), events identical. No order is kept in `SimState`, so the
-  `types.hpp` split still waits for the first slice that edits `Vehicle` or `SimState`. Measure with callgrind and hash
-  events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
+- **M3.8 motorcycles ([MOTORCYCLES](reference/MOTORCYCLES.md), D745):** the contract is written (docs only, rows
+  BA288–BA296). Next is slice 1, keys and codec (BA289; BA288 kept), once the owner answers OWNER_SITTING item 57.
+  If slice 2 (the target in core) edits `Vehicle` or `SimState`, it splits `types.hpp` first (standing facts).
+- **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
+  the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.
 - **M6:** every run re-run on `e048cf2` (D739, [evidence](evidence/m6-rerun.md)): S1-a 1,895 veh/h (pass); S2-c 3/3;
   S2-b and S2-a 3 of 4 (both miss `x` 0.85 by 0.5 point); U-c 2 of 5, U-a 0 of 5 (follow-up 6.5 s against 3.3). These are
