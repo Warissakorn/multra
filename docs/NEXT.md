@@ -29,15 +29,14 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** Package
-  [#157](https://github.com/Warissakorn/multra/actions/runs/46354525274) (`d748b45`) carries both and waits for the owner's
-  sitting; its four items are at the top of the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md). D707 (column headers, G5)
-  and D708 (wheel focus, message lines) came after #157 and go in the next package. B46 passed on #157; item 42 is to
-  look at again there.
+  [#159](https://github.com/Warissakorn/multra/actions/runs/47064815300) (`3ae9f38`, this branch) carries D707–D754,
+  replaces #157 and waits for the owner's sitting; its five items are at the top of the
+  [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 ## Owner (Windows sheet, in order)
 
-E32, item 42 (B46 passed 2026-11-30), B48, C18, I.5, G1, H1, then C12 (optional). Package #157 carries E32 and three
-looks (F14 Procedures, F13 fields in tables, J1 Properties).
+Package #159 first (E32, item 58, group docks, wheel focus, J1); then item 42 (B46 passed 2026-11-30), B48, C18, I.5,
+G1, H1, F13, F14, then C12 (optional).
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
@@ -69,7 +68,7 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   reach is now complete short of a run or a map; what is left is the owner's look (below).
 - **The owner's Windows look (D683, D706):** fields in tables now fill their cells, square, and a narrow column widens to
   its field (decision flows, OD grid, junction template roles, controller, parking lot). The Procedures dialog (Results →
-  Procedure → the procedures button) now scrolls on a short screen. Both are in package #157.
+  Procedure → the procedures button) now scrolls on a short screen. Both are in package #159.
 - **Group docks (D709):** the six task groups of object tables are their own docks, tabbed along the bottom; changing
   group or page resizes nothing (Linux only). The owner's look on Windows goes in the next package: drag a group out,
   float it, and Reset. Splitting each table into its own dock was advised against; ask before doing it.

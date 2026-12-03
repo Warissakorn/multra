@@ -13,8 +13,22 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #157** ([run](https://github.com/Warissakorn/multra/actions/runs/46354525274), `d748b45`,
-main after PR #236; built 2026-11-30). Artifact `multra-windows-x64` expires 2026-12-14. Four items, in order:
+**Package for the next sitting: #159** ([run](https://github.com/Warissakorn/multra/actions/runs/47064815300),
+`3ae9f38` on `claude/vibrant-cerf-8nf4pu`; started 2026-12-03, artifact `multra-windows-x64`, kept 14 days). It replaces
+#157 and carries everything since: D707–D754. Five items, in order (the rest of #157's list below waits for the next
+round):
+
+1. **E32** (below), as described for #157 in item 1 below; D707's fix (Fill from model's preview headers) is in.
+2. **[OWNER_SITTING item 58](OWNER_SITTING.md), the motorcycle lab** (D751–D753): *File → Open example → Motorcycle
+   lab*, Run, and watch scenes 1–3 and the behaviour dialog's three new fields.
+3. **Group docks (D709–D713):** the six task groups of object tables tabbed along the bottom. Drag a group out, float
+   it, close all but one (does it keep its title?), then Reset.
+4. **D708 (wheel focus):** scroll a dialog with a table of fields under the pointer (decision flows, the OD grid). Does
+   the wheel scroll the dialog without focusing or changing a field?
+5. **[J1, Properties after the panels](#j--panels-moved-out-of-the-window-d685d701):** select a Link, a Connector and
+   nothing in turn: does every Properties section show and edit as before?
+
+**Package #157** (superseded by #159; its F13 and F14 look again on #159 in the next round):
 
 1. **E32** (below), on the four files sent in chat on 2026-11-30 (D707), not `signalised-node-analysis`: its routing
    decisions make Fill from model refuse by design. They are the tests' fixture (`tests/node_model_demand_fixture.hpp`,
