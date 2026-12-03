@@ -5,7 +5,7 @@ It is the first M3.8 contract ([ROADMAP](../ROADMAP.md#m38--motorcycles-and-lane
 [review](../audits/DRIVING_BEHAVIOUR_REVIEW.md) §3 I). It builds on [LATERAL](LATERAL.md) (M3.7.0, slices 1–4 in) and
 does not reopen it. Rule 4 applies: nothing here is validated, and the not-yet-validated marker stays.
 
-Rows BA288–BA296 are in §9. Choices that belong to the owner are OWNER_SITTING item 57; this contract states the
+Rows BA288–BA299 are in §9. Choices that belong to the owner are OWNER_SITTING item 57; this contract states the
 session's recommendation for each and marks it **(item 57)**.
 
 ## 1. Scope
@@ -17,15 +17,18 @@ session's recommendation for each and marks it **(item 57)**.
 - **Forming at the stop line:** a consequence of the two above. A rider that filters past a standing queue stops at
   the route's line beside the vehicle standing there. No new line rule.
 - **Return:** once there is nothing to pass, a rider on a lane line moves back inside its own lane.
+- **Desired position in the lane** (added by D746, item 57 (4)): `desiredLateralPosition` puts a vehicle at the kerb
+  side, the centre or the offside of its lane when nothing is to be passed. It is SUMO's `latAlignment` idea
+  (vocabulary only), with the kerb resolved from the network's `drivingSide`.
 
 **Out of scope, each its own later contract or slice:**
 - **An advanced stop line ("motorcycle box"):** a second line ahead of the cars' line. It needs authored geometry.
 - **Smaller accepted gaps at priority rules:** today one `gapTime`/`headway` per rule. It overlaps M3.9's
   per-driver gaps.
 - **PCU hand-off to Macro (M10):** an output measured on runs (M6), not an input.
-- **Desired position at free flow for every vehicle (M3.7.1):** not built. This contract writes a lateral target
-  only for a filtering rider, and only while the conditions in §4 hold. M3.7.1 can generalise it later without
-  changing §4's outcome for riders.
+- **The rest of M3.7.1:** overtaking inside a lane by a car, position by turning direction, swept-body clearance.
+  §4's desired position is any behaviour's key, so M3.7.1's free-flow position item is delivered here. Its
+  overtaking item is what lets a car pass a rider at the kerb of a narrow lane (§4, stated limits).
 - **Filtering on Connector paths:** a body never spans another path (LATERAL §5). On a Connector, a rider keeps its
   lateral offset inside the path's width, as LATERAL §7 already does.
 - **Values:** none ship here (§7).
@@ -55,9 +58,11 @@ missing is the rule that chooses that target. §4 is that rule.
 D333. Corrected there in the same commit: the type is offered; its lane sharing is not modelled until this
 contract's slices land.
 
-## 3. Who filters
+## 3. Who filters, and who keeps a position
 
-A vehicle filters iff its behaviour carries the §6 keys **(item 57 (1): behaviour keys, not a type flag)**.
+A vehicle filters iff its behaviour carries the filtering keys of §6 **(item 57 (1): behaviour keys, not a type
+flag)**. A vehicle keeps a desired position iff its behaviour carries `desiredLateralPosition`. §4 runs for a
+vehicle with either.
 - **Why behaviour keys:** filtering is how a rider drives, not what the vehicle is. Behaviours already reach a type
   through the library's class assignment (D126–D127), so "motorcycles filter" is data, and a study can switch it
   off on one road type.
@@ -70,11 +75,11 @@ Run once per tick, in the lateral phase, immediately before `moveLaterally`. It 
 Vehicles are taken in vehicle-id order (as phase 2 and LATERAL §7), and a target written earlier in the order does
 not change what a later vehicle reads.
 
-For a filtering vehicle `m` with speed `v`, front `f`, rear `r` and current lane `ℓ`:
+For a vehicle `m` that §3 names, with speed `v`, front `f`, rear `r` and current lane `ℓ`:
 
 1. **Precedence.** If a lane change is under way (LANE_CHANGE_DURATION owns `lateralTarget`), §4 writes nothing.
 2. **Something to pass.** Take `m`'s physical leader `L` (LATERAL §6's filtered search), at gap `g`. `m` seeks iff:
-   - `L` exists;
+   - `m` filters (§3), and `L` exists;
    - `g ≤ filterStartGap`;
    - `L`'s speed is below `filterBelowSpeed`.
 
@@ -93,9 +98,16 @@ For a filtering vehicle `m` with speed `v`, front `f`, rear `r` and current lane
 
    The first admitted side in step 3's order becomes `lateralTarget`. If neither side is admitted, `m` writes
    nothing and keeps following `L`, as today.
-5. **Return.** If `m` does not seek and its body crosses a lane line of `ℓ`, the candidate is the nearest position
-   with the whole body inside `ℓ`. It is taken only if step 4's clear test holds for it over `[r, f + filterStartGap]`
-   with no exception for `L`. Otherwise §4 writes nothing, and the rider keeps its offset.
+5. **Settle.** If `m` does not seek, its candidate depends on `desiredLateralPosition`:
+   - **`kerb` / `offside`:** the position whose body edge on that side lies `dLat(v)` inside that edge of `ℓ`. The
+     kerb is the left on a left-hand-traffic network and the right on a right-hand one (`drivingSide`, LATERAL §3).
+     A lane narrower than the body plus `2 · dLat(v)` gives the centre instead.
+   - **`centre`:** `lateral` 0.
+   - **`any`, or the key absent:** if the body crosses a lane line of `ℓ`, the nearest position with the whole body
+     inside `ℓ`; otherwise none, and the vehicle keeps its offset.
+
+   A candidate is taken only if step 4's clear test holds for it over `[r, f + G]`, with no exception for `L`. `G`
+   is `filterStartGap` for a filtering vehicle and 0 otherwise. Otherwise §4 writes nothing.
    - **Why the test:** without it, a rider still alongside the car it has just passed would move back toward that car,
      and the car would become its leader again while beside it.
 
@@ -115,24 +127,31 @@ so a target can be written in one tick and reached over several.
   in turn triggers step 2.
 - **Zones.** A rider straddling a lane line is not held at the other lane's zone (LATERAL §6's stated limit).
 - **Lateral speed.** It is a capped rate, not an acceleration (LATERAL §7).
+- **A car behind a rider at the kerb** passes it inside the lane only where the lane leaves room: the car's body,
+  widened by its own `dLat`, must clear the rider's. In a 3.5 m lane a centred 1.8 m car does not clear a 0.8 m rider
+  at the kerb. Shifting the car toward the offside to pass is M3.7.1's overtaking inside a lane, not this contract.
+  Two riders abreast, or a rider beside a car in a wide lane, do follow from it.
+- **The kerb clearance is `dLat`,** the vehicle-to-vehicle clearance, reused for the lane edge. A separate key waits
+  for data that shows they differ.
 
 ## 5. The switch and identity
 
-- **Filtering keys need the lateral keys.** A behaviour carrying a §6 key must also carry LATERAL §9's three keys.
-  So `ScenarioIndex::lateral` is on whenever filtering is.
-- **Without a filtering key,** §4 does nothing. Every shipped project, the CLI seed 42 pin and the frozen baselines
+- **§6's keys need the lateral keys.** A behaviour carrying one must also carry LATERAL §9's three keys. So
+  `ScenarioIndex::lateral` is on whenever §4 can run.
+- **Without a §6 key,** §4 does nothing. Every shipped project, the CLI seed 42 pin and the frozen baselines
   are byte-identical (BA288), and so are lateral runs without the keys, the lateral lab among them.
 
 ## 6. Parameters (hard rule 5: data, never code defaults)
 
-Optional behaviour keys, on both models. Absent means no filtering.
+Optional behaviour keys, on both models. Absent means no filtering and no desired position.
 
 | Key | Range | Meaning |
 |---|---|---|
 | `filterBelowSpeed` | > 0 and ≤ 13.8889 m/s, finite | A leader slower than this is passed |
 | `filterStartGap` | ≥ 0 m, finite | Seeking starts at this gap to the leader or closer |
+| `desiredLateralPosition` | `kerb`, `centre`, `offside` or `any` | Where in its lane the vehicle settles when not seeking (§4 step 5); `any` behaves as the key absent |
 
-- **Both or neither:** a behaviour carrying one must carry both, and LATERAL §9's three
+- **Both or neither:** a behaviour carrying one filtering key must carry both. Any §6 key needs LATERAL §9's three
   (`INVALID_BEHAVIOUR_PARAMETER`, with the path to the first missing key).
 - **Codec:** D136/D179's single key table, read by the parser, the serializer and the range check. The schema is the
   next free number at implementation time. Older files keep their bytes, and an older schema carrying a key is
@@ -173,8 +192,8 @@ Each row is written as a test that fails before its slice, and is shown to fail.
 
 | Row | Fixture / forcing condition | Required outcome |
 |---|---|---|
-| BA288 | Every shipped project and the CLI seed 42 pin, with the slices in and no filtering key | Byte-identical to before; so is the lateral lab |
-| BA289 | Behaviours with one filtering key; with both but no lateral keys; out-of-range values; a key in an older schema | Each refused with `INVALID_BEHAVIOUR_PARAMETER` (or the schema error) and the path to the first offending key; a valid pair round-trips byte-identically |
+| BA288 | Every shipped project and the CLI seed 42 pin, with the slices in and no §6 key | Byte-identical to before; so is the lateral lab |
+| BA289 | Behaviours with one filtering key; with §6 keys but no lateral keys; an unknown `desiredLateralPosition`; out-of-range values; a key in an older schema | Each refused with `INVALID_BEHAVIOUR_PARAMETER` (or the schema error) and the path to the first offending key; a valid pair round-trips byte-identically |
 | BA290 | Two 3.5 m lanes with a dashed line (change spans both ways), a red head, five standing cars centred in the left lane; one filtering rider arrives at 30 km/h in that lane | The rider reaches the line before green, beside the first car, without a clamp or a 2D overlap at any tick. With the lateral keys but no filtering keys, it stops behind the fifth car (today's behaviour) |
 | BA291 | One 3.5 m lane, solid edges (no change span), a standing 1.8 m car centred; `dLat` at standstill 0.3 m | The rider does not pass: 0.85 m each side is less than the rider's 0.8 m plus 0.3 m of clearance from the car. It stops behind the car with `lateral` unchanged |
 | BA292 | As BA291 with a 4.5 m lane (1.35 m each side) | The rider passes on the side away from the kerb and stands at the line beside the car |
@@ -182,6 +201,9 @@ Each row is written as a test that fails before its slice, and is shown to fail.
 | BA294 | As BA290, the leader moving at 50 km/h with `filterBelowSpeed` 5 m/s | No lateral target is written; the rider follows as today |
 | BA295 | BA290 at green | The rider starts first; the first car's leader is the rider while their bodies overlap laterally; a rider on the lane line returns inside its lane only once no body overlaps the return position (widened by `dLat`) from its rear to `filterStartGap` ahead; it never moves back toward a car it is alongside |
 | BA296 | BA290 run twice with the same seed, and with the vehicle-id order of two riders swapped by their insertion | Identical trajectories for the same seed; the outcome for swapped riders follows vehicle-id order as stated in §4 |
+| BA297 | One 3.5 m lane, left-hand traffic, free road; a rider with `desiredLateralPosition` `kerb` and `dLat` 0.3 m at both speeds, inserted centred | It settles with its left body edge 0.3 m inside the lane's left edge (`lateral` 1.05 m) and stays there; no overlap, no clamp. With `centre` it stays at 0; with `any` or no key it keeps its offset |
+| BA298 | One 4.5 m lane, left-hand traffic: a rider at the kerb at 30 km/h, a car centred at 60 km/h behind it; every behaviour's `dLat` 0.2 m at both speeds | The car passes the rider inside the lane: the car's widened body reaches 1.1 m, and the rider's starts at 1.25 m. In a 3.5 m lane with the same values it follows the rider (§4, stated limits) |
+| BA299 | BA290 with the rider set to `kerb` | After passing the queue's head it settles at the kerb only once no body overlaps the kerb position, widened by `dLat`, from its rear to `filterStartGap` ahead; no move toward a car it is alongside |
 
 Measurements of queue length and discharge with riders are M6's (ROADMAP M3.8's gate), not rows here.
 
@@ -189,7 +211,7 @@ Measurements of queue length and discharge with riders are M6's (ROADMAP M3.8's 
 
 One slice per session:
 1. **Keys and codec:** schema step, key table, refusal (BA289); BA288 kept.
-2. **The target and its rows:** §4 in core (BA290–BA296), with the benchmark before and after.
+2. **The target and its rows:** §4 in core (BA290–BA299), with the benchmark before and after.
 3. **A motorcycle lab:** a shipped project with lab placeholders, and the dialog's keys; the owner's look on Windows.
 4. **Values:** cited sources read, a preset flagged uncertain (D178), then M6 measurements of motorcycle discharge
    before any result is reported as more than not-yet-validated.

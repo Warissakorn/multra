@@ -289,6 +289,13 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     - **(3) Order against M3.7.1:** the contract adds the second writer of a lateral target before M3.7.1 (desired
       position for every vehicle) is built. *Session's recommendation:* go on with M3.8's slices; M3.7.1 can
       generalise the rule later without changing a rider's outcome.
+    - **(4) A desired position in the lane** (asked 2026-12-03 after the owner's "การวิ่งบนถนนมีหลักการอย่างไร วิ่งกลางถนนตลอดหรือไม่"
+      and "sumo ทำอย่างไร ทั้งรถยนต์ และจักรยานยนต์"): **(a)** add a key for it to this contract, like SUMO's
+      `latAlignment`, the kerb taken from `drivingSide`; or **(b)** leave it to M3.7.1 for every vehicle. *Session's
+      recommendation:* (a). *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D746).** `desiredLateralPosition` (`kerb`,
+      `centre`, `offside`, `any`) is in the contract, rows BA297–BA299.
+    - (1)–(3) are written in the contract as recommended. The owner's "ตามแนะนำ" answered (4); (1)–(3) stay open until
+      the owner confirms them.
 
     No value ships: a preset waits for cited sources the session has read (D178; candidates in the contract's §7,
     none read yet).

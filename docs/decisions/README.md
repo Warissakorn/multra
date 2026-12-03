@@ -214,3 +214,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D743](RECORD.md#d743) — S1-g: 1,876 veh/h against 1,773 (+5.8 %, shown); lost time 0.35 against 1.79 s
 [D744](RECORD.md#d744) — D743's lost-time reading corrected: by rear 0.72–0.95 s, the larger part is behaviour
 [D745](RECORD.md#d745) — M3.8.0 motorcycles contract: filtering and lane sharing by one lateral-target rule; item 57 asked
+[D746](RECORD.md#d746) — M3.8.0 gains `desiredLateralPosition` (kerb, centre, offside, any); item 57 (4) answered

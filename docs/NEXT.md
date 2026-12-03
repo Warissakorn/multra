@@ -88,7 +88,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
     0.72–0.95 s against 1.79, D744). Any `reactionTime` value needs a citation (D178).
   - A priority rule sees only its conflict segment: a known limit (D675; G1R kept as a patch).
 - **M3.8 motorcycles ([MOTORCYCLES](reference/MOTORCYCLES.md), D745):** the contract is written (docs only, rows
-  BA288–BA296). Next is slice 1, keys and codec (BA289; BA288 kept), once the owner answers OWNER_SITTING item 57.
+  BA288–BA299), with a desired position in the lane (D746, item 57 (4)). Next is slice 1, keys and codec (BA289; BA288
+  kept), once the owner confirms item 57 (1)–(3).
   If slice 2 (the target in core) edits `Vehicle` or `SimState`, it splits `types.hpp` first (standing facts).
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
   the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
