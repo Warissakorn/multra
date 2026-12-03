@@ -320,7 +320,23 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     - **(c)** a preset for rider-with-rider spacing from Minh 2005 now, with a declared body width, flagged uncertain;
       nothing for riders beside cars.
 
-    *Session's recommendation:* (a), with (c) only if (a) gives nothing.
+    *Session's recommendation:* (a), with (c) only if (a) gives nothing. *Owner:* **"ตามแนะนำ", 2026-12-03: (a)
+    (D755).** Napier's repository refuses automated clients and Spiral has no copy of Lee's thesis; Wong, Lee and Chen
+    (2016), Lee's group, was read instead. Closed; the preset is item 60.
+
+60. **A rider preset from Wong, Lee and Chen (2016)** (listed 2026-12-03, D755,
+    [evidence](../evidence/motorcycle-sources.md#after-item-59-a-d755)). Figure 11 gives motorcycles' lateral spacing
+    to the vehicle beside them, in Taipei, by speed. Its lower tail fits LATERAL §6's minimum clearances: P5, read
+    from the bars, is 0.36 m below 20 km/h and 0.60 m at 40–60 km/h. Nothing read gives `maxLateralSpeed`, which
+    LATERAL §9 requires with them, or the filtering keys. Options:
+    - **(a)** take the clearances 0.36 / 0.60 m now, flagged uncertain, and look further for `maxLateralSpeed` and
+      the filtering keys before anything ships;
+    - **(b)** as (a), with `maxLateralSpeed` from a source the owner names;
+    - **(c)** the 10th percentile instead (0.55 / 0.82 m). Riders could then not filter between two 1.8 m cars in
+      3.5 m lanes;
+    - **(d)** wait for the owner's own data.
+
+    *Session's recommendation:* (a). Nothing ships until all three of LATERAL §9's keys have a source.
 
 ## C–I — on the Windows machine
 

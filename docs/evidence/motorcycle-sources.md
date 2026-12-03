@@ -44,3 +44,62 @@ session's environment for this read).
 | Powell (2000), *Transportation Research Part A* 34(7) | Subscribers only. Its title is "…incorporating an amended first order macroscopic approach", not the one §7 gave |
 
 The owner decides where the values come from (OWNER_SITTING item 59).
+
+## After item 59 (a) (D755)
+
+Owner: "ตามแนะนำ" (item 59, option (a)). Hosts added to the session's environment: Napier's repository, Imperial's
+Spiral, Nagaoka's repository and its file store.
+- **Napier's repository** answers automated clients with a browser challenge; the session does not get round it, so
+  Lee, Polak and Bell's papers there stay unread.
+- **Spiral** has no record of Lee's 2007 thesis (searched by title and authors).
+- **Read instead:** a thesis from Nagaoka (Sano's group, as Minh 2005), which led to Wong, Lee and Chen (2016), Lee's
+  own group, on J-STAGE.
+
+### Wong, Lee and Chen (2016), read in full
+
+Wong, K. I., Lee, T.-C., Chen, Y.-Y. (2016). Traffic characteristics of mixed traffic flows in urban arterials.
+*Asian Transport Studies* 4(2), 379–391.
+- **Site (p. 382):** Zhongxiao East Road Section 4, Taipei; 150 m of a four-lane arterial between two signals; drone
+  video, 13 clips, 120 min, trajectories at 1 s; 1,654 vehicles. Table 2 (p. 383) gives 3,004 motorcycles, 33.9 %.
+- **`d_LF` (Figure 4, p. 383):** "the lateral spacing between the subject vehicle and the vehicle LF beside the
+  subject vehicle", any vehicle type. The paper does not say edge or centre. The session reads it as body edge to
+  body edge, because cars in adjacent lanes keep a mode of 1.75–2 m (p. 388), far below a lane's width centre to
+  centre. That is an inference.
+- **Figure 11 (p. 389), motorcycles, by the subject's speed:** printed statistics, and the 5th and 10th percentiles
+  read by the session from the bars' pixels.
+  - **Reading:** a 400 dpi render, bin [0.25 k, 0.25 k + 0.25) drawn centred at 0.25 k. Every band's tallest bin
+    equals its printed mode interval, and the bars sum to 100–102 %, so a reading is good to about ±0.05 m.
+
+| Speed | N | Mean | Median | SD | Mode interval | P5 (read) | P10 (read) |
+|---|---|---|---|---|---|---|---|
+| below 20 km/h | 3,926 | 1.68 | 1.47 | 1.06 | 0.75–1 | 0.36 | 0.55 |
+| 20–40 km/h | 11,083 | 1.73 | 1.56 | 0.97 | 1–1.25 | 0.51 | 0.71 |
+| 40–60 km/h | 5,168 | 1.91 | 1.79 | 0.96 | 1.5–1.75 | 0.60 | 0.82 |
+| above 60 km/h | 435 | 2.02 | 1.97 | 0.94 | 2–2.25 | 0.67 | 0.93 |
+
+- **Cars (the same figure):** mean 1.78 / 1.77 / 1.92 / 2.01 m, mode 1.75–2 m below 40 km/h (p. 388).
+- **Also (p. 386):** riders do not keep to a lane's centre; most use lane 3 of 4 and avoid the bus-stop lane.
+  That says nothing on a position inside a lane, so `desiredLateralPosition` has no source.
+- **Not given:** a body width, a lateral speed, any filtering threshold.
+
+### Thesis, Nagaoka (2020), the parts read
+
+*Development of Microscopic Simulation Model for Heterogeneous Traffic at Roundabout*, doctoral dissertation, Nagaoka
+University of Technology (Sano's group), 2020. Ho Chi Minh City roundabout, mean speed 3.61 m/s.
+- **§3.5.5 (pp. 70–72), Figure 3.20:** a two-wheeler keeps a clear oval around it whose size grows with speed. Its lateral
+  size is given as 1.5 m and independent of speed, measured from middle-front points. Not a clearance MULTRA can use.
+- **§4.5.1 (p. 90):** the thesis's own repulsion model uses a two-wheeler of 1.9 m × 0.7 m ("Vehicle size: dx = 1.9m,
+  dy = 0.7m"). That is a model input in that work, not a measurement.
+- **Lateral speed:** only a turning-angle rate against speed at a roundabout (§3.5.2). A lateral speed from it would
+  be the session's derivation.
+
+### What a preset could be (OWNER_SITTING item 60)
+
+- **LATERAL §6's clearances for a rider:** `lateralMinDistanceStanding` and `lateralMinDistanceAt50` are a minimum
+  kept to any body, so the lower tail of Figure 11 fits them better than its mean or mode. P5: 0.36 m below 20 km/h
+  and 0.60 m at 40–60 km/h.
+  - **Fits filtering:** a 0.8 m body then needs 1.52 m between two queues. The source says riders "may filter
+    through the lateral spaces between two cars" (p. 388). P10 (0.55 m) would need 1.9 m and forbid it between two
+    1.8 m cars in 3.5 m lanes.
+- **No source yet** for `maxLateralSpeed` (LATERAL §9 needs it with the two clearances), `filterBelowSpeed`,
+  `filterStartGap` or `desiredLateralPosition`.
