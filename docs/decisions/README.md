@@ -232,3 +232,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D761](RECORD.md#d761) — Item 63 (a): the rider preset gains `filterBelowSpeed` 30 km/h and `filterStartGap` 14 m
 [D762](RECORD.md#d762) — Owner finding on #159: the mouse wheel no longer changes any tab page
 [D763](RECORD.md#d763) — #159 results; a group dock's tab drags it out (GroupedDragging); title row for drag-all and close asked
+[D764](RECORD.md#d764) — Object panels redesigned (owner): one group at a time, small tabs below, title row, left/right split

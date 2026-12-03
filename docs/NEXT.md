@@ -69,9 +69,9 @@ G1, H1, F13, F14, then C12 (optional).
 - **The owner's Windows look (D683, D706):** fields in tables now fill their cells, square, and a narrow column widens to
   its field (decision flows, OD grid, junction template roles, controller, parking lot). The Procedures dialog (Results →
   Procedure → the procedures button) now scrolls on a short screen. Both are in package #159.
-- **Group docks (D709):** the six task groups of object tables are their own docks, tabbed along the bottom; changing
-  group or page resizes nothing (Linux only). The owner's look on Windows goes in the next package: drag a group out,
-  float it, and Reset. Splitting each table into its own dock was advised against; ask before doing it.
+- **Owner on #159 (D762–D764):** next, in order: (1) Excel-style tables -- a cell shows its value and edits on
+  click (owner's choice; OD grid and signal tables first, then every `setCellWidget` dialog); (2) the panels of D764
+  (one group at a time, small tabs below, title row, Links beside Lanes); (3) stacked signal poles, owner to say when.
 - **Not chosen, ask first:** sorting by header click; cell selection in one-object lists (D490).
 - **Object table:** the other tabs wait for the owner's B48 verdict on the Study periods pilot (D525).
 
