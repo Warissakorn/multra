@@ -5,6 +5,21 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-12-03 — S1-g's lost-time reading corrected (D744)
+
+- **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
+- **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
+  front-against-rear crossing, citing rank 1's ≈2 s. By rear, rank 1's delay cancels between `h[1]` and `h[2]`, and
+  only rank 3's rear time stays.
+- **Bounded instead** (line speeds from the run, a 4.5 m car):
+  - lost time by rear is 0.72–0.95 s, still 47–60 % below 1.79 s, so the larger part is behaviour;
+  - `s` by rear is 1,876–1,895 veh/h (+5.8 to +6.9 %), so the shown gap can only widen.
+- **Also:**
+  - [m6-rerun](evidence/m6-rerun.md)'s reading of S2's rise near `x` 1 is marked not bisected (the start-up ranks
+    changed too);
+  - the 8.1 km/h is cited to its file.
+- **Unchanged:** no figure, verdict, code or contract.
+
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 
 - **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
@@ -381,24 +396,3 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
     and leaves the file when unticked.
 - **Closed:** F8 and F12, removed from the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md). F12 b, at a red, is
   covered by e. Section F of the sheet is now empty.
-
-## 2026-11-26 — `lineRest` always on, `lineSetback` 1 m by default (D677)
-
-- **Owner:** asked whether to remove `lineRest` and `lineSetback`. The session recommended removing only the switch,
-  because off brings back the standing gap and the 10–14 s crawl (LINE_STOP §1). Then: "ตามแนะนำ
-  ไฟล์ที่บันทึกโดยปิด lineRest เปิดได้โดยไม่สนค่านั้น พร้อมแจ้งเตือน ตั้งค่าเริ่มต้น lineSetback ไว้อย่างเหมาะสม".
-- **Done** ([LINE_SETBACK §9](reference/LINE_SETBACK.md), [LINE_STOP §11](reference/LINE_STOP.md)):
-  - Run settings has no `lineRest` box.
-  - A file's `clampRules.lineRest` is checked and ignored, never written. A file saved with it off opens with
-    `EDIT_LINE_REST_IGNORED` in the message line (Thai and English).
-  - `ClampRules::lineRest` stays engine-only, for rows and the M6 U record.
-- **Default:** an absent `lineSetback` is 1 m (`kDefaultLineSetback`):
-  - the source is SUMO's `jmStoplineGap` at signal stop lines, and the NGSIM look's median is 0.96 m;
-  - at 1 m, the measured options show no red pass and delay within 0.4 %, except W74 on M2.6 (+4–6 %);
-  - the dialog shows 1 with a note when unticked;
-  - an explicit 0 rests at the line.
-- **Rows:**
-  - BA245, BA273 and BA274 amended;
-  - rows that pin the at-the-line law (BA239, BA247, BA262, BA268 and the rest of `linestop`) set `lineSetback` 0;
-  - `signal-ui` checks the missing box, the warning and that Save drops the value.
-- **Verified (Linux only):** `check` passes, `ctest` 378/378; `multra-cli 42` byte-identical before and after. The owner's look is F12 e on the next package (rule 3).

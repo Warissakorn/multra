@@ -60,9 +60,14 @@ still S1-a alone (D720), and it still passes.
 | 1.05 | 69.55 | **161.68** (± 22.13) | 147.81 | −52.9 → +9.4 % | | **pass** (miss) |
 
 **S2-b now passes 3 of 4 levels (was 1), S2-a 3 of 4 (was 0).** The level both miss, `x` 0.85, misses by 0.5 point.
-Near and above `x` 1 the engine's delay rose most. That is what a lower saturation flow does: `x` is set against
-1,900 veh/h, and the engine now discharges at 1,895 rather than 1,944, so it is no longer under-saturated where HCM
-is saturated. The CIs at `x` 1.0 and 1.05 are wide (± 14 and ± 22 s), as they were.
+Near and above `x` 1 the engine's delay rose most. A reading, not bisected (D744):
+- **The saturation flow:** `x` is set against 1,900 veh/h, and the engine now discharges at 1,895 rather than 1,944,
+  so it is no longer under-saturated where HCM is saturated.
+- **The start-up:** the first ranks changed too (rank 1 1.38 → 0.90 s, rank 2 2.67 → 2.95 s, rank 3 2.21 →
+  2.26 s), which moves the green's effective length.
+- **Not separated:** no run takes these two apart.
+
+The CIs at `x` 1.0 and 1.05 are wide (± 14 and ± 22 s), as they were.
 
 ## U: minor-movement capacity (band ±15 %)
 
