@@ -47,7 +47,7 @@ private:
     QPainterPath housing() const; // the head's square: also the hit region beside the stop line
     QPainterPath square(QPointF centre,double side) const; // a square aligned with the bar
     std::optional<QPointF> poleAt() const; // the pole's centre, when the bar knows its kerb
-    Point travel_{}; double scale_{}; SignalCue lamp_{}; std::optional<Point> pole_; // lamp_: the run state
+    Point travel_{}; double scale_{}; SignalCue lamp_{}; std::optional<Point> pole_,poleTravel_; // lamp_: the run state
     bool keepVisible_{};
 };
 }

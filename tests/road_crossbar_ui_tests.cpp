@@ -1,3 +1,4 @@
+#include "node_model_demand_fixture.hpp"
 #include "../src/editor/canvas.hpp"
 #include "../src/editor/canvas_style.hpp"
 #include "../src/commands/connector_commands.hpp"
@@ -256,11 +257,43 @@ void polesOffRoad(const std::filesystem::path& data) {
         require(poles>0,"Setup: no head in a signalised project has a pole");
     }
 }
+// D767 (owner on #159, "สัญญาณไฟจราจรไม่การซ้อนกันหลายต้น"): the heads of one stop line -- those whose bar finds the
+// same kerb point -- hang from one pole, however their turning paths bend: the pole follows the road, not the path.
+void onePolePerStopLine(const std::filesystem::path& data) {
+    for(const auto* name:{"four-leg-signalised.traffic.json","m2.6-study-template.traffic.json"}) {
+        const auto document=parseDocument(Json::parse(std::ifstream(data/"projects"/name)));
+        std::vector<std::pair<Point,QPointF>> seen;int shared=0;
+        for(const auto& head:document.network.signalHeads) {
+            const auto bar=signalCrossbar(document.network,head);if(!bar||!bar->pole)continue;
+            const auto arm=SignalHeadItem(*bar,QColor(Qt::black),100.).arm();if(!arm)continue;
+            for(const auto& [kerb,pole]:seen)if(std::hypot(kerb.x-bar->pole->x,kerb.y-bar->pole->y)<1e-6) {
+                ++shared;
+                if(QLineF(pole,arm->p1()).length()>1e-6){std::cerr<<name<<": "<<head.id<<" stands "<<QLineF(pole,arm->p1()).length()<<" m from its stop line's pole\n";throw std::runtime_error("The heads of one stop line stand on different poles");}
+            }
+            seen.emplace_back(*bar->pole,arm->p1());
+        }
+        require(shared>0,"Setup: no stop line in a signalised project has two heads");
+    }
+    // E32's junction (the owner's file): left, straight and right paths leave each stop line, each bending its own way.
+    for(const auto side:{DrivingSide::left,DrivingSide::right}) {
+        const auto document=nodeModelTest::fixture(side);
+        std::vector<std::pair<Point,QPointF>> seen;int shared=0;
+        for(const auto& head:document.network.signalHeads) {
+            const auto bar=signalCrossbar(document.network,head);if(!bar||!bar->pole)continue;
+            const auto arm=SignalHeadItem(*bar,QColor(Qt::black),100.).arm();if(!arm)continue;
+            for(const auto& [kerb,pole]:seen)if(std::hypot(kerb.x-bar->pole->x,kerb.y-bar->pole->y)<1e-6) {
+                ++shared;require(QLineF(pole,arm->p1()).length()<1e-6,"The heads of one E32 stop line stand on different poles");
+            }
+            seen.emplace_back(*bar->pole,arm->p1());
+        }
+        require(shared>=8,"Setup: E32's stop lines do not each hold several heads");
+    }
+}
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
     try {
         geometry();connectorPoles();oneArm();
-        require(argc>2,"Expected the data directory as the second argument");polesOffRoad(argv[2]);
+        require(argc>2,"Expected the data directory as the second argument");polesOffRoad(argv[2]);onePolePerStopLine(argv[2]);
         EditorCanvas canvas;canvas.resize(1000,700);canvas.show();QTest::qWait(20);
         trace(canvas);signalsAndInputs(canvas,argc>1&&*argv[1]?argv[1]:nullptr);std::cout<<"road crossbars ok\n";
     } catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}

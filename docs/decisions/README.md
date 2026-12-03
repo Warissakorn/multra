@@ -235,3 +235,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D764](RECORD.md#d764) — Object panels redesigned (owner): one group at a time, small tabs below, title row, left/right split
 [D765](RECORD.md#d765) — Excel-style table fields: a cell field reads as its value until clicked (owner, #159)
 [D766](RECORD.md#d766) — D764 built: one group after Reset, "+" and title row, tabs below, a group's two sides
+- [D767](RECORD.md#d767) — signal heads on one stop line share one pole (the road's direction, not the path's)

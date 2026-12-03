@@ -42,7 +42,6 @@ target_precompile_headers(multra-run-view-benchmark REUSE_FROM ${MULTRA_UI_PCH})
 # test and not in `check` -- it reports what happened, the UI suites are what assert it. It needs
 # Qt6::Test for the input simulation, which is why it is not guarded by BUILD_TESTING: the
 # measurement has to be available in a plain build or it will not be re-run.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
 add_executable(multra-gesture-walkthrough ../../tools/gesture_walkthrough.cpp)
 target_link_libraries(multra-gesture-walkthrough PRIVATE multra_shell Qt6::Test multra_options)
 target_precompile_headers(multra-gesture-walkthrough REUSE_FROM ${MULTRA_UI_PCH})
@@ -165,6 +164,7 @@ if(BUILD_TESTING)
     add_dependencies(check multra-station-routing-ui-tests)
     add_executable(multra-road-crossbar-ui-tests ../../tests/road_crossbar_ui_tests.cpp)
     target_link_libraries(multra-road-crossbar-ui-tests PRIVATE multra_shell Qt6::Test multra_options)
+    target_compile_definitions(multra-road-crossbar-ui-tests PRIVATE MULTRA_SOURCE_DIR="${PROJECT_SOURCE_DIR}") # D767: E32
     target_precompile_headers(multra-road-crossbar-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
     add_test(NAME road-crossbar-ui COMMAND multra-road-crossbar-ui-tests "" "${PROJECT_SOURCE_DIR}/data")
     set_tests_properties(road-crossbar-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)

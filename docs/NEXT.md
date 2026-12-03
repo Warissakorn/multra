@@ -70,7 +70,7 @@ G1, H1, F13, F14, then C12 (optional).
   its field (decision flows, OD grid, junction template roles, controller, parking lot). The Procedures dialog (Results →
   Procedure → the procedures button) now scrolls on a short screen. Both are in package #159.
 - **Owner on #159 (D762–D766):** Excel-style table fields (D765) and the panels of D764 (D766) are in package
-  #160. Open: stacked signal poles, owner to say when.
+  #160. D767 (one pole per stop line) is after #160.
 - **Not chosen, ask first:** sorting by header click; cell selection in one-object lists (D490).
 - **Object table:** the other tabs wait for the owner's B48 verdict on the Study periods pilot (D525).
 
