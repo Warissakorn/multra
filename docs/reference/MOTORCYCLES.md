@@ -195,7 +195,11 @@ None ship with this contract (D178):
 - **A preset:** comes from cited published values the session has read, flagged uncertain in data and results.
   The owner's research replaces them through data.
 
-Candidate sources found 2026-12-03, **none read yet**, so none is cited for a value:
+**Read (D754, [evidence](../evidence/motorcycle-sources.md)):** Minh, Sano and Matsumoto (2005) give centre-to-centre
+spacing between two motorcycles only (Hanoi, 12.5–38.7 km/h), with no body width and nothing beside cars. That is no
+preset for §6's keys, but a check for two riders abreast. Where the values come from is OWNER_SITTING item 59.
+
+Candidate sources found 2026-12-03 (Minh 2005 read since, D754; the rest not read):
 - Minh, C. C., Sano, K., Matsumoto, S. (2005). Characteristics of passing and paired riding maneuvers of
   motorcycle. *JEASTS* 6, 186–197 (lateral spacing in passing and paired riding; Hanoi).
 - Lee, T.-C., Wong, K. I. (2016). An agent-based model for queue formation of powered two-wheelers in heterogeneous

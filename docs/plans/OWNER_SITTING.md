@@ -311,6 +311,17 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     Values are lab placeholders. Riders still have counted safety clamps in scenes 1–2 (MOTORCYCLE_LAB §4, a LATERAL
     §6 limit); whether to fix them next is in NEXT.
 
+59. **Where M3.8's values come from** (listed 2026-12-03, D754, [evidence](../evidence/motorcycle-sources.md)). Minh,
+    Sano and Matsumoto (2005), the one open source, give only spacing between two motorcycles, centre to centre, with
+    no body width and nothing at rest or beside cars. Options:
+    - **(a)** allow two more hosts (Napier's repository, and wherever Lee's thesis is held) so the session reads Lee,
+      Polak and Bell's model of riders in mixed traffic (beside cars, filtering);
+    - **(b)** the owner's own Thai field data, or a source the owner has;
+    - **(c)** a preset for rider-with-rider spacing from Minh 2005 now, with a declared body width, flagged uncertain;
+      nothing for riders beside cars.
+
+    *Session's recommendation:* (a), with (c) only if (a) gives nothing.
+
 ## C–I — on the Windows machine
 
 Sections C (Run view), D (Right-of-way), E (Drawing and gestures), F (Dialogs), G (Object

@@ -222,3 +222,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D751](RECORD.md#d751) — M3.8 slice 3 implemented: the motorcycle lab and the dialog's fields, BA300–BA303; the lab's cost +55.9 %; clamps stated (item 58)
 [D752](RECORD.md#d752) — MOTORCYCLES §4 amended: D208 skipped for a §4 target, the clear test reads the swept band; BA304–BA305
 [D753](RECORD.md#d753) — Sharing the published bodies measured (−0.13 %) and not kept; `moveSideways`, one call for the sideways step, ships
+[D754](RECORD.md#d754) — Slice 4 started: Minh 2005 read (rider-with-rider spacing only), no value; item 59 asks where values come from
