@@ -92,8 +92,8 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   - **Item 58:** the look on Windows.
   - **Clamps** in scenes 1–2 come from LATERAL §6's speed-widened band (MOTORCYCLE_LAB §4); a passing-speed rule
     would be its own contract, the owner's call.
-  - **Cost:** +55.9 % on the lab (D750), so sharing the published bodies with `moveLaterally` is the next engine
-    slice; then cited values (slice 4).
+  - **Cost:** +55.9 % on the lab (D750); shared bodies saved 0.13 %, not kept (D753). A real cut picks bodies by
+    segment occupancy; ask first. Then cited values (slice 4).
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
   the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.

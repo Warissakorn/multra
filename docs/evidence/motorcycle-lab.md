@@ -83,6 +83,28 @@ lane-1 car at 6–8 m/s whose band (car `dLat` 0.5→1.0 m) reaches a rider betw
   without keys.
 - **`moveLaterally` grows too,** because riders now move sideways every tick.
 
+## Shared bodies (D753)
+
+- **Plan (`/codebase-design`, approved):** build the published bodies once for §4 and `moveLaterally`, behind one
+  call `moveSideways`. Same setup as above; before is this file's code at `f43874f`, rebuilt now.
+- **Traced first:** a shared superset of bodies is not safe. `landsInWaitingPlace` (`lane_swap.cpp`) reads every span
+  along a target route, so each pass must keep its own set. The variants cache each body and gather each set from it.
+
+| Variant | `stepSimulation` Ir | `appendVehicleSpans` | Kept |
+|---|---|---|---|
+| Before (each pass builds its own) | 1,467.1 M | 275.6 M (§4 91.5 M, `moveLaterally`'s set 80.4 M, its moves 16.4 M) | — |
+| A vector per vehicle | 1,593.7 M (+8.6 %) | 246.6 M | No |
+| One flat store, ranges per vehicle | 1,465.2 M (−0.13 %) | 195.0 M | No: within the ±0.3 % layout swing (D738) |
+| `moveSideways` only (shipped) | the same code as before | | Yes |
+
+- **Why so little:** the second build is 80 M, and gathering each set still scans every vehicle's route parts and
+  copies the bodies (the flat store's `gather` is 89 M on its own).
+- **Where §4's 343 M goes:** 114 M in its own loops, 52 M `lateralReach`, 29 M `clear`, 17 M `followerFilter`,
+  91.5 M its bodies. A real cut would choose bodies by segment occupancy instead of scanning every vehicle.
+- **Hashes:** FNV-1a over every event's JSON, seeds 42 and 43, of `motorcycle-lab`, `lateral-lab`, `lane-change-lab`
+  and `weaving-lab`: identical for both variants and for what ships (e.g. motorcycle-lab 42: 319,985 events,
+  `216ebe5dc6ea3877`). A refactor has no forcing test; the hashes are its guard.
+
 ## Kept
 
 - **BA288:** names the lab as its one exception; the CLI pin is unchanged. `multra-cli 42` gives completed 45,

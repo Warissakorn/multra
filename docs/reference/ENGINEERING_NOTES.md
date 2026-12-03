@@ -320,6 +320,9 @@ Pick one per session, as the user asks. Rows and contract come first for engine 
   the benchmark both sit near the bar. Event hashes (every
   shipped project that runs and the study, seeds 42 and 43) identical at threshold 16 and with the sorted path forced
   on every tick. Not tried: keeping the order in `SimState` across ticks (the `types.hpp` split).
+- **Sharing the published bodies for the sideways step (D753, 2026-12-03, Release, the motorcycle lab, seed 42):**
+  `stepSimulation` 1,467.1 M Ir; one build for §4 and `moveLaterally` 1,465.2 M (−0.13 %) with a flat store, +8.6 %
+  with a vector per vehicle. Not kept: each pass still scans every vehicle to choose its bodies. Event hashes identical.
 - **Not booked:** `compileDocument` (paid once per Run) and the `push_back` work left in
   `occupiedSpans`. The per-tick fleet sort is already a merge.
 - **Measure the engine with callgrind, not the clock,** when resolving a few percent: wall time

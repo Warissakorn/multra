@@ -1,6 +1,7 @@
 #include "lateral_motion.hpp"
 #include "following.hpp"
 #include "lanes.hpp"
+#include "lane_sharing.hpp"
 #include "lateral.hpp"
 #include "routes.hpp"
 #include <algorithm>
@@ -211,5 +212,11 @@ LateralReach lateralReach(const Scenario& s, const ScenarioIndex& index, std::si
     const auto at = placeAt(s, index.parts[route], front);
     const auto r = reachAt(s, index, route, at, front, rear, width);
     return {at.section, at.width, r.low, r.high};
+}
+void moveSideways(const Scenario& s, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
+                  std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events) {
+    const auto sharing = index.lateral.sharing ? laneSharingTargets(s, index, vehicles) : std::vector<std::size_t>{};
+    if (index.lateral.on) moveLaterally(s, index, vehicles, tick, time, dt, events, sharing);
+    clearLaneSharingTargets(vehicles, sharing);
 }
 }

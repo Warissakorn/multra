@@ -221,3 +221,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D750](RECORD.md#d750) — the switched-on cost accepted for now, measured again on slice 3's lab; slice 3 next
 [D751](RECORD.md#d751) — M3.8 slice 3 implemented: the motorcycle lab and the dialog's fields, BA300–BA303; the lab's cost +55.9 %; clamps stated (item 58)
 [D752](RECORD.md#d752) — MOTORCYCLES §4 amended: D208 skipped for a §4 target, the clear test reads the swept band; BA304–BA305
+[D753](RECORD.md#d753) — Sharing the published bodies measured (−0.13 %) and not kept; `moveSideways`, one call for the sideways step, ships

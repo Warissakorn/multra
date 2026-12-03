@@ -223,6 +223,8 @@ Candidate sources found 2026-12-03, **none read yet**, so none is cited for a va
 - **The lab's measurement (D751, [MOTORCYCLE_LAB](MOTORCYCLE_LAB.md) §5):** the whole lab,
   900 s, costs 941.2 M Ir for `stepSimulation` without the rider's §6 keys and 1,466.9 M with them (+55.9 %); §4 is
   343.3 M. Still over the bar, so sharing the published bodies with `moveLaterally` is its own slice (D750).
+- **Sharing the bodies (D753):** measured at −0.13 % and not kept. Only the seam, `moveSideways`, ships. §4's cost is
+  its own scans (MOTORCYCLE_LAB §5).
 
 ## 9. Failure-first acceptance rows
 

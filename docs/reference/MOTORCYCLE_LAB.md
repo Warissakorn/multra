@@ -82,3 +82,6 @@ run, so it waits for its own contract and the owner's decision (NEXT).
   `appendVehicleSpans`).
 - **D750's rule:** this is over the 10 % bar, so sharing the published bodies between §4 and `moveLaterally` becomes
   its own slice.
+- **That slice (D753):** one build for both passes gave −0.13 % (within layout noise), since the second build was only
+  80 M and each pass still scans every vehicle to pick its bodies. Not kept; only `moveSideways` (one call for the
+  sideways step) ships. §4's cost is its own work: 114 M in its loops, 52 M in `lateralReach`, 29 M in its clear tests.

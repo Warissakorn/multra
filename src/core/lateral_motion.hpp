@@ -19,6 +19,12 @@ namespace multra {
 void moveLaterally(const Scenario& scenario, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
                    std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events,
                    const std::vector<std::size_t>& sharing = {});
+// The tick's sideways step, after its publish (D753): MOTORCYCLES §4's targets when index.lateral.sharing
+// (laneSharingTargets, lane_sharing.hpp), then moveLaterally when index.lateral.on, both against the
+// published bodies. §4's targets last this call only (D749), so a target present at the next tick's
+// lane-change checks is always a lane change's (D206).
+void moveSideways(const Scenario& scenario, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
+                  std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events);
 // The clamp moveLaterally applies to a body of `width` whose front is at `front` on `route` (MOTORCYCLES
 // §4 step 4 reads the same one): the front's lane section and its width there, and the offsets from that
 // lane's centre the body may take -- inside the carriageway's outer edges and, on a side no lane-change
