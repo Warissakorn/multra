@@ -103,3 +103,40 @@ University of Technology (Sano's group), 2020. Ho Chi Minh City roundabout, mean
     1.8 m cars in 3.5 m lanes.
 - **No source yet** for `maxLateralSpeed` (LATERAL §9 needs it with the two clearances), `filterBelowSpeed`,
   `filterStartGap` or `desiredLateralPosition`.
+
+## After item 60 (a) (D756): looking for `maxLateralSpeed` and the filtering keys
+
+Owner: "ตามแนะนำ" (item 60, option (a)): the clearances 0.36 / 0.60 m are taken, flagged uncertain; nothing ships
+until `maxLateralSpeed` has a source. Searched again; two open arXiv papers read.
+
+### Agrawal, Asaithambi, Kanagaraj, Treiber, Okhrin, Kumaraa (2026), read for lateral speed and size
+
+*Beyond Lanes: Traffic flow dynamics in disordered conditions based on high-resolution trajectory data.* arXiv
+2608.00602 (preprint submitted to Elsevier).
+- **Site (p. 5):** Anna Salai, Saidapet, Chennai; a six-lane divided arterial, about 550 m; UAV swarm, 36 min on
+  26 June 2023; positions at 0.04 s from bounding-box centres; about 5,891 vehicles, free flow to heavy congestion.
+- **Two-wheelers' size (pp. 26, 29, Table 3):** median length 2.01 m, median width 0.73 m (mean 0.74 m).
+- **Lateral speed:**
+  - **At low density (p. 14, Figure 8c):** "lateral velocities span approximately −0.3 m/s to 0.6 m/s". This is the
+    whole stream, more so where two-wheelers are many.
+  - **In congestion (p. 28, Figure 18d):** two-wheelers' lateral speed has median near 0, standard deviation
+    0.25 m/s, and "a 90th percentile value approaching 0.30 m/s". Cars' standard deviation is 0.09 m/s. The violin's
+    tails reach about ±2 m/s, unexplained.
+- **Not given:** a maximum or a high percentile of lateral speed, or any filtering threshold.
+
+### Anagnostopoulos et al. (2022), arXiv 2210.14022, skimmed
+
+A hybrid social-force model of cars and motorcycles from Athens drone video. Motorcycles "percolate forward by
+filtering through the free space between the standing cars" (p. 6), but the model's parameters are its own (Table 1:
+motorcycles as discs of r = 0.5 m) and nothing measures a lateral speed or a filtering threshold.
+
+### What `maxLateralSpeed` could be (OWNER_SITTING item 61)
+
+MULTRA's `maxLateralSpeed` caps a move sideways (LATERAL §6), so it wants an upper bound, not a typical speed.
+- **0.6 m/s:** the upper end of the low-density span (Figure 8c). The closest to a bound, but it describes the whole
+  stream, not riders alone.
+- **0.30 m/s:** riders' P90 in congestion. A typical speed, not a bound. At 0.3 m/s a rider needs 3 s to move 0.9 m
+  sideways.
+- The filtering keys and `desiredLateralPosition` still have no source.
+- **Also available:** the catalog's `motorcycle` type is 2.1 m × 0.8 m (`data/vehicle-types/motorcycle.json`), while
+  this source measures 2.01 m × 0.73 m (medians). That is a separate change.

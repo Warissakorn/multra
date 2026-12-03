@@ -336,7 +336,20 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
       3.5 m lanes;
     - **(d)** wait for the owner's own data.
 
-    *Session's recommendation:* (a). Nothing ships until all three of LATERAL §9's keys have a source.
+    *Session's recommendation:* (a). Nothing ships until all three of LATERAL §9's keys have a source. *Owner:*
+    **"ตามแนะนำ", 2026-12-03: (a) (D756).** Closed; `maxLateralSpeed` is item 61.
+
+61. **A rider's `maxLateralSpeed`** (listed 2026-12-03, D756,
+    [evidence](../evidence/motorcycle-sources.md#after-item-60-a-d756-looking-for-maxlateralspeed-and-the-filtering-keys)).
+    Agrawal et al. (2026, Chennai, drone trajectories) give lateral speeds as spreads, not maxima. Options:
+    - **(a)** 0.6 m/s, the upper end of the stream's lateral speeds at low density (their Figure 8c), flagged uncertain;
+      with the clearances of item 60 the three LATERAL §9 keys would then all have a source, so a rider preset
+      without filtering keys could ship;
+    - **(b)** 0.30 m/s, riders' 90th percentile in congestion (a typical speed, not a bound);
+    - **(c)** wait for a source that gives a maximum, or the owner's own data.
+
+    *Session's recommendation:* (a), with the preset carrying only LATERAL §9's three keys. Filtering stays a lab
+    feature until `filterBelowSpeed` and `filterStartGap` have a source.
 
 ## C–I — on the Windows machine
 

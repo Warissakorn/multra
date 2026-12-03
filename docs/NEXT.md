@@ -92,8 +92,8 @@ G1, H1, F13, F14, then C12 (optional).
   - **Clamps** in scenes 1–2 come from LATERAL §6's speed-widened band (MOTORCYCLE_LAB §4); a passing-speed rule
     would be its own contract, the owner's call.
   - **Cost:** +55.9 % (D750); shared bodies −0.13 %, not kept (D753). A real cut picks bodies by segment; ask first.
-  - **Values (slice 4):** clearances 0.36 / 0.60 m from Wong et al. 2016 proposed (D755); **item 60** is the owner's.
-    No source yet for `maxLateralSpeed` or the filtering keys.
+  - **Values (slice 4):** clearances 0.36 / 0.60 m taken (D755–D756); `maxLateralSpeed` is **item 61** (0.6 m/s
+    proposed). No source yet for the filtering keys.
 - **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
   the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.

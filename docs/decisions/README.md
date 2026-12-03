@@ -224,3 +224,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D753](RECORD.md#d753) — Sharing the published bodies measured (−0.13 %) and not kept; `moveSideways`, one call for the sideways step, ships
 [D754](RECORD.md#d754) — Slice 4 started: Minh 2005 read (rider-with-rider spacing only), no value; item 59 asks where values come from
 [D755](RECORD.md#d755) — Item 59 (a): Wong, Lee and Chen (2016) read; P5 lateral spacing 0.36 / 0.60 m proposed as rider clearances (item 60); nothing ships
+[D756](RECORD.md#d756) — Item 60 (a): clearances 0.36 / 0.60 m taken; Agrawal et al. 2026 read; `maxLateralSpeed` is item 61
