@@ -352,6 +352,20 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     feature until `filterBelowSpeed` and `filterStartGap` have a source. *Owner:* **"ตามแนะนำ", 2026-12-03: (a)
     (D757).** Closed: `data/driver-behaviour/presets/rider-lateral-cited.json`.
 
+62. **More rider values, and a paper the session cannot fetch** (listed 2026-12-03, D758,
+    [evidence](../evidence/motorcycle-sources.md#searching-further-d758-the-filtering-keys-and-a-riders-following)).
+    Minh, Sano and Nguyen (2007, Hanoi and Ho Chi Minh City) measure riders' reaction time (mean 0.79 s) and a
+    distance at which riders start to act (about 14 m at their desired speed). The filtering speed is in Promraksa et
+    al. (2022, Khon Kaen, open access), whose publisher refuses the session. Options:
+    - **(a)** add `reactionTime` 0.79 s to the rider preset now, flagged uncertain; the owner downloads Promraksa et
+      al. (doi 10.1155/2022/5662117) and attaches the PDF to the session, and the session reads it for `filterBelowSpeed`, then proposes both filtering keys together (with ~14 m for `filterStartGap`);
+    - **(b)** (a) without the reaction time: the preset keeps lateral keys only;
+    - **(c)** stop the search here; filtering stays a lab feature.
+
+    *Session's recommendation:* (a). A rider's reaction time is measured on riders, unlike the preset's car
+    longitudinal keys; the two filtering keys must come together (BA289), and only Promraksa et al. look able to
+    give the speed.
+
 ## C–I — on the Windows machine
 
 Sections C (Run view), D (Right-of-way), E (Drawing and gestures), F (Dialogs), G (Object

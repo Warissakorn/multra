@@ -181,3 +181,58 @@ with BA301's counts. A scratch test, removed after the run; the lab's file is un
   and 12 % (scene 2): wider clearances and a slower sideways rate leave fewer gaps a rider can take.
 - Safety clamps rise by 25 % and 28 %. That is MOTORCYCLE_LAB §4's known limit (a body beside a rider enters its
   band as `dLat` grows with speed), now with a larger `dLat`. Not a validation of anything.
+
+## Searching further (D758): the filtering keys and a rider's following
+
+Owner: "หาต่อ" (2026-12-03), after D757. Hosts for Hindawi, Wiley and MDPI added to the session's environment; all
+three answer automated clients with a bot challenge or "Access Denied", which the session does not get round.
+
+### Minh, Sano and Nguyen (2007), read in full
+
+Minh, C. C., Sano, K., Nguyen, C. Y. (2007). Acceleration and deceleration models of motorcycle at signalized
+intersections. *JEASTS* 7, 2396–2411 (J-STAGE). Three signalised approaches in Hanoi and Ho Chi Minh City, video at
+0.2 s, November 2004 and January 2005, non-congested; queues of 25–43 m (p. 2402).
+- **Reaction time (§4.3, p. 2404, Figure 4):** lognormal, mean **0.79 s**, standard deviation 0.24 s, 100 riders;
+  "smaller than those of passenger cars". MULTRA's `reactionTime` (PERCEPTION §5) is one value per behaviour, so the
+  mean is the candidate.
+- **Longitudinal threshold distance (§2.2 and Eq. 18, p. 2404):** the distance to the leader or stop line "at which a
+  motorcyclist starts an action to change the speed", and in §4.2 "to decelerate or to change the direction".
+  `S = 4.590 · V^0.530 / a^0.092 × 1.118^δp × 1.018^δg` (V in m/s, a the deceleration in m/s², δ for a pillion and a
+  female rider). At the paper's own desired speed for a lone male rider, 8.585 m/s (Eq. 27), S is 14.3 m at
+  a = 1 m/s² and 13.5 m at 2 m/s²; at 5 m/s, 10.8 / 10.1 m. That is the nearest to `filterStartGap` found, but it is
+  the session's evaluation, and the paper's threshold starts any action, not filtering only.
+- **Not mappable:** the acceleration models (Eq. 20, 25, 28) are GM-type stimulus–response forms, not W74's or the
+  prototype's keys. Desired speed 8.585 m/s is a vehicle type's range in MULTRA, not a behaviour key. The paper sets
+  aside "the zig-zag maneuverability of motorcycles in queues" (p. 2397).
+
+### Rongviriyapanich, Rongviriyapanish and Sompakdee (2010), read in full
+
+*Microscopic simulation for modeling effects of motorcycles on traffic operations at signalized intersection.* JEASTS
+8, 1714–1721. Chan-Nontri intersection, Bangkok, 197 cycles. Each motorcycle in the queue adds about 0.21–0.25 s of
+start-up lost time (Figure 2); saturation headway is unchanged (1.88 vs 1.89 s). Their simulator's rules are
+assumptions, not measurements: riders "move in the waiting queue of other traffic at constant speed of 20 km/h", up
+to three abreast (p. 1718). Not a `filterBelowSpeed`.
+
+### Treiber and Chaudhari (2023), arXiv 2310.16816, skimmed
+
+On pNEUMA's Athens data, "motorcyclists generally make use of the space between the lanes … to overtake the larger
+vehicles" and accumulate behind the stop line (p. 7, Figures 2–4). The histogram has no printed values, and
+"between the lanes" is not one of `desiredLateralPosition`'s values.
+
+### Not read
+
+- **Promraksa, Satiennam, Satiennam and Kronprasert (2022),** *Lane-filtering behavior of motorcycle riders at
+  signalized urban intersections*, *Journal of Advanced Transportation*, doi 10.1155/2022/5662117. Open access; Khon
+  Kaen, thirty riders on an instrumented motorcycle. Its search listing defines filtering as riding at 5–30 km/h
+  between vehicles "less than 30 km/h", and reports lateral clearances by vehicle type. Wiley and Hindawi refuse the
+  session's client, so no value from it is used. **The most direct source for `filterBelowSpeed` found.**
+- **Wichitphongsa et al. (2025),** *Infrastructures* 10(4), 97: lane-filtering rates at 12 signals in Chiang Mai,
+  modelled in Vissim. MDPI refuses the session's client.
+- **Minh, Sano, Matsumoto (2012),** *Journal of Advanced Transportation*, doi 10.1002/atr.144: maneuvers in queues,
+  with a threshold distance. Subscribers only.
+
+### What could be taken (OWNER_SITTING item 62)
+
+- `reactionTime` 0.79 s on the rider preset, from Minh et al. (2007).
+- `filterStartGap` about 14 m from Eq. 18, flagged as the session's evaluation. MOTORCYCLES §9 needs it with
+  `filterBelowSpeed` (BA289), which has no source read, so it cannot ship alone.
