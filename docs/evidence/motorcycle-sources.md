@@ -140,3 +140,44 @@ MULTRA's `maxLateralSpeed` caps a move sideways (LATERAL §6), so it wants an up
 - The filtering keys and `desiredLateralPosition` still have no source.
 - **Also available:** the catalog's `motorcycle` type is 2.1 m × 0.8 m (`data/vehicle-types/motorcycle.json`), while
   this source measures 2.01 m × 0.73 m (medians). That is a separate change.
+
+## After item 61 (a) (D757): the cited rider preset
+
+Owner: "ตามแนะนำ" (item 61, option (a)). Preset:
+[`rider-lateral-cited.json`](../../data/driver-behaviour/presets/rider-lateral-cited.json), SHA-256
+`a254ba7ae19afd5b763d40e242d8af650d163024cb2c7fbf9cee6f33303604b1`. Uncalibrated, not validated, flagged uncertain;
+not loaded into projects (D176): copy it into a project's library to use it.
+
+| Keys | Value | Source |
+|---|---|---|
+| `lateralMinDistanceStanding` | 0.36 m | Wong, Lee and Chen (2016) Figure 11, P5 below 20 km/h, read from the bars (item 60) |
+| `lateralMinDistanceAt50` | 0.60 m | The same, P5 at 40–60 km/h (item 60) |
+| `maxLateralSpeed` | 0.6 m/s | Agrawal et al. (2026) Figure 8c, the upper end of the stream's lateral speeds at low density (item 61) |
+| The `w74` keys | as `w74-sumo-defaults.json` | SUMO's defaults ([w74-preset](w74-preset.md)); a car's, not measured on riders |
+
+- **Why `w74`:** a preset is a whole behaviour, and the only cited longitudinal values in `data/` are SUMO's
+  (D176). The prototype's `default.json` values cite nothing (D178). No source read gives a rider's
+  following parameters, so the longitudinal half is a car's, and is flagged as such.
+- **Left out:** `filterBelowSpeed`, `filterStartGap`, `desiredLateralPosition` (no source). Without them a rider
+  keeps LATERAL §6's clearances but does not filter (MOTORCYCLES §4).
+- **Test:** `lateralcodec.the_cited_rider_preset_is_valid_and_not_in_the_auto_loaded_catalog`.
+
+### The motorcycle lab with the cited lateral values (a probe, not shipped)
+
+The lab's rider behaviour with its three LATERAL §9 placeholders (0.2 / 0.5 m, 1.0 m/s) replaced by the cited ones
+(0.36 / 0.60 m, 0.6 m/s), filtering keys kept as the lab's placeholders. Each scene alone, 900 s, seeds 42–51 summed,
+with BA301's counts. A scratch test, removed after the run; the lab's file is unchanged.
+
+| Scene | Values | Departed = arrived | Clamps | Removed | Overlap | Rider-ticks | Sharing ticks | Kerb ticks |
+|---|---|---|---|---|---|---|---|---|
+| 1, queue | lab | 2,477 | 325 | 0 | no | 589,197 | 33,216 | 395,627 |
+| 1, queue | cited | 2,477 | 406 | 0 | no | 594,227 | 22,913 | 390,079 |
+| 2, wide lane | lab | 1,226 | 113 | 0 | no | 310,627 | 21,164 | 195,313 |
+| 2, wide lane | cited | 1,226 | 145 | 0 | no | 314,202 | 18,620 | 179,854 |
+| 3, kerb | lab | 1,226 | 0 | 0 | no | 421,125 | 0 | 258,245 |
+| 3, kerb | cited | 1,226 | 0 | 0 | no | 421,062 | 0 | 258,915 |
+
+- Every vehicle arrives, none is removed, no body overlaps. Riders beside a car in one lane drop by 31 % (scene 1)
+  and 12 % (scene 2): wider clearances and a slower sideways rate leave fewer gaps a rider can take.
+- Safety clamps rise by 25 % and 28 %. That is MOTORCYCLE_LAB §4's known limit (a body beside a rider enters its
+  band as `dLat` grows with speed), now with a larger `dLat`. Not a validation of anything.

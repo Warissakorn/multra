@@ -222,7 +222,7 @@ A behaviour carrying any one of them must carry all three (`INVALID_BEHAVIOUR_PA
 path to the first missing key). The codec follows D136/D179: one key table read by the parser,
 the serializer and the range check. The schema is the next free number at implementation time,
 written only when used. Older files keep their bytes, and an older schema that carries a key is
-refused. No values are shipped in `data/`; only the lateral lab carries lab placeholders (D457). A preset follows D178's rule: cited standard values, flagged
+refused. No values are loaded from `data/`; only the lateral lab carries lab placeholders (D457). The one cited preset, `presets/rider-lateral-cited.json`, is not loaded (D757). A preset follows D178's rule: cited standard values, flagged
 uncertain.
 
 ## 10. Consumers

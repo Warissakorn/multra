@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D756)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D757)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -68,6 +68,9 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   Nothing ships without `maxLateralSpeed` and the filtering keys.
 - **Owner:** "ตามแนะนำ" (item 60 (a)). **D756:** the clearances are taken, flagged uncertain. Agrawal et al. (2026)
   read for `maxLateralSpeed`: no maximum, so item 61 proposes 0.6 m/s, the upper end of the stream's lateral speeds.
+- **Owner:** "ตามแนะนำ" (item 61 (a)). **D757:** the cited rider preset `rider-lateral-cited.json` (three lateral keys
+  on SUMO's `w74` defaults), not loaded, with a test. The lab with these values: all arrive, no overlap; fewer riders
+  share a lane (−31 % / −12 %) and clamps rise (+25 % / +28 %).
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 

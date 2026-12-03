@@ -349,7 +349,8 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     - **(c)** wait for a source that gives a maximum, or the owner's own data.
 
     *Session's recommendation:* (a), with the preset carrying only LATERAL §9's three keys. Filtering stays a lab
-    feature until `filterBelowSpeed` and `filterStartGap` have a source.
+    feature until `filterBelowSpeed` and `filterStartGap` have a source. *Owner:* **"ตามแนะนำ", 2026-12-03: (a)
+    (D757).** Closed: `data/driver-behaviour/presets/rider-lateral-cited.json`.
 
 ## C–I — on the Windows machine
 

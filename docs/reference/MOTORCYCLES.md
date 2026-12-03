@@ -199,7 +199,7 @@ None ship with this contract (D178):
 spacing between two motorcycles only (Hanoi, 12.5–38.7 km/h), with no body width and nothing beside cars. That is no
 preset for §6's keys, but a check for two riders abreast. Wong, Lee and Chen (2016, D755) give a rider's lateral
 spacing to the vehicle beside it by speed: its lower tail is a candidate for LATERAL §6's clearances (OWNER_SITTING
-item 60, taken as 0.36 / 0.60 m by D756). `maxLateralSpeed` is item 61. No source yet for the filtering keys.
+item 60, taken as 0.36 / 0.60 m by D756). `maxLateralSpeed` 0.6 m/s is from Agrawal et al. (2026) (item 61, D757). The cited rider preset `data/driver-behaviour/presets/rider-lateral-cited.json` carries these three keys on SUMO's `w74` defaults, not loaded. No source yet for the filtering keys.
 
 Candidate sources found 2026-12-03 (Minh 2005 read since, D754; the rest not read):
 - Minh, C. C., Sano, K., Matsumoto, S. (2005). Characteristics of passing and paired riding maneuvers of
