@@ -81,6 +81,17 @@ bool CellEditing::eventFilter(QObject* object,QEvent* event) {
         if(event->type()==QEvent::MouseButtonPress)select(cell,Qt::MouseFocusReason);
         return true;
     }
+    case QEvent::MouseMove: {
+        // Owner on package 162: "การชี้ทำให้ตารางเข้าสู่สถานะเลือก". QAbstractItemView::mouseMoveEvent calls edit() for
+        // the cell under the pointer, and edit() focuses a cell's widget whatever the trigger: the pointer over the
+        // view's own pixels beside a field (a grid line, the cell's edge) made that field current. Over a cell with a
+        // field the view has nothing else to do on a move without a button, so the move stops here.
+        const auto* move=static_cast<QMouseEvent*>(event);
+        if(move->buttons()!=Qt::NoButton)return false;
+        auto* table=widget->parentWidget()?qobject_cast<QTableView*>(widget->parentWidget()):nullptr;
+        if(!table || widget!=table->viewport())return false;
+        return cellOf(table->indexWidget(table->indexAt(move->position().toPoint()))).field!=nullptr;
+    }
     case QEvent::MouseButtonDblClick: {
         if(inside(widget))return false;
         const auto cell=cellOf(widget);if(!cell.field)return false;

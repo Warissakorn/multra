@@ -64,6 +64,18 @@ void cellFieldLook(QWidget& window) {
         require(shot(field)==before,"The pointer over a table field changed it");
         field->setAttribute(Qt::WA_UnderMouse,false);
     }
+    // Owner on package 162, the pointer only: "การชี้ทำให้ตารางเข้าสู่สถานะเลือก". The pointer over the table's own
+    // pixels (a grid line beside a field) made the view focus that cell's field. It selects and opens nothing.
+    table->clearFocus();table->setCurrentIndex({});settle();
+    for(int c=0;c<3;++c) {
+        const auto cell=table->visualRect(table->model()->index(0,c));
+        for(const QPoint at:{QPoint(cell.right()+1,cell.center().y()),QPoint(cell.center().x(),cell.bottom()+1),cell.center()})
+            {QMouseEvent move(QEvent::MouseMove,QPointF(at),table->viewport()->mapToGlobal(QPointF(at)),Qt::NoButton,Qt::NoButton,Qt::NoModifier);
+             QApplication::sendEvent(table->viewport(),&move);}
+        settle();
+    }
+    require(!edit->hasFocus()&&!combo->hasFocus()&&!spin->hasFocus()&&!table->currentIndex().isValid(),
+            "The pointer alone selected a cell or opened its field");
     // D770 (owner: "แบบ Excel"): a click selects the cell; a double click, F2 or typing edits it.
     QTest::mouseClick(edit,Qt::LeftButton);settle();
     require(!edit->hasFocus()&&table->hasFocus()&&table->currentIndex()==table->model()->index(0,0)&&plain(shot(edit),0,2),
