@@ -142,6 +142,9 @@ int main(int argc,char** argv) {
             require(ok->isEnabled(),"A template's own timing was refused");
             auto* amber=qobject_cast<QDoubleSpinBox*>(groups->cellWidget(3,4));
             require(cellFields::idle(amber),"A signal group's time reads as an open field before it is clicked (D765)");
+            // D770, the owner's screenshot: a click on a group's time selects its cell and opens nothing.
+            QTest::mouseClick(amber,Qt::LeftButton);QApplication::processEvents();
+            require(groups->hasFocus()&&groups->currentIndex()==groups->model()->index(3,4)&&cellFields::idle(amber),"A click opened a signal group's time");
             amber->setValue(200);QApplication::processEvents();
             require(!ok->isEnabled() && !status->text().isEmpty(),"A group overflowing the cycle was not flagged before OK");
             amber->setValue(3);QApplication::processEvents();

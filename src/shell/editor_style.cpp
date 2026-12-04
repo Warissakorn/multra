@@ -150,7 +150,7 @@ QString editorStyleSheet() {
         QTableView QComboBox, QTableView QAbstractSpinBox, QTableView QLineEdit { min-height: 0; max-height: 9999px; border-radius: 0; }
         QTableView QComboBox:focus, QTableView QAbstractSpinBox:focus, QTableView QLineEdit:focus { min-height: 0; max-height: 9999px; }
         /* D765 (owner on package 159: "แบบ Excel"): a field set on a cell reads as the cell's value, Excel-like -- no frame,
-           arrow or step buttons, and the pointer over it changes nothing; a click (or Tab) makes it the editor, with
+           arrow or step buttons, and the pointer over it changes nothing; a double click, F2 or typing (D770) makes it the editor, with
            the focus frame, and leaving it keeps the value. An invalid value keeps its red frame. */
         QTableView QLineEdit, QTableView QComboBox, QTableView QAbstractSpinBox,
         QTableView QLineEdit:hover:!focus, QTableView QComboBox:hover:!focus, QTableView QAbstractSpinBox:hover:!focus { border: 1px solid transparent; background: transparent; }

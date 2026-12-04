@@ -83,6 +83,7 @@ The other headers:
 | `results_levels.*` | The Results level picker: one level's tabs at a time, tabs without data left out, jumps pick their level (D497) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `results_csv_source.hpp` | `ResultsCsvSource`: a Results tab that exports its own CSV (`csv()`, `protectedExportCode()`); Export and Copy ask the tab on show, so a new one needs no `EditorWindow` edit (D714) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `editor_interaction.*` | Application-wide input behaviour installed once, covering modal dialogs | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
+| `cell_editing.*` | `CellEditing`: a field on a table cell is edited as Excel edits a cell -- click selects, double click, F2 or typing edits, Enter keeps, Esc restores (D770) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `message_label.*` | The one-row, closable message line under the canvas | [D429](../../docs/decisions/RECORD-D400-D599.md#d429) |
 | `editor_storage.*` | Atomic replacement and exact Save bytes shared with analysis snapshots; refuses an export over the active project or recovery file | [NETWORK_EDITOR](../../docs/reference/NETWORK_EDITOR.md) |
 | `legacy_storage.*` | The one-time move of per-user folders from the earlier application name | [D286](../../docs/decisions/RECORD-D200-D399.md#d286) |

@@ -109,7 +109,7 @@ void run(const std::filesystem::path& data,const QString& lang){
     modal(w,"editorEditSpeedDecision",[](QDialog& form){requireFitsScreen(form);form.reject();});
     QWidget host;const auto text=[](const char* key){return QString::fromLatin1(key);};auto lanes=junctionLaneWidgets(&host,{{"F",false,{}},{"T",false,{}},{"K",false,{}}},DrivingSide::left,"auditLanes",text,[]{});
     host.resize(600,250);lanes.body->resize(600,250);host.show();host.activateWindow();settle();check(lanes.body->isVisible(),"Visible-row forcing");check(lanes.table->currentRow()==2,"Last-row forcing");
-    auto* laneChoice=qobject_cast<QComboBox*>(lanes.table->cellWidget(0,0));QTest::mouseClick(laneChoice,Qt::LeftButton);settle();
+    auto* laneChoice=qobject_cast<QComboBox*>(lanes.table->cellWidget(0,0));QTest::mouseDClick(laneChoice,Qt::LeftButton);settle(); // D770: a double click edits
     auto* choices=laneChoice->view();check(choices->isVisible(),"Combo-popup forcing");
     QTest::mouseClick(choices->viewport(),Qt::LeftButton,Qt::NoModifier,choices->visualRect(choices->model()->index(1,0)).center());settle();
     check(lanes.table->currentRow()==0,"Popup selection moved the active row");

@@ -236,3 +236,6 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D765](RECORD.md#d765) — Excel-style table fields: a cell field reads as its value until clicked (owner, #159)
 [D766](RECORD.md#d766) — D764 built: one group after Reset, "+" and title row, tabs below, a group's two sides
 - [D767](RECORD.md#d767) — signal heads on one stop line share one pole (the road's direction, not the path's)
+- [D768](RECORD.md#d768) — the Properties summary measures at the width with no scroll bar, so it no longer flickers
+- [D769](RECORD.md#d769) — the bottom group and page tabs a little larger
+- [D770](RECORD.md#d770) — a field on a table cell is edited as Excel edits a cell: click selects, double click, F2 or typing edits

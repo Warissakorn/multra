@@ -265,6 +265,12 @@ labels first when the table names its rows. A cell holding a tab, line break or 
 **Ctrl+A** in a focused multi-selection table selects every cell; elsewhere it keeps toggling the
 wireframe view.
 
+A field set on a cell (a value, choice or number inside a table: the OD grid, signal groups, procedure
+steps) reads as the cell's plain value and is edited as Excel edits a cell (D765, D770): the pointer
+changes nothing, a click selects the cell, and a double click, **F2** or typing opens it (typing
+replaces the value). **Enter** keeps the value and **Esc** restores it, both back to the selected cell;
+Tab moves the selection without opening a field.
+
 Compactness (D490): a fitted column is never narrower than its header in the header's own font
 (English headers are tracked capitals). The Objects group picker keeps its current language's
 width, so it never covers the first tab. The Tables layout gives the Objects panel ten and a half

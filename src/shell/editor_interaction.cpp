@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "cell_editing.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "editor_style.hpp"
 #include <QHeaderView>
@@ -338,6 +339,10 @@ private:
 }
 void installEditorInteraction() {
     static QPointer<EditorInteraction> interaction;
-    if(!interaction && qApp){interaction=new EditorInteraction(qApp);qApp->installEventFilter(interaction);}
+    if(!interaction && qApp){
+        interaction=new EditorInteraction(qApp);qApp->installEventFilter(interaction);
+        // D770: installed last, so it sees a cell field's click and focus first.
+        qApp->installEventFilter(new CellEditing(qApp));
+    }
 }
 }

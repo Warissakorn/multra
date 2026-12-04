@@ -30,6 +30,11 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 4. **F14** (D706): the Procedures dialog at 125 % and 150 %.
 5. **D767, signal poles:** open E32 and Run: does each approach show one pole for all its heads?
 
+Findings on #161 so far (2026-12-04): "แถบ Properties กระตุก" (video) -- D768; "แถบด้านล่างเล็ก ขยายอีกเล็กน้อย" -- D769;
+"การชี้ที่ตารางในหน้าตั้งสัญญานไฟ ยังทำให้เข้าสถานะแก้ไขอยู่ ช่วยตรวจสอบตารางอื่นๆที่ผิดพลาดคล้ายกันอย่างละเอียด" and
+"หน้า Procedure ตารางที่เป็น Dropdown ยังเข้าสถานะแก้ไขข้อมูล โดยการชี้อยู่" -- the state shown follows one click; the owner chose
+"แบบ Excel (แนะนำ)", D770. Look again on the next package.
+
 **Package #159** (superseded by #160; [run](https://github.com/Warissakorn/multra/actions/runs/47064815300),
 `3ae9f38` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17) replaced
 #157 and carries everything since: D707–D754. Five items, in order (the rest of #157's list below waits for the next

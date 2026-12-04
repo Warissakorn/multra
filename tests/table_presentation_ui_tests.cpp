@@ -64,11 +64,26 @@ void cellFieldLook(QWidget& window) {
         require(shot(field)==before,"The pointer over a table field changed it");
         field->setAttribute(Qt::WA_UnderMouse,false);
     }
+    // D770 (owner: "แบบ Excel"): a click selects the cell; a double click, F2 or typing edits it.
     QTest::mouseClick(edit,Qt::LeftButton);settle();
-    require(edit->hasFocus()&&!plain(shot(edit),0,2),"A clicked table field has no focus frame");
-    combo->setFocus(Qt::MouseFocusReason);settle();
+    require(!edit->hasFocus()&&table->hasFocus()&&table->currentIndex()==table->model()->index(0,0)&&plain(shot(edit),0,2),
+            "A click on a table field opened it rather than select its cell");
+    QTest::mouseDClick(edit,Qt::LeftButton);settle();
+    require(edit->hasFocus()&&!plain(shot(edit),0,2),"A double-clicked table field has no focus frame");
+    QTest::keyClick(edit,Qt::Key_Escape);settle();
+    require(table->hasFocus()&&edit->text()=="12.50","Esc did not return to the cell with its value");
+    QTest::mouseClick(spin,Qt::LeftButton);settle();QTest::keyClicks(table,"7");settle();
+    require(spin->hasFocus()&&spin->value()==7,"Typing on a selected cell did not replace its value");
+    QTest::keyClick(spin,Qt::Key_Return);settle();
+    require(table->hasFocus()&&spin->value()==7&&table->currentIndex()==table->model()->index(0,2),"Enter did not keep the value and return to the cell");
+    QTest::keyClick(table,Qt::Key_F2);settle();require(spin->hasFocus(),"F2 did not edit the selected cell");
+    QTest::keyClicks(spin,"9");QTest::keyClick(spin,Qt::Key_Escape);settle();
+    require(table->hasFocus()&&spin->value()==7,"Esc did not restore the value");
+    QTest::mouseClick(edit,Qt::LeftButton);settle();QTest::keyClick(table,Qt::Key_Tab);settle();
+    require(!combo->hasFocus()&&table->hasFocus(),"Tab opened the next field rather than select its cell");
+    QTest::mouseDClick(combo,Qt::LeftButton);settle();combo->hidePopup();settle();
     require(!plain(shot(combo),combo->width()-22,combo->width()-1),"A clicked table combo has no arrow");
-    spin->setFocus(Qt::MouseFocusReason);settle();
+    QTest::mouseDClick(spin,Qt::LeftButton);settle();
     require(!plain(shot(spin),spin->width()-18,spin->width()-1),"A clicked table spin box has no buttons");
     edit->setProperty("validationState","invalid");edit->style()->unpolish(edit);edit->style()->polish(edit);settle();
     require(!plain(shot(edit),0,2),"An invalid table field lost its red frame");
