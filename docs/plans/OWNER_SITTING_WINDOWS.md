@@ -13,11 +13,12 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #164** ([run](https://github.com/Warissakorn/multra/actions/runs/47289662823),
-`d46bfef` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-04, both jobs passed, artifact `multra-windows-x64`): #163 (`d1dd372`)
-plus D772 (View → Objects on one press) and D773 (a group as short as dragged, page tabs in view). #163 replaced #162
+**Package for the next sitting: #165** ([run](https://github.com/Warissakorn/multra/actions/runs/47367428383),
+`717d006` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-04, both jobs passed, artifact `multra-windows-x64`): #164 (`d46bfef`)
+plus D774 (a selected cell draws its frame alone). #164 carried D772 (View → Objects on one press) and D773 (a group as
+short as dragged, page tabs in view) over #163 (`d1dd372`); #163 replaced #162
 (`33d8f98`, where the pointer alone still selected a cell: "การชี้ทำให้ตารางเข้าสู่สถานะเลือก", "แค่เลื่อนเมาส์ผ่าน ไม่ได้กด", D771)
-and carries D768–D771. Found on #163: "ต้องการ 2 ครั้ง แท็ป Object ถึงแสดงขึ้นมา" -- fixed by D772; "ต้องการให้ปรับขนาดให้แคปเท่าไหร่ก็ได้ ตามความต้องการของผู้ใช้" and "ต้องการให้แถบนี้ อยู่ติดกับอีกแถบเลย ไม่ต้องเลื่อนลงมาเพื่อหา" -- D773; both in #164. On #164: "สถานะเลือกในตารางนี้ ขึ้นผิดตำแหน่ง ไม่ตรงช่อง" (OD grid) -- D774, in the next package. Items 1–5 below, then: (6) D770/D771, any table with fields (signal groups, Procedures, OD
+and carries D768–D771. Found on #163: "ต้องการ 2 ครั้ง แท็ป Object ถึงแสดงขึ้นมา" -- fixed by D772; "ต้องการให้ปรับขนาดให้แคปเท่าไหร่ก็ได้ ตามความต้องการของผู้ใช้" and "ต้องการให้แถบนี้ อยู่ติดกับอีกแถบเลย ไม่ต้องเลื่อนลงมาเพื่อหา" -- D773; both in #164. On #164: "สถานะเลือกในตารางนี้ ขึ้นผิดตำแหน่ง ไม่ตรงช่อง" (OD grid) -- D774, in #165. Also on #164 (signal groups): "การคลิกที่ตารางนี้ เมื่อขึ้นสถานะการเลือก กรอบแสดงการเลือกก็ยังไม่ตรง" -- the frame offset is not reproduced offscreen; on #165, check it and note the Windows Scale. Items 1–5 below, then: (6) D770/D771, any table with fields (signal groups, Procedures, OD
 grid): does moving the pointer over it, grid lines included, select nothing; does a click only select the cell, and do a double click, F2 or typing edit it, Enter keep and
 Esc restore? (7) D768: does Properties stay still on a short panel? (8) D769: are the bottom tabs the right size?
 
