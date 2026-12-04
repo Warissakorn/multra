@@ -15,6 +15,7 @@
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QTest>
+#include <QScrollArea>
 #include <filesystem>
 #include <iostream>
 #include <set>
@@ -69,6 +70,20 @@ int main(int argc,char** argv) {
             objects->trigger();settle();require(anyShown()==before&&objects->isChecked()==before,"A second press did not turn them back");
         }
         window.openFile(QString::fromStdString((data/"scenarios/crossing.json").string()));settle();
+        { // Owner on package 163: "ต้องการให้ปรับขนาดให้แคปเท่าไหร่ก็ได้ ตามความต้องการของผู้ใช้" and "ต้องการให้แถบนี้ อยู่ติดกับ
+          // อีกแถบเลย ไม่ต้องเลื่อนลงมาเพื่อหา": a group shrinks as far as it is dragged, its page tabs always in view.
+            trigger(window,"editorWorkspaceTables");raise(window,"editorObjectGroupControl");
+            auto* control=dock(window,"editorObjectGroupControl");auto* tabs=strip(window,"editorObjectGroupControl");
+            auto* view=window.findChild<QDockWidget*>("editorCanvasDock");
+            for(int pass=0;pass<4;++pass){window.resizeDocks({view,control},{view->height()+control->height()-100,100},Qt::Vertical);settle();}
+            const int smallest=control->height();
+            const QRect bar(tabs->tabBar()->mapTo(control,QPoint()),tabs->tabBar()->size());
+            if(smallest>140||!control->rect().contains(bar)||!tabs->tabBar()->isVisible())
+                std::cerr<<"Control dock "<<smallest<<" px, page tabs at "<<bar.y()<<"+"<<bar.height()<<std::endl;
+            require(smallest<=140,"A task group cannot be made short");
+            require(tabs->tabBar()->isVisible()&&control->rect().contains(bar),"A short task group hides its page tabs");
+            trigger(window,"editorWorkspaceTables");
+        }
         auto* language=item<QComboBox>(window,"editorLanguage");auto* canvas=window.canvas();
         require(!window.findChild<QComboBox*>("editorObjectGroup")&&!window.findChild<QDockWidget*>("editorObjectsDock"),
                 "The single Objects dock or its group picker is still built");

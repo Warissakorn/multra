@@ -16,7 +16,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 **Package for the next sitting: #163** ([run](https://github.com/Warissakorn/multra/actions/runs/47279668226),
 `d1dd372` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-04, both jobs passed, artifact `multra-windows-x64`). It replaces #162
 (`33d8f98`, where the pointer alone still selected a cell: "การชี้ทำให้ตารางเข้าสู่สถานะเลือก", "แค่เลื่อนเมาส์ผ่าน ไม่ได้กด", D771)
-and carries D768–D771. Found on #163: "ต้องการ 2 ครั้ง แท็ป Object ถึงแสดงขึ้นมา" -- fixed by D772, in the next package. Items 1–5 below, then: (6) D770/D771, any table with fields (signal groups, Procedures, OD
+and carries D768–D771. Found on #163: "ต้องการ 2 ครั้ง แท็ป Object ถึงแสดงขึ้นมา" -- fixed by D772; "ต้องการให้ปรับขนาดให้แคปเท่าไหร่ก็ได้ ตามความต้องการของผู้ใช้" and "ต้องการให้แถบนี้ อยู่ติดกับอีกแถบเลย ไม่ต้องเลื่อนลงมาเพื่อหา" -- D773; both in the next package. Items 1–5 below, then: (6) D770/D771, any table with fields (signal groups, Procedures, OD
 grid): does moving the pointer over it, grid lines included, select nothing; does a click only select the cell, and do a double click, F2 or typing edit it, Enter keep and
 Esc restore? (7) D768: does Properties stay still on a short panel? (8) D769: are the bottom tabs the right size?
 

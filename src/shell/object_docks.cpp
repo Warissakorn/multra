@@ -95,8 +95,10 @@ ObjectDocks::ObjectDocks(QMainWindow& window) : window_(window) {
         const std::string key = group;
         connections_.push_back(QObject::connect(join, &QToolButton::clicked, join, [this, key] { joinBeside(key); }));
         for (auto* side : {strip, beside}) {
-            connections_.push_back(QObject::connect(side, &QTabWidget::currentChanged, side, [this, side](int index) {
+            connections_.push_back(QObject::connect(side, &QTabWidget::currentChanged, side, [this, side, scroll, body](int index) {
                 sizeTabPages(side);
+                // The group is never shorter than its tab bars need, so a short group still shows them whole.
+                scroll->setMinimumHeight(body->minimumSizeHint().height());
                 if (index < 0) return;
                 for (const auto& changed : changed_) changed(side->widget(index));
             }));
@@ -142,6 +144,10 @@ void ObjectDocks::add(QWidget* page, const std::string& key) {
     auto* strip = host(key);
     if (!pages_.emplace(key, page).second) throw std::logic_error("An Objects page was registered twice");
     strip->addTab(page, QString());
+    // Owner on package 163: "ต้องการให้ปรับขนาดให้แคปเท่าไหร่ก็ได้ ตามความต้องการของผู้ใช้", the page tabs in view. A page
+    // gives way below its layout's minimum (its table shrinks, then clips); the tab bars below it stay. Its
+    // size hint, and so the group's first height, is unchanged.
+    page->setMinimumHeight(1);
 }
 QWidget* ObjectDocks::page(const std::string& key) const { return pages_.at(key); }
 QTabWidget* ObjectDocks::stripOf(const QWidget* page) const {

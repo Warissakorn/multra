@@ -219,6 +219,7 @@ A manual choice remains through task switches and window resizing (D432, amendin
   D764 (owner): one group is open after Reset (Network); the "+" on a group's title row, View → Objects and
   problems, or a jump to a page (a tool, Show in table, a failed check or run, D194) calls another up, stacked with
   the open ones. The group tabs and each group's page tabs sit below the table, small, like Excel's sheet tabs.
+  A group can be dragged as short as wanted: its table gives way and the page tabs stay in view (D773).
   Every group has its own title row (name, "+", float, close): dragging it moves the whole stack, dragging a group
   tab moves that group alone (D763). A page tab's menu "Show beside", or dropping the tab on the right half, shows
   it on the group's right side (Links beside Connectors); "Move back" or the right side's close returns it. Two
