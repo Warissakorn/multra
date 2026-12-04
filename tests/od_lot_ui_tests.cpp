@@ -96,6 +96,16 @@ int main(int argc, char** argv) {
                 QApplication::processEvents(); auto* focus = QApplication::focusWidget();
                 require(!focus || !child<QTableWidget>(d, "editorOdGrid")->viewport()->isAncestorOf(focus), "The OD grid opened with a cell in its editor");
                 require(cellFields::idle(cell(d, "editorOdGrid", 0, 1)), "An OD cell reads as an open field before it is clicked");
+                // Owner on package 164: "สถานะเลือกในตารางนี้ ขึ้นผิดตำแหน่ง ไม่ตรงช่อง". A clicked cell is framed, with no
+                // second box drawn inside the frame by the view.
+                auto* grid = child<QTableWidget>(d, "editorOdGrid"); auto* field = cell(d, "editorOdGrid", 1, 0);
+                QTest::mouseClick(field, Qt::LeftButton); QApplication::processEvents();
+                require(grid->currentIndex() == grid->model()->index(1, 0), "A click did not select its OD cell");
+                field->hide(); QApplication::processEvents();
+                const auto rect = grid->visualRect(grid->currentIndex());
+                const auto shot = grid->viewport()->grab(rect).toImage();
+                require(cellFields::plain(shot, 3, shot.width() - 3), "The selected OD cell draws a box inside its frame");
+                field->show(); QApplication::processEvents();
             }
             child<QDoubleSpinBox>(d, "editorOdEnd")->setValue(600);
             cell(d, "editorOdGrid", 0, 1)->setValue(40); // town -> site

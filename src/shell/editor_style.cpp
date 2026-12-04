@@ -133,12 +133,15 @@ QString editorStyleSheet() {
         QTreeWidget::item:selected:first, QTreeWidget::item:selected:only-one, QListWidget::item:selected { border-left: 2px solid palette(highlight); }
         QTreeWidget::branch:selected { background: palette(mid); border: 0; }
         QTreeWidget::item:focus:!selected, QListWidget::item:focus:!selected { border: 1px solid palette(highlight); }
-        QTableView { background: palette(base); alternate-background-color: palette(window); border: 1px solid palette(dark); selection-background-color: palette(mid); selection-color: palette(text); gridline-color: palette(mid); }
+        QTableView { background: palette(base); alternate-background-color: palette(window); border: 1px solid palette(dark); selection-background-color: palette(mid); selection-color: palette(text); gridline-color: palette(mid); outline: 0; }
         /* D490: a spreadsheet grid -- the view draws every cell line, the current cell has a frame,
            the row header numbers rows and a selected cell lights its row and column headers. */
         QTableView::item { min-height: @controlContentpx; padding: @padYpx @space1px; }
         QTableView::item:hover { background: palette(midlight); }
-        QTableView::item:focus { border: 2px solid palette(highlight); }
+        /* Owner on package 164, the OD grid: "สถานะเลือกในตารางนี้ ขึ้นผิดตำแหน่ง ไม่ตรงช่อง". Inside the 2 px frame Qt drew its
+           focus rectangle (now off: outline 0 on QTableView) over the selection fill, a second box out of line with the
+           field on the cell. The current cell is drawn as Excel's active cell: the frame alone, on the plain cell. */
+        QTableView::item:focus { border: 2px solid palette(highlight); background: transparent; }
         QHeaderView::section { min-height: @controlContentpx; background: palette(window); color: palette(text); border: 0; border-right: 1px solid palette(mid); border-bottom: 1px solid palette(mid); padding: @padYpx @space2px; font-size: @fontLabelpx; font-weight: 600; }
         QHeaderView::section:vertical { padding: 0 @space1px; color: palette(window-text); font-weight: 400; }
         QHeaderView::section:checked { background: palette(mid); color: palette(text); }

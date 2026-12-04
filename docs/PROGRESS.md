@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D773)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D774)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -92,7 +92,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Owner on #161:** Properties flickered (D768: the summary measures without its scroll bar); bottom tabs a little
   larger (D769); a click opened a table field, "แบบ Excel (แนะนำ)" (D770: click selects, double click/F2/typing edits). Package #162 (`33d8f98`, both jobs passed).
 - **D771:** on #162 the pointer alone still selected a cell ("แค่เลื่อนเมาส์ผ่าน ไม่ได้กด"): the view focused a cell's field on a mouse move; stopped. Package #163 (`d1dd372`, both jobs passed).
-- **D772:** View → Objects needed two presses ("ต้องการ 2 ครั้ง"); its tick was stale at startup; a press now turns the groups over. **D773:** a group shrinks as far as dragged, page tabs in view. Package #164 (`d46bfef`, both jobs passed).
+- **D772:** View → Objects needed two presses ("ต้องการ 2 ครั้ง"); its tick was stale at startup; a press now turns the groups over. **D773:** a group shrinks as far as dragged, page tabs in view. Package #164 (`d46bfef`, both jobs passed). **D774:** a selected cell draws its frame alone (the OD grid's inner box).
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 
