@@ -38,7 +38,11 @@ public:
     QSize sizeHint() const override {
         auto size=QScrollArea::sizeHint();
         const int limit=std::max(120,parentWidget()->height()*2/5);
-        const int full=widget()->sizeHint().height();
+        // The owner's video ("แถบ Properties กระตุก"): measured at the current wrap, the summary line's
+        // second line came with the scroll bar and went with it, so the height asked for flipped without
+        // end. Measured at the width with no scroll bar, the height asked for cannot depend on the bar.
+        const int room=width()-2*frameWidth();
+        const int full=widget()->hasHeightForWidth()&&room>0?widget()->heightForWidth(room):widget()->sizeHint().height();
         if(full<=limit){size.setHeight(full);return size;}
         // D463: a clipped summary ends on a whole row, never through the middle of a field.
         std::vector<QRect> rows;

@@ -90,8 +90,9 @@ QString editorStyleSheet() {
         QTabBar::tab:focus { color: palette(highlight); }
         /* D764 (owner): a group's page tabs and the group tabs sit below the table, small, like Excel's sheet tabs. */
         /* The size on the bar, not the tab: a tab's own font-size is drawn but not measured, so labels were cut. */
-        QMainWindow > QTabBar, QTabWidget[editorSheetTabs="true"] > QTabBar { font-size: @fontLabelpx; }
-        QMainWindow > QTabBar::tab, QTabWidget[editorSheetTabs="true"] > QTabBar::tab { min-height: 0; padding: 1px @space2px; border-bottom: 0; border-top: 2px solid transparent; }
+        /* Owner on package 161: "แถบด้านล่างเล็ก ขยายอีกเล็กน้อย" -- the body size and 3 px more height. */
+        QMainWindow > QTabBar, QTabWidget[editorSheetTabs="true"] > QTabBar { font-size: @fontBodypx; }
+        QMainWindow > QTabBar::tab, QTabWidget[editorSheetTabs="true"] > QTabBar::tab { min-height: 0; padding: 2px @space2px; border-bottom: 0; border-top: 2px solid transparent; }
         QMainWindow > QTabBar::tab:selected, QTabWidget[editorSheetTabs="true"] > QTabBar::tab:selected { border-bottom: 0; border-top: 2px solid palette(highlight); }
         QWidget#editorDockTitle { background: palette(window); border-bottom: 1px solid palette(mid); }
         QLabel#editorDockTitleName { font-size: @fontBodypx; font-weight: 600; color: palette(text); }
