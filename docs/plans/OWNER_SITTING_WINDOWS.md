@@ -13,9 +13,13 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #161** ([run](https://github.com/Warissakorn/multra/actions/runs/47129625470),
-`46c6000` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-03, both jobs passed, artifact `multra-windows-x64`, kept to 2026-12-17). It replaces #160
-(`f7fd291`) and carries #159's fixes, D762–D767. Five items, in order:
+**Package for the next sitting: #162** ([run](https://github.com/Warissakorn/multra/actions/runs/47251815959),
+`33d8f98` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-04, both jobs passed, artifact `multra-windows-x64`). It replaces #161
+(`46c6000`) and adds #161's fixes, D768–D770. Items 1–5 below, then: (6) D770, any table with fields (signal groups,
+Procedures, OD grid): does a click only select the cell, and do a double click, F2 or typing edit it, Enter keep and
+Esc restore? (7) D768: does Properties stay still on a short panel? (8) D769: are the bottom tabs the right size?
+
+**Package #161** (superseded by #162) carried #159's fixes, D762–D767. Five items, in order:
 
 1. **D762, the wheel on tabs:** scroll over any tab bar (Node analysis, Properties, the group and page tabs): does the
    page stay?
