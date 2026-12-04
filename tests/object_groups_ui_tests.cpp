@@ -61,6 +61,13 @@ int main(int argc,char** argv) {
     try {
         require(argc>=2,"Expected data directory");const std::filesystem::path data(argv[1]);
         EditorWindow window(data);window.resize(1360,860);window.show();settle();
+        { // Owner on package 163: "ต้องการ 2 ครั้ง แท็ป Object ถึงแสดงขึ้นมา". One press opens the groups, one closes them.
+            auto* objects=item<QAction>(window,"editorObjects");
+            const auto anyShown=[&]{for(auto* d:window.findChildren<QDockWidget*>())if(d->objectName().startsWith("editorObjectGroup")&&d->isVisible())return true;return false;};
+            const bool before=anyShown();objects->trigger();settle();
+            require(anyShown()!=before&&objects->isChecked()==anyShown(),"One press of View → Objects did not turn the groups over");
+            objects->trigger();settle();require(anyShown()==before&&objects->isChecked()==before,"A second press did not turn them back");
+        }
         window.openFile(QString::fromStdString((data/"scenarios/crossing.json").string()));settle();
         auto* language=item<QComboBox>(window,"editorLanguage");auto* canvas=window.canvas();
         require(!window.findChild<QComboBox*>("editorObjectGroup")&&!window.findChild<QDockWidget*>("editorObjectsDock"),

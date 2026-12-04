@@ -240,3 +240,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D769](RECORD.md#d769) — the bottom group and page tabs a little larger
 - [D770](RECORD.md#d770) — a field on a table cell is edited as Excel edits a cell: click selects, double click, F2 or typing edits
 - [D771](RECORD.md#d771) — the pointer alone selects no cell: a move over a table beside a field no longer focuses it
+- [D772](RECORD.md#d772) — View → Objects opens on the first press (its tick was stale at startup)

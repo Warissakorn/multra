@@ -225,7 +225,13 @@ QDockWidget* ObjectDocks::dock(const std::string& group) const {
 }
 void ObjectDocks::bindOpenAction(QAction* action) {
     action->setCheckable(true); action->setChecked(anyOpen());
-    connections_.push_back(QObject::connect(action, &QAction::toggled, action, [this](bool open) { if (open != anyOpen()) setOpen(open); }));
+    // Owner on package 163: "ต้องการ 2 ครั้ง แท็ป Object ถึงแสดงขึ้นมา". Groups hidden before the window was shown
+    // (a workspace preset at startup) send no visibilityChanged, so the tick could say open with none open and
+    // the first press only cleared it. A press now turns what is on screen over, and the tick follows.
+    connections_.push_back(QObject::connect(action, &QAction::toggled, action, [this, action] {
+        setOpen(!anyOpen());
+        const QSignalBlocker quiet(action); action->setChecked(anyOpen());
+    }));
     for (auto* dock : docks_)
         connections_.push_back(QObject::connect(dock, &QDockWidget::visibilityChanged, action, [this, action] {
             const QSignalBlocker quiet(action); action->setChecked(anyOpen());
