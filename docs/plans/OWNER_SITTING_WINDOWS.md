@@ -13,9 +13,13 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #166** ([run](https://github.com/Warissakorn/multra/actions/runs/47491440828),
-`2f8be9e` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-05, both jobs passed, artifact `multra-windows-x64`): #165 (`717d006`)
-plus D775–D778 (checks (a)–(d) below). #165 added D774 (a selected cell draws its frame alone) to #164 (`d46bfef`).
+**Package for the next sitting: #168** ([run](https://github.com/Warissakorn/multra/actions/runs/47523384361),
+`665bde0` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-05, both jobs passed, artifact `multra-windows-x64`): #166 plus
+D779 (a table cell's widgets in one module, no behaviour change) and D780 (the code-review fixes: F4 alone opens a
+list, Esc on a typed list restores its item, a cell click closes the help popup). On it: (e) the table rules of #166
+-- click, double click, lists, Esc/Enter, F4 -- unchanged? #167 (`561c0e1`, D779 alone) was built and is superseded.
+#166 (`2f8be9e`, run 47491440828) carried D775–D778 over #165 (`717d006`)
+(checks (a)–(d) below). #165 added D774 (a selected cell draws its frame alone) to #164 (`d46bfef`).
 #164 carried D772 (View → Objects on one press) and D773 (a group as
 short as dragged, page tabs in view) over #163 (`d1dd372`); #163 replaced #162
 (`33d8f98`, where the pointer alone still selected a cell: "การชี้ทำให้ตารางเข้าสู่สถานะเลือก", "แค่เลื่อนเมาส์ผ่าน ไม่ได้กด", D771)
