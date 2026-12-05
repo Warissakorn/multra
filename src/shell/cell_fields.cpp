@@ -7,7 +7,9 @@
 #include <QLineEdit>
 #include <QPointer>
 #include <QTableView>
+#include <QPersistentModelIndex>
 #include <QVariant>
+#include <vector>
 #include <algorithm>
 
 namespace multra {
@@ -26,12 +28,22 @@ Cell onCell(QWidget* widget) {
         auto* model=table->model();if(!model)return {};
         // D681: a widget set on a cell names its own cell. Where it sits names it once the table lays it out; a row
         // just added (junction lanes) is found by the table's record. A delegate's editor goes by where it sits.
+        // Each widget remembers its cell from the last full look, a persistent index that follows rows added above it;
+        // one look records every widget's cell, so a grid of n cells costs one pass, not one per widget.
+        const auto known=at->property("editorCellIndex").value<QPersistentModelIndex>();
+        if(known.isValid() && known.model()==model && table->indexWidget(known)==at)return {table,at,known};
         QModelIndex index=table->indexAt(at->geometry().center());
         if(!index.isValid() || table->indexWidget(index)!=at) {
-            const auto root=table->rootIndex();
+            const auto root=table->rootIndex();QModelIndex found;
             for(int r=0;r<model->rowCount(root);++r)
-                for(int c=0;c<model->columnCount(root);++c)
-                    if(table->indexWidget(model->index(r,c,root))==at)return {table,at,model->index(r,c,root)};
+                for(int c=0;c<model->columnCount(root);++c) {
+                    const auto cell=model->index(r,c,root);
+                    if(auto* held=table->indexWidget(cell)) {
+                        held->setProperty("editorCellIndex",QVariant::fromValue(QPersistentModelIndex(cell)));
+                        if(held==at)found=cell;
+                    }
+                }
+            if(found.isValid())return {table,at,found};
         }
         return {table,at,index};
     }
@@ -52,22 +64,22 @@ bool moving=false; // the view focuses a cell's widget when its current cell mov
 void makeCurrent(const Cell& cell) {
     if(!moving && cell.index.isValid() && cell.index!=cell.table->currentIndex()){moving=true;cell.table->setCurrentIndex(cell.index);moving=false;}
 }
-// The property Esc restores.
-const char* valueOf(const QWidget* field) {
-    if(auto* combo=qobject_cast<const QComboBox*>(field))return combo->isEditable()?"currentText":"currentIndex";
-    if(qobject_cast<const QLineEdit*>(field))return "text";
-    for(const char* name:{"value","dateTime"})if(field->metaObject()->indexOfProperty(name)>=0)return name;
-    return nullptr;
+// The properties Esc restores, in order: a typed list's item, then its text.
+std::vector<const char*> valuesOf(const QWidget* field) {
+    if(auto* combo=qobject_cast<const QComboBox*>(field))return combo->isEditable()?std::vector<const char*>{"currentIndex","currentText"}:std::vector<const char*>{"currentIndex"};
+    if(qobject_cast<const QLineEdit*>(field))return {"text"};
+    for(const char* name:{"value","dateTime"})if(field->metaObject()->indexOfProperty(name)>=0)return {name};
+    return {};
 }
 QPointer<QWidget> editing; // the field the user asked to edit
-QVariant original;         // its value when the edit began
+std::vector<QVariant> original; // its value when the edit began
 bool inside(const QWidget* widget) { return editing && (widget==editing || editing->isAncestorOf(widget)); }
 void select(const Cell& cell,Qt::FocusReason reason) {
     editing=nullptr;makeCurrent(cell);cell.table->setFocus(reason);
 }
 void begin(const Cell& cell,bool replace) {
     editing=cell.field;
-    if(const char* name=valueOf(cell.field))original=cell.field->property(name);
+    original.clear();for(const char* name:valuesOf(cell.field))original.push_back(cell.field->property(name));
     cell.field->setFocus(Qt::OtherFocusReason);
     // D778: a list you can also type in (Procedures' inputs) is edited as text, the list a press away.
     if(auto* combo=qobject_cast<QComboBox*>(cell.field);combo&&!combo->isEditable()){if(!replace)combo->showPopup();return;}
@@ -79,7 +91,10 @@ void open(const Cell& cell) {
     begin(cell,true);if(auto* combo=qobject_cast<QComboBox*>(cell.field))combo->showPopup();
 }
 void finish(const Cell& cell,bool restore) {
-    if(restore)if(const char* name=valueOf(cell.field))cell.field->setProperty(name,original);
+    if(restore) {
+        const auto names=valuesOf(cell.field);
+        for(std::size_t i=0;i<names.size()&&i<original.size();++i)cell.field->setProperty(names[i],original[i]);
+    }
     select(cell,Qt::OtherFocusReason);
 }
 }
@@ -126,8 +141,8 @@ bool CellFields::eventFilter(QObject* object,QEvent* event) {
         auto* table=qobject_cast<QTableView*>(widget);if(!table)return false;
         const auto cell=fieldOf(table->indexWidget(table->currentIndex()));if(!cell.field)return false;
         if(key->key()==Qt::Key_F2){begin(cell,false);return true;}
-        // Excel opens a cell's list with Alt+Down; F4 is Windows' key for a list.
-        if(qobject_cast<QComboBox*>(cell.field)&&((key->key()==Qt::Key_Down&&(key->modifiers()&Qt::AltModifier))||key->key()==Qt::Key_F4)){open(cell);return true;}
+        // Excel opens a cell's list with Alt+Down; F4 alone is Windows' key for a list (Alt+F4 still closes the window).
+        if(qobject_cast<QComboBox*>(cell.field)&&((key->key()==Qt::Key_Down&&(key->modifiers()&Qt::AltModifier))||(key->key()==Qt::Key_F4&&key->modifiers()==Qt::NoModifier))){open(cell);return true;}
         const auto text=key->text();
         if(text.isEmpty() || !text.at(0).isPrint() || (key->modifiers()&(Qt::ControlModifier|Qt::AltModifier|Qt::MetaModifier)))return false;
         begin(cell,true); // typing replaces the value, as in Excel

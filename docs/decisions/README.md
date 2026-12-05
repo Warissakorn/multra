@@ -248,3 +248,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D777](RECORD.md#d777) — table rows one space1 taller (28 px at Compact)
 - [D778](RECORD.md#d778) — table lists and number arrows checked; a typed list edits as text; Alt+Down or F4 opens a list
 - [D779](RECORD.md#d779) — a table cell's widgets in one module, `cell_fields` (no behaviour change)
+- [D780](RECORD.md#d780) — the code review of D775–D779 fixed: F4 alone, one raise per turn, typed-list Esc, help popup on a cell click, one cell scan, outline follows mode and viewport

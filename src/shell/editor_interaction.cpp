@@ -163,6 +163,8 @@ public:
         leave_.setSingleShot(true);connect(&leave_,&QTimer::timeout,this,[this]{hide();});
     }
     ~EditorInteraction() override { delete popup_; }
+    // A press or key elsewhere closes the help popup, even one a filter after this consumes (CellFields: D779).
+    void dismiss(QWidget* widget) { if(!popup_ || (widget!=popup_ && !popup_->isAncestorOf(widget)))hide(); }
 private:
     QPointer<QTextEdit> popup_;
     QPointer<QWidget> source_;
@@ -298,6 +300,19 @@ private:
         return false;
     }
 };
+// Installed after CellFields, so it runs first: the popup closes on a cell's press or key, which CellFields keeps.
+class PopupDismiss : public QObject {
+public:
+    PopupDismiss(EditorInteraction* interaction,QObject* parent):QObject(parent),interaction_(interaction) {}
+protected:
+    bool eventFilter(QObject* object,QEvent* event) override {
+        if(interaction_ && (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::KeyPress))
+            if(auto* widget=qobject_cast<QWidget*>(object))interaction_->dismiss(widget);
+        return false;
+    }
+private:
+    QPointer<EditorInteraction> interaction_;
+};
 }
 void installEditorInteraction() {
     static QPointer<EditorInteraction> interaction;
@@ -305,6 +320,7 @@ void installEditorInteraction() {
         interaction=new EditorInteraction(qApp);qApp->installEventFilter(interaction);
         // D770/D779: installed last, so it sees a cell's click and focus first.
         qApp->installEventFilter(new CellFields(qApp));
+        qApp->installEventFilter(new PopupDismiss(interaction,qApp));
     }
 }
 }

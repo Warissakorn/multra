@@ -5,6 +5,7 @@
 #include <QApplication>
 #include <QCheckBox>
 #include <QClipboard>
+#include <QHelpEvent>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QHeaderView>
@@ -158,12 +159,24 @@ int main(int argc,char** argv) {
             require(combo->view()->isVisible(),"Alt+Down did not open the cell's list");
             combo->hidePopup();settle();QTest::keyClick(combo,Qt::Key_Escape);settle();
             require(sheet.hasFocus()&&combo->currentIndex()==1,"Esc did not return to the cell with its value");
+            // F4 alone opens the list; Alt+F4 is the window's, not the cell's.
+            pick(1,2);QTest::keyClick(&sheet,Qt::Key_F4,Qt::AltModifier);settle();
+            require(!combo->view()->isVisible()&&sheet.hasFocus(),"Alt+F4 opened the cell's list");
+            QTest::keyClick(&sheet,Qt::Key_F4);settle();
+            require(combo->view()->isVisible(),"F4 did not open the cell's list");
+            combo->hidePopup();settle();QTest::keyClick(combo,Qt::Key_Escape);settle();
             auto* typed=new QComboBox;typed->setEditable(true);typed->addItems({"Speed","Gap"});typed->setCurrentText("Speed");
             sheet.setCellWidget(1,1,typed);settle();
             pick(1,1);QTest::keyClicks(&sheet,"Z");settle();
             require(typed->currentText()=="Z","Typing on a list you can type in did not replace its text");
             QTest::keyClick(QApplication::focusWidget(),Qt::Key_Escape);settle();
             require(sheet.hasFocus()&&typed->currentText()=="Speed","Esc did not restore the typed list's text");
+            // A typed list's item picked from its list, then Esc: item and text both come back.
+            pick(1,1);QTest::keyClick(&sheet,Qt::Key_Down,Qt::AltModifier);settle();
+            typed->setCurrentIndex(1);typed->hidePopup();settle();
+            require(typed->currentText()=="Gap","Fixture: the typed list did not take its second item");
+            QTest::keyClick(QApplication::focusWidget(),Qt::Key_Escape);settle();
+            require(typed->currentIndex()==0&&typed->currentText()=="Speed","Esc did not restore the typed list's item");
             pick(1,1);QTest::keyClick(&sheet,Qt::Key_F2);settle();
             require(!typed->view()->isVisible()&&typed->lineEdit()->hasFocus()&&typed->lineEdit()->cursorPosition()==5,"F2 did not edit the typed list's text at its end");
             QTest::keyClick(typed->lineEdit(),Qt::Key_Return);settle();
@@ -192,6 +205,36 @@ int main(int argc,char** argv) {
             sheet.selectionModel()->setCurrentIndex(sheet.model()->index(1,2),QItemSelectionModel::ClearAndSelect);settle();
             QTest::mouseClick(tick,Qt::LeftButton,{},tick->rect().center());settle();
             require(sheet.currentIndex()==sheet.model()->index(0,0),"A click on a tick on a cell did not make its cell current");
+            // A row added above it: the tick still names its own cell.
+            sheet.insertRow(0);settle();
+            sheet.selectionModel()->setCurrentIndex(sheet.model()->index(2,2),QItemSelectionModel::ClearAndSelect);settle();
+            QTest::mouseClick(tick,Qt::LeftButton,{},tick->rect().center());settle();
+            require(sheet.currentIndex()==sheet.model()->index(1,0),"After a row was added above it, a tick made the wrong cell current");
+            sheet.removeRow(0);settle();
+        }
+        // A click on a cell's field closes a help popup, as a click anywhere else does.
+        {
+            auto* field=qobject_cast<QWidget*>(sheet.cellWidget(0,1));require(field,"Fixture: no number on the cell");
+            field->setToolTip(QStringLiteral("Cell help"));
+            QHelpEvent help(QEvent::ToolTip,field->rect().center(),field->mapToGlobal(field->rect().center()));
+            QApplication::sendEvent(field,&help);settle();
+            const auto popup=[]{for(auto* w:QApplication::topLevelWidgets())if(w->objectName()=="editorBoundedTooltip"&&w->isVisible())return true;return false;};
+            require(popup(),"Fixture: the help popup did not show");
+            QTest::mouseClick(field,Qt::LeftButton,{},field->rect().center());settle();
+            require(!popup(),"A click on a cell's field left the help popup open");
+        }
+        // The outline follows the table: none in one-selection mode (the current-cell frame back), and a new viewport
+        // gets its own.
+        {
+            const auto outlineOf=[&]{return sheet.viewport()->findChild<QWidget*>("editorTableSelectionOutline",Qt::FindDirectChildrenOnly);};
+            sheet.setSelectionMode(QAbstractItemView::SingleSelection);sheet.viewport()->update();settle();settle();
+            require(!sheet.property("editorSelectionOutline").toBool()&&!outlineOf()->isVisible(),"A one-selection table kept the outline");
+            for(int r=0;r<sheet.rowCount();++r)for(int c=0;c<sheet.columnCount();++c)
+                if(auto* held=sheet.cellWidget(r,c))require(held->isVisible(),"Putting the outline in step hid a cell's widget");
+            sheet.setSelectionMode(QAbstractItemView::ExtendedSelection);sheet.viewport()->update();settle();settle();
+            require(sheet.property("editorSelectionOutline").toBool()&&outlineOf()->isVisible(),"The outline did not come back");
+            sheet.setViewport(new QWidget);settle();settle();
+            require(outlineOf()&&outlineOf()->isVisible(),"A new viewport has no outline");
         }
         std::cout<<"Tables: grid, cell blocks, Ctrl+C as Excel text and table-owned Ctrl+A passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

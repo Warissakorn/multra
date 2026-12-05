@@ -93,6 +93,7 @@ int main(int argc,char** argv) {
             // D777: at the taller rows the owner asked for, twelve movements need 336 px and 1360 x 860 leaves them 282;
             // the movements still take all the page leaves them, and scroll the rest.
             require(movements->height()+editorDesign::space1+queues->height()>=movements->parentWidget()->height()-1,"The movement table does not take the rest of the page");
+            require(movements->viewport()->height()>=9*movements->verticalHeader()->defaultSectionSize(),"The movement table shows fewer than nine rows");
         }
         std::cout<<"Compact UI: whole headers, strip clear, ten rows, one-line notes, fitted queue table passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
