@@ -247,3 +247,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D776](RECORD.md#d776) — one frame on a selected cell: the outline's, where a table draws one
 - [D777](RECORD.md#d777) — table rows one space1 taller (28 px at Compact)
 - [D778](RECORD.md#d778) — table lists and number arrows checked; a typed list edits as text; Alt+Down or F4 opens a list
+- [D779](RECORD.md#d779) — a table cell's widgets in one module, `cell_fields` (no behaviour change)

@@ -3,6 +3,7 @@
 #include "ui_test_storage.hpp"
 #include <QAction>
 #include <QApplication>
+#include <QCheckBox>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDoubleSpinBox>
@@ -184,6 +185,13 @@ int main(int argc,char** argv) {
             require(number->value()==7,"The Up key on the number being edited did nothing");
             QTest::keyClick(QApplication::focusWidget(),Qt::Key_Return);settle();
             require(sheet.hasFocus()&&number->value()==7,"Enter did not keep the number");
+        }
+        // D779 (D681): a widget on a cell that is not a field (a tick) makes its cell current when clicked.
+        {
+            auto* tick=new QCheckBox;sheet.setCellWidget(0,0,tick);settle();
+            sheet.selectionModel()->setCurrentIndex(sheet.model()->index(1,2),QItemSelectionModel::ClearAndSelect);settle();
+            QTest::mouseClick(tick,Qt::LeftButton,{},tick->rect().center());settle();
+            require(sheet.currentIndex()==sheet.model()->index(0,0),"A click on a tick on a cell did not make its cell current");
         }
         std::cout<<"Tables: grid, cell blocks, Ctrl+C as Excel text and table-owned Ctrl+A passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
