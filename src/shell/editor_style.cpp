@@ -142,6 +142,9 @@ QString editorStyleSheet() {
            focus rectangle (now off: outline 0 on QTableView) over the selection fill, a second box out of line with the
            field on the cell. The current cell is drawn as Excel's active cell: the frame alone, on the plain cell. */
         QTableView::item:focus { border: 2px solid palette(highlight); background: transparent; }
+        /* Owner on package 165: "บางตารางเมือคลิกเลือก เหมือนมีกรอกเลือกซ้อนกัน 2 อัน". A table that can select a block draws the
+           block's outline itself (table_grid); there the current cell keeps its place but draws no frame of its own (D776). */
+        QTableView[editorSelectionOutline="true"]::item:focus { border: 2px solid transparent; }
         QHeaderView::section { min-height: @controlContentpx; background: palette(window); color: palette(text); border: 0; border-right: 1px solid palette(mid); border-bottom: 1px solid palette(mid); padding: @padYpx @space2px; font-size: @fontLabelpx; font-weight: 600; }
         QHeaderView::section:vertical { padding: 0 @space1px; color: palette(window-text); font-weight: 400; }
         QHeaderView::section:checked { background: palette(mid); color: palette(text); }

@@ -40,7 +40,7 @@ Cell cellOf(QWidget* widget) {
 }
 // The property Esc restores.
 const char* valueOf(const QWidget* field) {
-    if(qobject_cast<const QComboBox*>(field))return "currentIndex";
+    if(auto* combo=qobject_cast<const QComboBox*>(field))return combo->isEditable()?"currentText":"currentIndex";
     if(qobject_cast<const QLineEdit*>(field))return "text";
     for(const char* name:{"value","dateTime"})if(field->metaObject()->indexOfProperty(name)>=0)return name;
     return nullptr;
@@ -58,9 +58,14 @@ void begin(const Cell& cell,bool replace) {
     editing=cell.field;
     if(const char* name=valueOf(cell.field))original=cell.field->property(name);
     cell.field->setFocus(Qt::OtherFocusReason);
-    if(auto* combo=qobject_cast<QComboBox*>(cell.field)){if(!replace)combo->showPopup();return;}
+    // D778: a list you can also type in (Procedures' inputs) is edited as text, the list a press away.
+    if(auto* combo=qobject_cast<QComboBox*>(cell.field);combo&&!combo->isEditable()){if(!replace)combo->showPopup();return;}
     auto* edit=qobject_cast<QLineEdit*>(cell.field);if(!edit)edit=cell.field->findChild<QLineEdit*>();
     if(edit){if(replace)edit->selectAll();else edit->end(false);}
+}
+// A double click, Alt+Down or F4: the field as editor, a list opened.
+void open(const Cell& cell) {
+    begin(cell,true);if(auto* combo=qobject_cast<QComboBox*>(cell.field))combo->showPopup();
 }
 void finish(const Cell& cell,bool restore) {
     if(restore)if(const char* name=valueOf(cell.field))cell.field->setProperty(name,original);
@@ -95,8 +100,7 @@ bool CellEditing::eventFilter(QObject* object,QEvent* event) {
     case QEvent::MouseButtonDblClick: {
         if(inside(widget))return false;
         const auto cell=cellOf(widget);if(!cell.field)return false;
-        begin(cell,true);if(auto* combo=qobject_cast<QComboBox*>(cell.field))combo->showPopup();
-        return true;
+        open(cell);return true;
     }
     case QEvent::KeyPress: {
         const auto* key=static_cast<QKeyEvent*>(event);
@@ -110,6 +114,8 @@ bool CellEditing::eventFilter(QObject* object,QEvent* event) {
         auto* table=qobject_cast<QTableView*>(widget);if(!table)return false;
         const auto cell=cellOf(table->indexWidget(table->currentIndex()));if(!cell.field)return false;
         if(key->key()==Qt::Key_F2){begin(cell,false);return true;}
+        // Excel opens a cell's list with Alt+Down; F4 is Windows' key for a list.
+        if(qobject_cast<QComboBox*>(cell.field)&&((key->key()==Qt::Key_Down&&(key->modifiers()&Qt::AltModifier))||key->key()==Qt::Key_F4)){open(cell);return true;}
         const auto text=key->text();
         if(text.isEmpty() || !text.at(0).isPrint() || (key->modifiers()&(Qt::ControlModifier|Qt::AltModifier|Qt::MetaModifier)))return false;
         begin(cell,true); // typing replaces the value, as in Excel

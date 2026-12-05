@@ -55,9 +55,10 @@ int main(int argc,char** argv) {
             }
             // The Tables layout gives the table everything above the 350 px preview floor: nine rows
             // of the Compact density at 1360 x 860 (before D490, a 340 px cap Qt fell short of: 7.7).
-            const double rows=links->viewport()->height()/double(links->verticalHeader()->defaultSectionSize());
+            // D777 made a row one space1 taller at the owner's word; the room is still nine of the 24 px rows.
+            const double rows=links->viewport()->height()/double(editorDesign::controlHeight);
             require(window.canvas()->viewport()->height()>=350,"The Tables layout broke the preview floor");
-            require(rows>=9,"The Tables layout shows fewer than nine rows");
+            require(rows>=9,"The Tables layout gives the table less than nine 24 px rows");
         }
         {
             EditorWindow window(data);window.resize(1024,768);window.show();settle();
@@ -89,7 +90,9 @@ int main(int argc,char** argv) {
             require(queues->y()>movements->y(),"Fixture: the Results tables are not stacked");
             require(queues->height()<=queues->horizontalHeader()->height()+std::max(2,queues->rowCount())*queues->verticalHeader()->defaultSectionSize()+2*queues->frameWidth()+2,
                 "The stacked queue table is taller than its rows");
-            require(movements->viewport()->height()>=movements->rowCount()*movements->verticalHeader()->defaultSectionSize(),"The movement rows do not all show");
+            // D777: at the taller rows the owner asked for, twelve movements need 336 px and 1360 x 860 leaves them 282;
+            // the movements still take all the page leaves them, and scroll the rest.
+            require(movements->height()+editorDesign::space1+queues->height()>=movements->parentWidget()->height()-1,"The movement table does not take the rest of the page");
         }
         std::cout<<"Compact UI: whole headers, strip clear, ten rows, one-line notes, fitted queue table passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

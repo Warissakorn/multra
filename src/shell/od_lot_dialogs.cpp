@@ -30,7 +30,7 @@ QDoubleSpinBox* number(QWidget* parent, double value, double low, double high, i
 void fitRows(QTableWidget* table) {
     QDoubleSpinBox probe; probe.setButtonSymbols(QAbstractSpinBox::NoButtons); probe.setFont(editorDesign::numericFont());
     table->setProperty("editorCustomRows", true); // the table recipe keeps this height (D196)
-    table->verticalHeader()->setDefaultSectionSize(probe.sizeHint().height() + 2);
+    table->verticalHeader()->setDefaultSectionSize(probe.sizeHint().height() + 2 + editorDesign::space1); // D777: space1 taller
     table->horizontalHeader()->setDefaultSectionSize(std::max(table->horizontalHeader()->defaultSectionSize(), probe.sizeHint().width() + 4));
 }
 QDialogButtonBox* buttons(QDialog& dialog, QLayout* layout, const DialogText& text) {

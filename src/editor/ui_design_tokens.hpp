@@ -49,7 +49,8 @@ inline constexpr int space1=4,space2=8,space3=12,space4=16,space5=20,space6=24;
 inline constexpr int toolbarBand=space1+2;
 inline constexpr int fontSizeLabel=11,fontSizeNumeric=12,fontSizeBody=13;
 inline constexpr int fontSizeSection=14,fontSizeTitle=18;
-inline constexpr int controlHeight=24,tableRowHeight=24,toolbarHeight=32,iconSize=16;
+// D777 (owner on package 165: "ช่องในตาราง ต้องการความสูงเริ่มต้นที่สูงกว่านี้เล็กน้อย"): a table row one space1 taller than a control.
+inline constexpr int controlHeight=24,tableRowHeight=controlHeight+space1,toolbarHeight=32,iconSize=16;
 inline int presentationDensity(){return QCoreApplication::instance()?std::clamp(QCoreApplication::instance()->property("editorDensity").toInt(),0,2):0;}
 // Label column shared by every Properties form (D195); longer labels wrap inside it.
 inline constexpr int formLabelWidth=120,namedPaletteWidth=210,compactPaletteWidth=64;

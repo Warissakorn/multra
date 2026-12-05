@@ -1,3 +1,4 @@
+#include "../src/editor/ui_design_tokens.hpp"
 #include "ui_test_storage.hpp"
 #include "tab_page_helpers.hpp"
 #include "../src/shell/editor_window.hpp"
@@ -168,8 +169,8 @@ void run(const std::filesystem::path& data,const QString& lang,const QString& ev
     trigger(w,"editorWorkspaceDrawing");w.resize(1366,768);settle();
     for(int density=0;density<3;++density) {
         trigger(w,density==0?"editorDensityCompact":density==1?"editorDensityComfortable":"editorDensityLarge");
-        const int target=24+4*density;
-        check(links->verticalHeader()->defaultSectionSize()==target,"Density did not resize table rows");
+        const int target=editorDesign::controlHeight+4*density;
+        check(links->verticalHeader()->defaultSectionSize()==editorDesign::tableRowHeight+4*density,"Density did not resize table rows"); // D777
         auto* bar=child<QToolBar>(w,"editorRunToolbar");auto* button=bar->widgetForAction(child<QAction>(w,"editorStep"));
         check(button->width()>=target&&button->height()>=target,"Density did not enlarge click targets");
         check(seed->width()-20>=seed->fontMetrics().horizontalAdvance("4294967295"),"Density clipped a ten-digit seed");

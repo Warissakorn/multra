@@ -270,7 +270,9 @@ A field set on a cell (a value, choice or number inside a table: the OD grid, si
 steps) reads as the cell's plain value and is edited as Excel edits a cell (D765, D770, D771): the pointer
 changes nothing (it neither opens nor selects), a click selects the cell, and a double click, **F2** or typing opens it (typing
 replaces the value). **Enter** keeps the value and **Esc** restores it, both back to the selected cell;
-Tab moves the selection without opening a field.
+Tab moves the selection without opening a field. **Alt+Down** or **F4** opens a list cell's list; a list you can
+also type in is edited as text (D778). A selected cell has one frame: the block outline where the table selects
+blocks, else the current-cell frame (D776).
 
 Compactness (D490): a fitted column is never narrower than its header in the header's own font
 (English headers are tracked capitals). The Objects group picker keeps its current language's

@@ -5,7 +5,11 @@
 #include <QApplication>
 #include <QClipboard>
 #include <QComboBox>
+#include <QDoubleSpinBox>
 #include <QHeaderView>
+#include <QStyleOptionSpinBox>
+#include <QLineEdit>
+#include <QScrollBar>
 #include <QTableWidget>
 #include <QTest>
 #include <filesystem>
@@ -108,6 +112,79 @@ int main(int argc,char** argv) {
         sheet.selectionModel()->select(sheet.model()->index(1,2),QItemSelectionModel::Select);
         require(sheet.selectionModel()->selectedIndexes().size()==3,"The scattered selection did not take");
         require(tableSelectionText(&sheet)==QStringLiteral("\tA\tB\tC\nZone 1\t\"a\tb\"\t\"say \"\"hi\"\"\"\t\nZone 2\t\t\tright\n"),"Excel text is wrong");
+        // D775 (owner on package 165: "เปิดมาแล้วคลิกทันที ไม่ตรง"): the outline draws where the cells are, whatever moves the
+        // viewport and whether or not the view heard it. Here the row header widens while the viewport's move and resize events are lost.
+        {
+            auto* outline=sheet.findChild<QWidget*>("editorTableSelectionOutline");require(outline,"The late table has no outline");
+            struct LoseMoves:QObject{bool eventFilter(QObject*,QEvent* e)override{return e->type()==QEvent::Move||e->type()==QEvent::Resize;}} lose;
+            // The table widens with its header, as a dialog's layout does: the viewport moves and keeps its size.
+            const int before=sheet.viewport()->x();const auto size=sheet.viewport()->size();
+            const int header=sheet.verticalHeader()->width();
+            sheet.viewport()->installEventFilter(&lose);
+            sheet.setVerticalHeaderLabels({"A much longer zone name than before","Zone 2"});
+            sheet.resize(sheet.width()+sheet.verticalHeader()->sizeHint().width()-header,sheet.height());settle();
+            sheet.viewport()->removeEventFilter(&lose);
+            require(sheet.viewport()->x()>before&&sheet.viewport()->size()==size,"The wider row header did not move the viewport alone");
+            require(outline->mapTo(&sheet,QPoint())==sheet.viewport()->pos()&&outline->size()==sheet.viewport()->size(),
+                    "The selection outline is not over the cells after the row header widened");
+            // Scrolled, it stays over the cells.
+            sheet.setRowCount(60);settle();sheet.verticalScrollBar()->setValue(10);settle();
+            require(outline->pos()==QPoint()&&outline->size()==sheet.viewport()->size(),"Scrolling moved the selection outline off the cells");
+            sheet.verticalScrollBar()->setValue(0);sheet.setRowCount(2);settle();
+            // A field set on a cell later stays under it.
+            auto* late=new QLineEdit;sheet.setCellWidget(0,2,late);settle();
+            require(sheet.viewport()->children().last()==outline,"A field set later covers the selection outline");
+        }
+        // D776 (owner on package 165: "เหมือนมีกรอกเลือกซ้อนกัน 2 อัน"): one selected cell has one frame, the outline's.
+        {
+            sheet.activateWindow();require(QTest::qWaitForWindowActive(&sheet),"The sheet never became active");
+            const auto cell=sheet.model()->index(1,0);
+            sheet.selectionModel()->setCurrentIndex(cell,QItemSelectionModel::ClearAndSelect);sheet.setFocus();settle();
+            require(sheet.hasFocus()&&sheet.selectionModel()->selectedIndexes()==QModelIndexList{cell},"The one cell is not selected");
+            const auto shot=sheet.viewport()->grab().toImage();const auto rect=sheet.visualRect(cell);
+            const auto highlight=sheet.palette().color(QPalette::Highlight).rgb();
+            const auto at=[&](int x){return shot.pixelColor(x,rect.center().y()).rgb();};
+            require(at(rect.left())==highlight,"The outline does not frame the selected cell");
+            for(int x=rect.left()+1;x<=rect.left()+3;++x)require(at(x)!=highlight,"A second frame is drawn inside the selected cell");
+        }
+        // D778 (owner on package 165: "ตรวจสอบ Dropdown และปุ่มเพิ่มลดทั้งหมดในตาราง"): a list opens with Alt+Down as in Excel,
+        // and a list you can type in takes typing as its new text, not added to the old.
+        {
+            const auto pick=[&](int row,int column){
+                sheet.selectionModel()->setCurrentIndex(sheet.model()->index(row,column),QItemSelectionModel::ClearAndSelect);sheet.setFocus();settle();
+            };
+            pick(1,2);QTest::keyClick(&sheet,Qt::Key_Down,Qt::AltModifier);settle();
+            require(combo->view()->isVisible(),"Alt+Down did not open the cell's list");
+            combo->hidePopup();settle();QTest::keyClick(combo,Qt::Key_Escape);settle();
+            require(sheet.hasFocus()&&combo->currentIndex()==1,"Esc did not return to the cell with its value");
+            auto* typed=new QComboBox;typed->setEditable(true);typed->addItems({"Speed","Gap"});typed->setCurrentText("Speed");
+            sheet.setCellWidget(1,1,typed);settle();
+            pick(1,1);QTest::keyClicks(&sheet,"Z");settle();
+            require(typed->currentText()=="Z","Typing on a list you can type in did not replace its text");
+            QTest::keyClick(QApplication::focusWidget(),Qt::Key_Escape);settle();
+            require(sheet.hasFocus()&&typed->currentText()=="Speed","Esc did not restore the typed list's text");
+            pick(1,1);QTest::keyClick(&sheet,Qt::Key_F2);settle();
+            require(!typed->view()->isVisible()&&typed->lineEdit()->hasFocus()&&typed->lineEdit()->cursorPosition()==5,"F2 did not edit the typed list's text at its end");
+            QTest::keyClick(typed->lineEdit(),Qt::Key_Return);settle();
+            // A number: its arrows are hidden on a selected cell and work once it is the editor.
+            auto* number=new QDoubleSpinBox;number->setRange(0,100);number->setValue(5);sheet.setCellWidget(0,1,number);settle();
+            pick(0,1);
+            const auto up=[&]{
+                QStyleOptionSpinBox option;option.initFrom(number);option.subControls=QStyle::SC_All;
+                option.stepEnabled=QAbstractSpinBox::StepUpEnabled|QAbstractSpinBox::StepDownEnabled;
+                return number->style()->subControlRect(QStyle::CC_SpinBox,&option,QStyle::SC_SpinBoxUp,number).center();
+            };
+            QTest::mouseClick(number,Qt::LeftButton,{},up());settle();
+            require(number->value()==5&&sheet.hasFocus(),"A click on a selected number cell changed it");
+            QTest::mouseDClick(number,Qt::LeftButton,{},number->rect().center());settle();
+            require(number->hasFocus(),"A double click did not make the number the editor");
+            QTest::mouseClick(number,Qt::LeftButton,{},up());settle();
+            require(number->value()==6,"The up arrow of the number being edited did nothing");
+            QTest::keyClick(QApplication::focusWidget(),Qt::Key_Up);settle();
+            require(number->value()==7,"The Up key on the number being edited did nothing");
+            QTest::keyClick(QApplication::focusWidget(),Qt::Key_Return);settle();
+            require(sheet.hasFocus()&&number->value()==7,"Enter did not keep the number");
+        }
         std::cout<<"Tables: grid, cell blocks, Ctrl+C as Excel text and table-owned Ctrl+A passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}
 }

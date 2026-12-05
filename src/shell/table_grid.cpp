@@ -8,7 +8,9 @@
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMoveEvent>
 #include <QPainter>
+#include <QStyle>
 #include <QScrollBar>
 #include <QStyledItemDelegate>
 #include <QPointer>
@@ -59,15 +61,18 @@ public:
     }
 };
 // D605: drawn over the cells (above the view's own paint), never taking a click.
+// D775 (owner on package 165: "เปิดมาแล้วคลิกทันที ไม่ตรง ... พอปรับขนาดหน้าเล็กน้อยกลับตรง", "ต้องการแก้ปัญหาที่ต้นเหตุ"):
+// it was a child of the table placed over the viewport, so where it drew followed the viewport's place in the table, which
+// moves when the row header widens (its labels set, the style applied as the dialog opens); a move it did not hear left the
+// block a header's width to the left until a resize put it back. It now lives in the viewport, at its origin, in the same
+// coordinates as visualRect(): no other place to keep in step.
 class SelectionOutline final : public QWidget {
 public:
-    // A child of the table over its viewport, not of the viewport: the view scrolls the viewport's
-    // children with its pixels.
-    explicit SelectionOutline(QTableView* table):QWidget(table),table_(table) {
+    explicit SelectionOutline(QTableView* table):QWidget(table->viewport()),table_(table) {
         setAttribute(Qt::WA_TransparentForMouseEvents);setAttribute(Qt::WA_NoSystemBackground);
         setObjectName(QStringLiteral("editorTableSelectionOutline"));
         table->viewport()->installEventFilter(this);
-        setGeometry(table->viewport()->geometry());raise();show();
+        setGeometry(table->viewport()->rect());raise();show();
         if((watched_=table->selectionModel()))connect(watched_,&QItemSelectionModel::selectionChanged,this,[this]{update();});
         const auto redraw=[this]{update();};
         connect(table->horizontalScrollBar(),&QScrollBar::valueChanged,this,redraw);
@@ -76,7 +81,9 @@ public:
         connect(table->verticalHeader(),&QHeaderView::sectionResized,this,redraw);
     }
     bool eventFilter(QObject*,QEvent* event) override {
-        if(event->type()==QEvent::Resize||event->type()==QEvent::Move){setGeometry(table_->viewport()->geometry());raise();}
+        if(event->type()==QEvent::Resize&&table_)setGeometry(table_->viewport()->rect());
+        // A field set on a cell later stacks above the outline; the outline goes back on top.
+        if((event->type()==QEvent::ChildAdded||event->type()==QEvent::ChildPolished)&&static_cast<QChildEvent*>(event)->child()!=this)raise();
         // A selection change redraws the whole overlay: a block's outline moves off cells the view
         // does not repaint. The model (and so the selection model) can be replaced; follow it here.
         if(event->type()==QEvent::Paint&&table_&&table_->selectionModel()!=watched_) {
@@ -86,6 +93,8 @@ public:
         return false;
     }
 protected:
+    // The view scrolls its viewport's children with its pixels; the outline stays at the origin and redraws.
+    void moveEvent(QMoveEvent*) override { if(pos()!=QPoint()){move(0,0);update();} }
     void paintEvent(QPaintEvent*) override {
         if(!table_||!table_->selectionModel())return;
         QPainter painter(this);painter.setClipRect(rect());
@@ -126,6 +135,8 @@ void makeSpreadsheetTable(QTableView* table) {
     if(table->selectionMode()==QAbstractItemView::ExtendedSelection||table->selectionMode()==QAbstractItemView::MultiSelection) {
         table->setSelectionBehavior(QAbstractItemView::SelectItems);
         new SelectionOutline(table);
+        // D776: the outline frames the selection; the style sheet's current-cell frame would be a second box inside it.
+        table->setProperty("editorSelectionOutline",true);table->style()->unpolish(table);table->style()->polish(table);
     }
     table->verticalHeader()->setVisible(true);
     table->verticalHeader()->setDefaultAlignment(Qt::AlignCenter);

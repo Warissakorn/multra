@@ -243,3 +243,7 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D772](RECORD.md#d772) — View → Objects opens on the first press (its tick was stale at startup)
 - [D773](RECORD.md#d773) — a task group shrinks as far as it is dragged; its page tabs stay in view
 - [D774](RECORD.md#d774) — a selected table cell draws its frame alone (no focus rectangle inside it)
+- [D775](RECORD.md#d775) — a table's selection outline lives in the viewport, in the cells' coordinates
+- [D776](RECORD.md#d776) — one frame on a selected cell: the outline's, where a table draws one
+- [D777](RECORD.md#d777) — table rows one space1 taller (28 px at Compact)
+- [D778](RECORD.md#d778) — table lists and number arrows checked; a typed list edits as text; Alt+Down or F4 opens a list
