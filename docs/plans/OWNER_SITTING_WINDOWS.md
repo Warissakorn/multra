@@ -6,7 +6,7 @@ Older looks were carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) (ROAD
 `git log -p` on this file before D602); I.1, I.3, I.4, F2, D2 and E22 closed. Item names are unchanged
 and never reused; an item that took in an older one says so.
 
-**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → OWNER_SITTING item 42 and B48 → C18 →
+**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → B48 → C18 →
 I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS](../PROGRESS.md): C14, C15,
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
@@ -22,6 +22,7 @@ sets…* (import `hand.json`) → *Nests…*: add `foot` with `walk`, φ 0.5, th
 (The sweep does not reach Nests.) (4) *Period factors…*, *Write OD matrices*, Run Macro: Thai buttons, and no button moves
 on a message (D708)? (5) *Procedures…*: add a procedure, run it, turn a step off: do the table and Feedback stay apart?
 *Session note (Linux, no verdict):* the dialog sweep opens all six set editors and Procedures again, 0 findings at 1, 1.5 and 2.
+**On #169 (2026-12-09), the owner's words:** "item 42 ผ่านทั้ง 5 ข้อ".
 
 **Package #168** ([run](https://github.com/Warissakorn/multra/actions/runs/47523384361),
 `665bde0` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-05, both jobs passed, artifact `multra-windows-x64`): #166 plus

@@ -207,6 +207,7 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
    *Owner, 2026-11-30, on package #157:* **"item 42 Macro dialogs ปุ่มไม่อยู่ที่เดิมเมื่อมีข้อความแจ้งเตือน"** (the
    buttons move when a message shows), with a picture of the Procedures dialog. Fixed by D708 in seven dialogs; look again
    on the next package.
+   *Owner, 2026-12-09, on package #169:* **"item 42 ผ่านทั้ง 5 ข้อ". Passed; closed.**
 
 45. **UI review fixes:** answered 2026-11-20, "แยกได้"; result in [PROGRESS](../PROGRESS.md).
 

@@ -29,14 +29,14 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
-  [#169](https://github.com/Warissakorn/multra/actions/runs/48229167375) (`3f28f0c`), #168 plus D783. It waits for item 42's
-  five checks. On #168 the owner passed every check (2026-12-09).
+  [#169](https://github.com/Warissakorn/multra/actions/runs/48229167375) (`3f28f0c`), #168 plus D783. The owner passed item 42 on it
+  (2026-12-09). On #168 the owner passed every check (2026-12-09).
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 ## Owner (Windows sheet, in order)
 
-Item 42 (B46 passed 2026-11-30), B48, C18, I.5, G1, H1, F13, then C12 (optional). Item 42 and C18 gate M10, M11.5
-and M12; I.5 gates M13/M14. F14 passed on #165.
+B48, C18, I.5, G1, H1, F13, then C12 (optional). C18 gates M11.5 and M12; I.5 gates M13/M14. Item 42 passed on #169
+(2026-12-09); F14 on #165.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
@@ -112,8 +112,8 @@ and M12; I.5 gates M13/M14. F14 passed on #165.
 
 ## Levels (Macro → Meso → Micro, D378)
 
-- **M9 is closed** (D719, 2026-12-02). **M10, M11.5 and M12 are implemented and each waits for the owner:** C18 and
-  item 42. The contracts are linked from the archived NEXT.
+- **M9 is closed** (D719, 2026-12-02). **M10, M11.5 and M12 are implemented.** M10's Windows looks passed (item 42,
+  2026-12-09); its gate still waits on MA15's capacities against the print (M10.1). M11.5 and M12 wait on C18. The contracts are linked from the archived NEXT.
 - **Meso (M11):** the gate needs the benchmark, which waits on the owner's copy of Boyles et al. 2025 (D315).
   Priority at a Node waits on Brilon and Wu (2001).
 - **Macro:** B21 (Sheffi Fig. 5.1). Whether the Furness target and cap become a setting is still open from D1.
