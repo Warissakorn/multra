@@ -13,7 +13,13 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #169** ([run](https://github.com/Warissakorn/multra/actions/runs/48229167375),
+**Package for the next sitting: #170** ([run](https://github.com/Warissakorn/multra/actions/runs/48257843989),
+`6d08fd6` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-09, both jobs passed, artifact `multra-windows-x64`): #169 plus
+D784, the example *Study area across levels* for C18. On it, C18's three open parts: open the example, go to
+Results → Cross-level → Consistency and Run 42-46. (1) Does the table fit at 125 %? (2) Is "ความสอดคล้อง" and the note
+above the table clear? (3) Is a table with no pass/fail colours what you want to read?
+
+**Package #169** ([run](https://github.com/Warissakorn/multra/actions/runs/48229167375),
 `3f28f0c` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-09, both jobs passed, artifact `multra-windows-x64`): #168 plus
 D783 (a fitted column fits its current cell's frame; Thai OK/Cancel in six dialogs). For OWNER_SITTING item 42, in
 `macro-four-step`: (1) Edit Zone, *Trip-rate sets…* (import `example-4-1.json`) and the *Trip generation* page: is anything
