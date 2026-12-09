@@ -28,10 +28,10 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - one pull request per topic;
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
-  [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** Package
-  [#159](https://github.com/Warissakorn/multra/actions/runs/47064815300) (`3ae9f38`, built, kept to 2026-12-17) carries D707–D754,
-  replaces #157 and waits for the owner's sitting; its five items are at the top of the
-  [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
+  [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
+  [#168](https://github.com/Warissakorn/multra/actions/runs/47523384361) (`665bde0`), carrying D762–D780. The owner passed
+  every check on it (2026-12-09): tables D765–D780, panels D764/D766/D769/D772/D773, wheel D762, signal poles D767 and
+  Properties D768. See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 ## Owner (Windows sheet, in order)
 
