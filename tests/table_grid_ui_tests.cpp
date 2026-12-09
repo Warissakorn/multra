@@ -8,7 +8,9 @@
 #include <QHelpEvent>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QDialog>
 #include <QHeaderView>
+#include <QStyle>
 #include <QStyleOptionSpinBox>
 #include <QLineEdit>
 #include <QScrollBar>
@@ -23,6 +25,10 @@ namespace {
 void require(bool ok,const char* message){if(!ok)throw std::runtime_error(message);}
 template<class T> T* item(QObject& root,const char* name){auto* value=root.findChild<T*>(name);require(value,"Missing widget");return value;}
 void settle(){QApplication::processEvents();QTest::qWait(20);}
+// D782: the width a cell needs drawn as the current cell (the 2 px frame).
+struct Probe:QTableWidget{using QTableWidget::QTableWidget;
+    int focusedWidth(const QModelIndex& at){QStyleOptionViewItem o;initViewItemOption(&o);o.state|=QStyle::State_HasFocus|QStyle::State_Selected;
+        return itemDelegate()->sizeHint(o,at).width();}};
 void block(QTableWidget* table,int top,int left,int bottom,int right) {
     table->selectionModel()->setCurrentIndex(table->model()->index(top,left),QItemSelectionModel::NoUpdate);
     table->selectionModel()->select(QItemSelection(table->model()->index(top,left),table->model()->index(bottom,right)),QItemSelectionModel::ClearAndSelect);
@@ -235,6 +241,16 @@ int main(int argc,char** argv) {
             require(sheet.property("editorSelectionOutline").toBool()&&outlineOf()->isVisible(),"The outline did not come back");
             sheet.setViewport(new QWidget);settle();settle();
             require(outlineOf()&&outlineOf()->isVisible(),"A new viewport has no outline");
+        }
+        // Owner item 42 (looked at in the dialog sweep): a fitted column cut its current cell's text ("town-..."), the
+        // 2 px current-cell frame missing from the width the column was fitted to.
+        {
+            QDialog host(&window);auto* fitted=new Probe(1,2,&host);fitted->resize(520,200);
+            fitted->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);fitted->horizontalHeader()->setStretchLastSection(true);
+            fitted->setItem(0,0,new QTableWidgetItem("town-daily"));fitted->setItem(0,1,new QTableWidgetItem("x"));
+            host.show();fitted->setFocus();fitted->setCurrentCell(0,0);settle();
+            const QModelIndex at=fitted->model()->index(0,0);
+            require(fitted->focusedWidth(at)<=fitted->columnWidth(0),"A fitted column cuts its current cell's text");
         }
         std::cout<<"Tables: grid, cell blocks, Ctrl+C as Excel text and table-owned Ctrl+A passed\n";return 0;
     }catch(const std::exception& error){std::cerr<<error.what()<<'\n';return 1;}

@@ -251,3 +251,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D780](RECORD.md#d780) — the code review of D775–D779 fixed: F4 alone, one raise per turn, typed-list Esc, help popup on a cell click, one cell scan, outline follows mode and viewport
 - [D781](RECORD.md#d781) — a skill, `owner-check-triage`, triages what is asked of the owner
 - [D782](RECORD.md#d782) — the owner-check skill closes listed items only through a batch the owner approves (D602); milestone gates stay owner-only
+- [D783](RECORD.md#d783) — dialog sweep presses the panel buttons again; current-cell frame fits a fitted column; L1: no English OK/Cancel in Thai

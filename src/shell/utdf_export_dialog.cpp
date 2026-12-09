@@ -50,7 +50,7 @@ bool exportUtdfDialog(QWidget* parent, const ProjectDocument& d, const std::func
     table->setHorizontalHeaderLabels({text("editorUtdfColumnNote"), text("editorUtdfColumnNode"), text("editorUtdfColumnDetail")});
     table->horizontalHeader()->setStretchLastSection(true); layout->addWidget(table);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); addFooter(dialog, buttons);
-    buttons->button(QDialogButtonBox::Ok)->setText(text("editorUtdfExportButton"));
+    buttons->button(QDialogButtonBox::Ok)->setText(text("editorUtdfExportButton")); buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     const auto options = [&] {
         return utdfOptionsFor(d, mode->currentIndex() == 1 ? UtdfMode::mirrored : UtdfMode::geometric, unsignalised->isChecked());

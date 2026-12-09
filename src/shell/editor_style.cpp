@@ -137,7 +137,9 @@ QString editorStyleSheet() {
         QTableView { background: palette(base); alternate-background-color: palette(window); border: 1px solid palette(dark); selection-background-color: palette(mid); selection-color: palette(text); gridline-color: palette(mid); outline: 0; }
         /* D490: a spreadsheet grid -- the view draws every cell line, the current cell has a frame,
            the row header numbers rows and a selected cell lights its row and column headers. */
-        QTableView::item { min-height: @controlContentpx; padding: @padYpx @space1px; }
+        /* D782: the sides keep the current cell's 2 px frame even off it, so a column fitted to its contents fits the current
+           cell too (owner item 42: "town-..." cut in the Macro set editors) and text does not shift as the frame moves. */
+        QTableView::item { min-height: @controlContentpx; padding: @padYpx @space1px; border-left: 2px solid transparent; border-right: 2px solid transparent; }
         QTableView::item:hover { background: palette(midlight); }
         /* Owner on package 164, the OD grid: "สถานะเลือกในตารางนี้ ขึ้นผิดตำแหน่ง ไม่ตรงช่อง". Inside the 2 px frame Qt drew its
            focus rectangle (now off: outline 0 on QTableView) over the selection fill, a second box out of line with the

@@ -23,7 +23,7 @@ bool confirmJunctionEdit(QWidget* parent,const JunctionEditPreview& p,const Cata
     for(const auto& issue:p.issues)reasons<<text(issue.code.c_str())+" — "+QString::fromStdString(issue.path);
     issues->setText(reasons.join('\n'));layout->addWidget(issues);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);addFooter(dialog,buttons);
-    buttons->button(QDialogButtonBox::Ok)->setText(text("editorJunctionReplace"));buttons->button(QDialogButtonBox::Ok)->setEnabled(p.issues.empty());
+    buttons->button(QDialogButtonBox::Ok)->setText(text("editorJunctionReplace"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));buttons->button(QDialogButtonBox::Ok)->setEnabled(p.issues.empty());
     buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     dialog.resize(680,440);return dialog.exec()==QDialog::Accepted;

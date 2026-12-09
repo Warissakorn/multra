@@ -135,6 +135,15 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
     Buttons had moved in nine dialogs. A message line now keeps room for two lines (`reserveMessageLines`), and period
     factors scrolls as Procedures does.
   - 0 findings at scales 1, 1.25, 1.5 and 2. With each fix removed, W1 reports 282 fields and M1 24 views.
+- **Panel buttons again, and L1 (D783), preparing item 42:**
+  - Since the task groups became docks that are opened one at a time (D764), the sweep had pressed 0 of the 7 panel
+    buttons and still passed. It now opens a button's closed dock first, and it fails when more than one is not pressed.
+    6 of 7 are pressed again; the manual analysis window still needs a report.
+  - The PNGs showed each Macro set editor's ID cut on its current cell ("town-..."). The 2 px current-cell frame was
+    missing from the width a column fits to. A table cell's sides now keep a transparent 2 px border. This is pinned in
+    `table-grid-ui`, which compares the delegate's width for the current cell with the column.
+  - L1: in Thai, no button keeps Qt's English OK or Cancel. It found Period factors, the automation endpoint prompt and
+    Keyboard shortcuts; the junction polygon, preview and UTDF export set Cancel the same way.
 - **A defect found (D681):** U1's layout pass made `junction-recipe-ui`'s dialogs active before the test drove them.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.

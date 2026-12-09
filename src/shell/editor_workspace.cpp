@@ -128,7 +128,9 @@ void EditorWindow::buildWorkspace() {
     floatView->setCheckable(true);
     connect(findChild<QDockWidget*>("editorCanvasDock"),&QDockWidget::topLevelChanged,floatView,&QAction::setChecked);
     action("editorShortcuts",QKeySequence::HelpContents,[this]{
-        QMessageBox::information(this,text("editorShortcuts"),text("editorKeyboardHelp")+"\n\n"+text("editorGestureHelp")+"\n\n"+text("editorRunStatusNote"));
+        QMessageBox box(QMessageBox::Information,text("editorShortcuts"),text("editorKeyboardHelp")+"\n\n"+text("editorGestureHelp")+"\n\n"+text("editorRunStatusNote"),QMessageBox::Ok,this);
+        box.setObjectName("editorShortcutsDialog");box.button(QMessageBox::Ok)->setText(text("editorClose")); // D782 L1
+        box.exec();
     });
     const auto menu=[&](const char* key,std::initializer_list<const char*> entries){
         auto* m=menuBar()->addMenu(QString());m->setObjectName(key);texts_[key]=m;

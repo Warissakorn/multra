@@ -54,6 +54,7 @@ std::optional<std::vector<PeriodFactor>> editPeriodFactors(QWidget* parent, cons
     });
     QObject::connect(remove, &QPushButton::clicked, &dialog, [&] { if (table->currentRow() >= 0) table->removeRow(table->currentRow()); });
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); addFooter(dialog, box);
+    box->button(QDialogButtonBox::Ok)->setText(text("editorConfirm")); box->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     std::vector<PeriodFactor> result;
     QObject::connect(box, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     QObject::connect(box, &QDialogButtonBox::accepted, &dialog, [&] {
