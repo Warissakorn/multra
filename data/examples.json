@@ -51,6 +51,10 @@
     { "file": "m6-s1-approach.traffic.json",
       "name": { "en": "Saturation-flow benchmark (M6 S1)", "th": "กรณีเทียบอัตราการไหลอิ่มตัว (M6 S1)" },
       "purpose": { "en": "One lane to a fixed-time signal at base conditions: the project M6's S1 comparison runs; run it to watch the queue discharge.",
-                   "th": "หนึ่งช่องจราจรเข้าสัญญาณไฟเวลาคงที่ในสภาพพื้นฐาน: project ที่ใช้รันเทียบ M6 S1 กดเริ่มจำลองเพื่อดูการปล่อยแถวคอย" } }
+                   "th": "หนึ่งช่องจราจรเข้าสัญญาณไฟเวลาคงที่ในสภาพพื้นฐาน: project ที่ใช้รันเทียบ M6 S1 กดเริ่มจำลองเพื่อดูการปล่อยแถวคอย" } },
+    { "file": "study-area-consistency.traffic.json",
+      "name": { "en": "Study area across levels", "th": "พื้นที่ศึกษาข้ามระดับ" },
+      "purpose": { "en": "Two junctions with Node A in a study area fed from Macro, test values, not a study: in Results choose Cross-level, then Consistency, and Run to compare Macro, Meso and Micro.",
+                   "th": "สองทางแยก โดย Node A อยู่ในพื้นที่ศึกษาที่รับปริมาณจาก Macro ด้วยค่าทดสอบ ไม่ใช่การศึกษา: ในผลลัพธ์เลือก ข้ามระดับ แล้วเลือก ความสอดคล้อง และกด รัน เพื่อเทียบ Macro, Meso และ Micro" } }
   ]
 }

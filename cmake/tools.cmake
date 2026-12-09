@@ -94,6 +94,10 @@ target_precompile_headers(multra-weaving-sweep REUSE_FROM multra-four-leg-fixtur
 add_executable(multra-macro-example tools/macro_example.cpp)
 target_link_libraries(multra-macro-example PRIVATE multra_commands multra_options)
 target_precompile_headers(multra-macro-example REUSE_FROM multra-four-leg-fixture)
+# D784: the study-area example (Results -> Cross-level -> Consistency), regenerated from tools/study_area_example_network.hpp.
+add_executable(multra-study-area-example tools/study_area_example.cpp)
+target_link_libraries(multra-study-area-example PRIVATE multra_commands multra_options)
+target_precompile_headers(multra-study-area-example REUSE_FROM multra-four-leg-fixture)
 # D500: the Node analysis example (LOS and the HCM table), regenerated from tools/node_example_network.hpp.
 add_executable(multra-node-example tools/node_example.cpp)
 target_link_libraries(multra-node-example PRIVATE multra_commands multra_options)

@@ -1,6 +1,6 @@
 # Shipped example projects
 
-Twelve projects, installed with the program and opened by the tests and the CLI. Each is built by a
+Fourteen projects, installed with the program and opened by the tests and the CLI. Each is built by a
 C++ builder in `tools/` through the editor's own commands, and a test fails when the committed
 file and its builder differ: regenerate with the named tool, never edit the JSON by hand.
 
@@ -23,6 +23,7 @@ counts, and no result from them is a claim about a real road (PRINCIPLES rule 4)
 | `motorcycle-lab.traffic.json` | A development bed for motorcycles, not a study: three scenes (filtering past a two-lane signal queue, passing inside a 4.5 m lane, kerb riding on a 3.5 m lane) and the only shipped project whose behaviours carry a lane-sharing key (MOTORCYCLES §6), with the lateral keys, as lab placeholders (D751, [MOTORCYCLE_LAB](../../docs/reference/MOTORCYCLE_LAB.md)) | Left-hand | `tools/motorcycle_lab_network.hpp` → `multra-motorcycle-fixture` (takes the data directory first) |
 | `macro-four-step.traffic.json` | The Macro level end to end, not a study: four zones around a town (two-way radial arterials through a centre, a faster ring road), owning its trip rates, gravity deterrence, transit minutes, car/transit logit, AM period factors and a `four-step` procedure. Run it with `multra-cli --project data/projects/macro-four-step.traffic.json --procedure four-step`, or *Procedure* in Results; congestion splits West → East between the arterials and the ring | Left-hand | `tools/macro_example_network.hpp` → `multra-macro-example` (takes the data directory first) |
 | `signalised-node-analysis.traffic.json` | The two letters the program gives, not a study: a signalised four-leg built from two Street segments and the installed template `signal-4-p3-major-far-pockets` (far-turn pockets on the major, D513), with turning counts on its Node for *Analyse* (HCM 7 Ch. 19, analytical) and one signalised travel-time section per movement for LOS from simulated section delay after *Run seeds*. One routeless input and one routing decision per approach; evaluation window 300–1200 s (D500). `multra-cli --project data/projects/signalised-node-analysis.traffic.json --node-analysis` prints the table | Left-hand | `tools/node_example_network.hpp` → `multra-node-example` (takes the data directory first) |
+| `study-area-consistency.traffic.json` | The study-area rows' corridor, not a study: two F4 priority junctions on a split StreetSegment, a zone at each end, 100 trips west to east in one 600 s period; Node A is in a study area whose gate flows are cut from Macro, so *Results → Cross-level → Consistency* runs on it (D554, D784). Test values throughout | Left-hand | `tools/study_area_example_network.hpp` → `multra-study-area-example` (takes the data directory first) |
 
 The editor's *File → Open example* menu reads `data/examples.json`: add a row there, with its
 name and purpose in English and Thai, for every project added here (`example-menu-ui` fails otherwise).

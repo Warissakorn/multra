@@ -252,3 +252,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D781](RECORD.md#d781) — a skill, `owner-check-triage`, triages what is asked of the owner
 - [D782](RECORD.md#d782) — the owner-check skill closes listed items only through a batch the owner approves (D602); milestone gates stay owner-only
 - [D783](RECORD.md#d783) — dialog sweep presses the panel buttons again; current-cell frame fits a fitted column; L1: no English OK/Cancel in Thai
+- [D784](RECORD.md#d784) — C18 prepared: the Consistency page geometry-checked in two languages and two scales; a shipped study-area example; SC8–SC10 proposed to close Cancel, stale and Export

@@ -1,0 +1,4489 @@
+{
+  "background": {
+    "metresPerPixel": 1.0,
+    "opacity": 0.5,
+    "pngBase64": "",
+    "rotation": 0.0,
+    "x": 0.0,
+    "y": 0.0
+  },
+  "definition": {
+    "behaviours": [
+      {
+        "additiveSafetyDistance": 2.0,
+        "amberDeceleration": 3.0,
+        "followingTime": 1.5,
+        "id": "wiedemann-inspired-prototype",
+        "maxDecelerationCooperativeBraking": 3.0,
+        "model": "prototype",
+        "multiplicativeSafetyDistance": 3.0,
+        "speedThreshold": 0.2,
+        "standstillDistance": 2.0
+      }
+    ],
+    "compositions": [
+      {
+        "id": "car-only",
+        "types": [
+          {
+            "share": 1.0,
+            "vehicleTypeId": "car"
+          }
+        ]
+      },
+      {
+        "id": "urban-diverse",
+        "name": "Urban diverse (illustrative)",
+        "types": [
+          {
+            "share": 0.45,
+            "vehicleTypeId": "car"
+          },
+          {
+            "share": 0.2,
+            "vehicleTypeId": "motorcycle"
+          },
+          {
+            "share": 0.15,
+            "vehicleTypeId": "pickup"
+          },
+          {
+            "share": 0.08,
+            "vehicleTypeId": "van"
+          },
+          {
+            "share": 0.04,
+            "vehicleTypeId": "bus"
+          },
+          {
+            "share": 0.05,
+            "vehicleTypeId": "rigid-truck"
+          },
+          {
+            "share": 0.03,
+            "vehicleTypeId": "heavy-vehicle"
+          }
+        ]
+      },
+      {
+        "id": "urban-mixed",
+        "types": [
+          {
+            "share": 0.95,
+            "vehicleTypeId": "car"
+          },
+          {
+            "share": 0.05,
+            "vehicleTypeId": "heavy-vehicle"
+          }
+        ]
+      }
+    ],
+    "crossSections": [
+      {
+        "directions": 2,
+        "id": "ns",
+        "laneWidth": 3.5,
+        "lanesBackward": 1,
+        "lanesForward": 1,
+        "median": 0.0,
+        "name": "ns",
+        "source": "Test template"
+      }
+    ],
+    "duration": 1500.0,
+    "inputs": [],
+    "linkTypes": [
+      {
+        "capacityPerLane": 1800.0,
+        "freeSpeed": 15.0,
+        "id": "arterial",
+        "jamDensity": {
+          "source": "Test values",
+          "value": 118.06
+        },
+        "name": "Arterial",
+        "source": "Test values",
+        "vdfId": "bpr"
+      }
+    ],
+    "routes": [],
+    "signalPrograms": [],
+    "timeStep": 0.1,
+    "vehicleTypes": [
+      {
+        "axles": {
+          "frontOverhang": 2.7,
+          "rearOverhang": 3.3,
+          "wheelbase": 6.0
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.3,
+        "desiredSpeed": {
+          "max": 13.89,
+          "min": 8.33
+        },
+        "id": "bus",
+        "length": 12.0,
+        "maxAcceleration": 1.0,
+        "maxDeceleration": 6.0,
+        "name": "Bus",
+        "pcu": {
+          "source": "Test values",
+          "value": 1.0
+        },
+        "width": 2.5
+      },
+      {
+        "axles": {
+          "frontOverhang": 0.9,
+          "rearOverhang": 0.9,
+          "wheelbase": 2.7
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 2.0,
+        "desiredSpeed": {
+          "max": 16.67,
+          "min": 11.11
+        },
+        "id": "car",
+        "length": 4.5,
+        "maxAcceleration": 2.5,
+        "maxDeceleration": 8.0,
+        "pcu": {
+          "source": "Test values",
+          "value": 1.0
+        },
+        "width": 1.8
+      },
+      {
+        "axles": {
+          "frontOverhang": 2.0,
+          "rearOverhang": 4.0,
+          "wheelbase": 6.0
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.5,
+        "desiredSpeed": {
+          "max": 13.89,
+          "min": 11.11
+        },
+        "id": "heavy-vehicle",
+        "length": 12.0,
+        "maxAcceleration": 1.0,
+        "maxDeceleration": 6.0,
+        "pcu": {
+          "source": "Test values",
+          "value": 1.0
+        },
+        "width": 2.5
+      },
+      {
+        "axles": {
+          "frontOverhang": 0.3,
+          "rearOverhang": 0.4,
+          "wheelbase": 1.4
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 2.5,
+        "desiredSpeed": {
+          "max": 16.67,
+          "min": 11.11
+        },
+        "id": "motorcycle",
+        "length": 2.1,
+        "maxAcceleration": 3.0,
+        "maxDeceleration": 8.0,
+        "name": "Motorcycle",
+        "pcu": {
+          "source": "Test values",
+          "value": 1.0
+        },
+        "width": 0.8
+      },
+      {
+        "axles": {
+          "frontOverhang": 0.9,
+          "rearOverhang": 1.3,
+          "wheelbase": 3.1
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 2.0,
+        "desiredSpeed": {
+          "max": 16.67,
+          "min": 11.11
+        },
+        "id": "pickup",
+        "length": 5.3,
+        "maxAcceleration": 2.2,
+        "maxDeceleration": 7.5,
+        "name": "Pickup",
+        "pcu": {
+          "source": "Test values",
+          "value": 1.0
+        },
+        "width": 1.9
+      },
+      {
+        "axles": {
+          "frontOverhang": 1.3,
+          "rearOverhang": 2.4,
+          "wheelbase": 4.8
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.5,
+        "desiredSpeed": {
+          "max": 13.89,
+          "min": 8.33
+        },
+        "id": "rigid-truck",
+        "length": 8.5,
+        "maxAcceleration": 1.2,
+        "maxDeceleration": 6.0,
+        "name": "Rigid truck",
+        "pcu": {
+          "source": "Test values",
+          "value": 1.0
+        },
+        "width": 2.5
+      },
+      {
+        "axles": {
+          "frontOverhang": 1.0,
+          "rearOverhang": 1.3,
+          "wheelbase": 3.2
+        },
+        "behaviourId": "wiedemann-inspired-prototype",
+        "comfortableDeceleration": 1.8,
+        "desiredSpeed": {
+          "max": 15.28,
+          "min": 11.11
+        },
+        "id": "van",
+        "length": 5.5,
+        "maxAcceleration": 1.8,
+        "maxDeceleration": 7.0,
+        "name": "Van",
+        "pcu": {
+          "source": "Test values",
+          "value": 1.0
+        },
+        "width": 2.0
+      }
+    ]
+  },
+  "format": "TrafficSim",
+  "network": {
+    "connectors": [
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-33",
+          "linkId": "link-32"
+        },
+        "fromLaneCount": 1,
+        "geometry": [
+          {
+            "x": 200.1,
+            "y": -1.75
+          },
+          {
+            "x": 199.9,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-39",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-38",
+          "linkId": "link-37"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-48",
+          "linkId": "link-47"
+        },
+        "fromLaneCount": 1,
+        "geometry": [
+          {
+            "x": 199.9,
+            "y": 1.75
+          },
+          {
+            "x": 200.09999999999997,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-42",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-41",
+          "linkId": "link-40"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-38",
+          "linkId": "link-37"
+        },
+        "fromLaneCount": 1,
+        "geometry": [
+          {
+            "x": 100.1,
+            "y": -1.75
+          },
+          {
+            "x": 99.89999999999999,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-46",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-45",
+          "linkId": "link-44"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-35",
+          "linkId": "link-34"
+        },
+        "fromLaneCount": 1,
+        "geometry": [
+          {
+            "x": 99.89999999999999,
+            "y": 1.75
+          },
+          {
+            "x": 100.09999999999998,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-49",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-48",
+          "linkId": "link-47"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-3",
+          "linkId": "link-2"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 1.75,
+            "y": 3.5
+          },
+          {
+            "x": 1.8875236748463282,
+            "y": 2.8188210245389844
+          },
+          {
+            "x": 2.262563132923542,
+            "y": 2.2625631329235416
+          },
+          {
+            "x": 2.818821024538985,
+            "y": 1.8875236748463282
+          },
+          {
+            "x": 3.5000000000000004,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-52",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-35",
+          "linkId": "link-34"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-3",
+          "linkId": "link-2"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 1.75,
+            "y": 3.5
+          },
+          {
+            "x": 1.75,
+            "y": 1.75
+          },
+          {
+            "x": 1.75,
+            "y": -1.6653345369377348e-16
+          },
+          {
+            "x": 1.75,
+            "y": -1.7500000000000004
+          },
+          {
+            "x": 1.75,
+            "y": -3.5000000000000004
+          }
+        ],
+        "id": "connector-53",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-10",
+          "linkId": "link-9"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-3",
+          "linkId": "link-2"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 1.75,
+            "y": 3.5
+          },
+          {
+            "x": 1.3374289754610154,
+            "y": 1.456463073616954
+          },
+          {
+            "x": 0.21231060122937412,
+            "y": -0.21231060122937429
+          },
+          {
+            "x": -1.4564630736169542,
+            "y": -1.3374289754610154
+          },
+          {
+            "x": -3.5000000000000004,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-54",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-15",
+          "linkId": "link-14"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-8",
+          "linkId": "link-7"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": -1.75,
+            "y": -3.5
+          },
+          {
+            "x": -1.8875236748463282,
+            "y": -2.8188210245389844
+          },
+          {
+            "x": -2.262563132923542,
+            "y": -2.2625631329235416
+          },
+          {
+            "x": -2.818821024538985,
+            "y": -1.8875236748463282
+          },
+          {
+            "x": -3.5000000000000004,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-55",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-15",
+          "linkId": "link-14"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-8",
+          "linkId": "link-7"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": -1.75,
+            "y": -3.5
+          },
+          {
+            "x": -1.75,
+            "y": -1.75
+          },
+          {
+            "x": -1.75,
+            "y": 1.6653345369377348e-16
+          },
+          {
+            "x": -1.75,
+            "y": 1.7500000000000004
+          },
+          {
+            "x": -1.75,
+            "y": 3.5000000000000004
+          }
+        ],
+        "id": "connector-56",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-5",
+          "linkId": "link-4"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-8",
+          "linkId": "link-7"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": -1.75,
+            "y": -3.5
+          },
+          {
+            "x": -1.3374289754610154,
+            "y": -1.456463073616954
+          },
+          {
+            "x": -0.21231060122937412,
+            "y": 0.21231060122937429
+          },
+          {
+            "x": 1.4564630736169542,
+            "y": 1.3374289754610154
+          },
+          {
+            "x": 3.5000000000000004,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-57",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-35",
+          "linkId": "link-34"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-13",
+          "linkId": "link-12"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": -3.5,
+            "y": 1.75
+          },
+          {
+            "x": -2.8188210245389844,
+            "y": 1.8875236748463282
+          },
+          {
+            "x": -2.2625631329235416,
+            "y": 2.262563132923542
+          },
+          {
+            "x": -1.8875236748463282,
+            "y": 2.818821024538985
+          },
+          {
+            "x": -1.75,
+            "y": 3.5000000000000004
+          }
+        ],
+        "id": "connector-58",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-5",
+          "linkId": "link-4"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-13",
+          "linkId": "link-12"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": -3.5,
+            "y": 1.75
+          },
+          {
+            "x": -1.75,
+            "y": 1.75
+          },
+          {
+            "x": 1.6653345369377348e-16,
+            "y": 1.75
+          },
+          {
+            "x": 1.7500000000000004,
+            "y": 1.75
+          },
+          {
+            "x": 3.5000000000000004,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-59",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-35",
+          "linkId": "link-34"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-13",
+          "linkId": "link-12"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": -3.5,
+            "y": 1.75
+          },
+          {
+            "x": -1.456463073616954,
+            "y": 1.3374289754610154
+          },
+          {
+            "x": 0.21231060122937429,
+            "y": 0.21231060122937412
+          },
+          {
+            "x": 1.3374289754610154,
+            "y": -1.4564630736169542
+          },
+          {
+            "x": 1.75,
+            "y": -3.5000000000000004
+          }
+        ],
+        "id": "connector-60",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-10",
+          "linkId": "link-9"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-45",
+          "linkId": "link-44"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 3.5,
+            "y": -1.75
+          },
+          {
+            "x": 2.8188210245389844,
+            "y": -1.8875236748463282
+          },
+          {
+            "x": 2.2625631329235416,
+            "y": -2.262563132923542
+          },
+          {
+            "x": 1.8875236748463282,
+            "y": -2.818821024538985
+          },
+          {
+            "x": 1.75,
+            "y": -3.5000000000000004
+          }
+        ],
+        "id": "connector-61",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-10",
+          "linkId": "link-9"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-45",
+          "linkId": "link-44"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 3.5,
+            "y": -1.75
+          },
+          {
+            "x": 1.75,
+            "y": -1.75
+          },
+          {
+            "x": -1.6653345369377348e-16,
+            "y": -1.75
+          },
+          {
+            "x": -1.7500000000000004,
+            "y": -1.75
+          },
+          {
+            "x": -3.5000000000000004,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-62",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-15",
+          "linkId": "link-14"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-45",
+          "linkId": "link-44"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 3.5,
+            "y": -1.75
+          },
+          {
+            "x": 1.456463073616954,
+            "y": -1.3374289754610154
+          },
+          {
+            "x": -0.21231060122937429,
+            "y": -0.21231060122937412
+          },
+          {
+            "x": -1.3374289754610154,
+            "y": 1.4564630736169542
+          },
+          {
+            "x": -1.75,
+            "y": 3.5000000000000004
+          }
+        ],
+        "id": "connector-63",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-5",
+          "linkId": "link-4"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-18",
+          "linkId": "link-17"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 301.75,
+            "y": 3.5
+          },
+          {
+            "x": 301.8875236748463,
+            "y": 2.818821024538985
+          },
+          {
+            "x": 302.26256313292356,
+            "y": 2.262563132923542
+          },
+          {
+            "x": 302.818821024539,
+            "y": 1.8875236748463282
+          },
+          {
+            "x": 303.5,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-150",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-30",
+          "linkId": "link-29"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-18",
+          "linkId": "link-17"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 301.75,
+            "y": 3.5
+          },
+          {
+            "x": 301.75,
+            "y": 1.75
+          },
+          {
+            "x": 301.75,
+            "y": -1.6653345369377348e-16
+          },
+          {
+            "x": 301.75,
+            "y": -1.7500000000000004
+          },
+          {
+            "x": 301.75,
+            "y": -3.5000000000000004
+          }
+        ],
+        "id": "connector-151",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-25",
+          "linkId": "link-24"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-18",
+          "linkId": "link-17"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 301.75,
+            "y": 3.5
+          },
+          {
+            "x": 301.337428975461,
+            "y": 1.456463073616954
+          },
+          {
+            "x": 300.2123106012294,
+            "y": -0.21231060122937429
+          },
+          {
+            "x": 298.54353692638307,
+            "y": -1.3374289754610154
+          },
+          {
+            "x": 296.5,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-152",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-33",
+          "linkId": "link-32"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-23",
+          "linkId": "link-22"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 298.25,
+            "y": -3.5
+          },
+          {
+            "x": 298.1124763251537,
+            "y": -2.818821024538985
+          },
+          {
+            "x": 297.73743686707644,
+            "y": -2.262563132923542
+          },
+          {
+            "x": 297.181178975461,
+            "y": -1.8875236748463282
+          },
+          {
+            "x": 296.5,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-153",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-33",
+          "linkId": "link-32"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-23",
+          "linkId": "link-22"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 298.25,
+            "y": -3.5
+          },
+          {
+            "x": 298.25,
+            "y": -1.75
+          },
+          {
+            "x": 298.25,
+            "y": 1.6653345369377348e-16
+          },
+          {
+            "x": 298.25,
+            "y": 1.7500000000000004
+          },
+          {
+            "x": 298.25,
+            "y": 3.5000000000000004
+          }
+        ],
+        "id": "connector-154",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-20",
+          "linkId": "link-19"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-23",
+          "linkId": "link-22"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 298.25,
+            "y": -3.5
+          },
+          {
+            "x": 298.662571024539,
+            "y": -1.456463073616954
+          },
+          {
+            "x": 299.7876893987706,
+            "y": 0.21231060122937429
+          },
+          {
+            "x": 301.45646307361693,
+            "y": 1.3374289754610154
+          },
+          {
+            "x": 303.5,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-155",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-30",
+          "linkId": "link-29"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-28",
+          "linkId": "link-27"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 303.5,
+            "y": -1.75
+          },
+          {
+            "x": 302.818821024539,
+            "y": -1.8875236748463282
+          },
+          {
+            "x": 302.26256313292356,
+            "y": -2.262563132923542
+          },
+          {
+            "x": 301.8875236748463,
+            "y": -2.818821024538985
+          },
+          {
+            "x": 301.75,
+            "y": -3.5000000000000004
+          }
+        ],
+        "id": "connector-156",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-25",
+          "linkId": "link-24"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-28",
+          "linkId": "link-27"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 303.5,
+            "y": -1.75
+          },
+          {
+            "x": 301.75,
+            "y": -1.75
+          },
+          {
+            "x": 300.0,
+            "y": -1.75
+          },
+          {
+            "x": 298.25,
+            "y": -1.75
+          },
+          {
+            "x": 296.5,
+            "y": -1.75
+          }
+        ],
+        "id": "connector-157",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-33",
+          "linkId": "link-32"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-28",
+          "linkId": "link-27"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 303.5,
+            "y": -1.75
+          },
+          {
+            "x": 301.45646307361693,
+            "y": -1.3374289754610154
+          },
+          {
+            "x": 299.7876893987706,
+            "y": -0.21231060122937412
+          },
+          {
+            "x": 298.662571024539,
+            "y": 1.4564630736169542
+          },
+          {
+            "x": 298.25,
+            "y": 3.5000000000000004
+          }
+        ],
+        "id": "connector-158",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-20",
+          "linkId": "link-19"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-41",
+          "linkId": "link-40"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 296.5,
+            "y": 1.75
+          },
+          {
+            "x": 297.181178975461,
+            "y": 1.8875236748463282
+          },
+          {
+            "x": 297.73743686707644,
+            "y": 2.262563132923542
+          },
+          {
+            "x": 298.1124763251537,
+            "y": 2.818821024538985
+          },
+          {
+            "x": 298.25,
+            "y": 3.5000000000000004
+          }
+        ],
+        "id": "connector-159",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-20",
+          "linkId": "link-19"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-41",
+          "linkId": "link-40"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 296.5,
+            "y": 1.75
+          },
+          {
+            "x": 298.25,
+            "y": 1.75
+          },
+          {
+            "x": 300.0,
+            "y": 1.75
+          },
+          {
+            "x": 301.75,
+            "y": 1.75
+          },
+          {
+            "x": 303.5,
+            "y": 1.75
+          }
+        ],
+        "id": "connector-160",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-30",
+          "linkId": "link-29"
+        },
+        "toLaneCount": 1
+      },
+      {
+        "displayType": "default",
+        "from": {
+          "laneId": "lane-41",
+          "linkId": "link-40"
+        },
+        "fromLaneCount": 1,
+        "generated": true,
+        "geometry": [
+          {
+            "x": 296.5,
+            "y": 1.75
+          },
+          {
+            "x": 298.54353692638307,
+            "y": 1.3374289754610154
+          },
+          {
+            "x": 300.2123106012294,
+            "y": 0.21231060122937412
+          },
+          {
+            "x": 301.337428975461,
+            "y": -1.4564630736169542
+          },
+          {
+            "x": 301.75,
+            "y": -3.5000000000000004
+          }
+        ],
+        "id": "connector-161",
+        "laneBlend": [],
+        "laneMarkings": [],
+        "laneWidths": [],
+        "level": 0,
+        "name": "",
+        "to": {
+          "laneId": "lane-25",
+          "linkId": "link-24"
+        },
+        "toLaneCount": 1
+      }
+    ],
+    "drivingSide": "left",
+    "id": "network",
+    "links": [
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 1.75,
+            "y": 100.0
+          },
+          {
+            "x": 1.75,
+            "y": 3.5
+          }
+        ],
+        "id": "link-2",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-3",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-1"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": -1.75,
+            "y": 3.5000000000000004
+          },
+          {
+            "x": -1.75,
+            "y": 100.0
+          }
+        ],
+        "id": "link-4",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-5",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-1"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": -1.75,
+            "y": -100.0
+          },
+          {
+            "x": -1.75,
+            "y": -3.5
+          }
+        ],
+        "id": "link-7",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-8",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-6"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 1.75,
+            "y": -3.5000000000000004
+          },
+          {
+            "x": 1.75,
+            "y": -100.0
+          }
+        ],
+        "id": "link-9",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-10",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-6"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": -100.0,
+            "y": 1.75
+          },
+          {
+            "x": -3.5,
+            "y": 1.75
+          }
+        ],
+        "id": "link-12",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-13",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-11"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": -3.5000000000000004,
+            "y": -1.75
+          },
+          {
+            "x": -100.0,
+            "y": -1.75
+          }
+        ],
+        "id": "link-14",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-15",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-11"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 301.75,
+            "y": 100.0
+          },
+          {
+            "x": 301.75,
+            "y": 3.5
+          }
+        ],
+        "id": "link-17",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-18",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-16"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 298.25,
+            "y": 3.5000000000000004
+          },
+          {
+            "x": 298.25,
+            "y": 100.0
+          }
+        ],
+        "id": "link-19",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-20",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-16"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 298.25,
+            "y": -100.0
+          },
+          {
+            "x": 298.25,
+            "y": -3.5
+          }
+        ],
+        "id": "link-22",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-23",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-21"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 301.75,
+            "y": -3.5000000000000004
+          },
+          {
+            "x": 301.75,
+            "y": -100.0
+          }
+        ],
+        "id": "link-24",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-25",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-21"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 400.0,
+            "y": -1.75
+          },
+          {
+            "x": 303.5,
+            "y": -1.75
+          }
+        ],
+        "id": "link-27",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-28",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-26"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 303.5,
+            "y": 1.75
+          },
+          {
+            "x": 400.0,
+            "y": 1.75
+          }
+        ],
+        "id": "link-29",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-30",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-26"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 296.5,
+            "y": -1.75
+          },
+          {
+            "x": 200.1,
+            "y": -1.75
+          }
+        ],
+        "id": "link-32",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-33",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-31"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 3.5000000000000004,
+            "y": 1.75
+          },
+          {
+            "x": 99.9,
+            "y": 1.75
+          }
+        ],
+        "id": "link-34",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-35",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-43"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 199.9,
+            "y": -1.75
+          },
+          {
+            "x": 100.1,
+            "y": -1.75
+          }
+        ],
+        "id": "link-37",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-38",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-36"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 200.09999999999997,
+            "y": 1.75
+          },
+          {
+            "x": 296.5,
+            "y": 1.75
+          }
+        ],
+        "id": "link-40",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-41",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-31"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 99.89999999999999,
+            "y": -1.75
+          },
+          {
+            "x": 3.5,
+            "y": -1.75
+          }
+        ],
+        "id": "link-44",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-45",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-43"
+      },
+      {
+        "boundaryMarkings": [],
+        "displayType": "default",
+        "geometry": [
+          {
+            "x": 100.09999999999998,
+            "y": 1.75
+          },
+          {
+            "x": 199.9,
+            "y": 1.75
+          }
+        ],
+        "id": "link-47",
+        "laneOffset": 0.0,
+        "lanes": [
+          {
+            "id": "lane-48",
+            "width": 3.5
+          }
+        ],
+        "level": 0,
+        "linkType": "arterial",
+        "name": "",
+        "streetSegmentId": "road-36"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "node-50",
+        "name": "A",
+        "polygon": [
+          {
+            "x": -10.0,
+            "y": -10.0
+          },
+          {
+            "x": 10.0,
+            "y": -10.0
+          },
+          {
+            "x": 10.0,
+            "y": 10.0
+          },
+          {
+            "x": -10.0,
+            "y": 10.0
+          }
+        ]
+      },
+      {
+        "id": "node-51",
+        "name": "B",
+        "polygon": [
+          {
+            "x": 290.0,
+            "y": -10.0
+          },
+          {
+            "x": 310.0,
+            "y": -10.0
+          },
+          {
+            "x": 310.0,
+            "y": 10.0
+          },
+          {
+            "x": 290.0,
+            "y": 10.0
+          }
+        ]
+      }
+    ],
+    "rightOfWay": {
+      "conflictAreas": [
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-53",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-64",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.22038282445842747,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-57",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-53",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-66",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 3.5,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-59",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": "wait-120"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 3.5,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-53",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-68",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-62",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": "wait-122"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-53",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-70",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.97442202410499,
+            "path": {
+              "connectorId": "connector-63",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": "wait-124"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.22038282445842747,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-54",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-72",
+          "kind": "crossing",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-56",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.97442202410499,
+            "path": {
+              "connectorId": "connector-54",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-74",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-59",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": "wait-120"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.407705437945238,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-54",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-76",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618179,
+            "path": {
+              "connectorId": "connector-60",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": "wait-127"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618179,
+            "path": {
+              "connectorId": "connector-54",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-78",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 1.407705437945238,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-63",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": "wait-124"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 3.5,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-56",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-80",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-59",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": "wait-120"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-56",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-82",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.97442202410499,
+            "path": {
+              "connectorId": "connector-60",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": "wait-127"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-56",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-84",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 3.5,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-62",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": "wait-122"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618179,
+            "path": {
+              "connectorId": "connector-57",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-86",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 1.407705437945238,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-60",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": "wait-127"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.97442202410499,
+            "path": {
+              "connectorId": "connector-57",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-88",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-62",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": "wait-122"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.407705437945238,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-57",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-90",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618179,
+            "path": {
+              "connectorId": "connector-63",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": "wait-124"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-59",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-92",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.22038282445842747,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-63",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": "wait-124"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.22038282445842747,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-60",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": "wait-127"
+          },
+          "generated": true,
+          "id": "conflict-94",
+          "kind": "crossing",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-62",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 2.821888015111314,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-60",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": "wait-127"
+          },
+          "generated": true,
+          "id": "conflict-96",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.0589283923561954,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-53",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-61",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": "wait-139"
+          },
+          "generated": true,
+          "id": "conflict-98",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-53",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-61",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-100",
+          "kind": "merge",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 7.194804848563418,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-60",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-10"
+            },
+            "waitingLineId": "wait-127"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-55",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-102",
+          "kind": "merge",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 7.194804848563418,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-54",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.0589283923561954,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-62",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": "wait-122"
+          },
+          "generated": true,
+          "id": "conflict-104",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 2.821888015111314,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-54",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-62",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": "wait-122"
+          },
+          "generated": true,
+          "id": "conflict-106",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-55",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-15"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 7.194804848563418,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-57",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-108",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-52",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-59",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": "wait-120"
+          },
+          "generated": true,
+          "id": "conflict-110",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-52",
+              "fromLaneId": "lane-3",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.0589283923561954,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-59",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": "wait-120"
+          },
+          "generated": true,
+          "id": "conflict-112",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 2.821888015111314,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-57",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-35"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-58",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": "wait-146"
+          },
+          "generated": true,
+          "id": "conflict-114",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-56",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 2.821888015111314,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-63",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": "wait-124"
+          },
+          "generated": true,
+          "id": "conflict-116",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.0589283923561954,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-56",
+              "fromLaneId": "lane-8",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 7.194804848563418,
+            "exitStation": 8.194804848563418,
+            "path": {
+              "connectorId": "connector-63",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": "wait-124"
+          },
+          "generated": true,
+          "id": "conflict-118",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.7316016161878058,
+            "exitStation": 2.731601616187806,
+            "path": {
+              "connectorId": "connector-58",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-5"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-151",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-162",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.22038282445848184,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-155",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 3.5,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-151",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-164",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-157",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": "wait-218"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-151",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-166",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.974422024105011,
+            "path": {
+              "connectorId": "connector-158",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": "wait-220"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-151",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-168",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 3.5,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-160",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": "wait-222"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.22038282445848126,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-152",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-170",
+          "kind": "crossing",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-154",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618143,
+            "path": {
+              "connectorId": "connector-152",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-172",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 1.407705437945281,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-158",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": "wait-220"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.974422024105005,
+            "path": {
+              "connectorId": "connector-152",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-174",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-160",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": "wait-222"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.40770543794527,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-152",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-176",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618122,
+            "path": {
+              "connectorId": "connector-161",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": "wait-226"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-154",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-178",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 3.5,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-157",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": "wait-218"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 3.5,
+            "exitStation": 6.999999999999999,
+            "path": {
+              "connectorId": "connector-154",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-180",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 3.5,
+            "path": {
+              "connectorId": "connector-160",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": "wait-222"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-154",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-182",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.974422024105011,
+            "path": {
+              "connectorId": "connector-161",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": "wait-226"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.974422024105005,
+            "path": {
+              "connectorId": "connector-155",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-184",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-157",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": "wait-218"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.40770543794527,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-155",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-186",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618122,
+            "path": {
+              "connectorId": "connector-158",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": "wait-220"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 6.787099410618143,
+            "path": {
+              "connectorId": "connector-155",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-188",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 1.407705437945281,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-161",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": "wait-226"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-157",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-190",
+          "kind": "crossing",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 0.22038282445842267,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-161",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": "wait-226"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 0.22038282445842267,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-158",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": "wait-220"
+          },
+          "generated": true,
+          "id": "conflict-192",
+          "kind": "crossing",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 0.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-160",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 2.8218880151113224,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-158",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": "wait-220"
+          },
+          "generated": true,
+          "id": "conflict-194",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.0589283923561936,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-154",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.73160161618781,
+            "exitStation": 2.73160161618781,
+            "path": {
+              "connectorId": "connector-159",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": "wait-237"
+          },
+          "generated": true,
+          "id": "conflict-196",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-154",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.73160161618781,
+            "exitStation": 2.73160161618781,
+            "path": {
+              "connectorId": "connector-159",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-198",
+          "kind": "merge",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 7.1948048485634235,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-158",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-20"
+            },
+            "waitingLineId": "wait-220"
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.73160161618781,
+            "exitStation": 2.73160161618781,
+            "path": {
+              "connectorId": "connector-156",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": "wait-240"
+          },
+          "generated": true,
+          "id": "conflict-200",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-151",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 2.8218880151113224,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-161",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": "wait-226"
+          },
+          "generated": true,
+          "id": "conflict-202",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.0589283923561936,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-151",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 7.1948048485634235,
+            "exitStation": 8.194804848563424,
+            "path": {
+              "connectorId": "connector-161",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": "wait-226"
+          },
+          "generated": true,
+          "id": "conflict-204",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.73160161618781,
+            "exitStation": 2.73160161618781,
+            "path": {
+              "connectorId": "connector-156",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-25"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 7.194804848563426,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-155",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-206",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.7316016161878098,
+            "exitStation": 2.7316016161878096,
+            "path": {
+              "connectorId": "connector-150",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-160",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": "wait-222"
+          },
+          "generated": true,
+          "id": "conflict-208",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.7316016161878098,
+            "exitStation": 2.7316016161878096,
+            "path": {
+              "connectorId": "connector-150",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.058928392356222,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-160",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": "wait-222"
+          },
+          "generated": true,
+          "id": "conflict-210",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 2.821888015111302,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-155",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-30"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.7316016161878098,
+            "exitStation": 2.7316016161878096,
+            "path": {
+              "connectorId": "connector-153",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          },
+          "generated": true,
+          "id": "conflict-212",
+          "kind": "merge",
+          "name": "",
+          "priority": "secondYields",
+          "second": {
+            "entryStation": 7.194804848563426,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-152",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 1.058928392356222,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-157",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": "wait-218"
+          },
+          "generated": true,
+          "id": "conflict-214",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 2.821888015111302,
+            "exitStation": 8.194804848563425,
+            "path": {
+              "connectorId": "connector-152",
+              "fromLaneId": "lane-18",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          }
+        },
+        {
+          "first": {
+            "entryStation": 6.0,
+            "exitStation": 7.0,
+            "path": {
+              "connectorId": "connector-157",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": "wait-218"
+          },
+          "generated": true,
+          "id": "conflict-216",
+          "kind": "merge",
+          "name": "",
+          "priority": "firstYields",
+          "second": {
+            "entryStation": 1.7316016161878098,
+            "exitStation": 2.7316016161878096,
+            "path": {
+              "connectorId": "connector-153",
+              "fromLaneId": "lane-23",
+              "toLaneId": "lane-33"
+            },
+            "waitingLineId": ""
+          }
+        }
+      ],
+      "priorityRules": [
+        {
+          "conflictAreaId": "conflict-64",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-65",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-66",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-67",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-68",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-69",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-70",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-71",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-72",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-73",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-74",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-75",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-76",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-77",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-78",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-79",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-80",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-81",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-82",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-83",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-84",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-85",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-86",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-87",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-88",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-89",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-90",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-91",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-92",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-93",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-94",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-95",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-96",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-97",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-98",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-99",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-100",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-101",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-102",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-103",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-104",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-105",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-106",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-107",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-108",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-109",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-110",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-111",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-112",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-113",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-114",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-115",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-116",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-117",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-118",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-119",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-162",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-163",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-164",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-165",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-166",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-167",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-168",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-169",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-170",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-171",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-172",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-173",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-174",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-175",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-176",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-177",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-178",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-179",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-180",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-181",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-182",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-183",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-184",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-185",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-186",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-187",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-188",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-189",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-190",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-191",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-192",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-193",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-194",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-195",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-196",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-197",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-198",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-199",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-200",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-201",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-202",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-203",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-204",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-205",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-206",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-207",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-208",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-209",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-210",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-211",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-212",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-213",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-214",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-215",
+          "name": ""
+        },
+        {
+          "conflictAreaId": "conflict-216",
+          "gapTime": 3.0,
+          "generated": true,
+          "headway": 7.0,
+          "id": "rule-217",
+          "name": ""
+        }
+      ],
+      "stopControls": [
+        {
+          "conflictAreaIds": [
+            "conflict-98"
+          ],
+          "generated": true,
+          "id": "stop-140",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-139"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-76",
+            "conflict-82",
+            "conflict-86",
+            "conflict-94",
+            "conflict-96",
+            "conflict-100"
+          ],
+          "generated": true,
+          "id": "stop-141",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-127"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-68",
+            "conflict-84",
+            "conflict-88",
+            "conflict-104",
+            "conflict-106"
+          ],
+          "generated": true,
+          "id": "stop-143",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-122"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-66",
+            "conflict-74",
+            "conflict-80",
+            "conflict-110",
+            "conflict-112"
+          ],
+          "generated": true,
+          "id": "stop-145",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-120"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-114"
+          ],
+          "generated": true,
+          "id": "stop-147",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-146"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-70",
+            "conflict-78",
+            "conflict-90",
+            "conflict-92",
+            "conflict-116",
+            "conflict-118"
+          ],
+          "generated": true,
+          "id": "stop-149",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-124"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-196"
+          ],
+          "generated": true,
+          "id": "stop-238",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-237"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-166",
+            "conflict-172",
+            "conflict-186",
+            "conflict-192",
+            "conflict-194",
+            "conflict-198"
+          ],
+          "generated": true,
+          "id": "stop-239",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-220"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-200"
+          ],
+          "generated": true,
+          "id": "stop-241",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-240"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-176",
+            "conflict-182",
+            "conflict-188",
+            "conflict-190",
+            "conflict-202",
+            "conflict-204"
+          ],
+          "generated": true,
+          "id": "stop-243",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-226"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-168",
+            "conflict-174",
+            "conflict-180",
+            "conflict-208",
+            "conflict-210"
+          ],
+          "generated": true,
+          "id": "stop-245",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-222"
+        },
+        {
+          "conflictAreaIds": [
+            "conflict-164",
+            "conflict-178",
+            "conflict-184",
+            "conflict-214",
+            "conflict-216"
+          ],
+          "generated": true,
+          "id": "stop-247",
+          "mode": "stop",
+          "name": "",
+          "waitingLineId": "wait-218"
+        }
+      ],
+      "waitingLines": [
+        {
+          "generated": true,
+          "id": "wait-120",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-59",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-35"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-122",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-62",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-15"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-124",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-63",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-5"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-127",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-60",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-10"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-139",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-61",
+              "fromLaneId": "lane-45",
+              "toLaneId": "lane-10"
+            },
+            "station": 0.7316016161878058
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-146",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-58",
+              "fromLaneId": "lane-13",
+              "toLaneId": "lane-5"
+            },
+            "station": 0.7316016161878058
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-218",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-157",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-33"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-220",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-158",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-20"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-222",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-160",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-30"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-226",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-161",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-25"
+            },
+            "station": 0.0
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-237",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-159",
+              "fromLaneId": "lane-41",
+              "toLaneId": "lane-20"
+            },
+            "station": 0.7316016161878101
+          }
+        },
+        {
+          "generated": true,
+          "id": "wait-240",
+          "name": "",
+          "point": {
+            "path": {
+              "connectorId": "connector-156",
+              "fromLaneId": "lane-28",
+              "toLaneId": "lane-25"
+            },
+            "station": 0.7316016161878101
+          }
+        }
+      ]
+    },
+    "signalHeads": [],
+    "streetSegments": [
+      {
+        "centreline": [
+          {
+            "x": 0.0,
+            "y": 100.0
+          },
+          {
+            "x": 0.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-1",
+        "level": 0,
+        "links": [
+          "link-2",
+          "link-4"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": 0.0,
+            "y": -100.0
+          },
+          {
+            "x": 0.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-6",
+        "level": 0,
+        "links": [
+          "link-7",
+          "link-9"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": -100.0,
+            "y": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-11",
+        "level": 0,
+        "links": [
+          "link-12",
+          "link-14"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": 300.0,
+            "y": 100.0
+          },
+          {
+            "x": 300.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-16",
+        "level": 0,
+        "links": [
+          "link-17",
+          "link-19"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": 300.0,
+            "y": -100.0
+          },
+          {
+            "x": 300.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-21",
+        "level": 0,
+        "links": [
+          "link-22",
+          "link-24"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": 400.0,
+            "y": 0.0
+          },
+          {
+            "x": 300.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-26",
+        "level": 0,
+        "links": [
+          "link-27",
+          "link-29"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": 300.0,
+            "y": 0.0
+          },
+          {
+            "x": 200.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-31",
+        "level": 0,
+        "links": [
+          "link-32",
+          "link-40"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": 200.0,
+            "y": 0.0
+          },
+          {
+            "x": 100.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-36",
+        "level": 0,
+        "links": [
+          "link-37",
+          "link-47"
+        ],
+        "name": ""
+      },
+      {
+        "centreline": [
+          {
+            "x": 100.0,
+            "y": 0.0
+          },
+          {
+            "x": 0.0,
+            "y": 0.0
+          }
+        ],
+        "crossSectionId": "ns",
+        "id": "road-43",
+        "level": 0,
+        "links": [
+          "link-44",
+          "link-34"
+        ],
+        "name": ""
+      }
+    ]
+  },
+  "nextId": 248,
+  "odMatrices": [
+    {
+      "cells": [
+        [
+          0.0,
+          100.0
+        ],
+        [
+          0.0,
+          0.0
+        ]
+      ],
+      "compositionId": "car-only",
+      "id": "am",
+      "periodId": "p",
+      "zoneIds": [
+        "west",
+        "east"
+      ]
+    }
+  ],
+  "revision": 0,
+  "schemaVersion": 79,
+  "studyArea": {
+    "flowSource": "macro",
+    "nodes": [
+      "node-50"
+    ]
+  },
+  "studyPeriods": [
+    {
+      "end": 600.0,
+      "id": "p",
+      "name": "P",
+      "start": 0.0
+    }
+  ],
+  "zoneConnectors": [
+    {
+      "direction": "origin",
+      "id": "zw",
+      "linkId": "link-12",
+      "share": 1.0,
+      "zoneId": "west"
+    },
+    {
+      "direction": "destination",
+      "id": "ze",
+      "linkId": "link-29",
+      "share": 1.0,
+      "zoneId": "east"
+    }
+  ],
+  "zones": [
+    {
+      "attributes": {},
+      "id": "west",
+      "name": "West",
+      "polygon": [
+        [
+          -115.0,
+          -5.0
+        ],
+        [
+          -105.0,
+          -5.0
+        ],
+        [
+          -105.0,
+          5.0
+        ],
+        [
+          -115.0,
+          5.0
+        ]
+      ]
+    },
+    {
+      "attributes": {},
+      "id": "east",
+      "name": "East",
+      "polygon": [
+        [
+          405.0,
+          -5.0
+        ],
+        [
+          415.0,
+          -5.0
+        ],
+        [
+          415.0,
+          5.0
+        ],
+        [
+          405.0,
+          5.0
+        ]
+      ]
+    }
+  ]
+}

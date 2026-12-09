@@ -77,6 +77,8 @@ target_link_libraries(multra-consistency-ui-tests PRIVATE multra_shell Qt6::Test
 target_compile_definitions(multra-consistency-ui-tests PRIVATE MULTRA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 add_test(NAME consistency-ui COMMAND multra-consistency-ui-tests "${PROJECT_SOURCE_DIR}/data")
 set_tests_properties(consistency-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 300)
+add_test(NAME consistency-ui-2x COMMAND multra-consistency-ui-tests "${PROJECT_SOURCE_DIR}/data") # D784: the page at scale 2
+set_tests_properties(consistency-ui-2x PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_SCALE_FACTOR=2" TIMEOUT 300)
 add_dependencies(check multra-consistency-ui-tests)
 add_executable(multra-results-csv-source-tests ${PROJECT_SOURCE_DIR}/tests/results_csv_source_ui_tests.cpp) # D714
 target_link_libraries(multra-results-csv-source-tests PRIVATE multra_shell Qt6::Test multra_options)

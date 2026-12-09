@@ -40,8 +40,10 @@ TEST(zonescodec, z1_shipped_files_keep_their_bytes) {
     for (const auto& file:files) {
         const auto json=readJson(file);
         const auto d=parseDocument(json);
-        // The Macro example (D492) is the one shipped project built on zones; it still keeps its bytes.
-        if (file.filename()!="macro-four-step.traffic.json") {
+        // The Macro example (D492) and the study-area example (D784) are the shipped projects built on zones; they
+        // still keep their bytes.
+        if (file.filename()=="study-area-consistency.traffic.json") CHECK(d.zones.zones.size()==2 && d.zones.odMatrices.size()==1);
+        else if (file.filename()!="macro-four-step.traffic.json") {
             CHECK(!json.contains("zones") && !json.contains("zoneConnectors") && !json.contains("odMatrices"));
             CHECK(d.zones.empty());
         } else CHECK(d.zones.zones.size()==4 && !json.contains("odMatrices"));

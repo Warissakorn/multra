@@ -98,7 +98,13 @@ Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปน�
 18. **Consistency page** (listed 2026-11-14, D554, SUBAREA_CONSISTENCY §13). Open a project with a study area cut from
     Macro. In *Results → Cross-level → Consistency*, Run with seeds 42-46. Check four things: the table fits; Cancel
     stops; an edit marks the result stale; Export writes the CSV. Is the level's name clear in Thai, and is a table
-    with no pass/fail colours what you want to read? *Owner:*
+    with no pass/fail colours what you want to read?
+    *Session note (D784, no verdict):*
+    - Open it with *File → Open example → Study area across levels*.
+    - The CSV, stale and Cancel are tested by SC8–SC10 (`consistency-ui`), which run on Linux and Windows. They are
+      proposed for the owner to close.
+    - Geometry (Linux): 0 findings in English and Thai at scales 1 and 2.
+    *Owner:*
 
 12. **MSVC Release timing** (listed 2026-10-14, D163/D164). On P-cores, the M2.6 CLI run: the
    compile figure (≈116 ms before D163) and the wall time (before D164). Record both numbers; a
