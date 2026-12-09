@@ -104,7 +104,8 @@ Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปน�
     - The CSV, stale and Cancel are tested by SC8–SC10 (`consistency-ui`), which run on Linux and Windows. They are
       proposed for the owner to close.
     - Geometry (Linux): 0 findings in English and Thai at scales 1 and 2.
-    *Owner:*
+    *Owner:* 2026-12-09, on the D784 batch: **"อนุมัติปิด Cancel, stale และ Export ตามที่เสนอ"**. Cancel, stale and Export are closed. Still open: the table fits on
+    Windows; the Thai name; no pass/fail colours.
 
 12. **MSVC Release timing** (listed 2026-10-14, D163/D164). On P-cores, the M2.6 CLI run: the
    compile figure (≈116 ms before D163) and the wall time (before D164). Record both numbers; a
