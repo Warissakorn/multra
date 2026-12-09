@@ -29,9 +29,9 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
-  [#168](https://github.com/Warissakorn/multra/actions/runs/47523384361) (`665bde0`), carrying D762–D780. The owner passed
-  every check on it (2026-12-09): tables D765–D780, panels D764/D766/D769/D772/D773, wheel D762, signal poles D767 and
-  Properties D768. See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
+  [#169](https://github.com/Warissakorn/multra/actions/runs/48229167375) (`3f28f0c`), #168 plus D783. It waits for item 42's
+  five checks. On #168 the owner passed every check (2026-12-09).
+  See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 ## Owner (Windows sheet, in order)
 

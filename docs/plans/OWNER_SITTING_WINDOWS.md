@@ -13,7 +13,17 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 
 
-**Package for the next sitting: #168** ([run](https://github.com/Warissakorn/multra/actions/runs/47523384361),
+**Package for the next sitting: #169** ([run](https://github.com/Warissakorn/multra/actions/runs/48229167375),
+`3f28f0c` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-09, both jobs passed, artifact `multra-windows-x64`): #168 plus
+D783 (a fitted column fits its current cell's frame; Thai OK/Cancel in six dialogs). For OWNER_SITTING item 42, in
+`macro-four-step`: (1) Edit Zone, *Trip-rate sets…* (import `example-4-1.json`) and the *Trip generation* page: is anything
+cut or out of place? (2) *Deterrence sets…*, *Cost matrices…* and the *Trip distribution* page: the same? (3) *Mode choice
+sets…* (import `hand.json`) → *Nests…*: add `foot` with `walk`, φ 0.5, then φ 1.5: is the message clear, and do the buttons stay?
+(The sweep does not reach Nests.) (4) *Period factors…*, *Write OD matrices*, Run Macro: Thai buttons, and no button moves
+on a message (D708)? (5) *Procedures…*: add a procedure, run it, turn a step off: do the table and Feedback stay apart?
+*Session note (Linux, no verdict):* the dialog sweep opens all six set editors and Procedures again, 0 findings at 1, 1.5 and 2.
+
+**Package #168** ([run](https://github.com/Warissakorn/multra/actions/runs/47523384361),
 `665bde0` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-05, both jobs passed, artifact `multra-windows-x64`): #166 plus
 D779 (a table cell's widgets in one module, no behaviour change) and D780 (the code-review fixes: F4 alone opens a
 list, Esc on a typed list restores its item, a cell click closes the help popup). On it: (e) the table rules of #166
