@@ -17,7 +17,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 `665bde0` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-05, both jobs passed, artifact `multra-windows-x64`): #166 plus
 D779 (a table cell's widgets in one module, no behaviour change) and D780 (the code-review fixes: F4 alone opens a
 list, Esc on a typed list restores its item, a cell click closes the help popup). On it: (e) the table rules of #166
--- click, double click, lists, Esc/Enter, F4 -- unchanged? #167 (`561c0e1`, D779 alone) was built and is superseded.
+-- click, double click, lists, Esc/Enter, F4 -- unchanged? **On #168 (2026-12-09), the owner's words:** "ทดสอบ #168 ผ่านทั้งหมด". #167 (`561c0e1`, D779 alone) was built and is superseded.
 #166 (`2f8be9e`, run 47491440828) carried D775–D778 over #165 (`717d006`)
 (checks (a)–(d) below). #165 added D774 (a selected cell draws its frame alone) to #164 (`d46bfef`).
 #164 carried D772 (View → Objects on one press) and D773 (a group as
