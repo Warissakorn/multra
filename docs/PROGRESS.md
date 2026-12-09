@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D781)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D782)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -97,6 +97,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **D779 (owner: "ทำเลย"):** a table cell's widgets in one module, `cell_fields` -- one cell lookup, the overtaken focus rule and D683 widening moved in, the cell-field style rules beside them; no behaviour change, suite unchanged.
 - **D780 (owner: "แก้ทั้งหมดเลย"):** the seven code-review findings on D775–D779 fixed (F4 alone opens a list; no n² raise or cell scan in a large grid; typed-list Esc restores the item; a cell click closes the help popup; the outline follows selection mode and viewport; compact-ui row floor). Suite 393/393. Package #168 ([run](https://github.com/Warissakorn/multra/actions/runs/47523384361), `665bde0`, both jobs passed). Owner on #168: "ทดสอบ #168 ผ่านทั้งหมด". D768 on #168: "แถบ Properties (D768) ผ่าน ไม่กระตุกแล้ว".
 - **D781:** the skill `.claude/skills/owner-check-triage` sorts what is asked of the owner (only the owner and work waits / only the owner and nothing waits / a session can observe it) before it reaches the sheet.
+- **D782:** the owner-check skill follows D602: a listed item closes only in a batch the owner approves; an item that gates a milestone is always owner-only. NEXT's owner order brought up to date.
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 

@@ -21,12 +21,14 @@ no verdict by a session, carve-out after 14 days) and [DEV_PIPELINE](../../../do
    already passed it, or a later check the owner passed covered the same thing. List each with the words that
    show it. A stale item leaves the sheet only on the owner's yes: a session closes no look.
 3. **Classify** each live item into exactly one class below, with one line of evidence: what it unblocks (a named
-   D-row, gate, slice or milestone) or "nothing".
+   D-row, gate, slice or milestone) or "nothing". First search NEXT and ROADMAP for the item's id: an item that
+   gates a milestone is A, whatever it asks.
 4. **Replace every C with a self-check:** the test that asserts it, the UI_GEOMETRY sweep at 1, 1.5 and 2, an
    offscreen screenshot you read yourself, a measurement. Run it now, or name the slice where it runs.
-5. **Report** the three groups to the owner, A first with what each one unblocks, and recommend the one to answer
-   first. Propose the sheet and NEXT edits; apply them after the owner agrees. Done when every gathered item sits
-   in one group or in the stale list.
+5. **Report** the groups to the owner, A first with what each one unblocks, and recommend the one to answer
+   first. Listed items to close (stale, or C with its self-check run) go as one batch the owner approves or
+   rejects, as D602 did; the owner's words close them. Propose the sheet and NEXT edits; apply them after the
+   owner agrees. Done when every gathered item sits in one group or in the stale list.
 
 ## Classes
 
@@ -40,7 +42,8 @@ no verdict by a session, carve-out after 14 days) and [DEV_PIPELINE](../../../do
 - The owner's machine or programs: MSVC timings, Excel, Vistro, Synchro, a second Windows account.
 - How it feels on real hardware: mouse, wheel, flicker, Windows fonts and DPI.
 
-**C — a session can observe it.** Move it off the owner's list; self-check it during development.
+**C — a session can observe it.** Not yet listed: write the self-check instead of listing it. Already listed:
+self-check it, then propose closing it in the step 5 batch; it stays listed until the owner agrees.
 - Geometry: clipping, overlap, a moving button, a column too narrow.
 - Behaviour that reproduces offscreen, or a value a test can assert.
 
@@ -48,6 +51,6 @@ no verdict by a session, carve-out after 14 days) and [DEV_PIPELINE](../../../do
 
 - A symptom the owner reported and no session reproduced stays with the owner until the cause is found and a test
   fails on it. D775 is the case: the outline sat a row header's width off the cell on Windows only, and offscreen
-  probes measured it aligned until a test removed the viewport's move events.
+  probes measured it aligned until a test removed the viewport's move and resize events.
 - A C item may still earn one line in a package's list when Windows rendering could differ, inside the five.
 - Behaviour realism is always A: the session measures and shows; the owner judges.

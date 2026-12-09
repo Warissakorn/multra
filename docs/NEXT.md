@@ -35,8 +35,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-Package #159 first (E32, item 58, group docks, wheel focus, J1); then item 42 (B46 passed 2026-11-30), B48, C18, I.5,
-G1, H1, F13, F14, then C12 (optional).
+Item 42 (B46 passed 2026-11-30), B48, C18, I.5, G1, H1, F13, then C12 (optional). Item 42 and C18 gate M10, M11.5
+and M12; I.5 gates M13/M14. F14 passed on #165.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
