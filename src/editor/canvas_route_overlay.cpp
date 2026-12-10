@@ -118,6 +118,22 @@ void EditorCanvas::drawRouteOverlay(const std::vector<std::string>& segments,con
         QPainterPathStroker edge;edge.setWidth(2*(inset+seam));edge.setJoinStyle(Qt::MiterJoin);
         roads=roads.subtracted(edge.createStroke(roads));
     }
+    // D792: the chosen route's selected objects, outlined together (drawObjectFeedback skips them).
+    if(!preview && id==highlightedRoute_) {
+        QPainterPath chosen;
+        for(const auto& object:segments)if(isSelected(object)) {
+            const auto level=objectLevel(object);
+            if(level && levelVisible(*level))chosen=chosen.united(objectShape(object));
+        }
+        if(!chosen.isEmpty()) {
+            chosen=chosen.simplified();
+            QPen pen(canvasStyle::selection(),1.5);pen.setCosmetic(true);pen.setJoinStyle(Qt::RoundJoin);
+            QColor fill=canvasStyle::selection();fill.setAlpha(32);
+            auto* outline=scene_.addPath(chosen,pen,QBrush(fill));outline->setZValue(200003.5);
+            outline->setData(0,QStringLiteral("object-feedback"));outline->setData(1,QString::fromStdString(id));
+            outline->setData(2,QStringLiteral("selected-route"));
+        }
+    }
     // D789: the lanes the route's vehicles use, from the one module the compiler's lanes come from.
     auto chains=routeLaneBand(n,segments,position);
     const auto endObject=destination?destination->objectId:segments.back();
@@ -158,6 +174,21 @@ void EditorCanvas::retintRoutePreview() {
 std::optional<RoadCrossbar> EditorCanvas::hoverOriginBar() const {
     if(!document_ || !routeHover_)return std::nullopt;
     return originBar(document_->network,routeHover_->objectId,hoverOriginStation());
+}
+bool EditorCanvas::onHighlightedRoute(const std::string& object) const {
+    if(highlightedRoute_.empty() || !document_ || !document_->definition)return false;
+    for(const auto& route:document_->definition->routes)if(route.id==highlightedRoute_)
+        return std::find(route.segmentIds.begin(),route.segmentIds.end(),object)!=route.segmentIds.end();
+    return false;
+}
+// D792: the draft's origin bar alone, while no reachable destination is hovered.
+void EditorCanvas::drawRouteDraftOrigin() {
+    if(!document_ || routeDraft_.empty())return;
+    const auto bar=originBar(document_->network,routeDraft_.front(),routeStartPosition_);
+    if(!bar || !levelVisible(bar->level))return;
+    auto* line=new RoadCrossbarItem(*bar,canvasStyle::routeStart(),viewScale());
+    scene_.addItem(line);line->setZValue(200008.5);
+    line->setData(0,QStringLiteral("route-start"));
 }
 void EditorCanvas::drawRouteOrigin() {
     if(tool_!=Tool::route || !routeDraft_.empty() || !routeHover_ || !hoverReachable_)return;

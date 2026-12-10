@@ -10,8 +10,7 @@ target_sources(multra_shell PRIVATE vehicle_color_dialog.cpp object_export.cpp u
 target_sources(multra_shell PRIVATE automation_server.cpp editor_automation.cpp editor_automation_lifecycle.cpp automation_geometry.cpp automation_document.cpp)
 target_sources(multra_shell PRIVATE trip_generation_panel.cpp trip_rate_dialog.cpp trip_distribution_panel.cpp mode_choice_panel.cpp mode_choice_nests_dialog.cpp procedure_panel.cpp dynamic_assignment_panel.cpp consistency_panel.cpp procedures_dialog.cpp period_factors_dialog.cpp owned_list_dialog.cpp macro_panel.cpp link_types_panel.cpp macro_run_dialog.cpp street_segment_zone_dialog.cpp) # Macro dialogs
 target_sources(multra_shell PRIVATE editor_street_segments.cpp street_segments_panel.cpp cross_sections_panel.cpp editor_crossings.cpp) # S3.3b (D307), S3.5 (D309)
-target_sources(multra_shell PRIVATE meso_panel.cpp) # M11.4 (D300)
-target_sources(multra_shell PRIVATE editor_side_files.cpp) # S5.5a (D331)
+target_sources(multra_shell PRIVATE meso_panel.cpp editor_side_files.cpp) # M11.4 (D300), S5.5a (D331)
 target_sources(multra_shell PRIVATE editor_results_nodes.cpp) # S0.6 (D278)
 target_sources(multra_shell PRIVATE legacy_storage.cpp) # D286
 target_sources(multra_shell PRIVATE editor_map.cpp ../editor/map_provider.cpp ../editor/map_tile_client.cpp ../editor/map_http_cache.cpp ../editor/map_layer.cpp ../editor/map_mesh.cpp ../editor/canvas_map.cpp ../editor/canvas_hud.cpp ../editor/run_vehicle_item.cpp)
@@ -305,6 +304,7 @@ target_precompile_headers(multra-authoring-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
     multra_ui_test(palette-width-ui multra-palette-width-ui-tests palette_width_ui_tests.cpp 120)
     multra_ui_test(stop-line-ui multra-stop-line-ui-tests stop_line_ui_tests.cpp 120)
     multra_ui_test(recent-files-ui multra-recent-files-ui-tests recent_files_ui_tests.cpp 120)
+    multra_ui_test(route-band-ui multra-route-band-ui-tests route_band_ui_tests.cpp 120) # D792
     add_executable(multra-scenario-run-tests ../../tests/scenario_run_ui_tests.cpp)
     target_link_libraries(multra-scenario-run-tests PRIVATE multra_shell Qt6::Test multra_options)
 target_precompile_headers(multra-scenario-run-tests REUSE_FROM ${MULTRA_UI_PCH})

@@ -81,3 +81,37 @@ TEST(editor, a_route_leaving_a_link_mid_body_draws_no_lane_past_its_exit) {
     CHECK(trimmed.size()==drawn.size());
     for(std::size_t k=0;k<drawn.size();++k)CHECK(polylineLength(trimmed[k])<polylineLength(drawn[k]));
 }
+TEST(editor, a_lane_joined_on_a_later_link_is_drawn_only_from_where_the_route_arrives) {
+    // The owner's #171 screenshot (2026-12-10): A -> a 1-lane Connector into B's lane 0 part way along
+    // -> B (2 lanes) -> a Connector leaving B's lane 1 -> C. Vehicles change into B's lane 1 after they
+    // arrive; nothing of B upstream of the arrival is drawn (D792).
+    ProjectDocument d;
+    const auto a=addLink(d,{{-100,-40},{-10,-40}},2,3.5);
+    const auto b=addLink(d,{{0,0},{150,0}},2,3.5);
+    const auto c=addLink(d,{{110,30},{110,120}},1,3.5);
+    const auto& la=d.network.links[0].lanes;const auto& lb=d.network.links[1].lanes;const auto& lc=d.network.links[2].lanes;
+    constexpr double arrival=40;
+    const auto in=addConnector(d,{a,la[0].id},{b,lb[0].id,arrival});
+    const auto out=addConnector(d,{b,lb[1].id,90.0},{c,lc[0].id});
+    const std::vector<std::string> route{a,in,b,out,c};
+    const auto family=routeLaneFamily(d.network,route);
+    CHECK(std::any_of(family.begin(),family.end(),[](const auto& f){return f.joined;}));
+    const auto drawn=routeLaneBand(d.network,route);
+    CHECK(!drawn.empty());
+    const auto centre=d.network.links[1].geometry;
+    for(const auto& lane:lb) {
+        const auto line=laneGeometry(d.network.links[1],lane.id,d.network.drivingSide);
+        for(const auto& chain:drawn)for(const auto& p:chain) {
+            const auto q=pointAlong(line,stationOfClosestPoint(line,p));
+            if(std::hypot(p.x-q.x,p.y-q.y)<0.5 && std::abs(p.y)<4)CHECK(stationOfClosestPoint(centre,p)>=arrival-1.0);
+        }
+    }
+    // B's lane 1 still carries the band from the arrival to the exit.
+    const auto lane1=laneGeometry(d.network.links[1],lb[1].id,d.network.drivingSide);
+    bool reached=false;
+    for(const auto& chain:drawn)for(const auto& p:chain) {
+        const auto q=pointAlong(lane1,stationOfClosestPoint(lane1,p));
+        if(std::hypot(p.x-q.x,p.y-q.y)<0.1 && std::abs(stationOfClosestPoint(centre,p)-arrival)<3)reached=true;
+    }
+    CHECK(reached);
+}

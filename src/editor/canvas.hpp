@@ -270,6 +270,8 @@ private:
     std::optional<RoadCrossbar> hoverOriginBar() const;
     void retintRoutePreview();
     void drawRouteOrigin();
+    void drawRouteDraftOrigin();
+    bool onHighlightedRoute(const std::string& object) const;
     std::vector<std::string> routeCandidate(const std::string& target) const;
     bool upstreamOfOrigin(const std::string& target,std::optional<double> station) const;
     QString inputRateLabel_, inputPeriodsLabel_;

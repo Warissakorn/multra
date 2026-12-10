@@ -135,8 +135,8 @@ Routes use an explicit trace gesture (D116, owner request; D788 sets its buttons
 
 | Gesture | Effect |
 |---|---|
-| `R`, then `Ctrl`+right-click a Link | Sets the origin at the clicked station (D788), as `V` places an input; a left click with no origin is refused and the hint names the gesture |
-| Move over connected Links | Previews the actual path; passing a branch remembers that choice. Over a Connector, or on a Link the route cannot reach (including upstream of the origin on its own Link), no preview is drawn and the outline turns red (D788) |
+| `R`, then `Ctrl`+right-click a Link | Sets the origin at the clicked station (D788), as `V` places an input; a left click with no origin does nothing (D792); the tool hint names the gesture |
+| Move over connected Links | Previews the actual path; passing a branch remembers that choice. Over a Connector, or on a Link the route cannot reach (including upstream of the origin on its own Link), no preview is drawn, not even the origin Link's band: the green origin bar alone shows, and the outline turns red (D788, D792). A left click there does nothing |
 | Move back onto an earlier route object | Trims the preview back to that object |
 | Left-click a destination Link | Saves the complete preview as one undoable edit |
 | Left-click further destinations | The origin stays picked (D507): each click saves one more route from the same start, in the same routing decision |
@@ -149,6 +149,9 @@ A click back on the kept origin's line (within 10 px of its station) does nothin
 destination the origin's decision already reaches by the same roads is refused
 (`EDIT_ROUTE_DUPLICATE`). Undo removes one destination at a time; Undo and Open do not keep an origin.
 D788 removed the earlier `Ctrl`+right press-move-release gesture and its `Enter` commit.
+D792: a lane the route's vehicles change into on a later Link is tinted from where the first change onto it is
+offered, never from that Link's start. A route chosen in the Routes table outlines its selected objects as one
+road, so no object's end edge shows through the band where a Link meets a Connector.
 An unreachable or equally ambiguous path is rejected. Pass over the desired intermediate
 branch to disambiguate it; the gesture does not guess a turn. Hover never mutates the document.
 Double-click adds no second commit. Other authoring tools retain D84's Ctrl+right gesture.

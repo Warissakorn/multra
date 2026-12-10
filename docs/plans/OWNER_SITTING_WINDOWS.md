@@ -196,7 +196,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D791)
+## K — Route, Conflict areas (D788–D792)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -209,5 +209,17 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
      Is the edit accepted, and is that message gone from Problems?
    - On the same junction, are the tiny conflict areas gone (D791: 0.5 m or shorter on both roads, as Vissim), and
      are the areas you need still there?
+
+   Anything wrong or surprising? *Owner:* 2026-12-10, on package #171, five screenshots: "ตรวจบน 171 แล้วยังผิดพลาด
+   1. ชี้แล้วยังแสดง preview 2. การคลิกซ้ายเฉยๆเพื่อสร้างต้นทาง ควรไม่เกิดอะไรขึ้นเลย 3. การแสดง Preview route
+   ไม่ต่อเนื่องบน connector 4. การสร้าง Route ยังคงผิดพลาด". **Not passed; fixed in D792, recheck in item 2.**
+2. **Route recheck after D792, and D791's tiny areas** (listed 2026-12-10; package #172). On the junction of your #171
+   screenshots, Route tool (`R`):
+   - A left click with no origin: does nothing happen at all?
+   - Origin set, pointer on a Connector or upstream: only the green bar, no yellow band?
+   - Route from the left Link through the diagonal Link to the right Link: does the band start on the diagonal only
+     where your Connector joins it, and run without a light line across it at each Connector, also when you choose the
+     route in the Routes table?
+   - Conflict areas: the tiny pieces gone (0.5 m or shorter on both roads, as Vissim), the areas you need still there?
 
    Anything wrong or surprising? *Owner:*

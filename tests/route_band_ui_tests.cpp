@@ -1,0 +1,122 @@
+// D792: the owner's #171 junction (2026-12-10). The route band is one continuous tint across
+// Link/Connector joints, no lane is tinted upstream of where the route arrives, and nothing is
+// tinted until a reachable destination is hovered.
+#include "../src/shell/editor_window.hpp"
+#include "ui_test_storage.hpp"
+#include "../src/commands/network_commands.hpp"
+#include "../src/commands/connector_commands.hpp"
+#include <QApplication>
+#include <QComboBox>
+#include <QFile>
+#include <QGraphicsPathItem>
+#include <QImage>
+#include <QPainter>
+#include <QTemporaryDir>
+#include <QTest>
+#include <nlohmann/json.hpp>
+#include <cmath>
+#include <iostream>
+using namespace multra;
+namespace {
+void require(bool yes,const char* message){if(!yes)throw std::runtime_error(message);}
+void origin(EditorCanvas* c,Point p){QTest::mouseClick(c->viewport(),Qt::RightButton,Qt::ControlModifier,c->mapFromScene(p.x,p.y));QApplication::processEvents();}
+void hover(EditorCanvas* c,Point p){QTest::mouseMove(c->viewport(),c->mapFromScene(p.x,p.y));QApplication::processEvents();}
+QGraphicsPathItem* tint(EditorCanvas* c) {
+    for(auto* item:c->scene()->items())if(item->data(0).toString()=="route-draft")return dynamic_cast<QGraphicsPathItem*>(item);
+    return nullptr;
+}
+bool has(EditorCanvas* c,const char* kind){for(auto* item:c->scene()->items())if(item->data(0).toString()==kind)return true;return false;}
+}
+int main(int argc,char** argv) {
+    QApplication app(argc,argv);useTestStorage();
+    try {
+        require(argc>1,"Expected data directory");QTemporaryDir tmp;require(tmp.isValid(),"No temporary directory");
+        ProjectDocument d;d.definition=AuthoringDefinition{};
+        // A (2 lanes) -> a 1-lane Connector into B's lane 0 at 40 m -> B (2 lanes, bent at the merge)
+        // -> a Connector from B's lane 1 at 90 m -> C.
+        const auto a=addLink(d,{{-100,-40},{-10,-40}},2,3.5);
+        const auto b=addLink(d,{{0,0},{150,0}},2,3.5);
+        const auto c=addLink(d,{{110,40},{200,40}},1,3.5);
+        const auto la=d.network.links[0].lanes;const auto lb=d.network.links[1].lanes;const auto lc=d.network.links[2].lanes;
+        const auto in=addConnector(d,{a,la[0].id},{b,lb[0].id,40.0});
+        const auto out=addConnector(d,{b,lb[1].id,90.0},{c,lc[0].id});
+        const auto file=tmp.filePath("band.traffic.json");QFile f(file);require(f.open(QIODevice::WriteOnly),"Cannot write fixture");
+        f.write(QByteArray::fromStdString(documentJson(d).dump()));f.close();
+        EditorWindow w{std::filesystem::path(argv[1])};w.resize(1200,800);w.show();w.openFile(file);QApplication::processEvents();
+        auto* canvas=w.canvas();canvas->fitNetwork();canvas->snap=false;
+        w.findChild<QComboBox*>("editorTool")->setCurrentIndex(6);
+        int rejected=0;const auto previous=canvas->hooks.creationRejected;
+        canvas->hooks.creationRejected=[&]{++rejected;if(previous)previous();};
+        // A left click without an origin does nothing at all.
+        QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(-50,-40));QApplication::processEvents();
+        require(rejected==0 && canvas->routeDraft().empty(),"A left click without an origin was answered");
+        origin(canvas,{-80,-40});require(canvas->routeDraft()==std::vector<std::string>({a}),"Ctrl+right did not set the origin");
+        // On a Connector, or empty space, the origin bar alone shows.
+        const auto& net=w.history().document().network;
+        Point onConnector{};for(const auto& k:net.connectors)if(k.id==in)onConnector=pointAlong(connectorPaths(net,k).front().geometry,5);
+        for(const Point p:{onConnector,Point{-50,60}}) {
+            hover(canvas,p);
+            require(has(canvas,"route-start"),"The origin bar disappeared");
+            require(!tint(canvas) || tint(canvas)->path().isEmpty(),"A route band showed with no reachable destination");
+        }
+        QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(onConnector.x,onConnector.y));QApplication::processEvents();
+        require(rejected==0,"A left click on a Connector showed the creation message");
+        // To C: one continuous band.
+        hover(canvas,{180,40});
+        auto* band=tint(canvas);require(band && !band->path().isEmpty(),"No band towards a reachable destination");
+        const auto shape=band->path();
+        if(std::getenv("MULTRA_ROUTE_BAND_DUMP"))for(auto* item:canvas->scene()->items())if(item->zValue()>0 && item->zValue()<200004)
+            std::cerr<<item->data(0).toString().toStdString()<<' '<<item->data(1).toString().toStdString()<<' '<<item->data(2).toString().toStdString()<<' '<<item->zValue()<<'\n';
+        QImage image(1200,800,QImage::Format_ARGB32);image.fill(Qt::white);
+        {QPainter painter(&image);painter.setRenderHint(QPainter::Antialiasing);canvas->scene()->render(&painter,{},canvas->mapToScene(canvas->viewport()->rect()).boundingRect());}
+        if(const char* out=std::getenv("MULTRA_ROUTE_BAND_PNG"))image.save(out);
+        if(const char* out=std::getenv("MULTRA_ROUTE_BAND_ZOOM_PNG"))for(const auto& [name,x,y]:std::vector<std::tuple<const char*,double,double>>{{"merge",35,-4},{"exit",95,8},{"start",-12,-40}}) {
+            QImage zoom(900,600,QImage::Format_ARGB32);zoom.fill(Qt::white);
+            {QPainter painter(&zoom);painter.setRenderHint(QPainter::Antialiasing);canvas->scene()->render(&painter,{},QRectF(x-15,y-10,30,20));}
+            zoom.save(QString(out).arg(name));
+        }
+        // Along every chain the route's vehicles drive, the tint has no gap at a joint.
+        const auto& doc=w.history().document().network;
+        for(const auto& chain:routeLaneBand(doc,{a,in,b,out,c},canvas->routeStartPosition())) {
+            const double length=polylineLength(chain);
+            for(double s=0.5;s<length-0.5;s+=0.25) {
+                const auto p=pointAlong(chain,s);
+                if(p.x>175)break; // the tint stops at the destination bar
+                require(shape.contains(QPointF(p.x,p.y)),"The route band has a gap along a lane its vehicles use");
+            }
+        }
+        // Nothing on B upstream of the merge.
+        const auto bLane1=laneGeometry(doc.links[1],lb[1].id,doc.drivingSide);
+        require(!shape.contains(QPointF(pointAlong(bLane1,20).x,pointAlong(bLane1,20).y)),"B is tinted upstream of the route's arrival");
+        // A committed route chosen in the Routes table: its objects are selected under its band. No
+        // object's own end edge may cross the band where a Link meets a Connector (#171's light lines).
+        QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(180,40));QApplication::processEvents();
+        QTest::keyClick(canvas,Qt::Key_Escape);QApplication::processEvents();
+        const auto& def=*w.history().document().definition;require(def.routes.size()==1,"The route was not committed");
+        canvas->setSelection(def.routes.front().segmentIds);canvas->setHighlightedRoute(def.routes.front().id);QApplication::processEvents();
+        hover(canvas,{-50,80});
+        const auto zoomed=[&](double x,double y){
+            QImage zoom(900,600,QImage::Format_ARGB32);zoom.fill(Qt::white);
+            {QPainter painter(&zoom);painter.setRenderHint(QPainter::Antialiasing);canvas->scene()->render(&painter,{},QRectF(x-15,y-10,30,20));}
+            return zoom;
+        };
+        if(const char* out=std::getenv("MULTRA_ROUTE_BAND_ZOOM_PNG"))zoomed(-10,-40).save(QString(out).arg("chosen"));
+        // Along A's lane 0 centre, across A's end at x=-10, the band's colour stays the same.
+        {
+            const auto image=zoomed(-10,-40); // A ends at x=-10, where its Connector starts
+            // The band's middle row, found from its colour 1 m before the joint.
+            std::vector<int> rows;
+            for(int row=0;row<image.height();++row){const QColor c=image.pixelColor(400,row);if(c.red()-c.blue()>60)rows.push_back(row);}
+            require(!rows.empty(),"No band at the joint");
+            const int row=rows[rows.size()/2];
+            const QColor reference=image.pixelColor(400,row);
+            for(int px=400;px<=480;++px) {
+                const QColor seen=image.pixelColor(px,row);
+                const int delta=std::abs(seen.red()-reference.red())+std::abs(seen.green()-reference.green())+std::abs(seen.blue()-reference.blue());
+                if(std::getenv("MULTRA_ROUTE_BAND_DUMP") && delta>4)std::cerr<<"d "<<row<<" "<<px<<" "<<delta<<"\n";
+                if(delta>12)throw std::runtime_error("A line crosses the chosen route's band at a Link/Connector joint");
+            }
+        }
+        std::cout<<"route band UI ok\n";
+    }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
+}

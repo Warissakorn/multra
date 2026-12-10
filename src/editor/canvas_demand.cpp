@@ -76,12 +76,14 @@ bool EditorCanvas::demandPress(QMouseEvent* e) {
         redraw();return true;
     }
     if(target.empty()){clearSelection(false);return true;} // empty space navigates, as before
-    if(routeDraft_.empty()){reject();return true;} // the tool hint says how to set the origin
+    // D792: a left click adds a destination and nothing else. Without an origin, or on a road the route
+    // cannot reach (already outlined red), it does nothing: no message, no selection change.
+    if(routeDraft_.empty())return true;
     // Re-read the click: Qt can coalesce the final hover move.
     const auto candidate=routeCandidate(target);
-    if(candidate.empty() || routeLaneChains(document_->network,candidate).empty()){reject();return true;}
+    if(candidate.empty() || routeLaneChains(document_->network,candidate).empty())return true;
     updateRouteEnd(target,world(e->pos(),false));
-    if(upstreamOfOrigin(target,routeEnd_?std::optional<double>(routeEnd_->station):std::nullopt)){reject();return true;}
+    if(upstreamOfOrigin(target,routeEnd_?std::optional<double>(routeEnd_->station):std::nullopt))return true;
     // D507: a click back on the kept origin's line is not a zero-length destination.
     if(candidate.size()==1 && routeStartPosition_ && routeEnd_ &&
        std::abs(routeEnd_->station-*routeStartPosition_)*viewScale()<=10)return true;
@@ -304,8 +306,10 @@ void EditorCanvas::drawDemandOverlay() {
     if(document_->definition && !highlightedRoute_.empty())
         for(const auto& route:document_->definition->routes)if(route.id==highlightedRoute_)
             drawRouteOverlay(route.segmentIds,route.id,false);
-    // D788: no preview while the pointer is on a road the route cannot reach.
-    if(!routeDraft_.empty())drawRouteOverlay(routePreview_.empty() || !hoverReachable_?routeDraft_:routePreview_,{},true);
+    // D792: no preview, not even the origin Link's, until the pointer is on a destination the route
+    // can reach; until then the green origin bar alone shows.
+    if(!routeDraft_.empty() && (routePreview_.empty() || !hoverReachable_))drawRouteDraftOrigin();
+    else if(!routeDraft_.empty())drawRouteOverlay(routePreview_,{},true);
     else drawRouteOrigin();
 }
 }

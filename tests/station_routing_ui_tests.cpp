@@ -103,7 +103,8 @@ int main(int argc,char** argv) {
         // D788: no preview over a Connector, nor upstream of the origin on its own Link.
         hover(canvas,{170,50});require(itemOf("route-end"),"A reachable Link showed no destination");
         hover(canvas,{110,25});
-        require(!itemOf("route-end") && itemOf("route-draft") && itemOf("route-draft")->boundingRect().right()<=101,"Hovering a Connector showed a route preview");
+        // D792: not even the origin Link's band; the green origin bar alone.
+        require(!itemOf("route-end") && !itemOf("route-draft") && itemOf("route-start"),"Hovering a Connector showed a route preview");
         hover(canvas,{70,0});require(std::abs(barX("route-end")-70)<1,"Downstream on the origin Link showed no destination");
         hover(canvas,{20,0});require(!itemOf("route-end"),"Upstream of the origin showed a preview");
         hover(canvas,{75,0});require(std::abs(barX("route-end")-75)<1,"Back downstream, the preview did not return");

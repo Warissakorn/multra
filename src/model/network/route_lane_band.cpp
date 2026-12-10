@@ -45,6 +45,14 @@ std::vector<std::vector<Point>> routeLaneBand(const Network& network, const std:
         if (chain.stub && drawn.size() > 1)
             for (const auto& end : deadEnds) if (end.routeId == members[k].id && end.at > 0 && end.at < polylineLength(drawn))
                 drawn = polylineSpan(drawn, 0, end.at);
+        // D792: a joined chain is a lane vehicles change into on a later Link. It starts where the
+        // first change onto it is offered, never at that Link's start upstream of the route's arrival
+        // (cut after the dead end, which counts from the chain's start).
+        if (chain.joined && drawn.size() > 1) {
+            std::optional<double> entry;
+            for (const auto& span : spans) if (span.toRouteId == members[k].id) entry = std::min(entry.value_or(span.toStart), span.toStart);
+            if (entry && *entry > 0 && *entry < polylineLength(drawn)) drawn = polylineSpan(drawn, *entry, polylineLength(drawn));
+        }
         // A positioned origin: the chains that start on the first Link begin at its station.
         if (originStation && first && !chain.joined && !chain.ids.empty() && drawn.size() > 1)
             for (const auto& lane : first->lanes) if (lane.id == chain.ids.front()) {
