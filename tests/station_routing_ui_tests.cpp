@@ -21,6 +21,8 @@ using namespace multra;
 namespace {
 void require(bool yes,const char* message){if(!yes)throw std::runtime_error(message);}
 void click(EditorCanvas* c,Point p){QTest::mouseClick(c->viewport(),Qt::LeftButton,{},c->mapFromScene(p.x,p.y));QApplication::processEvents();}
+// D788: Ctrl+right-click sets the origin; each left click adds a destination.
+void origin(EditorCanvas* c,Point p){QTest::mouseClick(c->viewport(),Qt::RightButton,Qt::ControlModifier,c->mapFromScene(p.x,p.y));QApplication::processEvents();}
 void hover(EditorCanvas* c,Point p){QTest::mouseMove(c->viewport(),c->mapFromScene(p.x,p.y));QApplication::processEvents();}
 void undo(EditorWindow& w){auto* a=w.findChild<QAction*>("editorUndo");require(a,"No Undo action");a->trigger();QApplication::processEvents();}
 const RoutingDecision& decision(EditorWindow& w){return w.history().document().definition->routingDecisions.front();}
@@ -40,7 +42,9 @@ int main(int argc,char** argv) {
         EditorWindow w{std::filesystem::path(argv[1])};w.show();w.openFile(file);QApplication::processEvents();
         auto* canvas=w.canvas();canvas->fitNetwork();canvas->snap=false;
         w.findChild<QComboBox*>("editorTool")->setCurrentIndex(6);
-        const auto before=w.history().revision();click(canvas,{40,0});
+        const auto before=w.history().revision();
+        click(canvas,{40,0});require(canvas->routeDraft().empty(),"A left click without an origin started a route");
+        origin(canvas,{40,0});
         require(canvas->routeStartPosition().has_value(),"Click did not record its station");
         const auto at=*canvas->routeStartPosition();require(std::abs(at-40)<1,"Click snapped to road start");
         hover(canvas,{160,0});
@@ -82,45 +86,44 @@ int main(int argc,char** argv) {
         require(w.history().revision()==twice && decision(w).routes.size()==2,"The same destination was added twice");
         QTest::keyClick(canvas,Qt::Key_Escape);QApplication::processEvents();
         require(canvas->routeDraft().empty() && !canvas->routeStartPosition(),"Esc did not end the origin");
-        click(canvas,{at,0});QTest::keyClick(canvas,Qt::Key_Backspace);QApplication::processEvents();
+        origin(canvas,{at,0});QTest::keyClick(canvas,Qt::Key_Backspace);QApplication::processEvents();
         require(canvas->routeDraft().empty(),"Backspace on the bare origin did not end it");
         undo(w);require(decision(w).routes.size()==1,"Undo did not remove the second route atomically");
-        // D508: a held Ctrl+right press shows the bar where the release places it, and slides it.
-        const auto press=[&](Point p){QTest::mousePress(canvas->viewport(),Qt::RightButton,Qt::ControlModifier,canvas->mapFromScene(p.x,p.y));QApplication::processEvents();};
-        const auto release=[&](Point p){QTest::mouseRelease(canvas->viewport(),Qt::RightButton,Qt::ControlModifier,canvas->mapFromScene(p.x,p.y));QApplication::processEvents();};
         const auto barX=[&](const char* kind){double x=-1;for(auto* item:canvas->scene()->items())if(item->data(0).toString()==kind) {
             if(auto* line=dynamic_cast<QGraphicsLineItem*>(item))x=line->line().center().x();
         } return x;};
         const auto itemOf=[&](const char* kind)->QGraphicsItem*{for(auto* item:canvas->scene()->items())if(item->data(0).toString()==kind)return item;return nullptr;};
-        // D509: before the press, the green bar already shows where the origin would go.
+        // D509: before the origin is set, the green bar already shows where it would go.
         hover(canvas,{60,0});hover(canvas,{65,0});
         require(std::abs(barX("route-start")-65)<1,"Hovering a Link showed no origin bar at the pointer");
         require(static_cast<QGraphicsLineItem*>(itemOf("route-start"))->pen().color()==canvasStyle::routeStart(),"The origin bar is not the route green");
-        press({70,0});
-        require(canvas->routeDraft()==std::vector<std::string>({a}) && std::abs(*canvas->routeStartPosition()-70)<1 &&
-                std::abs(barX("route-start")-70)<1,"A held press showed no origin where it will be placed");
-        hover(canvas,{80,0});require(std::abs(barX("route-start")-80)<1,"The held origin did not follow the pointer");
-        // A Link holds one decision: releasing near its station joins it (snapped within 10 px).
-        release({at+1,0});require(canvas->routeStartPosition()==at,"The release did not place and snap the origin");
-        // D509: hovering the destination road shows the red bar and the tint's end at the pointer,
-        // moved in place along the road.
+        // A Link holds one decision: an origin near its station joins it (snapped within 10 px).
+        origin(canvas,{at+1,0});
+        require(canvas->routeDraft()==std::vector<std::string>({a}) && canvas->routeStartPosition()==at,"Ctrl+right did not place and snap the origin");
+        // D788: no preview over a Connector, nor upstream of the origin on its own Link.
+        hover(canvas,{170,50});require(itemOf("route-end"),"A reachable Link showed no destination");
+        hover(canvas,{110,25});
+        require(!itemOf("route-end") && itemOf("route-draft") && itemOf("route-draft")->boundingRect().right()<=101,"Hovering a Connector showed a route preview");
+        hover(canvas,{70,0});require(std::abs(barX("route-end")-70)<1,"Downstream on the origin Link showed no destination");
+        hover(canvas,{20,0});require(!itemOf("route-end"),"Upstream of the origin showed a preview");
+        hover(canvas,{75,0});require(std::abs(barX("route-end")-75)<1,"Back downstream, the preview did not return");
+        const auto upstream=w.history().revision();click(canvas,{20,0});
+        require(w.history().revision()==upstream,"A click upstream of the origin authored a route");
+        // D509: hovering the destination road shows the red bar and the tint's end at the pointer, moved in place.
         hover(canvas,{150,50});auto* tint=itemOf("route-draft");hover(canvas,{160,50});
         require(std::abs(barX("route-end")-160)<1 && itemOf("route-draft")==tint,"The hovered destination bar did not follow in place");
         require(std::abs(tint->boundingRect().right()-160)<1,"The tint did not stop at the hovered destination");
         require(static_cast<QGraphicsLineItem*>(itemOf("route-end"))->pen().color()==canvasStyle::routeEnd(),"The destination bar is not the route red");
-        press({150,50});require(std::abs(barX("route-end")-150)<1,"A held press showed no destination bar");
-        hover(canvas,{190,50});release({190,50});
-        hover(canvas,{170,0}); // hovering elsewhere keeps the placed destination
-        require(std::abs(barX("route-end")-190)<1,"Hover moved the placed destination");
         const auto revisionBefore=w.history().revision();
-        QTest::keyClick(canvas,Qt::Key_Return);QApplication::processEvents();
+        hover(canvas,{190,50});click(canvas,{190,50});
         require(w.history().revision()!=revisionBefore && decision(w).routes.size()==2 && decision(w).position==at,
-            "The Ctrl+right route did not join the decision at its station");
+            "The left-click destination did not join the decision at its station");
         require(std::abs(w.history().document().definition->routeDestinations.at(decision(w).routes.back().routeId).station-70)<1,
-            "The destination lost the released station");
+            "The destination lost the clicked station");
         bool thin=true;for(auto* item:canvas->scene()->items())if(item->data(0).toString()=="route-start")
             if(auto* line=dynamic_cast<QGraphicsLineItem*>(item))thin=line->pen().widthF()<=editorDesign::crossbarPixels;
         require(thin,"Route ends are not the inputs' thin bar");
+        QTest::keyClick(canvas,Qt::Key_Escape);QApplication::processEvents();
         undo(w);
         w.findChild<QComboBox*>("editorTool")->setCurrentIndex(0);
         const auto p=canvas->mapFromScene(at,0),q=canvas->mapFromScene(60,0);

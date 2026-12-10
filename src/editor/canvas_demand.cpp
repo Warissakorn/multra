@@ -21,7 +21,8 @@ std::string EditorCanvas::objectAt(Point p) const {
     const auto hits=hitObjects(p);
     for(const auto& hit:hits) {
         if(isLink(hit.first))return hit.first;
-        for(const auto& connector:document_->network.connectors)if(connector.id==hit.first)return hit.first;
+        for(const auto& connector:document_->network.connectors)if(connector.id==hit.first)
+            return tool_==Tool::route?std::string{}:hit.first; // D788: a route starts and ends on Links only
     }
     return {};
 }
@@ -51,90 +52,56 @@ std::pair<std::string,std::string> EditorCanvas::demandObjectAt(QPoint viewportP
 }
 bool EditorCanvas::demandPress(QMouseEvent* e) {
     if(tool_!=Tool::route && tool_!=Tool::input)return false;
-    const bool trace=tool_==Tool::route && e->button()==Qt::LeftButton && e->modifiers()==Qt::NoModifier;
-    const bool legacy=e->button()==Qt::RightButton && (e->modifiers()&Qt::ControlModifier);
-    if(!trace && !legacy)return false;
+    // D788: Ctrl+right-click sets a route's origin (as it places an input); each left click adds a destination.
+    const bool origin=e->button()==Qt::RightButton && (e->modifiers()&Qt::ControlModifier);
+    const bool destination=tool_==Tool::route && e->button()==Qt::LeftButton && e->modifiers()==Qt::NoModifier;
+    if(!origin && !destination)return false;
     const auto target=objectAt(world(e->pos(),false));
-    if(target.empty()){clearSelection(false);return true;}
     if(tool_==Tool::input) {
-        if(isLink(target)) {if(hooks.inputPlaced)hooks.inputPlaced(target);}else reject();
+        if(target.empty())clearSelection(false);
+        else if(isLink(target)) {if(hooks.inputPlaced)hooks.inputPlaced(target);}else reject();
         return true;
     }
-    if(trace) {
-        if(routeDraft_.empty()){
-            clearSelection(false);startRouteDraft(target);
-            for(const auto& link:document_->network.links)if(link.id==target) {
-                routeStartPosition_=stationOfClosestPoint(link.geometry,world(e->pos(),false));
-                if(document_->definition)for(const auto& decision:document_->definition->routingDecisions)
-                    if(decision.linkId==target && decision.position &&
-                       std::abs(*decision.position-*routeStartPosition_)*viewScale()<=10)routeStartPosition_=decision.position;
-            }
-            redraw();return true;
-        }
-        // Re-read the click: Qt can coalesce the final hover move.
-        const auto base=routePreview_.empty()?routeDraft_:routePreview_;
-        auto candidate=base;
-        const auto previous=std::find(candidate.begin(),candidate.end(),target);
-        if(previous!=candidate.end())candidate.erase(previous+1,candidate.end());
-        else {
-            const auto chain=routeChainTo(document_->network,base,target);
-            if(chain.empty()){reject();return true;}
-            candidate.insert(candidate.end(),chain.begin(),chain.end());
-        }
-        if(routeLaneChains(document_->network,candidate).empty()){reject();return true;}
-        updateRouteEnd(target,world(e->pos(),false));
-        if(routeStartPosition_ && routeEnd_ && target==routeDraft_.front() && routeEnd_->station<*routeStartPosition_) {
-            reject();return true;
-        }
-        // D507: a click back on the kept origin's line is not a zero-length destination.
-        if(candidate.size()==1 && routeStartPosition_ && routeEnd_ &&
-           std::abs(routeEnd_->station-*routeStartPosition_)*viewScale()<=10)return true;
-        routeDraft_=std::move(candidate);routePreview_.clear();commitRouteDraft();return true;
-    }
-    // D508: Ctrl+right press shows the bar where the release will place it; moving while held
-    // slides it, and the release is authoritative.
-    routePress_=RoutePress{routeDraft_,routeStartPosition_};
-    if(!applyRoutePress(e->pos())){routePress_.reset();reject();return true;}
-    redraw();return true;
-}
-bool EditorCanvas::applyRoutePress(QPoint position) {
-    if(!document_ || !routePress_)return false;
-    const auto& n=document_->network;
-    const auto pointer=world(position,false);
-    const auto target=objectAt(pointer);
-    if(target.empty())return false;
-    auto draft=routePress_->draft;
-    auto start=routePress_->start;
-    std::optional<RouteDestination> end;
-    if(draft.empty()) {
-        if(routeLaneChains(n,{target}).empty())return false;
-        draft={target};start.reset();
-        for(const auto& link:n.links)if(link.id==target) {
-            double station=stationOfClosestPoint(link.geometry,pointer);
+    if(origin) {
+        if(!isLink(target)){if(target.empty() && routeDraft_.empty())clearSelection(false);else reject();return true;}
+        clearSelection(false);clearRouteDraft();startRouteDraft(target);
+        if(routeDraft_.empty()){reject();return true;}
+        for(const auto& link:document_->network.links)if(link.id==target) {
+            routeStartPosition_=stationOfClosestPoint(link.geometry,world(e->pos(),false));
             if(document_->definition)for(const auto& decision:document_->definition->routingDecisions)
-                if(decision.linkId==target && decision.position && std::abs(*decision.position-station)*viewScale()<=10)station=*decision.position;
-            if(station*viewScale()>10)start=station; // near the Link's start: the whole Link, as before
+                if(decision.linkId==target && decision.position &&
+                   std::abs(*decision.position-*routeStartPosition_)*viewScale()<=10)routeStartPosition_=decision.position;
+            if(*routeStartPosition_*viewScale()<=10)routeStartPosition_.reset(); // D508: near its start, the whole Link
         }
-    } else {
-        const auto chain=routeChainTo(n,draft,target); // from the snapshot: each move starts again
-        if(chain.empty())return false;
-        draft.insert(draft.end(),chain.begin(),chain.end());
-        if(routeLaneChains(n,draft).empty())return false;
-        const auto geometry=routeDestinationGeometry(n,target);
-        if(geometry.size()>=2) {
-            const double station=stationOfClosestPoint(geometry,pointer);
-            if((polylineLength(geometry)-station)*viewScale()>10)end=RouteDestination{target,station}; // else its far end
-        }
+        redraw();return true;
     }
-    routeDraft_=draft;routePreview_=std::move(draft);routeStartPosition_=start;routeEnd_=end;routeTracing_=false;
-    return true;
+    if(target.empty()){clearSelection(false);return true;} // empty space navigates, as before
+    if(routeDraft_.empty()){reject();return true;} // the tool hint says how to set the origin
+    // Re-read the click: Qt can coalesce the final hover move.
+    const auto candidate=routeCandidate(target);
+    if(candidate.empty() || routeLaneChains(document_->network,candidate).empty()){reject();return true;}
+    updateRouteEnd(target,world(e->pos(),false));
+    if(upstreamOfOrigin(target,routeEnd_?std::optional<double>(routeEnd_->station):std::nullopt)){reject();return true;}
+    // D507: a click back on the kept origin's line is not a zero-length destination.
+    if(candidate.size()==1 && routeStartPosition_ && routeEnd_ &&
+       std::abs(routeEnd_->station-*routeStartPosition_)*viewScale()<=10)return true;
+    routeDraft_=candidate;routePreview_=candidate;commitRouteDraft();return true;
 }
-bool EditorCanvas::finishRoutePress(QPoint position) {
-    if(!routePress_)return false;
-    applyRoutePress(position); // native platforms may coalesce the last move
-    routePress_.reset();hoverSegment_.clear();
-    if(hooks.routeDraftChanged)hooks.routeDraftChanged();
-    redraw();return true;
+// The path a click or hover on target would give: back to it if the trace already holds it, else on to it.
+std::vector<std::string> EditorCanvas::routeCandidate(const std::string& target) const {
+    if(!document_ || routeDraft_.empty() || target.empty())return {};
+    const auto base=routePreview_.empty()?routeDraft_:routePreview_;
+    auto candidate=base;
+    const auto previous=std::find(candidate.begin(),candidate.end(),target);
+    if(previous!=candidate.end()){candidate.erase(previous+1,candidate.end());return candidate;}
+    const auto chain=routeChainTo(document_->network,base,target);
+    if(chain.empty())return {};
+    candidate.insert(candidate.end(),chain.begin(),chain.end());
+    return candidate;
+}
+// D788: on the origin Link, a station upstream of the origin is against the direction of travel.
+bool EditorCanvas::upstreamOfOrigin(const std::string& target,std::optional<double> station) const {
+    return station && routeStartPosition_ && !routeDraft_.empty() && target==routeDraft_.front() && *station<*routeStartPosition_;
 }
 bool EditorCanvas::isLink(const std::string& objectId) const {
     if(!document_ || objectId.empty())return false;
@@ -143,43 +110,42 @@ bool EditorCanvas::isLink(const std::string& objectId) const {
 }
 bool EditorCanvas::demandHover(QMouseEvent* e) {
     if(tool_!=Tool::route && tool_!=Tool::input)return false;
-    if(routePress_){if(applyRoutePress(e->pos()))redraw();return true;} // D508: the held bar follows
     const auto pointer=world(e->pos(),false);
     const auto hovered=objectAt(pointer);
+    const auto station=[&]()->std::optional<double>{
+        if(hovered.empty())return std::nullopt;
+        const auto geometry=routeDestinationGeometry(document_->network,hovered);
+        if(geometry.size()<2)return std::nullopt;
+        return stationOfClosestPoint(geometry,pointer);
+    };
     // D509: where on the hovered road the pointer is, for the bars that follow it.
     const auto place=[&]{
         routeHover_.reset();
-        if(tool_!=Tool::route || hovered.empty() || !hoverReachable_)return;
-        const auto geometry=routeDestinationGeometry(document_->network,hovered);
-        if(geometry.size()>=2)routeHover_=RouteDestination{hovered,stationOfClosestPoint(geometry,pointer)};
+        if(tool_!=Tool::route || !hoverReachable_)return;
+        if(const auto at=station())routeHover_=RouteDestination{hovered,*at};
     };
     // Path finding and scene rebuilds happen on object changes, not on every mouse pixel.
     if(hovered==hoverSegment_) {
+        // D788: sliding back past the origin on its own Link withdraws the preview at once.
+        const bool reachable=hoverObjectReachable_ && !upstreamOfOrigin(hovered,station());
+        if(reachable!=hoverReachable_){hoverReachable_=reachable;place();if(!reachable)routeEnd_.reset();else updateRouteEnd(hovered,pointer);redraw();return true;}
         place();
-        if(routeTracing_ && !routeDraft_.empty() && hoverReachable_)updateRouteEnd(hovered,pointer);
-        else if(!routeDraft_.empty())retintRoutePreview();
+        if(!routeDraft_.empty() && hoverReachable_)updateRouteEnd(hovered,pointer);
         else if(previewRouteStart_)if(const auto bar=hoverOriginBar())previewRouteStart_->setLine(bar->first.x,bar->first.y,bar->second.x,bar->second.y);
         return true;
     }
     hoverSegment_=hovered;
-    if(tool_==Tool::input)hoverReachable_=isLink(hovered);
-    else if(routeDraft_.empty())hoverReachable_=!routeDraftWith(hovered).empty();
+    if(tool_==Tool::input)hoverObjectReachable_=isLink(hovered);
+    else if(routeDraft_.empty())hoverObjectReachable_=isLink(hovered) && !routeLaneChains(document_->network,{hovered}).empty();
     else {
-        const auto base=routeTracing_ && !routePreview_.empty()?routePreview_:routeDraft_;
-        auto candidate=base;
-        const auto previous=std::find(candidate.begin(),candidate.end(),hovered);
-        if(previous!=candidate.end())candidate.erase(previous+1,candidate.end());
-        else {
-            const auto chain=routeChainTo(document_->network,base,hovered);
-            if(!chain.empty())candidate.insert(candidate.end(),chain.begin(),chain.end());
-            else candidate.clear();
-        }
-        hoverReachable_=!candidate.empty() && !routeLaneChains(document_->network,candidate).empty();
-        if(hoverReachable_)routePreview_=std::move(candidate);
+        auto candidate=routeCandidate(hovered);
+        hoverObjectReachable_=!candidate.empty() && !routeLaneChains(document_->network,candidate).empty();
+        if(hoverObjectReachable_)routePreview_=std::move(candidate);
     }
+    hoverReachable_=hoverObjectReachable_ && !upstreamOfOrigin(hovered,station());
     place();
-    if(routeTracing_ && !routeDraft_.empty() && hoverReachable_)updateRouteEnd(hovered,world(e->pos(),false));
-    else if(routeTracing_)routeEnd_.reset(); // a Ctrl+right draft keeps the end its release placed (D508)
+    if(!routeDraft_.empty() && hoverReachable_)updateRouteEnd(hovered,pointer);
+    else routeEnd_.reset();
     redraw();return true;
 }
 void EditorCanvas::updateRouteEnd(const std::string& target,Point pointer) {
@@ -191,33 +157,31 @@ void EditorCanvas::updateRouteEnd(const std::string& target,Point pointer) {
 }
 void EditorCanvas::commitRouteDraft() {
     if(routeDraft_.empty())return;
-    const auto segments=routeTracing_ && !routePreview_.empty()?routePreview_:routeDraft_;
+    const auto segments=!routePreview_.empty()?routePreview_:routeDraft_;
     const auto position=routeStartPosition_;
     const auto end=routeEnd_;
-    const bool tracing=routeTracing_;
     clearRouteDraft();
     if(hooks.routeCommitted)hooks.routeCommitted(segments,position,end);
     // D507: a traced route keeps its origin, so the next click is another destination from the
     // same start (and the same routing decision). Restored after the commit, which replaced the
     // document and reset every gesture. Esc, or Backspace on the bare origin, ends it.
-    if(tracing && document_ && !routeLaneChains(document_->network,{segments.front()}).empty()) {
+    if(document_ && !routeLaneChains(document_->network,{segments.front()}).empty()) {
         routeDraft_={segments.front()};routeStartPosition_=position;routeTracing_=true;
         if(hooks.routeDraftChanged)hooks.routeDraftChanged();
     }
     redraw();
 }
 void EditorCanvas::dropLastRouteSegment() {
-    auto& path=routeTracing_?routePreview_:routeDraft_;
+    auto& path=routePreview_.empty()?routeDraft_:routePreview_;
     if(path.empty())return;
     path.pop_back();
-    if(routeTracing_ && path.empty()){routeDraft_.clear();routeStartPosition_.reset();}
-    else if(!routeTracing_)routePreview_=routeDraft_;
+    if(path.empty()){routeDraft_.clear();routePreview_.clear();routeStartPosition_.reset();}
     routeEnd_.reset();hoverSegment_.clear();
     if(hooks.routeDraftChanged)hooks.routeDraftChanged();
     redraw();
 }
 void EditorCanvas::clearRouteDraft() {
-    routeDraft_.clear();routePreview_.clear();routeStartPosition_.reset();routeEnd_.reset();routeTracing_=false;hoverSegment_.clear();routePress_.reset();
+    routeDraft_.clear();routePreview_.clear();routeStartPosition_.reset();routeEnd_.reset();routeTracing_=false;hoverSegment_.clear();
     if(hooks.routeDraftChanged)hooks.routeDraftChanged();
 }
 void EditorCanvas::reject() {
@@ -340,7 +304,8 @@ void EditorCanvas::drawDemandOverlay() {
     if(document_->definition && !highlightedRoute_.empty())
         for(const auto& route:document_->definition->routes)if(route.id==highlightedRoute_)
             drawRouteOverlay(route.segmentIds,route.id,false);
-    if(!routeDraft_.empty())drawRouteOverlay(routePreview_.empty()?routeDraft_:routePreview_,{},true);
+    // D788: no preview while the pointer is on a road the route cannot reach.
+    if(!routeDraft_.empty())drawRouteOverlay(routePreview_.empty() || !hoverReachable_?routeDraft_:routePreview_,{},true);
     else drawRouteOrigin();
 }
 }

@@ -86,7 +86,7 @@ std::optional<RouteDestination> EditorCanvas::previewDestination() const {
     const auto& segments=routePreview_.empty()?routeDraft_:routePreview_;
     if(segments.empty())return std::nullopt;
     if(routeEnd_ && routeEnd_->objectId==segments.back())return routeEnd_;
-    if(routeTracing_ || routePress_ || segments==routeDraft_ || !routeHover_ || routeHover_->objectId!=segments.back())return std::nullopt;
+    if(routeTracing_ || segments==routeDraft_ || !routeHover_ || routeHover_->objectId!=segments.back())return std::nullopt;
     const auto geometry=routeDestinationGeometry(document_->network,routeHover_->objectId);
     if(geometry.size()<2 || (polylineLength(geometry)-routeHover_->station)*viewScale()<=10)return std::nullopt;
     return routeHover_;
@@ -168,7 +168,7 @@ std::optional<RoadCrossbar> EditorCanvas::hoverOriginBar() const {
     return originBar(document_->network,routeHover_->objectId,hoverOriginStation());
 }
 void EditorCanvas::drawRouteOrigin() {
-    if(tool_!=Tool::route || !routeDraft_.empty() || routePress_ || !routeHover_ || !hoverReachable_)return;
+    if(tool_!=Tool::route || !routeDraft_.empty() || !routeHover_ || !hoverReachable_)return;
     const auto bar=hoverOriginBar();
     if(!bar || !levelVisible(bar->level))return;
     auto* line=new RoadCrossbarItem(*bar,canvasStyle::routeStart(),viewScale());

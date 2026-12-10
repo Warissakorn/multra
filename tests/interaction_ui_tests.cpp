@@ -101,7 +101,7 @@ void selectionWorkflow(EditorCanvas& c) {
     }
     require(rejections==0 && clears>0,"Empty-space navigation reported a creation error");
     c.setTool(EditorCanvas::Tool::route);click(c,{-65,0});
-    require(c.routeDraft()==std::vector<std::string>{"a"},"A Route click did not start tracing");
+    require(c.routeDraft().empty() && rejections==1,"A left click without an origin started a route (D788)");
     c.cancel();
     author(c,{-65,0});
     require(c.routeDraft()==std::vector<std::string>{"a"},"Route draft did not start");

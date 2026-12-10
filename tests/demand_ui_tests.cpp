@@ -67,9 +67,13 @@ QPoint laneStart(EditorWindow& w,const std::string& linkId,const std::string& la
     }
     require(false,"Unknown lane");return {};
 }
-// Ctrl+right-click remains an append gesture; plain clicks trace and finish Routes.
+// D788: Ctrl+right-click sets a route's origin (and places an input); left clicks add destinations.
 void click(EditorWindow& w,QPoint position) {
     QTest::mouseClick(w.canvas()->viewport(),Qt::RightButton,Qt::ControlModifier,position);
+    QApplication::processEvents();
+}
+void left(EditorWindow& w,QPoint position) {
+    QTest::mouseClick(w.canvas()->viewport(),Qt::LeftButton,{},position);
     QApplication::processEvents();
 }
 void hover(EditorWindow& w,QPoint position) {
@@ -109,11 +113,13 @@ int main(int argc,char** argv) {
 
         // The forcing: the click lands on a LANE of the Link, and what starts is a route on the
         // whole Link -- the lane clicked is not stored anywhere.
-        QTest::mouseClick(w.canvas()->viewport(),Qt::LeftButton,{},laneMiddle(w,west,westLane));QApplication::processEvents();
-        require(w.canvas()->routeDraft()==std::vector<std::string>({west}),"A left click did not start tracing");
+        left(w,laneMiddle(w,west,westLane));
+        require(w.canvas()->routeDraft().empty(),"A left click without an origin started a route");
+        click(w,laneMiddle(w,west,westLane));
+        require(w.canvas()->routeDraft()==std::vector<std::string>({west}),"Ctrl+right did not set the origin");
         QTest::keyClick(w.canvas(),Qt::Key_Escape);QApplication::processEvents();
         const auto beforeTrace=w.history().revision();
-        QTest::mouseClick(w.canvas()->viewport(),Qt::LeftButton,{},laneMiddle(w,west,westLane));
+        click(w,laneMiddle(w,west,westLane));
         hover(w,laneMiddle(w,east,eastLane));
         require(w.history().revision()==beforeTrace,"Hover tracing created a History entry");
         require(w.canvas()->routePreview()==std::vector<std::string>({west,connector,east}),"Trace missed its connected roads");
@@ -133,28 +139,21 @@ int main(int argc,char** argv) {
         require(halo && halo->data(1).toString().toStdString()==north,"Hover halo missed the Link");
         require(!halo->data(2).toBool(),"Unreachable Link drew as reachable");
         require(!drawn(w,"route-band"),"Route still drew a straight rubber band");
-        click(w,laneMiddle(w,north,northLane));
+        left(w,laneMiddle(w,north,northLane));
         require(w.canvas()->routeDraft()==std::vector<std::string>({west}),"Unreachable click was appended");
         require(!item<QLabel>(w,"editorError")->text().isEmpty(),"Refused click did not report an error");
         require(!drawn(w,"demand-reject-pulse"),"Refused click left a transient canvas pulse");
         require(!w.history().document().definition || w.history().document().definition->routes.empty(),
             "A refused click authored a route");
 
-        // One click on the far side of the junction appends the whole chain, Vissim's gesture.
+        // One left click on the far side of the junction stores the whole chain, Vissim's gesture.
         hover(w,laneMiddle(w,east,eastLane));
         require(drawn(w,"demand-hover")->data(2).toBool(),"Reachable lane drew as unreachable");
-        click(w,laneMiddle(w,east,eastLane));
-        require(w.canvas()->routeDraft()==std::vector<std::string>({west,connector,east}),
-            "Destination click did not append the chain");
-        require(drawn(w,"route-draft"),"Draft route was not drawn");
-        require(drawn(w,"route-start") && drawn(w,"route-end"),"Draft route drew no endpoint crossbars");
-        QTest::keyClick(w.canvas(),Qt::Key_Backspace);QApplication::processEvents();
-        require(w.canvas()->routeDraft().size()==2,"Backspace did not remove the last segment");
-        click(w,laneMiddle(w,east,eastLane));
+        require(drawn(w,"route-draft") && drawn(w,"route-start") && drawn(w,"route-end"),"The preview drew no tint or crossbars");
         const auto revision=w.history().revision();
-        QTest::keyClick(w.canvas(),Qt::Key_Return);QApplication::processEvents();
+        left(w,laneMiddle(w,east,eastLane));
         const auto& definition=w.history().document().definition;
-        require(definition && definition->routes.size()==1,"Enter did not store the route");
+        require(definition && definition->routes.size()==1,"The destination click did not store the route");
         require(definition->routes.front().segmentIds==std::vector<std::string>({west,connector,east}),
             "Stored route is not the drawn one");
         // One route, both lanes: the carriageway is routed, and the compiler is what turns that
@@ -162,7 +161,8 @@ int main(int argc,char** argv) {
         require(routeLaneChains(w.history().document().network,
                                 definition->routes.front().segmentIds).size()==2,
                 "The route did not cover every lane of the Link");
-        require(w.canvas()->routeDraft().empty(),"Draft survived the commit");
+        require(w.canvas()->routeDraft()==std::vector<std::string>({west}),"The origin was not kept for another destination (D507)");
+        QTest::keyClick(w.canvas(),Qt::Key_Escape);QApplication::processEvents();
         require(w.history().revision()!=revision,"Commit made no history entry");
         require(item<QTableWidget>(w,"editorRouteTable")->rowCount()==1,"Route table missed the drawn route");
         const auto routeId=definition->routes.front().id;

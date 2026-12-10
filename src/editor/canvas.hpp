@@ -270,13 +270,12 @@ private:
     std::optional<RoadCrossbar> hoverOriginBar() const;
     void retintRoutePreview();
     void drawRouteOrigin();
-    struct RoutePress { std::vector<std::string> draft; std::optional<double> start; };
-    std::optional<RoutePress> routePress_;
-    bool applyRoutePress(QPoint);
-    bool finishRoutePress(QPoint);
+    std::vector<std::string> routeCandidate(const std::string& target) const;
+    bool upstreamOfOrigin(const std::string& target,std::optional<double> station) const;
     QString inputRateLabel_, inputPeriodsLabel_;
     std::string hoverSegment_, highlightedRoute_;
     bool hoverReachable_{};
+    bool hoverObjectReachable_{}; // the hovered road, before D788's upstream-of-origin test
     // Connector geometry is the most expensive thing a frame does, and a frame recomputed all
     // of it even when nothing had moved. What `connectorPaths` and `connectorBoundaries` read is
     // exactly the Connector, the two Links it names and the driving side -- nothing else in the
