@@ -196,7 +196,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D792)
+## K — Route, Conflict areas (D788–D793)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -222,4 +222,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
      route in the Routes table?
    - Conflict areas: the tiny pieces gone (0.5 m or shorter on both roads, as Vissim), the areas you need still there?
 
-   Anything wrong or surprising? *Owner:*
+   Anything wrong or surprising? *Owner:* 2026-12-10, on package #172, two screenshots: "ยังมี Preview เมื่อใช้เครื่องมือ
+   route ชี้ที่ Link อยู่ / ไม่สามารถสร้าง Route วนมาที่ link เดินได้ ตัวอย่างดังรูป / ขณะลาก Route ผ่าน Connector Preview
+   Route หาย / ยังเห็นการสร้าง Route ย้อนศรอยู่ / การสร้าง route ของ link ที่ต่อจาก connector ควรแสดงเต็ม 2 ช่อง ... /
+   CA ชิ้นจิ๋ว (ยาวไม่เกิน 0.5 m ทั้งสองถนน ตามกฎ Vissim) หายไปแล้ว". **D791 passed; Route not passed (D793, D794),
+   recheck in item 3.**

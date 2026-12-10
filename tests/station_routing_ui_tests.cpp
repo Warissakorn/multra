@@ -94,17 +94,17 @@ int main(int argc,char** argv) {
         } return x;};
         const auto itemOf=[&](const char* kind)->QGraphicsItem*{for(auto* item:canvas->scene()->items())if(item->data(0).toString()==kind)return item;return nullptr;};
         // D509: before the origin is set, the green bar already shows where it would go.
+        // D793 (#172): before the origin is set, pointing at a Link draws no green bar.
         hover(canvas,{60,0});hover(canvas,{65,0});
-        require(std::abs(barX("route-start")-65)<1,"Hovering a Link showed no origin bar at the pointer");
-        require(static_cast<QGraphicsLineItem*>(itemOf("route-start"))->pen().color()==canvasStyle::routeStart(),"The origin bar is not the route green");
+        require(!itemOf("route-start"),"Hovering a Link before the origin drew an origin bar");
         // A Link holds one decision: an origin near its station joins it (snapped within 10 px).
         origin(canvas,{at+1,0});
         require(canvas->routeDraft()==std::vector<std::string>({a}) && canvas->routeStartPosition()==at,"Ctrl+right did not place and snap the origin");
         // D788: no preview over a Connector, nor upstream of the origin on its own Link.
         hover(canvas,{170,50});require(itemOf("route-end"),"A reachable Link showed no destination");
         hover(canvas,{110,25});
-        // D792: not even the origin Link's band; the green origin bar alone.
-        require(!itemOf("route-end") && !itemOf("route-draft") && itemOf("route-start"),"Hovering a Connector showed a route preview");
+        // D793 (#172): passing over a Connector keeps the last Link's preview as it was.
+        require(std::abs(barX("route-end")-170)<1 && itemOf("route-draft"),"Passing over a Connector withdrew the preview");
         hover(canvas,{70,0});require(std::abs(barX("route-end")-70)<1,"Downstream on the origin Link showed no destination");
         hover(canvas,{20,0});require(!itemOf("route-end"),"Upstream of the origin showed a preview");
         hover(canvas,{75,0});require(std::abs(barX("route-end")-75)<1,"Back downstream, the preview did not return");

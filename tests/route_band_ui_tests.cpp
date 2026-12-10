@@ -61,6 +61,18 @@ int main(int argc,char** argv) {
         }
         QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(onConnector.x,onConnector.y));QApplication::processEvents();
         require(rejected==0,"A left click on a Connector showed the creation message");
+        // D793: on B, upstream of where the route's Connector arrives (40 m) is against the travel of
+        // the route: no destination there, and no click saves one.
+        hover(canvas,{120,40});hover(canvas,{20,0});
+        require(!has(canvas,"route-end"),"A destination upstream of the route's arrival on a Link was previewed");
+        {const auto before=w.history().revision();
+         QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(20,0));QApplication::processEvents();
+         require(w.history().revision()==before,"A click upstream of the route's arrival saved a route");}
+        hover(canvas,{60,0});require(has(canvas,"route-end"),"Downstream of the arrival showed no destination");
+        // D793: passing over a Connector keeps that preview.
+        {Point onOut{};for(const auto& k:net.connectors)if(k.id==out)onOut=pointAlong(connectorPaths(net,k).front().geometry,polylineLength(connectorPaths(net,k).front().geometry)/2);
+         hover(canvas,onOut);
+         require(has(canvas,"route-end") && tint(canvas) && !tint(canvas)->path().isEmpty(),"Passing over a Connector withdrew the preview");}
         // To C: one continuous band.
         hover(canvas,{180,40});
         auto* band=tint(canvas);require(band && !band->path().isEmpty(),"No band towards a reachable destination");
@@ -116,6 +128,42 @@ int main(int argc,char** argv) {
                 if(std::getenv("MULTRA_ROUTE_BAND_DUMP") && delta>4)std::cerr<<"d "<<row<<" "<<px<<" "<<delta<<"\n";
                 if(delta>12)throw std::runtime_error("A line crosses the chosen route's band at a Link/Connector joint");
             }
+        }
+        // D793: the owner's #172 screenshot 1. A two-way road (a Link and its opposite) whose route
+        // leaves one direction, loops round and ends on the other direction, beside where it began.
+        {
+            ProjectDocument loop;loop.definition=AuthoringDefinition{};
+            const auto out=addLink(loop,{{0,100},{0,0}},1,3.5);
+            const auto back=oppositeLink(loop,out,0.5);
+            const auto a1=addLink(loop,{{-2,-12},{-40,-60}},1,3.5);
+            const auto a2=addLink(loop,{{-35,-72},{40,-72}},1,3.5);
+            const auto a3=addLink(loop,{{45,-60},{6,-12}},1,3.5);
+            const auto lane=[&](const std::string& id){for(const auto& l:loop.network.links)if(l.id==id)return l.lanes.front().id;return std::string{};};
+            addConnector(loop,{out,lane(out)},{a1,lane(a1)});addConnector(loop,{a1,lane(a1)},{a2,lane(a2)});
+            addConnector(loop,{a2,lane(a2)},{a3,lane(a3)});addConnector(loop,{a3,lane(a3)},{back,lane(back)});
+            const auto loopFile=tmp.filePath("loop.traffic.json");QFile lf(loopFile);require(lf.open(QIODevice::WriteOnly),"Cannot write loop fixture");
+            lf.write(QByteArray::fromStdString(documentJson(loop).dump()));lf.close();
+            w.openFile(loopFile);QApplication::processEvents();canvas->fitNetwork();
+            w.findChild<QComboBox*>("editorTool")->setCurrentIndex(6);
+            const auto& net=w.history().document().network;
+            Point backMiddle{};for(const auto& l:net.links)if(l.id==back)backMiddle=pointAlong(l.geometry,70);
+            origin(canvas,{0,70});require(canvas->routeDraft()==std::vector<std::string>({out}),"No origin on the two-way road");
+            // As the owner moves: along the loop, then over the origin's own Link, then onto the other direction.
+            for(const auto& id:{a1,a2,a3})for(const auto& l:net.links)if(l.id==id)hover(canvas,pointAlong(l.geometry,polylineLength(l.geometry)/2));
+            for(const double y:{40.0,90.0}){hover(canvas,{0,y});
+                if(std::getenv("MULTRA_ROUTE_BAND_DUMP")){std::cerr<<"at y="<<y<<" preview:";for(const auto& id:canvas->routePreview())std::cerr<<' '<<id;std::cerr<<'\n';}}
+            hover(canvas,backMiddle);
+            if(std::getenv("MULTRA_ROUTE_BAND_DUMP")){std::cerr<<"on back preview:";for(const auto& id:canvas->routePreview())std::cerr<<' '<<id;std::cerr<<'\n';}
+            if(const char* png=std::getenv("MULTRA_ROUTE_BAND_LOOP_PNG")) {
+                QImage image(1200,800,QImage::Format_ARGB32);image.fill(Qt::white);
+                {QPainter painter(&image);painter.setRenderHint(QPainter::Antialiasing);canvas->scene()->render(&painter,{},canvas->mapToScene(canvas->viewport()->rect()).boundingRect());}
+                image.save(png);
+            }
+            const auto preview=canvas->routePreview();
+            require(!preview.empty() && preview.back()==back && preview.size()>=9,"Hovering the road's other direction did not preview the loop");
+            QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(backMiddle.x,backMiddle.y));QApplication::processEvents();
+            const auto& def=*w.history().document().definition;
+            require(def.routes.size()==1 && def.routes.front().segmentIds.back()==back,"The loop route was not saved");
         }
         std::cout<<"route band UI ok\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

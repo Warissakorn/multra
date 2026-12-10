@@ -83,7 +83,7 @@ bool EditorCanvas::demandPress(QMouseEvent* e) {
     const auto candidate=routeCandidate(target);
     if(candidate.empty() || routeLaneChains(document_->network,candidate).empty())return true;
     updateRouteEnd(target,world(e->pos(),false));
-    if(upstreamOfOrigin(target,routeEnd_?std::optional<double>(routeEnd_->station):std::nullopt))return true;
+    if(againstTravel(candidate,routeEnd_?std::optional<double>(routeEnd_->station):std::nullopt))return true;
     // D507: a click back on the kept origin's line is not a zero-length destination.
     if(candidate.size()==1 && routeStartPosition_ && routeEnd_ &&
        std::abs(routeEnd_->station-*routeStartPosition_)*viewScale()<=10)return true;
@@ -102,8 +102,14 @@ std::vector<std::string> EditorCanvas::routeCandidate(const std::string& target)
     return candidate;
 }
 // D788: on the origin Link, a station upstream of the origin is against the direction of travel.
-bool EditorCanvas::upstreamOfOrigin(const std::string& target,std::optional<double> station) const {
-    return station && routeStartPosition_ && !routeDraft_.empty() && target==routeDraft_.front() && *station<*routeStartPosition_;
+// D793: so is one upstream of where the route's Connector arrives on a later Link (#172).
+bool EditorCanvas::againstTravel(const std::vector<std::string>& path,std::optional<double> station) const {
+    if(!station || path.empty() || !document_)return false;
+    if(path.size()==1)return routeStartPosition_ && *station<*routeStartPosition_;
+    for(const auto& connector:document_->network.connectors)
+        if(connector.id==path[path.size()-2] && connector.to.linkId==path.back() && connector.to.station)
+            return *station<*connector.to.station;
+    return false;
 }
 bool EditorCanvas::isLink(const std::string& objectId) const {
     if(!document_ || objectId.empty())return false;
@@ -114,6 +120,11 @@ bool EditorCanvas::demandHover(QMouseEvent* e) {
     if(tool_!=Tool::route && tool_!=Tool::input)return false;
     const auto pointer=world(e->pos(),false);
     const auto hovered=objectAt(pointer);
+    // D793 (#172): passing over a Connector keeps the preview of the last Link as it was.
+    if(tool_==Tool::route && !routeDraft_.empty() && hovered.empty()) {
+        for(const auto& hit:hitObjects(pointer))for(const auto& connector:document_->network.connectors)
+            if(connector.id==hit.first)return true;
+    }
     const auto station=[&]()->std::optional<double>{
         if(hovered.empty())return std::nullopt;
         const auto geometry=routeDestinationGeometry(document_->network,hovered);
@@ -129,11 +140,10 @@ bool EditorCanvas::demandHover(QMouseEvent* e) {
     // Path finding and scene rebuilds happen on object changes, not on every mouse pixel.
     if(hovered==hoverSegment_) {
         // D788: sliding back past the origin on its own Link withdraws the preview at once.
-        const bool reachable=hoverObjectReachable_ && !upstreamOfOrigin(hovered,station());
+        const bool reachable=hoverObjectReachable_ && !againstTravel(routePreview_,station());
         if(reachable!=hoverReachable_){hoverReachable_=reachable;place();if(!reachable)routeEnd_.reset();else updateRouteEnd(hovered,pointer);redraw();return true;}
         place();
         if(!routeDraft_.empty() && hoverReachable_)updateRouteEnd(hovered,pointer);
-        else if(previewRouteStart_)if(const auto bar=hoverOriginBar())previewRouteStart_->setLine(bar->first.x,bar->first.y,bar->second.x,bar->second.y);
         return true;
     }
     hoverSegment_=hovered;
@@ -144,7 +154,7 @@ bool EditorCanvas::demandHover(QMouseEvent* e) {
         hoverObjectReachable_=!candidate.empty() && !routeLaneChains(document_->network,candidate).empty();
         if(hoverObjectReachable_)routePreview_=std::move(candidate);
     }
-    hoverReachable_=hoverObjectReachable_ && !upstreamOfOrigin(hovered,station());
+    hoverReachable_=hoverObjectReachable_ && !againstTravel(routeDraft_.empty()?std::vector<std::string>{}:routePreview_,station());
     place();
     if(!routeDraft_.empty() && hoverReachable_)updateRouteEnd(hovered,pointer);
     else routeEnd_.reset();
@@ -310,6 +320,6 @@ void EditorCanvas::drawDemandOverlay() {
     // can reach; until then the green origin bar alone shows.
     if(!routeDraft_.empty() && (routePreview_.empty() || !hoverReachable_))drawRouteDraftOrigin();
     else if(!routeDraft_.empty())drawRouteOverlay(routePreview_,{},true);
-    else drawRouteOrigin();
+    // D793: before an origin is set, pointing at a Link draws no green bar (owner, #172).
 }
 }

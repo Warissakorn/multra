@@ -264,16 +264,12 @@ private:
     std::vector<std::vector<Point>> previewChains_;
     QPainterPath previewRoads_;
     QGraphicsPathItem* previewTint_{};
-    QGraphicsLineItem* previewRouteStart_{};
     std::optional<RouteDestination> previewDestination() const;
-    std::optional<double> hoverOriginStation() const;
-    std::optional<RoadCrossbar> hoverOriginBar() const;
     void retintRoutePreview();
-    void drawRouteOrigin();
     void drawRouteDraftOrigin();
     bool onHighlightedRoute(const std::string& object) const;
     std::vector<std::string> routeCandidate(const std::string& target) const;
-    bool upstreamOfOrigin(const std::string& target,std::optional<double> station) const;
+    bool againstTravel(const std::vector<std::string>& path,std::optional<double> station) const;
     QString inputRateLabel_, inputPeriodsLabel_;
     std::string hoverSegment_, highlightedRoute_;
     bool hoverReachable_{};

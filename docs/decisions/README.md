@@ -261,3 +261,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D790](RECORD.md#d790) — Conflict entry on a section cut compiles in range; a bad compiled zone no longer refuses edits
 - [D791](RECORD.md#d791) — Conflict overlaps 0.5 m or shorter on both paths are not offered (Vissim's rule); authored ones get an advisory
 - [D792](RECORD.md#d792) — Route on #171: no band before a reachable destination, silent left clicks, a joined lane from the arrival, one outline for a chosen route
+- [D793](RECORD.md#d793) — Route on #172: no hover bar before the origin, a Connector keeps the preview, no destination upstream of a mid-Link arrival

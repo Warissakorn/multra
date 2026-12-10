@@ -70,16 +70,6 @@ std::optional<RoadCrossbar> originBar(const Network& n,const std::string& object
     return objectCrossbar(n,object,false);
 }
 }
-// Where a click or a Ctrl+right release on the hovered Link would put the origin: its station,
-// snapped to a placed decision within 10 px; none (the Link's start) within 10 px of the start.
-std::optional<double> EditorCanvas::hoverOriginStation() const {
-    if(!routeHover_ || !isLink(routeHover_->objectId))return std::nullopt;
-    double station=routeHover_->station;
-    if(document_->definition)for(const auto& decision:document_->definition->routingDecisions)
-        if(decision.linkId==routeHover_->objectId && decision.position && std::abs(*decision.position-station)*viewScale()<=10)station=*decision.position;
-    if(station*viewScale()<=10)return std::nullopt;
-    return station;
-}
 // The preview's destination: a traced or released end on the preview's last road, else where a
 // Ctrl+right release on the hovered road would place it (none, its far end, within 10 px of it).
 std::optional<RouteDestination> EditorCanvas::previewDestination() const {
@@ -169,12 +159,6 @@ void EditorCanvas::retintRoutePreview() {
     if(previewRouteEnd_ && bar)previewRouteEnd_->setLine(bar->first.x,bar->first.y,bar->second.x,bar->second.y);
     previewTint_->setPath(tintPath(previewChains_,previewRoads_,widestLane(n),destination?bar:std::nullopt));
 }
-// D509: before a route starts, a green bar shows where a click or Ctrl+right release would put
-// the origin on the hovered road.
-std::optional<RoadCrossbar> EditorCanvas::hoverOriginBar() const {
-    if(!document_ || !routeHover_)return std::nullopt;
-    return originBar(document_->network,routeHover_->objectId,hoverOriginStation());
-}
 bool EditorCanvas::onHighlightedRoute(const std::string& object) const {
     if(highlightedRoute_.empty() || !document_ || !document_->definition)return false;
     for(const auto& route:document_->definition->routes)if(route.id==highlightedRoute_)
@@ -189,14 +173,5 @@ void EditorCanvas::drawRouteDraftOrigin() {
     auto* line=new RoadCrossbarItem(*bar,canvasStyle::routeStart(),viewScale());
     scene_.addItem(line);line->setZValue(200008.5);
     line->setData(0,QStringLiteral("route-start"));
-}
-void EditorCanvas::drawRouteOrigin() {
-    if(tool_!=Tool::route || !routeDraft_.empty() || !routeHover_ || !hoverReachable_)return;
-    const auto bar=hoverOriginBar();
-    if(!bar || !levelVisible(bar->level))return;
-    auto* line=new RoadCrossbarItem(*bar,canvasStyle::routeStart(),viewScale());
-    scene_.addItem(line);line->setZValue(200008.5);
-    line->setData(0,QStringLiteral("route-start"));
-    previewRouteStart_=line;
 }
 }

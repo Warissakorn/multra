@@ -136,7 +136,7 @@ Routes use an explicit trace gesture (D116, owner request; D788 sets its buttons
 | Gesture | Effect |
 |---|---|
 | `R`, then `Ctrl`+right-click a Link | Sets the origin at the clicked station (D788), as `V` places an input; a left click with no origin does nothing (D792); the tool hint names the gesture |
-| Move over connected Links | Previews the actual path; passing a branch remembers that choice. Over a Connector, or on a Link the route cannot reach (including upstream of the origin on its own Link), no preview is drawn, not even the origin Link's band: the green origin bar alone shows, and the outline turns red (D788, D792). A left click there does nothing |
+| Move over connected Links | Previews the actual path; passing a branch remembers that choice. Over a Connector, or on a Link the route cannot reach (including upstream of the origin on its own Link), no preview is drawn, not even the origin Link's band: the green origin bar alone shows, and the outline turns red (D788, D792). Upstream of where the route's Connector arrives on a later Link is refused the same way (D793). Passing over a Connector keeps the last Link's preview as it was (D793). A left click there does nothing |
 | Move back onto an earlier route object | Trims the preview back to that object |
 | Left-click a destination Link | Saves the complete preview as one undoable edit |
 | Left-click further destinations | The origin stays picked (D507): each click saves one more route from the same start, in the same routing decision |
