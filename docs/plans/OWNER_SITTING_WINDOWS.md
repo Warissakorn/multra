@@ -11,9 +11,10 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #173** ([run](https://github.com/Warissakorn/multra/actions/runs/48528563328),
-`06500d2` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-10, both jobs passed, artifact `multra-windows-x64`): #172 plus
-D793 and D794. On it, section K item 3 (the Route recheck after #172). #172: D791 passed, Route not passed (K item 2,
+**Package for the next sitting: #174** ([run](https://github.com/Warissakorn/multra/actions/runs/48552868805),
+`482d04e` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-10, both jobs passed, artifact `multra-windows-x64`): #173 plus
+D795 and D796. On it, section K item 4 (a route round a loop). #173: Route not passed (K item 3, owner's words there).
+#172: D791 passed, Route not passed (K item 2,
 owner's words there). #171: Route not passed (K item 1). #170: C18 passed, the owner's words: "C18 ผ่านทั้ง 3 ข้อ".
 
 **Package #169** ([run](https://github.com/Warissakorn/multra/actions/runs/48229167375),
