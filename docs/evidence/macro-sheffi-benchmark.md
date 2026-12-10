@@ -20,21 +20,28 @@ Sheffi's book. This note records what was checked, before row MA15 was written a
     (Table 5.4).
   - sha256 `f1088da8cab9db609cc4dfd06845900457a867e2dd939635c163f6c4a1d330b1` for
     `…/01-heuristic-equilibration-techniques.md` (Table 5.1, Figure 5.1's OCR).
-- **No PDF was available**, so no PDF hash is recorded.
+- **PDF copy read (2026-12-10, D786):** the owner's upload, 415 pages, sha256
+  `61082386627f69a2b03e060ad32984f587f4ca59a1d2cbd80bf44ff0542a423f`. PDF page = book page + 16,
+  as the page numbers above assume. Pages 129, 130 and 136 were read as images.
 
 ## The network (Figure 5.1)
 
 - Three parallel links join one origin to one destination, with q = 10 flow units.
 - tₐ = t₀ₐ (1 + 0.15 (xₐ / cₐ)⁴), with t₀ = (10, 20, 25) time units. This is the BPR form with
   α = 0.15 and β = 4, which is `data/vdf/bpr.json`'s.
-- **Capacities c = (2, 4, 3) are derived, not read.**
-  - `assets/pages/pdf-0130.png` (book p. 114) is a 0-byte file in that commit. The page's OCR keeps
-    the free-flow times and drops each capacity.
+- **Capacities c = (2, 4, 3) are printed** in Figure 5.1 (PDF p. 130), read 2026-12-10 (D786): t₁ = 10[1 +
+  0.15(x₁/2)⁴], t₂ = 20[1 + 0.15(x₂/4)⁴], t₃ = 25[1 + 0.15(x₃/3)⁴], x₁ + x₂ + x₃ = 10. The free-flow times, the
+  BPR form and q are printed there too.
+- Before the PDF, the capacities were derived; the derivation agrees with the print:
+  - The Markdown copy's `assets/pages/pdf-0130.png` (book p. 114) is a 0-byte file. Its OCR keeps the free-flow
+    times and drops each capacity.
   - Table 5.1 gives t₁(10) = 947: 10 (1 + 0.15 (10/c₁)⁴) = 947 gives (10/c₁)⁴ = 624.7, so c₁ = 2.0.
   - It also gives t₂(10) = 137: 20 (1 + 0.15 (10/c₂)⁴) = 137 gives (10/c₂)⁴ = 39, so c₂ = 4.0.
-  - c₃ is fitted to Table 5.4: c₃ = 3 matches every printed number, and 2.5, 2.8, 3.2 and 3.5 each
+  - c₃ was fitted to Table 5.4: c₃ = 3 matches every printed number, and 2.5, 2.8, 3.2 and 3.5 each
     miss some (for example 3.2 gives step 4 = 0.021 and t₃ = 25.2 at iteration 4).
-  - **Owner check:** confirm c = (2, 4, 3) against the printed figure (OWNER_SITTING).
+- Table 5.4 in the PDF (p. 136) prints the values in the replay table below, including both misprints. Table 5.1
+  (p. 129) prints t₁ = 947 and t₂ = 137.
+- Whether MA15 meets the M10 gate's benchmark clause is the owner's ruling (OWNER_SITTING item 21).
 
 ## Replay
 

@@ -112,8 +112,8 @@ B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #17
 
 ## Levels (Macro → Meso → Micro, D378)
 
-- **M9 and M12 are closed** (D719, D785). M10's Windows looks passed (item 42); its gate waits on MA15's capacities
-  against the print (M10.1). M11.5 waits on its S1 slice. The contracts are linked from the archived NEXT.
+- **M9 and M12 are closed** (D719, D785). M10's Windows looks passed (item 42); MA15's capacities match the print
+  (D786); its gate waits on the owner's item 21 ruling. M11.5 waits on its S1 slice. The contracts are linked from the archived NEXT.
 - **Meso (M11):** the gate needs the benchmark, which waits on the owner's copy of Boyles et al. 2025 (D315).
   Priority at a Node waits on Brilon and Wu (2001).
 - **Macro:** B21 (Sheffi Fig. 5.1). Whether the Furness target and cap become a setting is still open from D1.

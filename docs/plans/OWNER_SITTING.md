@@ -108,7 +108,10 @@ Build for the sitting: `cmake --preset desktop`, `cmake --build --preset desktop
    capacities c = (2, 4, 3) were derived from Tables 5.1 and 5.4
    ([evidence](../evidence/macro-sheffi-benchmark.md)). Does the figure print 2, 4 and 3? If yes,
    does MA15 (Table 5.4 reproduced, equilibrium within the 10⁻⁴ gap) meet the M10 gate's benchmark
-   clause? *Owner:*
+   clause? *Session note (2026-12-10, D786, no verdict):* the owner uploaded the PDF. Figure 5.1 (PDF p. 130)
+   prints capacities 2, 4 and 3 in its three link formulas, with t₀ = (10, 20, 25), BPR 0.15/4 and q = 10;
+   Table 5.4 (PDF p. 136) prints the rows MA15 replays. `macrobenchmark` re-run passes. The benchmark-clause
+   question is the owner's. *Owner:*
 22. **M11.3 sources** (listed 2026-10-22). The LTM engine waits until §4 and §5 of
    [MESO_NETWORK](../reference/MESO_NETWORK.md) are checked against Yperman (2007, KU Leuven thesis)
    and Tampère et al. (2011, TR-B 45(1) 289–309). The environment refused every host that holds them
