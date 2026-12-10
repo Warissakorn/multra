@@ -99,7 +99,10 @@ Take over merge when an explicit merge override is intended.
 Link/Connector geometry edits preserve numeric stations on their reference geometry and
 recompute the visual/runtime conversion. Out-of-range or no-longer-overlapping extents
 remain visible invalid controls and block Run. Do not clamp an invalid extent and claim
-the author chose the new conflict. Split remaps the affected stations; a span crossing a
+the author chose the new conflict.
+D790: a Link side's entry that sits exactly on a section cut (a Connector leaving or joining
+mid-Link) compiles onto the section starting there, not the end of the one before; and a compiled
+zone the core finds out of range is a draft problem that blocks Run, never a refusal of other edits. Split remaps the affected stations; a span crossing a
 split must be represented losslessly or the split rejects atomically in the first slice.
 
 For crossing areas, validate that the selected swept lane surfaces actually overlap and

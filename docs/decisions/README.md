@@ -257,3 +257,5 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D786](RECORD.md#d786) — MA15's capacities read from the printed Figure 5.1 (owner's PDF); Macro rows 13/13
 - [D787](RECORD.md#d787) — M10 closes by the owner's ruling ("ตามแนะนำ"); gate rows re-run 46/46; item 21 closed
 - [D788](RECORD.md#d788) — Route: Ctrl+right-click origin, left-click destinations; no preview on Connectors or unreachable/upstream targets
+- [D789](RECORD.md#d789) — routeLaneBand: the route band draws only the lanes the compiled routes use
+- [D790](RECORD.md#d790) — Conflict entry on a section cut compiles in range; a bad compiled zone no longer refuses edits

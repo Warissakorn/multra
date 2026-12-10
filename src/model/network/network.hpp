@@ -439,9 +439,13 @@ void appendDiscretionaryLaneChanges(const Network&, const RuntimeSections&, cons
 // The centreline of one Link or Connector, for drawing what the pointer is over. Empty for an
 // unknown id or geometry that does not build, because a draft is drawn mid-edit.
 std::vector<Point> objectGeometry(const Network&, const std::string& objectId);
-// One polyline per lane chain, clipped to the sections the vehicles actually travel. Drawing
-// the whole lane instead put a line upstream of a mid-body arrival, against the traffic on it.
-std::vector<std::vector<Point>> routeGeometries(const Network&, const std::vector<std::string>& objectIds);
+// D789: the lanes a route's vehicles use, as the simulation compiles them -- one polyline per chain
+// of routeLaneFamily (full chains first, then kept stubs and joined chains), over the runtime
+// sections each travels, so it stops where the route leaves a Link and never covers a lane no
+// compiled route uses. With originStation, chains starting on the first Link begin at that
+// station. The canvas draws the route band from this and nothing else.
+std::vector<std::vector<Point>> routeLaneBand(const Network&, const std::vector<std::string>& objectIds,
+                                              std::optional<double> originStation = std::nullopt);
 // One priority rule per Connector arriving inside a lane body: the arriving path gives way to the
 // section upstream of the arrival, which is the merge that sectioning creates. Derived from the
 // drawing, never authored or persisted. Throws EDIT_NO_PRIORITY_DEFAULTS rather than deriving a

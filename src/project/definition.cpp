@@ -433,7 +433,9 @@ void validateAuthoredDemand(const ProjectDocument& d) {
     auto issues = validateScenario(buildScenario(d.network,walks.sections(),checked));
     // Authoring supports topology beyond M0. Catalog references are checked on Run.
     std::erase_if(issues,[&](const auto& i) {
-        return i.code=="EMPTY_NETWORK" || i.code.rfind("UNSUPPORTED_",0)==0 ||
+        // D791: a compiled conflict zone the core finds out of range is a draft problem the Problems
+        // panel names and Run refuses (M3 contract); it must not refuse every unrelated edit.
+        return i.code=="EMPTY_NETWORK" || i.code.rfind("UNSUPPORTED_",0)==0 || i.path.rfind("conflictZones",0)==0 ||
             (i.code=="UNKNOWN_VEHICLE_TYPE" && d.definition->externalVehicleTypes) ||
             (i.code=="UNKNOWN_BEHAVIOUR" && d.definition->externalBehaviours);
     });

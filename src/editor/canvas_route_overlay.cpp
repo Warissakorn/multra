@@ -118,16 +118,8 @@ void EditorCanvas::drawRouteOverlay(const std::vector<std::string>& segments,con
         QPainterPathStroker edge;edge.setWidth(2*(inset+seam));edge.setJoinStyle(Qt::MiterJoin);
         roads=roads.subtracted(edge.createStroke(roads));
     }
-    std::vector<std::vector<Point>> chains;
-    for(auto geometry:routeGeometries(n,segments)) {
-        if(position && !geometry.empty())for(const auto& link:n.links)if(link.id==segments.front())
-            for(const auto& lane:link.lanes) {
-                const auto origin=laneGeometry(link,lane.id,n.drivingSide);
-                if(origin.empty() || std::hypot(geometry.front().x-origin.front().x,geometry.front().y-origin.front().y)>1e-7)continue;
-                geometry=polylineSpan(geometry,matchedStation(link.geometry,origin,*position),polylineLength(geometry));break;
-            }
-        chains.push_back(std::move(geometry));
-    }
+    // D789: the lanes the route's vehicles use, from the one module the compiler's lanes come from.
+    auto chains=routeLaneBand(n,segments,position);
     const auto endObject=destination?destination->objectId:segments.back();
     const auto endBar=objectCrossbar(n,endObject,true,destination?std::optional<double>(destination->station):std::nullopt);
     // D509: the tint stops at the destination bar; vehicles still drive on to the road's end.

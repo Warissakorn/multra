@@ -34,6 +34,8 @@ QPoint middle(EditorCanvas& c,const Network& n,const std::string& id) {
     require(c.viewport()->rect().contains(at),"Fixture point outside viewport");return at;
 }
 void click(EditorCanvas& c,QPoint p) {QTest::mouseClick(c.viewport(),Qt::LeftButton,{},p);}
+// D788: Ctrl+right-click sets a route's origin.
+void origin(EditorCanvas& c,QPoint p) {QTest::mouseClick(c.viewport(),Qt::RightButton,Qt::ControlModifier,p);}
 void move(EditorCanvas& c,QPoint p) {QTest::mouseMove(c.viewport(),p);QApplication::processEvents();}
 void geometry() {
     for(const auto side:{DrivingSide::left,DrivingSide::right}) {
@@ -98,7 +100,7 @@ void trace(EditorCanvas& c) {
     int commits=0,rejects=0;std::vector<std::string> saved;
     c.hooks.routeCommitted=[&](auto ids,auto,auto){++commits;saved=std::move(ids);};c.hooks.creationRejected=[&]{++rejects;};
     const auto from=middle(c,d.network,start),to=middle(c,d.network,end);
-    click(c,from);require(c.routeDraft()==std::vector<std::string>{start},"Click did not start trace");
+    origin(c,from);require(c.routeDraft()==std::vector<std::string>{start},"Ctrl+right did not start the trace");
     move(c,to);require(!routeChainTo(d.network,{start},end).size(),"Ambiguity fixture was not ambiguous");
     click(c,to);require(commits==0 && rejects==1,"Ambiguous destination guessed a branch");
     move(c,middle(c,d.network,upper));
@@ -115,9 +117,9 @@ void trace(EditorCanvas& c) {
     require(c.routeDraft()==std::vector<std::string>{start} && c.routePreview().empty(),"Commit did not keep just the origin");
     click(c,from);move(c,middle(c,d.network,upper));QTest::keyClick(&c,Qt::Key_Escape);
     require(commits==1 && c.routePreview().empty(),"Escape committed or retained preview");
-    click(c,from);QFocusEvent blur(QEvent::FocusOut);QApplication::sendEvent(&c,&blur);
+    origin(c,from);QFocusEvent blur(QEvent::FocusOut);QApplication::sendEvent(&c,&blur);
     require(c.routeDraft().empty(),"Focus loss retained trace");
-    click(c,from);c.setTool(EditorCanvas::Tool::input);
+    origin(c,from);c.setTool(EditorCanvas::Tool::input);
     require(c.routeDraft().empty() && c.routePreview().empty(),"Tool change retained trace");
     c.hooks={};c.setDocument(nullptr);
 }
