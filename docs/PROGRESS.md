@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D784)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D785)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -100,6 +100,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **D782:** the owner-check skill follows D602: a listed item closes only in a batch the owner approves; an item that gates a milestone is always owner-only. NEXT's owner order brought up to date.
 - **D783:** before item 42, the dialog sweep reaches the six Macro set editors again (0 of 7 panel buttons since D764). Their ID cells are no longer cut (the current-cell frame now fits a fitted column), and L1 keeps Qt's English OK/Cancel out of Thai dialogs. Package #169 (`3f28f0c`, run 48229167375) built with both jobs passing; it carries item 42's five checks. Owner on #169: "item 42 ผ่านทั้ง 5 ข้อ".
 - **D784:** C18 prepared. The Consistency page has no geometry finding in English or Thai at scales 1 and 2. A shipped example, *Study area across levels*, opens with a study area fed from Macro. Its builder now holds the study-area corridor for the tests too. Owner on the batch: "อนุมัติปิด Cancel, stale และ Export ตามที่เสนอ"; three parts of C18 remain (the fit on Windows, the Thai name, no pass/fail colours). Package #170 (`6d08fd6`, run 48257843989) built with both jobs passing. Owner on #170: "C18 ผ่านทั้ง 3 ข้อ".
+- **D785:** M12 closes by the owner's ruling ("ปิด M12"). The gate rows were re-run before recording, 6/6 pass, and the look passed (C18). The not-yet-validated marker stays.
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 
