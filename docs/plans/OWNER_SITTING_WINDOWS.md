@@ -198,3 +198,17 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
      and frame them, and does a canvas selection select the rows back?
 
    Is anything clipped, missing, or different from #155? *Owner:*
+
+## K — Route, Conflict areas (D788–D790)
+
+1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D790; next package). Open your
+   junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
+   - Ctrl+right-click a Link sets the origin; a left click with no origin does nothing but the hint; each left click
+     on a reachable Link saves one route. Does it feel right?
+   - Over a Connector, and back upstream of the origin on its own Link, is no preview drawn?
+   - On the 3-lane → 2-lane → 3-lane junction, does the yellow band cover only the lanes the vehicles use, stop where
+     the route leaves the Link, and leave nothing missing?
+   - Conflict areas tool (`A`): change the priority of the area that showed "INVALID_RANGE: conflictZones[0].major".
+     Is the edit accepted, and is that message gone from Problems?
+
+   Anything wrong or surprising? *Owner:*
