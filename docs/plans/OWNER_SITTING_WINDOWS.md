@@ -15,7 +15,6 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 `3b50e45` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-10, both jobs passed, artifact `multra-windows-x64`): #170 plus
 D785–D790. On it, section K item 1 (Route gesture, preview, band; the refused conflict edit). D791's tiny-area check
 comes in the next package. #170: C18 passed, the owner's words: "C18 ผ่านทั้ง 3 ข้อ".
-above the table clear? (3) Is a table with no pass/fail colours what you want to read? **On #170 (2026-12-10), the owner's words:** "C18 ผ่านทั้ง 3 ข้อ".
 
 **Package #169** ([run](https://github.com/Warissakorn/multra/actions/runs/48229167375),
 `3f28f0c` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-09, both jobs passed, artifact `multra-windows-x64`): #168 plus
