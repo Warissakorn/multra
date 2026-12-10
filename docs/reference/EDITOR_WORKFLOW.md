@@ -153,6 +153,9 @@ D792: a lane the route's vehicles change into on a later Link is tinted from whe
 offered, never from that Link's start. A route chosen in the Routes table outlines its selected objects as one
 road, so no object's end edge shows through the band where a Link meets a Connector. D794: vehicles may move onto every lane of a later Link
 that leads to the route, so the band covers them from where the Connector arrives.
+D795: a route may pass one Link twice when the passes share no stretch (round a loop and back onto
+the Link before where it first came in); a Connector behind the vehicle is never offered, and a Link
+passed twice is not a destination.
 An unreachable or equally ambiguous path is rejected. Pass over the desired intermediate
 branch to disambiguate it; the gesture does not guess a turn. Hover never mutates the document.
 Double-click adds no second commit. Other authoring tools retain D84's Ctrl+right gesture.

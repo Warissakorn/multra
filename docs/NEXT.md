@@ -33,6 +33,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   for section K item 3 (Route recheck after #172; vehicles may use both lanes after a Connector).
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
+- **Next milestone (D796):** routeless vehicles circle a loop; read PTV's manual first.
+
 ## Owner (Windows sheet, in order)
 
 B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169

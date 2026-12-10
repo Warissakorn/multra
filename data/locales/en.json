@@ -510,7 +510,7 @@
   "editorDecisionTarget": "Route or destination",
   "editorDecisionDestinationItem": "→ destination %1",
   "UNKNOWN_LINK": "This names a link that does not exist. Choose an existing link.",
-  "ROUTELESS_CYCLE": "Vehicles without a route entering here can drive round a loop and back onto a lane they already used, which the engine cannot run. Give them a route or a routing decision that leads out of the loop.",
+  "ROUTELESS_CYCLE": "Vehicles without a route entering here can drive round a loop and back onto a lane they already used, which the engine cannot run yet. Give them a route (it may go round the loop once and leave) or a routing decision that leads out of the loop.",
   "ZONE_ID_INVALID": "A zone, zone connector or OD matrix needs an id of its own that no other object uses.",
   "ZONE_POLYGON_INVALID": "A zone's outline needs at least three points and must not cross itself.",
   "ZONE_ATTRIBUTE_INVALID": "A zone attribute needs a name and a finite number.",

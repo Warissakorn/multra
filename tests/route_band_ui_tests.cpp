@@ -165,6 +165,35 @@ int main(int argc,char** argv) {
             const auto& def=*w.history().document().definition;
             require(def.routes.size()==1 && def.routes.front().segmentIds.back()==back,"The loop route was not saved");
         }
+        // D795: the owner's #173 screenshots. A racetrack whose stem arrives on L at 100 m and
+        // leaves it at 50 m: the route to the exit goes round and passes L twice, never back.
+        {
+            ProjectDocument track;track.definition=AuthoringDefinition{};
+            const auto l=addLink(track,{{0,0},{0,200}},1,3.5);const auto r=addLink(track,{{30,200},{30,0}},1,3.5);
+            const auto in=addLink(track,{{-100,120},{-6,100}},1,3.5);const auto out=addLink(track,{{-6,45},{-100,25}},1,3.5);
+            const auto lane=[&](const std::string& id){for(const auto& k:track.network.links)if(k.id==id)return k.lanes.front().id;return std::string{};};
+            const auto cIn=addConnector(track,{in,lane(in)},{l,lane(l),100.0});const auto cOut=addConnector(track,{l,lane(l),50.0},{out,lane(out)});
+            const auto cTop=addConnector(track,{l,lane(l)},{r,lane(r)});const auto cBottom=addConnector(track,{r,lane(r)},{l,lane(l)});
+            const auto trackFile=tmp.filePath("track.traffic.json");QFile tf(trackFile);require(tf.open(QIODevice::WriteOnly),"Cannot write track fixture");
+            tf.write(QByteArray::fromStdString(documentJson(track).dump()));tf.close();
+            w.openFile(trackFile);QApplication::processEvents();canvas->fitNetwork();
+            w.findChild<QComboBox*>("editorTool")->setCurrentIndex(6);
+            rejected=0;origin(canvas,{-80,116});require(canvas->routeDraft()==std::vector<std::string>({in}),"No origin on the stem");
+            const std::vector<std::string> loop{in,cIn,l,cTop,r,cBottom,l,cOut,out};
+            // Straight to the exit, and as the owner moves: up L, round R, down onto L, then the exit.
+            hover(canvas,{-60,35});
+            require(canvas->routePreview()==loop,"The exit was not previewed round the loop");
+            for(const Point p:{Point{0,150},Point{30,100},Point{0,20},Point{-60,35}})hover(canvas,p);
+            if(const char* png=std::getenv("MULTRA_ROUTE_BAND_TRACK_PNG")) {
+                QImage image(1200,800,QImage::Format_ARGB32);image.fill(Qt::white);
+                {QPainter painter(&image);painter.setRenderHint(QPainter::Antialiasing);canvas->scene()->render(&painter,{},canvas->mapToScene(canvas->viewport()->rect()).boundingRect());}
+                image.save(png);
+            }
+            require(canvas->routePreview()==loop,"Tracing round the loop did not preview it");
+            QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(-60,35));QApplication::processEvents();
+            const auto& def=*w.history().document().definition;
+            require(rejected==0 && def.routes.size()==1 && def.routes.front().segmentIds==loop,"The loop route was not saved");
+        }
         std::cout<<"route band UI ok\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }

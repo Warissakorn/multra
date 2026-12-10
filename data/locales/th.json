@@ -510,7 +510,7 @@
   "editorDecisionTarget": "เส้นทางหรือปลายทาง",
   "editorDecisionDestinationItem": "→ ปลายทาง %1",
   "UNKNOWN_LINK": "อ้างถึง Link ที่ไม่มีอยู่ เลือก Link ที่มีอยู่",
-  "ROUTELESS_CYCLE": "รถที่ไม่มีเส้นทางซึ่งเข้าจากจุดนี้วนกลับมายังเลนที่ผ่านแล้วได้ ซึ่งเอนจินรันไม่ได้ ให้เส้นทางหรือ routing decision ที่พาออกจากวง",
+  "ROUTELESS_CYCLE": "รถที่ไม่มีเส้นทางซึ่งเข้าจากจุดนี้วนกลับมายังเลนที่ผ่านแล้วได้ ซึ่งเอนจินยังรันไม่ได้ ให้เส้นทาง (วนรอบวงได้หนึ่งรอบแล้วออก) หรือ routing decision ที่พาออกจากวง",
   "ZONE_ID_INVALID": "zone, zone connector หรือ OD matrix ต้องมี id ของตัวเองที่ไม่ซ้ำกับวัตถุอื่น",
   "ZONE_POLYGON_INVALID": "ขอบเขตของ zone ต้องมีอย่างน้อยสามจุดและต้องไม่ตัดกันเอง",
   "ZONE_ATTRIBUTE_INVALID": "attribute ของ zone ต้องมีชื่อและค่าเป็นตัวเลขที่มีขอบเขต",

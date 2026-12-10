@@ -196,7 +196,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D794)
+## K — Route, Conflict areas (D788–D796)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -234,5 +234,15 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Your loop to the Link beside the origin Link: is it drawn round the loop, never against travel? If it must pass
      one Link twice, it is still refused (by design); say if you need that.
    - The Link after the 1-lane Connector: is the band on both lanes from where the Connector arrives?
+
+   Anything wrong or surprising? *Owner:* 2026-12-10, on package #173, five screenshots: "ยังสร้าง route กลับมายัง
+   link ที่เคยมี Route ไม่ได้ และเกิดเป็นการแสดง Preview ย้อนศร / สร้างโครงข่ายโดยไม่มี Route ไม่มสามารถรันได้". **Not
+   passed; the route fixed in D795, recheck in item 4; laps without a route are a milestone (D796).**
+4. **Route round a loop after D795** (listed 2026-12-10; package #174). On your racetrack from the #173 screenshots,
+   Route tool (`R`):
+   - Origin on the entry stem, pointer on the exit stem: is the route drawn round the loop and back down the long Link
+     to the exit, with nothing drawn against travel between the two stems?
+   - Left click: is it saved, with no message at the bottom?
+   - Run it with a vehicle input on that route: do vehicles go round once and leave?
 
    Anything wrong or surprising?

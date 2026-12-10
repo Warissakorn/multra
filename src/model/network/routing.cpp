@@ -26,11 +26,22 @@ namespace {
 // What an author names in a route: Links and Connectors, never a lane and never a path. A
 // Connector's lane count is a drawing decision the author keeps changing, so a route that named
 // one would stop meaning anything the moment the Connector was narrowed.
-struct RouteObject { std::string id; std::vector<std::string> next; };
+struct RouteObject {
+    std::string id; std::vector<std::string> next;
+    // D795: where a Connector leaves its Link and arrives on the next (stations along each), and a
+    // Link's length, so a route never takes a Connector behind the vehicle and passes a Link twice
+    // only over stretches it has not driven.
+    bool connector{}; std::string fromLink; double depart{}, arrive{}, length{};
+};
 std::vector<RouteObject> routeObjects(const Network& network, const ConnectorPathTable& table) {
     std::vector<RouteObject> objects;
-    for (const auto& link : network.links) objects.push_back({link.id, {}});
-    for (const auto& connector : network.connectors) objects.push_back({connector.id, {}});
+    for (const auto& link : network.links) objects.push_back({link.id, {}, false, {}, 0, 0, polylineLength(link.geometry)});
+    for (const auto& connector : network.connectors) {
+        double length = 0;
+        for (const auto& link : network.links) if (link.id == connector.from.linkId) length = polylineLength(link.geometry);
+        objects.push_back({connector.id, {}, true, connector.from.linkId, connector.from.station.value_or(length),
+                           connector.to.station.value_or(0.0), 0});
+    }
     const auto add = [&](const std::string& from, const std::string& to) {
         for (auto& object : objects) if (object.id == from)
             if (std::find(object.next.begin(), object.next.end(), to) == object.next.end())
@@ -46,21 +57,65 @@ std::vector<RouteObject> routeObjects(const Network& network, const ConnectorPat
     }
     return objects;
 }
+const RouteObject* objectById(const std::vector<RouteObject>& objects, const std::string& id) {
+    const RouteObject* found = nullptr;
+    for (const auto& object : objects) if (object.id == id) found = &object; // the last match, as before
+    return found;
+}
+// D795: the stretch [entry, exit] of each pass the route makes over `linkId`. A pass enters where
+// the Connector before it arrives (the start for the route's first object) and leaves where the
+// Connector after it departs; one still open (the tail) leaves at the Link's end for now.
+struct Pass { double entry{}, exit{}; };
+std::vector<Pass> passesOver(const std::vector<RouteObject>& objects, const std::vector<std::string>& authored,
+                             const std::string& linkId) {
+    std::vector<Pass> passes;
+    const auto* link = objectById(objects, linkId);
+    for (std::size_t i = 0; i < authored.size(); ++i) {
+        if (authored[i] != linkId) continue;
+        Pass pass{0, link ? link->length : 0};
+        if (i > 0) if (const auto* before = objectById(objects, authored[i - 1]); before && before->connector) pass.entry = before->arrive;
+        if (i + 1 < authored.size()) if (const auto* after = objectById(objects, authored[i + 1]); after && after->connector) pass.exit = after->depart;
+        passes.push_back(pass);
+    }
+    return passes;
+}
+constexpr double kStationTolerance = 1e-6;
+bool overlaps(const Pass& a, const Pass& b) {
+    return a.entry < b.exit - kStationTolerance && b.entry < a.exit - kStationTolerance;
+}
 std::vector<std::string> continuations(const std::vector<RouteObject>& objects,
                                        const std::vector<std::string>& authored) {
     std::vector<std::string> result;
     // The tail's object, found once rather than per candidate: that rescan was 43 % of validating
     // the M2.6 study template. The last match wins, as it did when each candidate rescanned.
-    const RouteObject* tail = nullptr;
-    if (!authored.empty()) for (const auto& last : objects) if (last.id == authored.back()) tail = &last;
+    const RouteObject* tail = authored.empty() ? nullptr : objectById(objects, authored.back());
+    // D795: the tail Link's passes; the last is the one the vehicle is on.
+    std::vector<Pass> passes;
+    if (tail && !tail->connector) passes = passesOver(objects, authored, tail->id);
     for (const auto& object : objects) {
         // An empty route may start anywhere; otherwise only where the tail leads.
         const bool allowed = authored.empty()
             || (tail && std::find(tail->next.begin(), tail->next.end(), object.id) != tail->next.end());
-        // A route that revisited an object would loop. The dialog refused that and the pointer
-        // gesture refuses the same thing, or the two disagree about one network.
-        if (allowed && std::find(authored.begin(), authored.end(), object.id) == authored.end())
-            result.push_back(object.id);
+        if (!allowed) continue;
+        const bool seen = std::find(authored.begin(), authored.end(), object.id) != authored.end();
+        if (object.connector) {
+            // A Connector is never passed twice, and one leaving behind the vehicle is not a way on.
+            if (seen) continue;
+            if (!passes.empty()) {
+                Pass on = passes.back(); on.exit = object.depart;
+                if (on.exit < on.entry - kStationTolerance) continue;
+                if (std::any_of(passes.begin(), passes.end() - 1, [&](const Pass& p) { return overlaps(p, on); })) continue;
+            }
+        } else if (seen) {
+            // D795: a Link again, entered where no earlier pass ran. The Connector it leaves by is
+            // checked on the next step, so the new pass must also end before an earlier one starts.
+            if (!tail || !tail->connector) continue;
+            const Pass from{tail->arrive, tail->arrive};
+            const auto earlier = passesOver(objects, authored, object.id);
+            if (std::any_of(earlier.begin(), earlier.end(), [&](const Pass& p) {
+                    return from.entry > p.entry - kStationTolerance && from.entry < p.exit - kStationTolerance; })) continue;
+        }
+        result.push_back(object.id);
     }
     return result;
 }
@@ -93,7 +148,11 @@ std::vector<std::string> routeChainTo(const Network& network,
             auto path = authored; path.insert(path.end(), chain.begin(), chain.end());
             for (const auto& candidate : continuations(objects, path)) {
                 auto extended = chain; extended.push_back(candidate);
-                if (candidate != target) { next.push_back(std::move(extended)); continue; }
+                // D795: a Link passed a second time is a way through, never a destination: the
+                // route would run on to its end, over the first pass.
+                if (candidate != target || std::find(path.begin(), path.end(), candidate) != path.end()) {
+                    next.push_back(std::move(extended)); continue;
+                }
                 // Two ways to reach the target at the same depth is an ambiguity only the author
                 // can settle, by clicking an intermediate object. Guessing one of them would
                 // author a route they never chose.

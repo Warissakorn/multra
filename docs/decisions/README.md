@@ -263,3 +263,5 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D792](RECORD.md#d792) — Route on #171: no band before a reachable destination, silent left clicks, a joined lane from the arrival, one outline for a chosen route
 - [D793](RECORD.md#d793) — Route on #172: no hover bar before the origin, a Connector keeps the preview, no destination upstream of a mid-Link arrival
 - [D794](RECORD.md#d794) — Vehicles may use every lane of a Link after a narrower Connector; the band shows them (simulation change)
+- [D795](RECORD.md#d795) — A route may pass one Link twice, and never takes a Connector behind the vehicle
+- [D796](RECORD.md#d796) — Vehicles without a route may circle a loop several times: owner's choice, a separate milestone

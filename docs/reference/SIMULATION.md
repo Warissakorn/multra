@@ -132,7 +132,7 @@ routes `link:<id>/path-k` and one input per complete path, at volume × probabil
   decisions", A40–A46). A kept stub needs a same-entry full route on adjacent lanes; it does
   not allow a change before arrival on that Link. Destination weights apply only to served
   paths; see the contract for stub pruning and family rules.
-- **Refused on Run:** a revisited lane (`ROUTELESS_CYCLE`), more than 256 paths, an unknown Link,
+- **Refused on Run:** a revisited lane (`ROUTELESS_CYCLE`; laps round a loop are an owner-approved milestone, D796), more than 256 paths, an unknown Link,
   two decisions on one Link, or a destination no lane can reach. Inputs still start only on
   entry Links (`UNSUPPORTED_INTERNAL_INPUT`), as for routes.
 - Results group these paths into movements by (first Link, last Link), as for authored routes.

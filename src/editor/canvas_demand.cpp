@@ -94,8 +94,12 @@ std::vector<std::string> EditorCanvas::routeCandidate(const std::string& target)
     if(!document_ || routeDraft_.empty() || target.empty())return {};
     const auto base=routePreview_.empty()?routeDraft_:routePreview_;
     auto candidate=base;
-    const auto previous=std::find(candidate.begin(),candidate.end(),target);
-    if(previous!=candidate.end()){candidate.erase(previous+1,candidate.end());return candidate;}
+    // D795: a route may pass one Link twice, so back to its LAST pass; a Link passed twice is never a destination.
+    const auto previous=std::find(candidate.rbegin(),candidate.rend(),target);
+    if(previous!=candidate.rend()) {
+        if(std::find(std::next(previous),candidate.rend(),target)!=candidate.rend())return {};
+        candidate.erase(previous.base(),candidate.end());return candidate;
+    }
     const auto chain=routeChainTo(document_->network,base,target);
     if(chain.empty())return {};
     candidate.insert(candidate.end(),chain.begin(),chain.end());
