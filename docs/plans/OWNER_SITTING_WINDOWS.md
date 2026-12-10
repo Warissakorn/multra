@@ -199,9 +199,9 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D790)
+## K — Route, Conflict areas (D788–D791)
 
-1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D790; next package). Open your
+1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
    - Ctrl+right-click a Link sets the origin; a left click with no origin does nothing but the hint; each left click
      on a reachable Link saves one route. Does it feel right?
@@ -210,5 +210,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
      the route leaves the Link, and leave nothing missing?
    - Conflict areas tool (`A`): change the priority of the area that showed "INVALID_RANGE: conflictZones[0].major".
      Is the edit accepted, and is that message gone from Problems?
+   - On the same junction, are the tiny conflict areas gone (D791: 0.5 m or shorter on both roads, as Vissim), and
+     are the areas you need still there?
 
    Anything wrong or surprising? *Owner:*

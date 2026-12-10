@@ -46,3 +46,24 @@ TEST(rightofway, a_mid_link_diverge_and_merge_author_valid_zones) {
         }
     CHECK(cases==30);
 }
+TEST(rightofway, an_overlap_of_half_a_metre_or_less_is_not_offered) {
+    // D791 (Vissim's 0.5 m rule): on the owner-like junction a Connector grazes the other lane over
+    // about 0.24 m by 3 cm. The raw measurement still sees it; the automatic list does not offer it.
+    ProjectDocument d;d.definition=AuthoringDefinition{};
+    const auto main=addLink(d,{{0,0},{60,20},{140,60}},2,3.5);
+    const auto away=addLink(d,{{80,-20},{90,-100}},2,3.5);
+    const auto into=addLink(d,{{40,70},{40,30}},1,3.5);
+    addConnector(d,{main,laneOf(d,main,1),30.0},{away,laneOf(d,away,0)});
+    addConnector(d,{into,laneOf(d,into,0)},{main,laneOf(d,main,0),50.0});
+    std::vector<ControlPathRef> refs;
+    for(const auto& link:d.network.links)for(const auto& lane:link.lanes)refs.push_back({link.id,lane.id,"","",""});
+    for(const auto& c:d.network.connectors)for(const auto& path:connectorPaths(d.network,c))refs.push_back({"","",c.id,path.from.laneId,path.to.laneId});
+    bool sliver=false;
+    for(std::size_t i=0;i<refs.size();++i)for(std::size_t j=i+1;j<refs.size();++j)
+        for(const auto& o:crossingOverlaps(d.network,refs[i],refs[j]))
+            if(o.status==SurfaceOverlap::Status::overlap && belowConflictMinimum(o.first.to-o.first.from,o.second.to-o.second.from))sliver=true;
+    CHECK(sliver); // the forcing
+    const auto automatic=automaticConflicts(d.network);
+    CHECK(!automatic.empty());
+    for(const auto& a:automatic)CHECK(!belowConflictMinimum(a.first.exitStation-a.first.entryStation,a.second.exitStation-a.second.entryStation));
+}

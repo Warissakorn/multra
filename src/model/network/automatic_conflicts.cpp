@@ -141,6 +141,8 @@ std::vector<AutomaticConflict> automaticConflicts(const Network& n) {
                 if (o.status != SurfaceOverlap::Status::overlap) continue; // no guessed area (§1)
                 if(o.geometryKind==ConflictGeometryKind::merge || o.geometryKind==ConflictGeometryKind::continuation)continue;
                 const auto index=o.geometryKind==ConflictGeometryKind::crossing?crossingIndex++:branchingIndex++;
+                // D791: counted before the cut, so the keys of the areas that remain do not shift.
+                if(belowConflictMinimum(o.first.to-o.first.from,o.second.to-o.second.from))continue;
                 if(o.geometryKind==ConflictGeometryKind::crossing && authoredCovers(n, a.ref, b.ref, o))continue;
                 result.push_back({o.geometryKind==ConflictGeometryKind::branching?ConflictKind::branching:ConflictKind::crossing, {a.ref, o.first.from, o.first.to, ""}, {b.ref, o.second.from, o.second.to, ""},
                                   ConflictPriority::undetermined,

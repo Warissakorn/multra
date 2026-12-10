@@ -46,6 +46,7 @@ std::vector<std::string> addCrossingAreas(ProjectDocument& d, const std::string&
         for (std::size_t j = 0; j < b.size(); ++j) {
             for (const auto& o : crossingOverlaps(d.network, a[i], b[j])) { // every crossing piece its own area (D72)
                 if (o.status != SurfaceOverlap::Status::overlap) continue; // no guessed area (§1)
+                if (belowConflictMinimum(o.first.to - o.first.from, o.second.to - o.second.from)) continue; // D791
                 // A piece already authored keeps its area: a second Add crossing does not double it.
                 if (authoredCovers(d.network, a[i], b[j], o)) authored = true;
                 else found.push_back({i, j, o});

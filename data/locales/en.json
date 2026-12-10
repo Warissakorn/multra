@@ -1298,6 +1298,7 @@
   "editorOpenExample": "Open example",
   "editorResultsLevel": "Level",
   "editorResultsLevelNode": "Node (HCM)",
+  "CONFLICT_BELOW_MINIMUM": "This conflict area is 0.5 m or shorter on both roads. New areas this small are no longer created (as in Vissim); this one is kept because it was authored. Delete it if it is only a sliver.",
   "UNPROTECTED_CROSSING": "These two roads cross with no conflict area, so vehicles pass through each other here in a run. Author one with the Conflict areas tool, or with Add crossing areas.",
   "editorOpenRecent": "Open recent",
   "editorRecentNone": "No recent files",

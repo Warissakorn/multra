@@ -259,3 +259,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D788](RECORD.md#d788) — Route: Ctrl+right-click origin, left-click destinations; no preview on Connectors or unreachable/upstream targets
 - [D789](RECORD.md#d789) — routeLaneBand: the route band draws only the lanes the compiled routes use
 - [D790](RECORD.md#d790) — Conflict entry on a section cut compiles in range; a bad compiled zone no longer refuses edits
+- [D791](RECORD.md#d791) — Conflict overlaps 0.5 m or shorter on both paths are not offered (Vissim's rule); authored ones get an advisory
