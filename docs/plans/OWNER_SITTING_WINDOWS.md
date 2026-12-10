@@ -11,12 +11,10 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-
-
-**Package for the next sitting: #170** ([run](https://github.com/Warissakorn/multra/actions/runs/48257843989),
-`6d08fd6` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-09, both jobs passed, artifact `multra-windows-x64`): #169 plus
-D784, the example *Study area across levels* for C18. On it, C18's three open parts: open the example, go to
-Results → Cross-level → Consistency and Run 42-46. (1) Does the table fit at 125 %? (2) Is "ความสอดคล้อง" and the note
+**Package for the next sitting: #171** ([run](https://github.com/Warissakorn/multra/actions/runs/48482138715),
+`3b50e45` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-10, both jobs passed, artifact `multra-windows-x64`): #170 plus
+D785–D790. On it, section K item 1 (Route gesture, preview, band; the refused conflict edit). D791's tiny-area check
+comes in the next package. #170: C18 passed, the owner's words: "C18 ผ่านทั้ง 3 ข้อ".
 above the table clear? (3) Is a table with no pass/fail colours what you want to read? **On #170 (2026-12-10), the owner's words:** "C18 ผ่านทั้ง 3 ข้อ".
 
 **Package #169** ([run](https://github.com/Warissakorn/multra/actions/runs/48229167375),

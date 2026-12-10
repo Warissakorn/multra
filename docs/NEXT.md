@@ -29,8 +29,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
-  [#170](https://github.com/Warissakorn/multra/actions/runs/48257843989) (`6d08fd6`), #169 (item 42 passed) plus D784. It
-  The owner passed C18 on it (2026-12-10).
+  [#171](https://github.com/Warissakorn/multra/actions/runs/48482138715) (`3b50e45`), #170 (C18 passed) plus D785–D790,
+  for section K (Route, conflict areas). D791 comes in the next package.
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 ## Owner (Windows sheet, in order)
