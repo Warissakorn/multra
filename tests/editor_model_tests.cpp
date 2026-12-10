@@ -303,11 +303,11 @@ TEST(editor, a_route_covers_every_lane_the_drawing_carries) {
     CHECK(d.definition->routes.size()==1);
     CHECK(d.definition->routes.front().segmentIds==route);
     CHECK(d.definition->inputs.size()==1);
-    CHECK(routeLaneChains(d.network,route).size()==2);
+    CHECK(routeLaneChains(d.network,route).size()==3); // D794: two that connect, plus East's third lane vehicles move onto
     // And the demand the run receives is still the Link total, over all three of its lanes: the
     // lane the Connector no longer leaves is a stub whose vehicles change lanes (M3.2.8b).
     const auto scenario=buildScenario(d.network,*d.definition);
-    CHECK(scenario.routes.size()==3);CHECK(scenario.inputs.size()==3);
+    CHECK(scenario.routes.size()==4);CHECK(scenario.inputs.size()==3); // D794: East's third lane is a joined route, with no input
     CHECK(scenario.routeDeadEnds.size()==1);CHECK(!scenario.laneChanges.empty());
     double total=0;for(const auto& i:scenario.inputs)total+=i.vehiclesPerHour;
     test::near(total,1800,1e-9);
@@ -343,7 +343,7 @@ TEST(editor, m1_26_1_lane_shares_weight_the_split_and_degrade_when_stale) {
     // M3.2.8b: the weights are one per lane of the Link, so narrowing the Connector leaves them
     // meaning what they said -- the lane it no longer leaves still gets its weight, as a stub.
     changeConnectorRange(d,connector,2,2,false);
-    CHECK(routeLaneChains(d.network,route).size()==2);
+    CHECK(routeLaneChains(d.network,route).size()==3); // D794: two that connect, plus East's third lane vehicles move onto
     {
         const auto scenario=buildScenario(d.network,*d.definition);
         CHECK(scenario.inputs.size()==3);

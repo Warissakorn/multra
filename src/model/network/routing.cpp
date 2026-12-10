@@ -314,6 +314,33 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
             if (keep[c]) break;
         }
     }
+    // D794 (owner, #172): vehicles that arrive on a later Link may use its other lanes too, as in
+    // Vissim. A joining chain that reaches the route's end is kept when a run of neighbouring lanes,
+    // each covered by a chain, leads from it to a full chain the route already drives on that Link;
+    // the discretionary changes between full chains (D95) then let vehicles move onto it.
+    if (joining) for (std::size_t c = 0; c < chains.size(); ++c) {
+        const auto& chain = chains[c];
+        if (!chain.joined || chain.stub || used[c] || chain.visited.empty()) continue;
+        const auto& [linkId, own] = chain.visited.front();
+        const auto* link = linkById(network, linkId);
+        if (!link || own >= link->lanes.size()) continue;
+        std::vector<std::ptrdiff_t> on(link->lanes.size(), -1);
+        for (std::size_t d = 0; d < chains.size(); ++d) {
+            if (chains[d].stub || (chains[d].joined ? false : !keep[d])) continue;
+            for (const auto& [l, k] : chains[d].visited)
+                if (l == linkId && k < on.size() && (on[k] < 0 || chains[on[k]].joined)) on[k] = static_cast<std::ptrdiff_t>(d);
+        }
+        for (const std::ptrdiff_t step : {-1, 1}) {
+            std::vector<std::size_t> run{c};
+            for (auto j = static_cast<std::ptrdiff_t>(own) + step; j >= 0 && j < static_cast<std::ptrdiff_t>(on.size()); j += step) {
+                const auto d = on[static_cast<std::size_t>(j)];
+                if (d < 0) break;
+                if (!chains[static_cast<std::size_t>(d)].joined) { for (const auto r : run) used[r] = 1; break; }
+                run.push_back(static_cast<std::size_t>(d));
+            }
+            if (used[c]) break;
+        }
+    }
     // D501: still one chain per first-Link lane; of a lane's forks, the first full one, else its first stub.
     if (!joining && firstLink) {
         std::vector<std::ptrdiff_t> chosen(kind.size(), -1);
