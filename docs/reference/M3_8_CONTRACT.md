@@ -124,9 +124,9 @@ every left-turner of an M2.6 approach appeared in the kerb lane at the network e
   refused by core validation (`LANE_CHANGE_DEAD_END_UNREACHABLE`) rather than losing its volume.
 - **A joined chain (D459)** starts on a later Link's lane that no chain of the family enters, and
   follows the family's remaining objects.
-  - **When it is kept:** a stub that the rule above does not keep, and that stops on that Link, is
-    kept when neighbouring lanes there lead to a full chain. A joined chain is kept only when such a
-    run uses it.
+  - **When it is kept:** when neighbouring lanes on that Link lead from it to a full chain (D794;
+    D459 kept one only for a stub's run). A full one gets discretionary spans (D95) from the arrival,
+    so with a threshold vehicles spread onto it; a stub that stops on that Link still uses such a run.
   - **No input:** it has no first-Link lane, so no input enters it. Vehicles reach it only by
     changing onto it.
   - **Free-flow time:** its route carries a lead-in, the distance before its first Link, which the

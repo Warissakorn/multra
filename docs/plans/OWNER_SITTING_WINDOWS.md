@@ -196,7 +196,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D793)
+## K — Route, Conflict areas (D788–D794)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -227,3 +227,12 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    Route หาย / ยังเห็นการสร้าง Route ย้อนศรอยู่ / การสร้าง route ของ link ที่ต่อจาก connector ควรแสดงเต็ม 2 ช่อง ... /
    CA ชิ้นจิ๋ว (ยาวไม่เกิน 0.5 m ทั้งสองถนน ตามกฎ Vissim) หายไปแล้ว". **D791 passed; Route not passed (D793, D794),
    recheck in item 3.**
+3. **Route recheck after D793–D794** (listed 2026-12-10; package #173). On the junction of your #172 screenshots,
+   Route tool (`R`):
+   - Before the origin is set, pointing at a Link: no green bar?
+   - Origin set, dragging over a Connector: does the last preview stay?
+   - Your loop to the Link beside the origin Link: is it drawn round the loop, never against travel? If it must pass
+     one Link twice, it is still refused (by design); say if you need that.
+   - The Link after the 1-lane Connector: is the band on both lanes from where the Connector arrives?
+
+   Anything wrong or surprising?

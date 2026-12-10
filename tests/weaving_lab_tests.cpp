@@ -95,11 +95,14 @@ TEST(weavinglab, ba206_a_joined_chain_takes_no_input_and_ordinary_routes_are_unc
     for (const auto& r : s.routes) if (r.leadIn > 0) joined.insert(r.id);
     CHECK(joined.size() == 2); // one per crossing movement of the two-entry weave
     for (const auto& i : s.inputs) CHECK(!joined.count(i.routeId));
-    // Every route of the three edge weaves, and of another shipped project, has no lead-in.
+    // Another shipped project: since D794 its exits wider than a turn carry joined lanes too, and
+    // no input enters any of them.
     std::ifstream f(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json j; f >> j;
     const auto shipped = compileDocument(parseDocument(j), kData).scenario;
     CHECK(!shipped.routes.empty());
-    for (const auto& r : shipped.routes) CHECK(r.leadIn == 0);
+    std::set<std::string> lead;
+    for (const auto& r : shipped.routes) if (r.leadIn > 0) lead.insert(r.id);
+    for (const auto& i : shipped.inputs) CHECK(!lead.count(i.routeId));
 }
 TEST(weavinglab, ba207_a_trip_ending_on_a_joined_chain_counts_its_whole_path_free_flow) { // D459
     // Ramp -> mainline ends on a chain that starts on the weave (620 m of route), but its path from

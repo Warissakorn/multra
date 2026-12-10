@@ -85,7 +85,7 @@ TEST(fourleg, right_turn_reaches_the_pocket_only_through_its_named_entry) {
     // their Connector from one lane only, so each has one stub -- 8 -- and the through movements
     // reach from both. Were the pocket entry left implied, the inner upstream lane would be
     // ambiguous and dropped.
-    CHECK(snapshot.scenario.routes.size() == 24);
+    CHECK(snapshot.scenario.routes.size() == 32); // D794: plus 8 joined lanes on exits wider than their turn
     CHECK(snapshot.scenario.routeDeadEnds.size() == 8);
 }
 TEST(fourleg, the_natural_drawing_needed_no_more_than_start_of_lane_ordering) {
@@ -125,7 +125,7 @@ TEST(fourleg, a_lane_dropped_at_an_ambiguous_implied_step_is_reported) {
     // The forcing: naming the taper carries both lanes; leaving it implied really does lose one.
     std::vector<std::string> dropped;
     CHECK(routeLaneChains(d.network, named, &dropped).size() == 2); CHECK(dropped.empty());
-    CHECK(routeLaneChains(d.network, implied, &dropped).size() == 1);
+    CHECK(routeLaneChains(d.network, implied, &dropped).size() == 2); // D794: the kept lane, plus one vehicles move onto later
     CHECK(dropped == std::vector<std::string>{fixture::detail::lane(d, named.front(), 1)});
     // The consequence: one advisory naming the route, and Run is not blocked by it.
     CHECK(runDiagnostics(d, test::root() / "data").empty());
@@ -134,7 +134,7 @@ TEST(fourleg, a_lane_dropped_at_an_ambiguous_implied_step_is_reported) {
     CHECK(rows.size() == 1);
     CHECK(rows.front().code == "AMBIGUOUS_ROUTE_STEP"); CHECK(rows.front().path == "routes[0]");
     CHECK(rows.front().severity == DiagnosticSeverity::advisory);
-    CHECK(compileDocument(d, test::root() / "data").scenario.routes.size() == 23);
+    CHECK(compileDocument(d, test::root() / "data").scenario.routes.size() == 32); // D794: was 23; the dropped lane is now reached by a lane change
 }
 namespace {
 // Clamps of one four-leg run, and how many are a vehicle held at its stop line when the head is

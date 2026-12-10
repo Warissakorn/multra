@@ -77,12 +77,12 @@ TEST(lanelab, every_scene_compiles_to_its_lane_change_situation) {
     CHECK(c.spans(c.lab.overtaking, true).size() == 2 && c.spans(c.lab.overtaking, false).empty());
     CHECK(c.routes(c.lab.threeLanes, false) == 3 && c.routes(c.lab.threeLanes, true) == 0);
     CHECK(c.spans(c.lab.threeLanes, true).size() == 4 && c.spans(c.lab.threeLanes, false).empty());
-    // Lane drop: the upstream second lane is a stub that must change, and with one full route there
-    // is no discretionary span anywhere -- nothing reaches the downstream second lane (the D96
-    // limitation D95 does not close). A fix shows up here as an intended change.
+    // Lane drop: the upstream second lane is a stub that must change. D794 closes the D96
+    // limitation this row named: the downstream second lane is a joined full route vehicles may
+    // move onto by choice once they are past the drop.
     CHECK(c.routes(c.lab.dropUpstream, true) == 1 && c.routes(c.lab.dropUpstream, false) == 1);
     CHECK(!c.spans(c.lab.dropUpstream, false).empty());
-    CHECK(c.spans(c.lab.dropUpstream, true).empty());
+    CHECK(!c.spans(c.lab.dropUpstream, true).empty());
     // Diverge: stubs change onto their exit's lanes; by choice only between the two full routes to
     // the 2-lane exit, never across exits.
     CHECK(!c.spans(c.lab.diverge, false).empty());
@@ -105,5 +105,5 @@ TEST(lanelab, the_catalog_makes_no_discretionary_change_and_a_threshold_does) {
     const auto set = sweep::runLaneChanges(lab.document, snapshot, data, 42, 0.5);
     CHECK(row(set.changes, "Overtaking → Overtaking").discretionaryChanges > 0);
     CHECK(row(set.changes, "Three lanes → Three lanes").discretionaryChanges > 0);
-    CHECK(row(set.changes, "Lane drop upstream → Lane drop downstream").discretionaryChanges == 0);
+    CHECK(row(set.changes, "Lane drop upstream → Lane drop downstream").discretionaryChanges > 0); // D794: past the drop, by choice
 }

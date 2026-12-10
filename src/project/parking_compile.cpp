@@ -35,7 +35,9 @@ void compileParkingLots(const ProjectDocument& d, const AuthoringDefinition& exp
         for (const auto& [authored, weight] : lotExitWeights(d, lot.zoneId)) {
             std::vector<const Route*> lanes;
             for (const auto& route : scenario.routes)
-                if (const auto o = origins.find(route.id); o != origins.end() && o->second == authored) lanes.push_back(&route);
+                // A joined lane (D459, D794: vehicles move onto it on a later Link) starts mid-network,
+                // so no lot exit enters it, as no input does.
+                if (const auto o = origins.find(route.id); o != origins.end() && o->second == authored && route.leadIn <= 0) lanes.push_back(&route);
             for (const auto* route : lanes) {
                 const auto input = "lot:" + lot.id + "/exit/" + route->segmentIds.front();
                 if (queues.insert(input).second)

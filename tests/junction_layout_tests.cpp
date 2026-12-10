@@ -190,7 +190,7 @@ TEST(junctionlayout, jt3_hand_drawn_widening_keeps_implied_route_ambiguous) {
         std::vector<std::string> ambiguous;
         CHECK(routeLaneChains(n,{"from","to"},&ambiguous).empty());
         CHECK(ambiguous == std::vector<std::string>({"a0"}));
-        CHECK(routeLaneChains(n,{"from",id,"to"}).size() == 1);
+        CHECK(routeLaneChains(n,{"from",id,"to"}).size() == 2); // D794: b0, plus b1 that vehicles move onto
     }
 }
 TEST(junctionlayout, jt3_pocket_does_not_continue_through_a_node_to_the_next_junction) {
