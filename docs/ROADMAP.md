@@ -435,7 +435,7 @@ tolerance; same inputs give the same bytes; non-convergence is flagged.
 
 ### M12 — Multi-resolution subarea workflow
 
-**Open; R1 CLI report and R2 Cross-level page done ([SUBAREA_CONSISTENCY](reference/SUBAREA_CONSISTENCY.md), D553, D554); the owner's look waits.** S5's cut run in M11 and Micro with a cross-level
+**Open; R1 CLI report and R2 Cross-level page done ([SUBAREA_CONSISTENCY](reference/SUBAREA_CONSISTENCY.md), D553, D554); the owner's look passed (C18 on #170, 2026-12-10); closing waits on the owner.** S5's cut run in M11 and Micro with a cross-level
 consistency report. **Done when:** one cut runs at both finer levels with recorded provenance and a reported volume comparison.
 
 ### M13 — Analytical junction capacity (HCM 7, D370)

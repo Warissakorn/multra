@@ -6,7 +6,7 @@ Older looks were carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) (ROAD
 `git log -p` on this file before D602); I.1, I.3, I.4, F2, D2 and E22 closed. Item names are unchanged
 and never reused; an item that took in an older one says so.
 
-**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → B48 → C18 →
+**Order for one sitting** (gates and blockers first; OWNER_SITTING A2 passed 2026-11-21, D612): E32 → B48 →
 I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS](../PROGRESS.md): C14, C15,
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
@@ -17,7 +17,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 `6d08fd6` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-09, both jobs passed, artifact `multra-windows-x64`): #169 plus
 D784, the example *Study area across levels* for C18. On it, C18's three open parts: open the example, go to
 Results → Cross-level → Consistency and Run 42-46. (1) Does the table fit at 125 %? (2) Is "ความสอดคล้อง" and the note
-above the table clear? (3) Is a table with no pass/fail colours what you want to read?
+above the table clear? (3) Is a table with no pass/fail colours what you want to read? **On #170 (2026-12-10), the owner's words:** "C18 ผ่านทั้ง 3 ข้อ".
 
 **Package #169** ([run](https://github.com/Warissakorn/multra/actions/runs/48229167375),
 `3f28f0c` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-09, both jobs passed, artifact `multra-windows-x64`): #168 plus
@@ -112,6 +112,7 @@ Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปน�
     - Geometry (Linux): 0 findings in English and Thai at scales 1 and 2.
     *Owner:* 2026-12-09, on the D784 batch: **"อนุมัติปิด Cancel, stale และ Export ตามที่เสนอ"**. Cancel, stale and Export are closed. Still open: the table fits on
     Windows; the Thai name; no pass/fail colours.
+    *Owner:* 2026-12-10, on package #170: **"C18 ผ่านทั้ง 3 ข้อ". Passed; closed.**
 
 12. **MSVC Release timing** (listed 2026-10-14, D163/D164). On P-cores, the M2.6 CLI run: the
    compile figure (≈116 ms before D163) and the wall time (before D164). Record both numbers; a
