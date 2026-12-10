@@ -141,7 +141,7 @@ int main(int argc,char** argv) {
         require(!drawn(w,"route-band"),"Route still drew a straight rubber band");
         left(w,laneMiddle(w,north,northLane));
         require(w.canvas()->routeDraft()==std::vector<std::string>({west}),"Unreachable click was appended");
-        require(!item<QLabel>(w,"editorError")->text().isEmpty(),"Refused click did not report an error");
+        require(item<QLabel>(w,"editorError")->text().isEmpty(),"A refused click reported an error (D792: the red outline says it)");
         require(!drawn(w,"demand-reject-pulse"),"Refused click left a transient canvas pulse");
         require(!w.history().document().definition || w.history().document().definition->routes.empty(),
             "A refused click authored a route");

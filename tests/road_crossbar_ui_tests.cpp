@@ -102,14 +102,14 @@ void trace(EditorCanvas& c) {
     const auto from=middle(c,d.network,start),to=middle(c,d.network,end);
     origin(c,from);require(c.routeDraft()==std::vector<std::string>{start},"Ctrl+right did not start the trace");
     move(c,to);require(!routeChainTo(d.network,{start},end).size(),"Ambiguity fixture was not ambiguous");
-    click(c,to);require(commits==0 && rejects==1,"Ambiguous destination guessed a branch");
+    click(c,to);require(commits==0 && rejects==0,"Ambiguous destination guessed a branch"); // D792: silent
     move(c,middle(c,d.network,upper));
     require(c.routePreview()==std::vector<std::string>({start,a,upper}),"Hover did not remember the chosen branch");
     move(c,to);require(c.routePreview()==std::vector<std::string>({start,a,upper,b,end}),"Preview missed the destination chain");
     require(drawn(c,"route-start") && drawn(c,"route-end") && !drawn(c,"route-band"),"Preview is not road crossbars");
     require(commits==0 && !d.definition,"Hover mutated the authored document");
     move(c,middle(c,d.network,isolated));click(c,middle(c,d.network,isolated));
-    require(commits==0 && rejects==2,"Unreachable destination committed");
+    require(commits==0 && rejects==0,"Unreachable destination committed"); // D792: silent
     move(c,to);QTest::keyClick(&c,Qt::Key_Backspace);
     require(c.routePreview()==std::vector<std::string>({start,a,upper,b}),"Backspace did not go back");
     click(c,to);require(commits==1 && saved==std::vector<std::string>({start,a,upper,b,end}),"Final click did not commit once");
