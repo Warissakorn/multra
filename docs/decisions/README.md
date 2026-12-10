@@ -255,3 +255,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D784](RECORD.md#d784) — C18 prepared: the Consistency page geometry-checked in two languages and two scales; a shipped study-area example; SC8–SC10 proposed to close Cancel, stale and Export
 - [D785](RECORD.md#d785) — M12 closes by the owner's ruling; gate rows re-run 6/6; C18 passed
 - [D786](RECORD.md#d786) — MA15's capacities read from the printed Figure 5.1 (owner's PDF); Macro rows 13/13
+- [D787](RECORD.md#d787) — M10 closes by the owner's ruling ("ตามแนะนำ"); gate rows re-run 46/46; item 21 closed

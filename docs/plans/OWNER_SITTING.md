@@ -111,7 +111,8 @@ Build for the sitting: `cmake --preset desktop`, `cmake --build --preset desktop
    clause? *Session note (2026-12-10, D786, no verdict):* the owner uploaded the PDF. Figure 5.1 (PDF p. 130)
    prints capacities 2, 4 and 3 in its three link formulas, with t₀ = (10, 20, 25), BPR 0.15/4 and q = 10;
    Table 5.4 (PDF p. 136) prints the rows MA15 replays. `macrobenchmark` re-run passes. The benchmark-clause
-   question is the owner's. *Owner:*
+   question is the owner's. *Owner, 2026-12-10:* **"ตามแนะนำ"** (the session recommended closing item 21
+   and M10's gate, keeping the not-yet-validated marker). **Closed; M10 closed ([D787](../decisions/RECORD.md#d787)).**
 22. **M11.3 sources** (listed 2026-10-22). The LTM engine waits until §4 and §5 of
    [MESO_NETWORK](../reference/MESO_NETWORK.md) are checked against Yperman (2007, KU Leuven thesis)
    and Tampère et al. (2011, TR-B 45(1) 289–309). The environment refused every host that holds them
