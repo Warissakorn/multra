@@ -101,6 +101,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [dialog-fit.md](dialog-fit.md) | Dialog heights against short screens; the behaviour editor needed 1378 px — 2026-10-23 | D318 |
 | [curve-speed.md](curve-speed.md) | M3.6 slice 1: curve speed — 2026-10-17 | D211, D212, D213, D226 |
 | [kerb-bias.md](kerb-bias.md) | M3.4 keep to the kerb lane, slice 1 — 2026-10-17 | D213, D215 |
+| [lane-change-distance.md](lane-change-distance.md) | Overtaking on a long 3-lane route and where a lane that must leave is left (probe), and Vissim/SUMO/Aimsun sources for a lane-change distance — 2026-12-11 | D805 |
 | [behaviour-key-exposure.md](behaviour-key-exposure.md) | Behaviour-key exposure: every level-4 key editable — 2026-10-17 | D217 |
 | [commitment-deceleration.md](commitment-deceleration.md) | B-2: commitment deceleration at give-way lines — 2026-10-17 | D218, D219 |
 | [merge-deceleration.md](merge-deceleration.md) | B-3: accepted deceleration for mandatory lane changes — 2026-10-17 | D220, D221 |

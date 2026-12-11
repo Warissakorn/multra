@@ -34,7 +34,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 - **Next milestone (D796):** routeless vehicles circle a loop; read PTV's manual first.
-- **Owner (D803):** bring lane use in the simulation into line with the route band: every covered lane usable.
+- **Owner (D803, D805):** lane use to match the band; next a lane-change-distance (G6) design for the owner, from [these sources](evidence/lane-change-distance.md).
 
 ## Owner (Windows sheet, in order)
 
