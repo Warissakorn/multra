@@ -18,8 +18,8 @@ std::optional<RouteStretch> stretchOn(const std::vector<RouteStretch>& all,const
 }
 // Whether the route band (its outlines, inset 0.6 m) covers the point.
 bool covers(const Network& n,const std::vector<std::string>& route,Point p,std::optional<double> origin=std::nullopt) {
-    for(const auto& ring:routeBandOutlines(n,routeStretches(n,route,origin),0.6)) {
-        bool inside=false;
+    for(const auto& piece:routeBandOutlines(n,routeStretches(n,route,origin),0.6)) {
+        const auto& ring=piece.outline;bool inside=false;
         for(std::size_t i=0,j=ring.size()-1;i<ring.size();j=i++)
             if((ring[i].y>p.y)!=(ring[j].y>p.y) && p.x<(ring[j].x-ring[i].x)*(p.y-ring[i].y)/(ring[j].y-ring[i].y)+ring[i].x)inside=!inside;
         if(inside)return true;

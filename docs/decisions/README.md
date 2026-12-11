@@ -272,3 +272,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D801](RECORD.md#d801) — The route band has no seam between lanes, no spikes on curved Connectors, and is not turned inside out on a loop
 - [D802](RECORD.md#d802) — On a route back onto a Link it passed, a lane both passes would use is drawn only where vehicles can use it
 - [D803](RECORD.md#d803) — The route band is the carriageway of each object the route travels, between where it enters and leaves it
+- [D804](RECORD.md#d804) — Route band pieces name their object; the canvas drops a hidden level's pieces after outlining

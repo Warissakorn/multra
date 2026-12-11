@@ -408,6 +408,9 @@ TEST(editor, the_drawn_route_starts_where_the_traffic_joins) {
     CHECK(routeStretches(d.network,{"no-such-link"}).empty());
     // Both driving sides give the same stretches and an outline each.
     auto mirrored=d.network;mirrored.drivingSide=DrivingSide::right;
-    CHECK(routeBandOutlines(mirrored,routeStretches(mirrored,route),0.6).size()==3);
+    const auto pieces=routeBandOutlines(mirrored,routeStretches(mirrored,route),0.6);
+    CHECK(pieces.size()==3);
+    // D804: each piece names its object, so the canvas drops a hidden level's pieces after outlining.
+    for(std::size_t k=0;k<pieces.size() && k<route.size();++k)CHECK(pieces[k].objectId==route[k]);
     (void)eastLane;
 }

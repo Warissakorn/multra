@@ -451,8 +451,11 @@ struct RouteStretch { std::string objectId; double from{}, to{}; };
 std::vector<RouteStretch> routeStretches(const Network&, const std::vector<std::string>& objectIds,
                                          std::optional<double> origin = std::nullopt, std::optional<double> end = std::nullopt);
 // One closed outline per stretch: the object's whole carriageway between its stations, inset from
-// its own outer edges. The canvas unites them into the route band; nothing else draws it.
-std::vector<std::vector<Point>> routeBandOutlines(const Network&, const std::vector<RouteStretch>&, double inset);
+// its own outer edges, overlapping its route neighbours at joints. Pass every stretch of the route
+// (neighbours are found by position) and drop pieces afterwards, e.g. on a hidden level. A stretch
+// whose geometry does not build (a draft mid-edit) gives no piece. The canvas unites the pieces.
+struct RouteBandPiece { std::string objectId; std::vector<Point> outline; };
+std::vector<RouteBandPiece> routeBandOutlines(const Network&, const std::vector<RouteStretch>&, double inset);
 // One priority rule per Connector arriving inside a lane body: the arriving path gives way to the
 // section upstream of the arrival, which is the merge that sectioning creates. Derived from the
 // drawing, never authored or persisted. Throws EDIT_NO_PRIORITY_DEFAULTS rather than deriving a

@@ -31,11 +31,11 @@ double tintInset(const Network& n,const std::vector<std::string>& segments) {
 // `endStation` is the destination's station on the route's last object, when it has one.
 QPainterPath bandPath(const Network& n,const std::vector<std::string>& segments,std::optional<double> origin,
                       std::optional<double> endStation,const std::function<bool(const std::string&)>& visible) {
-    auto stretches=routeStretches(n,segments,origin,endStation);
-    std::erase_if(stretches,[&](const auto& s){return !visible(s.objectId);});
     QPainterPath path;path.setFillRule(Qt::WindingFill);
-    for(const auto& outline:routeBandOutlines(n,stretches,tintInset(n,segments))) {
-        QPolygonF polygon;for(const auto& p:outline)polygon<<QPointF(p.x,p.y);
+    // Pieces on a hidden level are dropped after outlining, so joints still see their true neighbours.
+    for(const auto& piece:routeBandOutlines(n,routeStretches(n,segments,origin,endStation),tintInset(n,segments))) {
+        if(!visible(piece.objectId))continue;
+        QPolygonF polygon;for(const auto& p:piece.outline)polygon<<QPointF(p.x,p.y);
         path.addPolygon(polygon);path.closeSubpath();
     }
     return path.simplified();

@@ -44,6 +44,8 @@ std::vector<Point> ring(const std::vector<Point>& a, const std::vector<Point>& b
     return out;
 }
 }
+// The entry and exit stations here are the ones route search checks passes with (passesOver in
+// routing.cpp, D795), which keeps its own copy over a prebuilt object table for speed.
 std::vector<RouteStretch> routeStretches(const Network& n, const std::vector<std::string>& ids,
                                          std::optional<double> origin, std::optional<double> end) {
     std::vector<RouteStretch> result;
@@ -66,7 +68,7 @@ std::vector<RouteStretch> routeStretches(const Network& n, const std::vector<std
     }
     return result;
 }
-std::vector<std::vector<Point>> routeBandOutlines(const Network& n, const std::vector<RouteStretch>& stretches, double inset) {
+std::vector<RouteBandPiece> routeBandOutlines(const Network& n, const std::vector<RouteStretch>& stretches, double inset) {
     // Each Connector's two inset rails over its stretch, first, so a Link next to it can meet them.
     struct Rails { std::vector<Point> a, b; };
     std::vector<std::optional<Rails>> rails(stretches.size());
@@ -100,9 +102,9 @@ std::vector<std::vector<Point>> routeBandOutlines(const Network& n, const std::v
             rails[k] = std::move(r);
         } catch (const std::exception&) {}
     }
-    std::vector<std::vector<Point>> result;
+    std::vector<RouteBandPiece> result;
     for (std::size_t k = 0; k < stretches.size(); ++k) {
-        if (rails[k]) { if (auto r = ring(rails[k]->a, rails[k]->b); !r.empty()) result.push_back(std::move(r)); continue; }
+        if (rails[k]) { if (auto r = ring(rails[k]->a, rails[k]->b); !r.empty()) result.push_back({stretches[k].objectId, std::move(r)}); continue; }
         const auto* link = findLink(n, stretches[k].objectId);
         if (!link) continue;
         try {
@@ -121,7 +123,7 @@ std::vector<std::vector<Point>> routeBandOutlines(const Network& n, const std::v
             const auto span = [&](const std::vector<Point>& edge) {
                 return polylineSpan(edge, matchedStation(link->geometry, edge, from), matchedStation(link->geometry, edge, to));
             };
-            if (auto r = ring(span(ia), span(ib)); !r.empty()) result.push_back(std::move(r));
+            if (auto r = ring(span(ia), span(ib)); !r.empty()) result.push_back({stretches[k].objectId, std::move(r)});
         } catch (const std::exception&) {}
     }
     return result;
