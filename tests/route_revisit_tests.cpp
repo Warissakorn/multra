@@ -43,8 +43,24 @@ TEST(routerevisit, a_route_goes_round_rather_than_back_against_travel) {
     const auto again = routeContinuations(t.d.network, {t.in, t.cIn, t.l, t.cTop, t.r, t.cBottom, t.l});
     CHECK(std::find(again.begin(), again.end(), t.cOut) != again.end());
     CHECK(std::find(again.begin(), again.end(), t.cTop) == again.end());
-    // A Link passed twice is not a destination: its second pass would run over the first.
-    CHECK(routeChainTo(t.d.network, {t.in, t.cIn, t.l, t.cTop, t.r}, t.l).empty());
+    // D798: a Link passed twice may be the destination, round the loop.
+    CHECK(routeChainTo(t.d.network, {t.in, t.cIn, t.l, t.cTop, t.r}, t.l) == std::vector<std::string>({t.cBottom, t.l}));
+}
+TEST(routerevisit, a_route_ending_on_its_second_pass_stops_where_the_first_came_in) {
+    auto t = track();
+    const auto route = putRoute(t.d, {"", {t.in, t.cIn, t.l, t.cTop, t.r, t.cBottom, t.l}});
+    putInput(t.d, {"in", route, "car", 300, 0, 300, {}, {}, {}, {}, {}});
+    const auto snapshot = compileDocument(t.d, test::root() / "data");
+    CHECK(!snapshot.scenario.routes.empty());
+    const auto& lane = t.d.network.links.front().lanes.front().id; // L's one lane: cut at 50 m and 100 m
+    for (const auto& r : snapshot.scenario.routes) {
+        CHECK(std::set<std::string>(r.segmentIds.begin(), r.segmentIds.end()).size() == r.segmentIds.size());
+        // The second pass ends on L's [50, 100] section: where the first pass came in.
+        CHECK(r.segmentIds.back() == lane + "/sec-2");
+    }
+    int arrived = 0;
+    runSimulation(snapshot.scenario, 42, [&](const SimEvent& e) { if (std::get_if<ArrivedEvent>(&e)) ++arrived; }, false);
+    CHECK(arrived > 0);
 }
 TEST(routerevisit, the_loop_compiles_without_a_repeated_section_and_runs) {
     auto t = track();

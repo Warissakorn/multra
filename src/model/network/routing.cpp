@@ -148,11 +148,9 @@ std::vector<std::string> routeChainTo(const Network& network,
             auto path = authored; path.insert(path.end(), chain.begin(), chain.end());
             for (const auto& candidate : continuations(objects, path)) {
                 auto extended = chain; extended.push_back(candidate);
-                // D795: a Link passed a second time is a way through, never a destination: the
-                // route would run on to its end, over the first pass.
-                if (candidate != target || std::find(path.begin(), path.end(), candidate) != path.end()) {
-                    next.push_back(std::move(extended)); continue;
-                }
+                // D798: a Link passed a second time may be the destination too; the route then
+                // stops before the stretch its first pass drove (expandRouteSegments).
+                if (candidate != target) { next.push_back(std::move(extended)); continue; }
                 // Two ways to reach the target at the same depth is an ambiguity only the author
                 // can settle, by clicking an intermediate object. Guessing one of them would
                 // author a route they never chose.

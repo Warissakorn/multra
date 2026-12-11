@@ -193,6 +193,16 @@ int main(int argc,char** argv) {
             QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(-60,35));QApplication::processEvents();
             const auto& def=*w.history().document().definition;
             require(rejected==0 && def.routes.size()==1 && def.routes.front().segmentIds==loop,"The loop route was not saved");
+            // D798 (#174 image 2): round the loop and back onto L below where the route first came in.
+            const std::vector<std::string> back{in,cIn,l,cTop,r,cBottom,l};
+            for(const Point p:{Point{0,150},Point{30,100},Point{0,20}})hover(canvas,p);
+            require(canvas->routePreview()==back && tint(canvas) && !tint(canvas)->path().isEmpty(),"Back onto the Link passed before was not previewed");
+            hover(canvas,{0,130});
+            require(!tint(canvas) || tint(canvas)->path().isEmpty(),"A destination over the first pass was previewed");
+            hover(canvas,{0,20});
+            QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(0,20));QApplication::processEvents();
+            const auto& saved=*w.history().document().definition;
+            require(saved.routes.size()==2 && saved.routes.back().segmentIds==back,"The route ending on its second pass was not saved");
         }
         std::cout<<"route band UI ok\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}

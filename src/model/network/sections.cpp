@@ -174,6 +174,9 @@ std::vector<std::string> expandRouteSegments(const RuntimeSections& table,
                                     [&](const auto& s) { return s.id == joined; });
         }
         for (auto it = from; it != table.sections.end() && it->laneId == start->laneId; ++it) {
+            // D798: a pass over a Link the route already drove stops before the stretch it drove,
+            // so a route ending on its second pass arrives where its first pass came in.
+            if (std::find(result.begin(), result.end(), it->id) != result.end()) break;
             result.push_back(it->id);
             if (i + 1 == authored.size()) continue; // The route ends on this lane: travel all of it.
             // Stop where the route leaves. Running off the end instead leaves the last section's

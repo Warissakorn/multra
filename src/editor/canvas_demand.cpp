@@ -80,7 +80,9 @@ bool EditorCanvas::demandPress(QMouseEvent* e) {
     // cannot reach (already outlined red), it does nothing: no message, no selection change.
     if(routeDraft_.empty())return true;
     // Re-read the click: Qt can coalesce the final hover move.
-    const auto candidate=routeCandidate(target);
+    std::optional<double> at;
+    if(const auto geometry=routeDestinationGeometry(document_->network,target);geometry.size()>1)at=stationOfClosestPoint(geometry,world(e->pos(),false));
+    const auto candidate=routeCandidate(target,at);
     if(candidate.empty() || routeLaneChains(document_->network,candidate).empty())return true;
     updateRouteEnd(target,world(e->pos(),false));
     if(againstTravel(candidate,routeEnd_?std::optional<double>(routeEnd_->station):std::nullopt))return true;
@@ -90,29 +92,43 @@ bool EditorCanvas::demandPress(QMouseEvent* e) {
     routeDraft_=candidate;routePreview_=candidate;commitRouteDraft();return true;
 }
 // The path a click or hover on target would give: back to it if the trace already holds it, else on to it.
-std::vector<std::string> EditorCanvas::routeCandidate(const std::string& target) const {
+// D798: back to its LAST pass; but a station upstream of where that pass came in goes on round instead.
+std::vector<std::string> EditorCanvas::routeCandidate(const std::string& target,std::optional<double> station) const {
     if(!document_ || routeDraft_.empty() || target.empty())return {};
     const auto base=routePreview_.empty()?routeDraft_:routePreview_;
     auto candidate=base;
-    // D795: a route may pass one Link twice, so back to its LAST pass; a Link passed twice is never a destination.
     const auto previous=std::find(candidate.rbegin(),candidate.rend(),target);
     if(previous!=candidate.rend()) {
-        if(std::find(std::next(previous),candidate.rend(),target)!=candidate.rend())return {};
-        candidate.erase(previous.base(),candidate.end());return candidate;
+        const auto at=static_cast<std::size_t>(candidate.rend()-previous)-1;
+        if(!station || *station>=passEntry(candidate,at)-1e-6 || !isLink(target)) {
+            candidate.erase(previous.base(),candidate.end());return candidate;
+        }
     }
     const auto chain=routeChainTo(document_->network,base,target);
-    if(chain.empty())return {};
+    if(chain.empty()) {
+        if(previous==candidate.rend())return {};
+        candidate.erase(previous.base(),candidate.end());return candidate; // againstTravel refuses it
+    }
     candidate.insert(candidate.end(),chain.begin(),chain.end());
     return candidate;
 }
+// D798: where the pass at path[at] came onto its Link: the station its Connector arrives at, the
+// origin's station for the first object, else the Link's start.
+double EditorCanvas::passEntry(const std::vector<std::string>& path,std::size_t at) const {
+    if(!document_ || at>=path.size())return 0;
+    if(at==0)return routeStartPosition_.value_or(0.0);
+    for(const auto& connector:document_->network.connectors)
+        if(connector.id==path[at-1] && connector.to.linkId==path[at])return connector.to.station.value_or(0.0);
+    return 0;
+}
 // D788: on the origin Link, a station upstream of the origin is against the direction of travel.
 // D793: so is one upstream of where the route's Connector arrives on a later Link (#172).
+// D798: and, on a Link the route passes again, one at or past where an earlier pass came in.
 bool EditorCanvas::againstTravel(const std::vector<std::string>& path,std::optional<double> station) const {
     if(!station || path.empty() || !document_)return false;
-    if(path.size()==1)return routeStartPosition_ && *station<*routeStartPosition_;
-    for(const auto& connector:document_->network.connectors)
-        if(connector.id==path[path.size()-2] && connector.to.linkId==path.back() && connector.to.station)
-            return *station<*connector.to.station;
+    const auto last=path.size()-1;
+    if(*station<passEntry(path,last)-1e-6 && (last>0 || routeStartPosition_))return true;
+    for(std::size_t i=0;i<last;++i)if(path[i]==path[last] && *station>passEntry(path,i)-1e-6)return true;
     return false;
 }
 bool EditorCanvas::isLink(const std::string& objectId) const {
@@ -142,6 +158,14 @@ bool EditorCanvas::demandHover(QMouseEvent* e) {
         if(const auto at=station())routeHover_=RouteDestination{hovered,*at};
     };
     // Path finding and scene rebuilds happen on object changes, not on every mouse pixel.
+    // D798: crossing where the hovered Link's last pass came in changes the path (back, or round).
+    if(hovered==hoverSegment_ && tool_==Tool::route && !routeDraft_.empty() && isLink(hovered)) {
+        const auto& trace=routePreview_.empty()?routeDraft_:routePreview_;
+        const auto previous=std::find(trace.rbegin(),trace.rend(),hovered);
+        const auto at=station();
+        const bool behind=previous!=trace.rend() && at && *at<passEntry(trace,static_cast<std::size_t>(trace.rend()-previous)-1)-1e-6;
+        if(behind!=hoverBehindPass_)hoverSegment_.clear();
+    }
     if(hovered==hoverSegment_) {
         // D788: sliding back past the origin on its own Link withdraws the preview at once.
         const bool reachable=hoverObjectReachable_ && !againstTravel(routePreview_,station());
@@ -154,7 +178,10 @@ bool EditorCanvas::demandHover(QMouseEvent* e) {
     if(tool_==Tool::input)hoverObjectReachable_=isLink(hovered);
     else if(routeDraft_.empty())hoverObjectReachable_=isLink(hovered) && !routeLaneChains(document_->network,{hovered}).empty();
     else {
-        auto candidate=routeCandidate(hovered);
+        const auto at=station();
+        auto candidate=routeCandidate(hovered,at);
+        {const auto previous=std::find(routePreview_.rbegin(),routePreview_.rend(),hovered);
+         hoverBehindPass_=previous!=routePreview_.rend() && at && *at<passEntry(routePreview_,static_cast<std::size_t>(routePreview_.rend()-previous)-1)-1e-6;}
         hoverObjectReachable_=!candidate.empty() && !routeLaneChains(document_->network,candidate).empty();
         if(hoverObjectReachable_)routePreview_=std::move(candidate);
     }
