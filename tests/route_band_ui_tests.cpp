@@ -92,14 +92,16 @@ int main(int argc,char** argv) {
             {QPainter painter(&zoom);painter.setRenderHint(QPainter::Antialiasing);canvas->scene()->render(&painter,{},QRectF(x-15,y-10,30,20));}
             zoom.save(QString(out).arg(name));
         }
-        // Along every chain the route's vehicles drive, the tint has no gap at a joint.
+        // D803: along the centre of every stretch the route travels, the tint has no gap at a joint.
         const auto& doc=w.history().document().network;
-        for(const auto& chain:routeLaneBand(doc,{a,in,b,out,c},canvas->routeStartPosition())) {
-            const double length=polylineLength(chain);
-            for(double s=0.5;s<length-0.5;s+=0.25) {
-                const auto p=pointAlong(chain,s);
+        for(const auto& stretch:routeStretches(doc,{a,in,b,out,c},canvas->routeStartPosition())) {
+            std::vector<Point> centre;double from=stretch.from,to=stretch.to;
+            for(const auto& l:doc.links)if(l.id==stretch.objectId){centre=linkCentreline(l,doc.drivingSide);from=matchedStation(l.geometry,centre,from);to=matchedStation(l.geometry,centre,to);}
+            if(centre.empty())centre=objectGeometry(doc,stretch.objectId);
+            for(double s=from+0.5;s<to-0.5;s+=0.25) {
+                const auto p=pointAlong(centre,s);
                 if(p.x>175)break; // the tint stops at the destination bar
-                require(shape.contains(QPointF(p.x,p.y)),"The route band has a gap along a lane its vehicles use");
+                require(shape.contains(QPointF(p.x,p.y)),"The route band has a gap along the road the route travels");
             }
         }
         // Nothing on B upstream of the merge.
@@ -121,11 +123,12 @@ int main(int argc,char** argv) {
         // Along A's lane 0 centre, across A's end at x=-10, the band's colour stays the same.
         {
             const auto image=zoomed(-10,-40); // A ends at x=-10, where its Connector starts
-            // The band's middle row, found from its colour 1 m before the joint.
-            std::vector<int> rows;
-            for(int row=0;row<image.height();++row){const QColor c=image.pixelColor(400,row);if(c.red()-c.blue()>60)rows.push_back(row);}
-            require(!rows.empty(),"No band at the joint");
-            const int row=rows[rows.size()/2];
+            // The row of A's lane 0 centre (30 px a metre; the zoom spans y-10..y+10). D803: the band is
+            // A's whole carriageway, so its middle row would run along the lane line.
+            const auto& an=w.history().document().network;
+            const auto centre=pointAlong(laneGeometry(an.links[0],la[0].id,an.drivingSide),89);
+            const int row=static_cast<int>(std::lround((centre.y-(-40-10))*30));
+            {const QColor c=image.pixelColor(400,row);require(c.red()-c.blue()>60,"No band at the joint");}
             const QColor reference=image.pixelColor(400,row);
             for(int px=400;px<=480;++px) {
                 const QColor seen=image.pixelColor(px,row);

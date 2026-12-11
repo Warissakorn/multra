@@ -197,7 +197,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D802)
+## K — Route, Conflict areas (D788–D803)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -271,5 +271,15 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Round the loop and off at the exit stem: does the band stop where the route leaves, and cover the curves?
    - Round the loop and back onto the bottom Link to the second stem: lane 2 of the last curve stays untinted, because
      vehicles must return to lane 1 before it (D802). Is that acceptable, or should they keep lane 2 there?
+
+   Anything wrong or surprising? *Owner:* 2026-12-11, on package #176, three screenshots: "ส่วนในวงแดง รูปที่ 1
+   ไม่จำป็นต้องมีก็ได้ ... ใช้เส้นกึ่งกลาง link และ connector มาต่อกันโดยจุดตัด ... และสร้างการแสดงโดย offset ขอบ link และ
+   connector ดีหรือไม่ / จากรูปที่สอง ยังสร้าง Route แค่ช่องเดียวอยู่ / รูปที่ 3 ยังแสดงเส้นทางเกินทางออกอยู่" (full
+   words in D803). **Not passed; the band redesigned as the owner proposed (D803), recheck in item 7.**
+7. **Route band redrawn per object (D803)** (listed 2026-12-11; package #177). On your triangle and the junction of image 1,
+   Route tool (`R`):
+   - Is the band one smooth piece over every lane of each Link and Connector the route travels?
+   - Does it start where the route comes onto a Link and stop where it leaves, with nothing past an exit?
+   - Round the loop and back onto the bottom Link: are both passes covered, and the last curve too?
 
    Anything wrong or surprising?

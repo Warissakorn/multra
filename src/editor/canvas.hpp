@@ -261,8 +261,7 @@ private:
     // D509 (canvas_route_overlay.cpp): the reachable road under the pointer and where on it; the
     // preview's chains, inset road surface and tint item, so a move along one road re-tints in place.
     std::optional<RouteDestination> routeHover_;
-    std::vector<std::vector<Point>> previewChains_;
-    QPainterPath previewRoads_;
+    std::optional<double> previewOrigin_; // D803: the preview's origin station, for re-tinting in place
     QGraphicsPathItem* previewTint_{};
     std::optional<RouteDestination> previewDestination() const;
     void retintRoutePreview();

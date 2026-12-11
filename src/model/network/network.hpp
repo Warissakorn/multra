@@ -443,13 +443,16 @@ void appendChoicesOntoStubs(const Network&, const RuntimeSections&, const std::v
 // The centreline of one Link or Connector, for drawing what the pointer is over. Empty for an
 // unknown id or geometry that does not build, because a draft is drawn mid-edit.
 std::vector<Point> objectGeometry(const Network&, const std::string& objectId);
-// D789: the lanes a route's vehicles use, as the simulation compiles them -- one polyline per chain
-// of routeLaneFamily (full chains first, then kept stubs and joined chains), over the runtime
-// sections each travels, so it stops where the route leaves a Link and never covers a lane no
-// compiled route uses. With originStation, chains starting on the first Link begin at that
-// station. The canvas draws the route band from this and nothing else.
-std::vector<std::vector<Point>> routeLaneBand(const Network&, const std::vector<std::string>& objectIds,
-                                              std::optional<double> originStation = std::nullopt);
+// D803: the stretch of each object a route travels, in route order: on a Link from where it is
+// entered (origin station, or the arriving Connector's station) to where it is left (the next
+// Connector's station, or `end` on the last object); a Connector whole, or to `end`. A later pass
+// over a Link stops before an earlier pass's stretch (D798). Stations follow routeDestinationGeometry.
+struct RouteStretch { std::string objectId; double from{}, to{}; };
+std::vector<RouteStretch> routeStretches(const Network&, const std::vector<std::string>& objectIds,
+                                         std::optional<double> origin = std::nullopt, std::optional<double> end = std::nullopt);
+// One closed outline per stretch: the object's whole carriageway between its stations, inset from
+// its own outer edges. The canvas unites them into the route band; nothing else draws it.
+std::vector<std::vector<Point>> routeBandOutlines(const Network&, const std::vector<RouteStretch>&, double inset);
 // One priority rule per Connector arriving inside a lane body: the arriving path gives way to the
 // section upstream of the arrival, which is the merge that sectioning creates. Derived from the
 // drawing, never authored or persisted. Throws EDIT_NO_PRIORITY_DEFAULTS rather than deriving a

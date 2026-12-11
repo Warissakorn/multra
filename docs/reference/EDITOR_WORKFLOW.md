@@ -160,8 +160,8 @@ D798 replaces that last rule: a route may end on a Link it passed before, before
 pass came in; its sections stop before the first one it already holds. D800: the band is inset from
 the outer edges of the lanes it covers too, so no tint pokes out where a Connector meets a Link.
 D797: a lane vehicles may move onto by choice and must leave before the exit is drawn to where it ends.
-D801: neighbouring lanes' bands overlap before the inset, so no seam shows between them, and the inset is a round
-erosion, so a curved Connector shows no spikes. D802: a lane a route would use on both passes of one Link is drawn only up to where its vehicles must leave it.
+D803 replaces D797–D802's lane-by-lane band: the band is the carriageway of each object the route travels, between
+where it enters and leaves that object, so it has no seams, no spikes and nothing past an exit.
 An unreachable or equally ambiguous path is rejected. Pass over the desired intermediate
 branch to disambiguate it; the gesture does not guess a turn. Hover never mutates the document.
 Double-click adds no second commit. Other authoring tools retain D84's Ctrl+right gesture.
@@ -173,8 +173,8 @@ wider hit regions. Bars intersect the road normal with the actual lane rails; th
 and Run snapshots keep head bars by ID, so the program recolours the bar at the same authored stop. Route ends use
 canvas-only tones (D509: green `#5BE39A`, red `#FF6B6B`, at least 2.4:1 on every shipped road
 colour), not the semantic text inks. A route's static yellow surface tint (D509, D509b–D509d: 50 %, a
-preview 35 %; not the accent, which means selection and hover) follows its compiled spans (D789: `routeLaneBand`, the lanes the compiled routes use -- a stub stops at its dead end, and a lane no compiled route enters is not drawn) from the
-origin bar to the destination bar, inset 0.6 m from the road's outer edges (at most a quarter of
+preview 35 %; not the accent, which means selection and hover) covers the stretch of each Link and Connector the route travels, every lane of it (D803: `routeStretches`, replacing D789's compiled lanes), from the
+origin bar to the destination bar, each object inset 0.6 m from its own outer edges (at most a quarter of
 the narrowest lane). Only the selected route is tinted: the Routes table's row, the route an
 Inputs row feeds, or the route just created; deselecting it removes the tint; past the destination bar it is not drawn, although vehicles still drive on to the
 road's end. It has no straight rubber band, moving dashes or repeated arrows. Before a route
@@ -209,11 +209,11 @@ From the pointer to the run, in order (D797–D800):
    `continuations`, which knows stations, passes and the 20-object limit, and refuses a tie.
    `routeLaneChains` checks that a lane can drive the result, `againstTravel` refuses a station
    behind the vehicle or over an earlier pass, and the red bar is placed (`updateRouteEnd`).
-2. **Band.** `drawRouteOverlay` asks `routeLaneBand` for the lanes: `routeLaneFamily` (one chain
-   per lane), `expandRouteSegments` (the sections), then `appendLaneChanges`,
-   `appendDiscretionaryLaneChanges` and `appendChoicesOntoStubs`. Stubs stop at their dead end,
-   joined lanes start at their first change, the origin lane at its station. `tintPath` strokes the
-   chains with overlap, erodes their outer edges by a disc (D801), clips them to the roads and cuts them at the red bar.
+2. **Band (D803).** `routeStretches` gives each object's stretch: a Link from where the route
+   enters it (origin station, or the arriving Connector's station) to where it leaves (the next
+   Connector's station, or the red bar); a Connector whole, or to the red bar; a later pass stops
+   before an earlier one. `routeBandOutlines` turns each stretch into that object's carriageway
+   between its stations, inset from its own edges, and `bandPath` unites them.
 3. **Click.** `demandPress` → `commitRouteDraft` → `EditorWindow::commitDrawnRoute`: `putRoute`,
    the destination marker, and a placed routing decision when the origin has a station.
 4. **Run.** `compileDocument` → `buildScenario`, per route: `routeLaneFamily`,

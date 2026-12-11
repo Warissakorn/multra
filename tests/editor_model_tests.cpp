@@ -400,24 +400,14 @@ TEST(editor, the_drawn_route_starts_where_the_traffic_joins) {
     const auto connector=addConnector(d,{west,d.network.links[0].lanes.front().id},{east,eastLane,35});
     CHECK(!attachedAtLinkEnd(d.network,d.network.connectors.front().to,false));
     const std::vector<std::string> route{west,connector,east};
-    const auto drawn=routeLaneBand(d.network,route);
-    CHECK(drawn.size()==1);
-    double parts=0;
-    const auto table=runtimeSections(d.network);
-    for(const auto& id:expandRouteSegments(table,routeLaneChains(d.network,route).front())) {
-        for(const auto& s:table.sections)if(s.id==id)parts+=s.end-s.start;
-        for(const auto& p:table.paths)if(p.id==id)parts+=polylineLength(p.geometry);
-    }
-    // Drawing the whole destination lane put 35 m of line upstream of the arrival, running
-    // against the traffic on that Link. The drawing is the compiled chain, so it cannot.
-    test::near(polylineLength(drawn.front()),parts,1e-6);
-    const auto arrival=pointAlong(laneGeometry(d.network.links[1],eastLane,d.network.drivingSide),35);
-    const auto last=drawn.front().back();
-    test::near(std::hypot(last.x-arrival.x,last.y-arrival.y),90-35,1e-6);
-    CHECK(routeLaneBand(d.network,{"no-such-link"}).empty());
-    // Both driving sides draw: lane geometry is offset from the reference line either way.
+    // Drawing the whole destination lane put 35 m of band upstream of the arrival, running against
+    // the traffic on that Link. D803: the band is the stretch the route travels, from 35 m.
+    const auto stretches=routeStretches(d.network,route);
+    CHECK(stretches.size()==3);
+    test::near(stretches.back().from,35,1e-6);test::near(stretches.back().to,90,1e-6);
+    CHECK(routeStretches(d.network,{"no-such-link"}).empty());
+    // Both driving sides give the same stretches and an outline each.
     auto mirrored=d.network;mirrored.drivingSide=DrivingSide::right;
-    const auto other=routeLaneBand(mirrored,route);
-    CHECK(other.size()==1);
-    test::near(polylineLength(other.front()),polylineLength(drawn.front()),1e-6);
+    CHECK(routeBandOutlines(mirrored,routeStretches(mirrored,route),0.6).size()==3);
+    (void)eastLane;
 }
