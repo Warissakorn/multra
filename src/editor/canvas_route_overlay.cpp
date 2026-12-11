@@ -48,11 +48,27 @@ double tintInset(const Network& n,const std::vector<std::string>& segments) {
     }
     return std::isfinite(narrowest)?std::min(kRouteTintInset,0.25*narrowest):0;
 }
+// D800 (#174 image 4): the lanes' corridors are inset by the same margin as the road, so a
+// Connector's band and the Link lane it joins have one width. Insetting the road alone left the
+// band full width inside the Link and narrower on the Connector: a step at the mouth's corner.
+// Each chain runs on `inset` past its ends first, so the inset leaves its start and end in place.
+std::vector<Point> extended(std::vector<Point> chain,double by) {
+    if(chain.size()<2 || by<=0)return chain;
+    const auto push=[&](Point from,Point to)->Point{const double d=std::hypot(to.x-from.x,to.y-from.y);
+        return d>0?Point{to.x+(to.x-from.x)/d*by,to.y+(to.y-from.y)/d*by}:to;};
+    const auto head=push(chain[1],chain[0]),tail=push(chain[chain.size()-2],chain.back());
+    chain.insert(chain.begin(),head);chain.push_back(tail);
+    return chain;
+}
 QPainterPath tintPath(const std::vector<std::vector<Point>>& chains,const QPainterPath& roads,double width,
-                      const std::optional<RoadCrossbar>& end) {
+                      const std::optional<RoadCrossbar>& end,double inset) {
     QPainterPathStroker stroke;stroke.setWidth(width);stroke.setCapStyle(Qt::FlatCap);
     QPainterPath corridors;
-    for(const auto& chain:chains)corridors=corridors.united(stroke.createStroke(polylinePath(end?cutAtBar(chain,*end):chain)));
+    for(const auto& chain:chains)corridors=corridors.united(stroke.createStroke(polylinePath(extended(end?cutAtBar(chain,*end):chain,inset))));
+    if(inset>0) {
+        QPainterPathStroker shrink;shrink.setWidth(2*inset);shrink.setJoinStyle(Qt::MiterJoin);shrink.setMiterLimit(8);
+        corridors=corridors.subtracted(shrink.createStroke(corridors.simplified()));
+    }
     return roads.intersected(corridors);
 }
 double widestLane(const Network& n) {
@@ -129,7 +145,7 @@ void EditorCanvas::drawRouteOverlay(const std::vector<std::string>& segments,con
     const auto endObject=destination?destination->objectId:segments.back();
     const auto endBar=objectCrossbar(n,endObject,true,destination?std::optional<double>(destination->station):std::nullopt);
     // D509: the tint stops at the destination bar; vehicles still drive on to the road's end.
-    auto* overlay=scene_.addPath(tintPath(chains,roads,widestLane(n),destination?endBar:std::nullopt),QPen(Qt::NoPen),QBrush(canvasStyle::routeTint(preview)));
+    auto* overlay=scene_.addPath(tintPath(chains,roads,widestLane(n),destination?endBar:std::nullopt,tintInset(n,segments)),QPen(Qt::NoPen),QBrush(canvasStyle::routeTint(preview)));
     overlay->setZValue(200004);overlay->setData(0,preview?QStringLiteral("route-draft"):QStringLiteral("route-overlay"));
     overlay->setData(1,QString::fromStdString(id));
     if(preview){previewTint_=overlay;previewChains_=std::move(chains);previewRoads_=roads;}
@@ -157,7 +173,7 @@ void EditorCanvas::retintRoutePreview() {
     const auto bar=objectCrossbar(n,destination?destination->objectId:segments.back(),true,
                                   destination?std::optional<double>(destination->station):std::nullopt);
     if(previewRouteEnd_ && bar)previewRouteEnd_->setLine(bar->first.x,bar->first.y,bar->second.x,bar->second.y);
-    previewTint_->setPath(tintPath(previewChains_,previewRoads_,widestLane(n),destination?bar:std::nullopt));
+    previewTint_->setPath(tintPath(previewChains_,previewRoads_,widestLane(n),destination?bar:std::nullopt,tintInset(n,segments)));
 }
 bool EditorCanvas::onHighlightedRoute(const std::string& object) const {
     if(highlightedRoute_.empty() || !document_ || !document_->definition)return false;

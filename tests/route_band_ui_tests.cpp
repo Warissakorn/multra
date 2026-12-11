@@ -209,6 +209,38 @@ int main(int argc,char** argv) {
             const auto& saved=*w.history().document().definition;
             require(saved.routes.size()==2 && saved.routes.back().segmentIds==back,"The route ending on its second pass was not saved");
         }
+        // D800: the owner's #174 image 4. A 1-lane stem arrives part way along a 2-lane Link, beside an
+        // exit Connector. Where the stem's Connector meets the Link, no tint spills outside the lanes.
+        {
+            ProjectDocument joint;joint.definition=AuthoringDefinition{};
+            const auto m=addLink(joint,{{0,0},{200,0}},2,3.5);
+            const auto in=addLink(joint,{{10,-60},{50,-10}},1,3.5);const auto out=addLink(joint,{{68,-12},{90,-100}},1,3.5);
+            const auto laneOf=[&](const std::string& id,std::size_t k){for(const auto& l:joint.network.links)if(l.id==id)return l.lanes[k].id;return std::string{};};
+            addConnector(joint,{in,laneOf(in,0)},{m,laneOf(m,0),60.0});addConnector(joint,{m,laneOf(m,0),62.0},{out,laneOf(out,0)});
+            const auto jointFile=tmp.filePath("joint.traffic.json");QFile jf(jointFile);require(jf.open(QIODevice::WriteOnly),"Cannot write joint fixture");
+            jf.write(QByteArray::fromStdString(documentJson(joint).dump()));jf.close();
+            w.openFile(jointFile);QApplication::processEvents();canvas->fitNetwork();
+            w.findChild<QComboBox*>("editorTool")->setCurrentIndex(6);
+            origin(canvas,{20,-47});hover(canvas,{150,0});
+            require(tint(canvas) && !tint(canvas)->path().isEmpty(),"No band on the joint fixture");
+            // Along the stem's Connector, into the Link too, the band keeps the inset width: 1.35 m off
+            // its path (a 3.5 m lane less the 0.6 m margin is 1.15 m) is never tinted on either side.
+            {const auto& jn=w.history().document().network;const auto shape=tint(canvas)->path();
+             for(const auto& k:jn.connectors)if(k.from.linkId==in) {
+                 const auto path=connectorPaths(jn,k).front().geometry;const double length=polylineLength(path);
+                 for(double s=0.5;s<length-4;s+=0.25) { // the last 4 m bend into the lane the band runs on
+                     const auto a=pointAlong(path,s),b=pointAlong(path,s+0.1);const double d=std::hypot(b.x-a.x,b.y-a.y);
+                     const Point normal{-(b.y-a.y)/d,(b.x-a.x)/d};
+                     for(const double side:{-1.35,1.35})
+                         require(!shape.contains(QPointF(a.x+normal.x*side,a.y+normal.y*side)),"The band spills past its lane where a Connector joins a Link");
+                 }
+             }}
+            if(const char* png=std::getenv("MULTRA_ROUTE_BAND_JOINT_PNG")) {
+                QImage image(900,600,QImage::Format_ARGB32);image.fill(Qt::white);
+                {QPainter painter(&image);painter.setRenderHint(QPainter::Antialiasing);canvas->scene()->render(&painter,{},QRectF(45,-15,30,20));}
+                image.save(png);
+            }
+        }
         std::cout<<"route band UI ok\n";
     }catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}
 }
