@@ -103,8 +103,8 @@ int main(int argc,char** argv) {
         // D788: no preview over a Connector, nor upstream of the origin on its own Link.
         hover(canvas,{170,50});require(itemOf("route-end"),"A reachable Link showed no destination");
         hover(canvas,{110,25});
-        // D793 (#172): passing over a Connector keeps the last Link's preview as it was.
-        require(std::abs(barX("route-end")-170)<1 && itemOf("route-draft"),"Passing over a Connector withdrew the preview");
+        // D799 (#174): over a Connector the preview runs onto it, the red bar under the pointer.
+        require(std::abs(barX("route-end")-110)<4 && itemOf("route-draft"),"The preview did not run onto the Connector");
         hover(canvas,{70,0});require(std::abs(barX("route-end")-70)<1,"Downstream on the origin Link showed no destination");
         hover(canvas,{20,0});require(!itemOf("route-end"),"Upstream of the origin showed a preview");
         hover(canvas,{75,0});require(std::abs(barX("route-end")-75)<1,"Back downstream, the preview did not return");

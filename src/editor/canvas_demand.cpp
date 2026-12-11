@@ -21,8 +21,9 @@ std::string EditorCanvas::objectAt(Point p) const {
     const auto hits=hitObjects(p);
     for(const auto& hit:hits) {
         if(isLink(hit.first))return hit.first;
-        for(const auto& connector:document_->network.connectors)if(connector.id==hit.first)
-            return tool_==Tool::route?std::string{}:hit.first; // D788: a route starts and ends on Links only
+        // D799: the route tool previews onto a Connector too; a click there saves nothing (D788: a
+        // route starts and ends on Links only, demandPress).
+        for(const auto& connector:document_->network.connectors)if(connector.id==hit.first)return hit.first;
     }
     return {};
 }
@@ -56,7 +57,8 @@ bool EditorCanvas::demandPress(QMouseEvent* e) {
     const bool origin=e->button()==Qt::RightButton && (e->modifiers()&Qt::ControlModifier);
     const bool destination=tool_==Tool::route && e->button()==Qt::LeftButton && e->modifiers()==Qt::NoModifier;
     if(!origin && !destination)return false;
-    const auto target=objectAt(world(e->pos(),false));
+    auto target=objectAt(world(e->pos(),false));
+    if(tool_==Tool::route && !isLink(target))target.clear(); // D788/D799: a Connector is no origin or destination
     if(tool_==Tool::input) {
         if(target.empty())clearSelection(false);
         else if(isLink(target)) {if(hooks.inputPlaced)hooks.inputPlaced(target);}else reject();
@@ -140,11 +142,6 @@ bool EditorCanvas::demandHover(QMouseEvent* e) {
     if(tool_!=Tool::route && tool_!=Tool::input)return false;
     const auto pointer=world(e->pos(),false);
     const auto hovered=objectAt(pointer);
-    // D793 (#172): passing over a Connector keeps the preview of the last Link as it was.
-    if(tool_==Tool::route && !routeDraft_.empty() && hovered.empty()) {
-        for(const auto& hit:hitObjects(pointer))for(const auto& connector:document_->network.connectors)
-            if(connector.id==hit.first)return true;
-    }
     const auto station=[&]()->std::optional<double>{
         if(hovered.empty())return std::nullopt;
         const auto geometry=routeDestinationGeometry(document_->network,hovered);

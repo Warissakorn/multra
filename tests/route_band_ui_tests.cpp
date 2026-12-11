@@ -8,6 +8,7 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QFile>
+#include <QGraphicsLineItem>
 #include <QGraphicsPathItem>
 #include <QImage>
 #include <QPainter>
@@ -51,16 +52,20 @@ int main(int argc,char** argv) {
         QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(-50,-40));QApplication::processEvents();
         require(rejected==0 && canvas->routeDraft().empty(),"A left click without an origin was answered");
         origin(canvas,{-80,-40});require(canvas->routeDraft()==std::vector<std::string>({a}),"Ctrl+right did not set the origin");
-        // On a Connector, or empty space, the origin bar alone shows.
+        // In empty space the origin bar alone shows; D799 (#174 image 3): on a Connector the band and
+        // the red bar follow the pointer onto it.
         const auto& net=w.history().document().network;
         Point onConnector{};for(const auto& k:net.connectors)if(k.id==in)onConnector=pointAlong(connectorPaths(net,k).front().geometry,5);
-        for(const Point p:{onConnector,Point{-50,60}}) {
-            hover(canvas,p);
-            require(has(canvas,"route-start"),"The origin bar disappeared");
-            require(!tint(canvas) || tint(canvas)->path().isEmpty(),"A route band showed with no reachable destination");
-        }
+        const auto endNear=[&](Point p){for(auto* item:canvas->scene()->items())if(item->data(0).toString()=="route-end")
+            if(const auto* bar=dynamic_cast<QGraphicsLineItem*>(item)){const auto m=bar->line().center();return std::hypot(m.x()-p.x,m.y()-p.y)<4.0;}
+            return false;};
+        hover(canvas,{-50,60});
+        require(has(canvas,"route-start"),"The origin bar disappeared");
+        require(!tint(canvas) || tint(canvas)->path().isEmpty(),"A route band showed with no reachable destination");
+        hover(canvas,onConnector);
+        require(tint(canvas) && !tint(canvas)->path().isEmpty() && endNear(onConnector),"The preview did not follow the pointer onto a Connector");
         QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(onConnector.x,onConnector.y));QApplication::processEvents();
-        require(rejected==0,"A left click on a Connector showed the creation message");
+        require(rejected==0 && w.history().document().definition->routes.empty(),"A left click on a Connector saved or answered");
         // D793: on B, upstream of where the route's Connector arrives (40 m) is against the travel of
         // the route: no destination there, and no click saves one.
         hover(canvas,{120,40});hover(canvas,{20,0});
@@ -69,10 +74,10 @@ int main(int argc,char** argv) {
          QTest::mouseClick(canvas->viewport(),Qt::LeftButton,{},canvas->mapFromScene(20,0));QApplication::processEvents();
          require(w.history().revision()==before,"A click upstream of the route's arrival saved a route");}
         hover(canvas,{60,0});require(has(canvas,"route-end"),"Downstream of the arrival showed no destination");
-        // D793: passing over a Connector keeps that preview.
+        // D799: over a Connector, the preview runs onto it.
         {Point onOut{};for(const auto& k:net.connectors)if(k.id==out)onOut=pointAlong(connectorPaths(net,k).front().geometry,polylineLength(connectorPaths(net,k).front().geometry)/2);
          hover(canvas,onOut);
-         require(has(canvas,"route-end") && tint(canvas) && !tint(canvas)->path().isEmpty(),"Passing over a Connector withdrew the preview");}
+         require(endNear(onOut) && tint(canvas) && !tint(canvas)->path().isEmpty(),"The preview did not run onto the Connector");}
         // To C: one continuous band.
         hover(canvas,{180,40});
         auto* band=tint(canvas);require(band && !band->path().isEmpty(),"No band towards a reachable destination");
