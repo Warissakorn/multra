@@ -29,8 +29,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
-  [#174](https://github.com/Warissakorn/multra/actions/runs/48552868805) (`482d04e`), #173 plus D795–D796,
-  for section K item 4 (a route round a loop).
+  [#175](https://github.com/Warissakorn/multra/actions/runs/48708458837) (`6977f7b`), #174 plus D797–D800,
+  for section K item 5 (the route recheck).
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 - **Next milestone (D796):** routeless vehicles circle a loop; read PTV's manual first.
