@@ -93,7 +93,7 @@ TEST(weavinglab, ba206_a_joined_chain_takes_no_input_and_ordinary_routes_are_unc
     const auto s = compileDocument(lab.document, kData).scenario;
     std::set<std::string> joined;
     for (const auto& r : s.routes) if (r.leadIn > 0) joined.insert(r.id);
-    CHECK(joined.size() == 2); // one per crossing movement of the two-entry weave
+    CHECK(joined.size() == 4); // one per crossing movement of the two-entry weave; D797: and the weave lane the main movements use and leave
     for (const auto& i : s.inputs) CHECK(!joined.count(i.routeId));
     // Another shipped project: since D794 its exits wider than a turn carry joined lanes too, and
     // no input enters any of them.

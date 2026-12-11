@@ -170,6 +170,7 @@ Scenario buildScenario(const Network& network, const RuntimeSections& table, con
         for (const auto& member : members)
             if (!member.stub) full.push_back({member.id, member.segments, {route.id}, {}});
         appendDiscretionaryLaneChanges(network, table, full, scenario.laneChanges);
+        appendChoicesOntoStubs(network, table, members, scenario.routeDeadEnds, scenario.laneChanges); // D797
         laneCount[route.id] = routeLaneShareCount(network, route.segmentIds);
     }
     for (const auto& input : scenario.inputs) {

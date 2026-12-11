@@ -148,11 +148,15 @@ TEST(lanechange, a_copied_state_replays_exactly_and_congested_demand_is_conserve
     CHECK(s.vehicles.empty() && pending == 0 && s.completed > 0);
     CHECK(std::count(t.arrivedOn.begin(), t.arrivedOn.end(), "full") == static_cast<long>(s.completed));
 }
-TEST(lanechange, validation_refuses_a_span_from_a_full_route_into_a_stub_and_an_unreachable_dead_end) {
+TEST(lanechange, validation_refuses_a_span_from_a_full_route_past_a_stubs_dead_end_and_an_unreachable_dead_end) {
+    // D797: a choice may lead onto a stub, but only as far as its dead end.
     auto fromFull = lanes();
+    fromFull.routeDeadEnds[0].at = 150; fromFull.laneChanges[0] = {"stubA", "full", 0, 150, 0, 150};
     fromFull.laneChanges.push_back({"full", "stubA", 0, 200, 0, 200});
     const auto a = validateScenario(fromFull);
-    CHECK(std::any_of(a.begin(), a.end(), [](const auto& i) { return i.code == "INVALID_RANGE" && i.path == "laneChanges[2].fromRouteId"; }));
+    CHECK(std::any_of(a.begin(), a.end(), [](const auto& i) { return i.code == "INVALID_RANGE" && i.path == "laneChanges[2].to"; }));
+    fromFull.laneChanges.back() = {"full", "stubA", 0, 150, 0, 150};
+    CHECK(validateScenario(fromFull).empty());
     auto stranded = lanes();
     stranded.laneChanges.pop_back(); // stubC keeps its dead end but loses its only span
     const auto b = validateScenario(stranded);

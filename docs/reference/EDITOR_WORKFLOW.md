@@ -136,7 +136,7 @@ Routes use an explicit trace gesture (D116, owner request; D788 sets its buttons
 | Gesture | Effect |
 |---|---|
 | `R`, then `Ctrl`+right-click a Link | Sets the origin at the clicked station (D788), as `V` places an input; a left click with no origin does nothing (D792); the tool hint names the gesture |
-| Move over connected Links | Previews the actual path; passing a branch remembers that choice. Over a Connector, or on a Link the route cannot reach (including upstream of the origin on its own Link), no preview is drawn, not even the origin Link's band: the green origin bar alone shows, and the outline turns red (D788, D792). Upstream of where the route's Connector arrives on a later Link is refused the same way (D793). Passing over a Connector keeps the last Link's preview as it was (D793). A left click there does nothing |
+| Move over connected Links | Previews the actual path; passing a branch remembers that choice. Over a Connector, or on a Link the route cannot reach (including upstream of the origin on its own Link), no preview is drawn, not even the origin Link's band: the green origin bar alone shows, and the outline turns red (D788, D792). Upstream of where the route's Connector arrives on a later Link is refused the same way (D793). Over a Connector the band follows the pointer onto it, with the red bar there; a left click there does nothing, because a destination is a Link (D799) |
 | Move back onto an earlier route object | Trims the preview back to that object |
 | Left-click a destination Link | Saves the complete preview as one undoable edit |
 | Left-click further destinations | The origin stays picked (D507): each click saves one more route from the same start, in the same routing decision |
@@ -156,6 +156,10 @@ that leads to the route, so the band covers them from where the Connector arrive
 D795: a route may pass one Link twice when the passes share no stretch (round a loop and back onto
 the Link before where it first came in); a Connector behind the vehicle is never offered, and a Link
 passed twice is not a destination.
+D798 replaces that last rule: a route may end on a Link it passed before, before where its first
+pass came in; its sections stop before the first one it already holds. D800: the band is inset from
+the outer edges of the lanes it covers too, so no tint pokes out where a Connector meets a Link.
+D797: a lane vehicles may move onto by choice and must leave before the exit is drawn to where it ends.
 An unreachable or equally ambiguous path is rejected. Pass over the desired intermediate
 branch to disambiguate it; the gesture does not guess a turn. Hover never mutates the document.
 Double-click adds no second commit. Other authoring tools retain D84's Ctrl+right gesture.
@@ -193,6 +197,26 @@ with a localized rate unit; interval inputs show their number of periods instead
 instantaneous scalar. Inputs on a hidden level are hidden. Signal bars cover only their controlled
 lane. In Edit they are neutral, with a blue selection halo; Run colours the same snapshot bars
 from the real signal program. Reset restores the authored bars. Marker stations are saved; cosmetic paint state is not.
+
+### Route pipeline
+
+From the pointer to the run, in order (D797–D800):
+
+1. **Pointer.** `objectAt` picks the hovered Link or Connector. `routeCandidate` trims the trace
+   back to that object, or extends it with `routeChainTo`: a breadth-first search over
+   `continuations`, which knows stations, passes and the 20-object limit, and refuses a tie.
+   `routeLaneChains` checks that a lane can drive the result, `againstTravel` refuses a station
+   behind the vehicle or over an earlier pass, and the red bar is placed (`updateRouteEnd`).
+2. **Band.** `drawRouteOverlay` asks `routeLaneBand` for the lanes: `routeLaneFamily` (one chain
+   per lane), `expandRouteSegments` (the sections), then `appendLaneChanges`,
+   `appendDiscretionaryLaneChanges` and `appendChoicesOntoStubs`. Stubs stop at their dead end,
+   joined lanes start at their first change, the origin lane at its station. `tintPath` strokes the
+   chains, insets them from the corridors' and roads' outer edges and cuts them at the red bar.
+3. **Click.** `demandPress` → `commitRouteDraft` → `EditorWindow::commitDrawnRoute`: `putRoute`,
+   the destination marker, and a placed routing decision when the origin has a station.
+4. **Run.** `compileDocument` → `buildScenario`, per route: `routeLaneFamily`,
+   `expandRouteSegments`, the joined lead-in, the forced and chosen lane changes, then inputs split
+   by lane and station routing. Core runs `validateScenario`, then `runSimulation`.
 
 ## Workspace and screen space
 

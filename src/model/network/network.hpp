@@ -436,6 +436,10 @@ struct DiscretionaryRoute {
 };
 void appendDiscretionaryLaneChanges(const Network&, const RuntimeSections&, const std::vector<DiscretionaryRoute>&,
                                     std::vector<LaneChangeSpan>& spans);
+// D797: the changes by choice from a family's full chains onto its joined stubs (a lane vehicles may
+// use for a while and leave again), each ending at that stub's dead end. After appendLaneChanges.
+void appendChoicesOntoStubs(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&,
+                            const std::vector<RouteDeadEnd>& deadEnds, std::vector<LaneChangeSpan>& spans);
 // The centreline of one Link or Connector, for drawing what the pointer is over. Empty for an
 // unknown id or geometry that does not build, because a draft is drawn mid-edit.
 std::vector<Point> objectGeometry(const Network&, const std::string& objectId);

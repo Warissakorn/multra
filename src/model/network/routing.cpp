@@ -398,6 +398,41 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
             if (used[c]) break;
         }
     }
+    // D797 (owner, #174): a joining chain that stops before the route's end -- a lane vehicles may
+    // use for a while and must leave again -- is kept when a run of neighbouring lanes leads from its
+    // first Link to a full chain the route drives there (they move onto it by choice, D95) and from
+    // the Link it stops on to a full chain there (they change back by §2's rule before its dead end).
+    if (joining) for (std::size_t c = 0; c < chains.size(); ++c) {
+        const auto& chain = chains[c];
+        if (!chain.joined || !chain.stub || used[c] || chain.visited.empty()) continue;
+        const auto runTo = [&](const std::pair<std::string, std::size_t>& where, bool entering) {
+            std::vector<std::size_t> found;
+            const auto* link = linkById(network, where.first);
+            if (!link || where.second >= link->lanes.size()) return found;
+            std::vector<std::ptrdiff_t> on(link->lanes.size(), -1);
+            const auto full = [&](std::size_t d) { return !chains[d].stub && (chains[d].joined ? used[d] != 0 : keep[d] != 0) && (!entering || !chains[d].joined); };
+            for (std::size_t d = 0; d < chains.size(); ++d) {
+                if (d == c || (chains[d].joined && !used[d] && !chains[d].stub) || (!chains[d].joined && !keep[d])) continue;
+                for (const auto& [l, k] : chains[d].visited)
+                    if (l == where.first && k < on.size() && (on[k] < 0 || (!full(static_cast<std::size_t>(on[k])) && full(d)))) on[k] = static_cast<std::ptrdiff_t>(d);
+            }
+            for (const std::ptrdiff_t step : {-1, 1}) {
+                std::vector<std::size_t> run;
+                for (auto j = static_cast<std::ptrdiff_t>(where.second) + step; j >= 0 && j < static_cast<std::ptrdiff_t>(on.size()); j += step) {
+                    const auto d = on[static_cast<std::size_t>(j)];
+                    if (d < 0 || (entering && !full(static_cast<std::size_t>(d)))) break; // a choice starts on a full chain
+                    run.push_back(static_cast<std::size_t>(d));
+                    if (full(static_cast<std::size_t>(d))) return run;
+                }
+            }
+            return std::vector<std::size_t>{};
+        };
+        const auto in = runTo(chain.visited.front(), true), out = runTo(chain.visited.back(), false);
+        if (in.empty() || out.empty()) continue;
+        used[c] = 1;
+        for (const auto r : in) if (chains[r].joined) used[r] = 1;
+        for (const auto r : out) if (chains[r].joined) used[r] = 1;
+    }
     // D501: still one chain per first-Link lane; of a lane's forks, the first full one, else its first stub.
     if (!joining && firstLink) {
         std::vector<std::ptrdiff_t> chosen(kind.size(), -1);

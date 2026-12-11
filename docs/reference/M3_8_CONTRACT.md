@@ -125,8 +125,8 @@ every left-turner of an M2.6 approach appeared in the kerb lane at the network e
 - **A joined chain (D459)** starts on a later Link's lane that no chain of the family enters, and
   follows the family's remaining objects.
   - **When it is kept:** when neighbouring lanes on that Link lead from it to a full chain (D794;
-    D459 kept one only for a stub's run). A full one gets discretionary spans (D95) from the arrival,
-    so with a threshold vehicles spread onto it; a stub that stops on that Link still uses such a run.
+    D459 kept one only for a stub's run). A full one gets discretionary spans (D95) from the arrival.
+    D797: a joined stub is kept beside a full chain on its first Link, with a run to one on its last.
   - **No input:** it has no first-Link lane, so no input enters it. Vehicles reach it only by
     changing onto it.
   - **Free-flow time:** its route carries a lead-in, the distance before its first Link, which the
@@ -418,7 +418,7 @@ a full route never changes lanes: spans are emitted from stubs only (`appendLane
    - Both routes belong to the same families (equal sets of family names, so any downstream
      destination is the same too) and end on the same Link.
    - Spans run in both directions. D93's rule 5 clip applies to downstream families.
-   - The target is never a stub. A stub vehicle changes only by §2's rule, never by choice.
+   - D797: the target may be a joined stub, up to its dead end; a stub vehicle leaves only by §2's rule.
    - A discretionary change therefore never alters a destination or a movement row, and every
      compiled proportion (A40) holds.
    - Free walk with no decision has no family, so it makes no discretionary changes.
@@ -428,7 +428,7 @@ a full route never changes lanes: spans are emitted from stubs only (`appendLane
    - It wants to change when `a_there − a_here ≥ discretionaryLaneChangeThreshold` (m/s², a
      behaviour field). The name is ours: Vissim has no such parameter.
    - Only vehicles are compared, not signals, lines or dead ends. Both routes share the
-     destination, and the target is never a stub.
+     destination; a stub target is skipped once its dead end would hold the vehicle (D797).
    - This one test covers overtaking a slower vehicle and picking the shorter queue at a red.
    - With a candidate on each side, the larger gain wins, and a tie goes to the lower route slot.
      There is no side preference and no pull back to the kerb lane.

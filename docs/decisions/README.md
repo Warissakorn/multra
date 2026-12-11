@@ -265,3 +265,7 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D794](RECORD.md#d794) — Vehicles may use every lane of a Link after a narrower Connector; the band shows them (simulation change)
 - [D795](RECORD.md#d795) — A route may pass one Link twice, and never takes a Connector behind the vehicle
 - [D796](RECORD.md#d796) — Vehicles without a route may circle a loop several times: owner's choice, a separate milestone
+- [D797](RECORD.md#d797) — Vehicles may use a lane that ends before the route's exit, and change back
+- [D798](RECORD.md#d798) — A route may end on a Link it passed before, before where its first pass came in
+- [D799](RECORD.md#d799) — The route preview follows the pointer onto a Connector
+- [D800](RECORD.md#d800) — No tint pokes out where a Connector meets a Link

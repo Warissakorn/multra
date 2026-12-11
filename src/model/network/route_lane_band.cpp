@@ -27,6 +27,7 @@ std::vector<std::vector<Point>> routeLaneBand(const Network& network, const std:
     std::vector<DiscretionaryRoute> full;
     for (const auto& member : members) if (!member.stub) full.push_back({member.id, member.segments, {"route"}, {}});
     try { appendDiscretionaryLaneChanges(network, table, full, spans); } catch (const std::exception&) {}
+    try { appendChoicesOntoStubs(network, table, members, deadEnds, spans); } catch (const std::exception&) {} // D797
     const Link* first = nullptr;
     for (const auto& link : network.links) if (link.id == objectIds.front()) first = &link;
     for (std::size_t k = 0; k < family.size(); ++k) {

@@ -4,8 +4,11 @@
 #include "../src/commands/network_commands.hpp"
 #include "../src/commands/demand_commands.hpp"
 #include "../src/project/run.hpp"
+#include "../src/core/validate.hpp"
+#include "../src/core/simulation.hpp"
 #include <algorithm>
 #include <cmath>
+#include <set>
 using namespace multra;
 namespace {
 double chainLength(const Network& n,const std::vector<std::string>& ids) {
@@ -153,4 +156,49 @@ TEST(editor, vehicles_may_use_every_lane_of_the_link_after_a_narrower_connector)
     bool covered=false;
     for(const auto& chain:drawn)for(const auto& p:chain){const auto q=pointAlong(lane1,stationOfClosestPoint(lane1,p));if(std::hypot(p.x-q.x,p.y-q.y)<0.1)covered=true;}
     CHECK(covered);
+}
+TEST(editor, vehicles_may_use_a_lane_that_ends_before_the_exit_and_change_back) {
+    // D797 (owner, #174: "ให้รถใช้ช่อง 2 แล้วกลับก่อนทางออก"): a 1-lane stem into lane 0 of 2-lane A,
+    // both lanes on to 2-lane B, and the exit from B's lane 0 only. Lane 1 is a lane vehicles may use
+    // and must leave before the exit: kept, with a choice onto it and a forced change back.
+    ProjectDocument d;d.definition=AuthoringDefinition{};
+    const auto in=addLink(d,{{-100,0},{-10,0}},1,3.5);
+    const auto a=addLink(d,{{0,0},{200,0}},2,3.5);
+    const auto b=addLink(d,{{210,0},{400,0}},2,3.5);
+    const auto out=addLink(d,{{410,0},{500,0}},1,3.5);
+    const auto& li=d.network.links[0].lanes;const auto& la=d.network.links[1].lanes;
+    const auto& lb=d.network.links[2].lanes;const auto& lo=d.network.links[3].lanes;
+    const auto cIn=addConnector(d,{in,li[0].id},{a,la[0].id});
+    const auto ab0=addConnector(d,{a,la[0].id},{b,lb[0].id});
+    addConnector(d,{a,la[1].id},{b,lb[1].id});
+    const auto cOut=addConnector(d,{b,lb[0].id},{out,lo[0].id});
+    const std::vector<std::string> route{in,cIn,a,ab0,b,cOut,out};
+    const auto family=routeLaneFamily(d.network,route);
+    CHECK(std::any_of(family.begin(),family.end(),[](const auto& f){return f.joined && f.stub;}));
+    const auto id=putRoute(d,{"",route});
+    putInput(d,{"",id,"car",1800,0,120,{}});
+    auto s=buildScenario(d.network,*d.definition);
+    const auto catalog=resolveCatalogs(AuthoringDefinition{},test::root()/"data");
+    s.vehicleTypes=catalog.vehicleTypes;s.behaviours=catalog.behaviours;
+    std::set<std::string> stubs;for(const auto& e:s.routeDeadEnds)stubs.insert(e.routeId);
+    CHECK(!stubs.empty());
+    bool onto=false,back=false;
+    for(const auto& c:s.laneChanges){if(stubs.contains(c.toRouteId)&&!stubs.contains(c.fromRouteId))onto=true;if(stubs.contains(c.fromRouteId)&&!stubs.contains(c.toRouteId))back=true;}
+    CHECK(onto);CHECK(back);
+    const auto drawn=routeLaneBand(d.network,route);
+    requireCompiled(d.network,route,drawn);
+    const auto lane1=laneGeometry(d.network.links[2],lb[1].id,d.network.drivingSide);
+    bool covered=false; // the band covers lane 2 of B, up to where it must be left
+    for(const auto& chain:drawn)for(const auto& p:chain){const auto q=pointAlong(lane1,stationOfClosestPoint(lane1,p));if(std::hypot(p.x-q.x,p.y-q.y)<0.1)covered=true;}
+    CHECK(covered);
+    CHECK(validateScenario(s).empty());
+    for(auto& behaviour:s.behaviours){behaviour.discretionaryLaneChangeThreshold=0.5;behaviour.acceptedDecelerationTrailingVehicle=1;}
+    s.duration=300;
+    std::set<std::uint64_t> used,left;
+    const auto end=runSimulation(s,11,[&](const SimEvent& e){
+        if(const auto* c=std::get_if<LaneChangeEvent>(&e)){if(stubs.contains(c->toRouteId))used.insert(c->vehicleId);if(stubs.contains(c->fromRouteId))left.insert(c->vehicleId);}});
+    CHECK(!used.empty());
+    CHECK(used==left); // every vehicle that chose lane 2 came back
+    CHECK(end.vehicles.empty()); // all arrived, none held at the dead end
+    CHECK(end.completed>0);
 }

@@ -197,7 +197,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D796)
+## K — Route, Conflict areas (D788–D800)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -245,5 +245,20 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
      to the exit, with nothing drawn against travel between the two stems?
    - Left click: is it saved, with no message at the bottom?
    - Run it with a vehicle input on that route: do vehicles go round once and leave?
+
+   Anything wrong or surprising? *Owner:* 2026-12-11, on package #174, four screenshots: "ในช่วงของ Route ที่ผ่าน 2 ช่อง
+   ยังสร้าง Route แบบ 2 ช่อง ดังรูปที่ 1 / เมื่อลากวนกลับมายัง link ที่เคยลากผ่าน ไม่แสดง Preview ดังรูปที่ 2 / ไม่มีการแสดง
+   Preview ที่ Connector ดังรูปที่ 3 / การแสดง Preview เมื่อผ่าน connector มีความผิดปกติ ไม่สวย". **Not passed; fixed in
+   D797–D800, recheck in item 5.**
+5. **Route recheck after D797–D800** (listed 2026-12-11; package #175). On the networks of your #174 screenshots,
+   Route tool (`R`):
+   - Image 1's shape: is the band on both lanes where the route has two, narrowing to one before the exit?
+   - Image 2: after going round, hover the Link you passed before, below where the first pass came in: is the preview
+     drawn, does it end at the pointer, and is a click saved?
+   - Image 3: pointer on a Connector: does the band follow onto it with the red bar there, and a click saves nothing?
+   - Image 4: where a Connector meets a Link, is the red-circled bump gone?
+   - At a junction with a turn pocket beside the through lane, a through route's band now also covers the pocket lane up
+     to the stop line (the same rule as image 1). Is that what you want?
+   - The shipped behaviours never change lanes by choice, so vehicles stay in their lane in a default Run (D797).
 
    Anything wrong or surprising?

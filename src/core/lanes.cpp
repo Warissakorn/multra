@@ -237,12 +237,13 @@ std::vector<ValidationIssue> laneChangeIssues(const Scenario& s) {
         if (from == lengths.end()) issues.push_back({"UNKNOWN_ROUTE", p + ".fromRouteId"});
         if (to == lengths.end()) issues.push_back({"UNKNOWN_ROUTE", p + ".toRouteId"});
         if (from == lengths.end() || to == lengths.end()) continue;
-        // A span leaves a stub (mandatory, §2) or joins two full routes (discretionary, D95). A full
-        // route never leads into a stub: the target of a choice is never a dead end.
+        // A span leaves a stub (mandatory, §2) or a full route (discretionary, D95). D797: a choice
+        // may lead onto a stub, but only up to that stub's dead end.
         const auto dead = deadEnds.find(span.fromRouteId);
-        const bool discretionary = dead == deadEnds.end() && !deadEnds.contains(span.toRouteId);
-        if (span.fromRouteId == span.toRouteId || (dead == deadEnds.end() && !discretionary))
-            issues.push_back({"INVALID_RANGE", p + ".fromRouteId"});
+        const auto targetDead = deadEnds.find(span.toRouteId);
+        if (span.fromRouteId == span.toRouteId) issues.push_back({"INVALID_RANGE", p + ".fromRouteId"});
+        if (dead == deadEnds.end() && targetDead != deadEnds.end() && span.toEnd > targetDead->second + 1e-9)
+            issues.push_back({"INVALID_RANGE", p + ".to"});
         if (!finite(span.fromStart) || !finite(span.fromEnd) || span.fromStart > span.fromEnd ||
             span.fromEnd > from->second + 1e-9 || (dead != deadEnds.end() && span.fromEnd > dead->second + 1e-9))
             issues.push_back({"INVALID_RANGE", p + ".from"});
@@ -307,8 +308,8 @@ void indexLaneChanges(const Scenario& s, ScenarioIndex& index) {
         const auto from = slotOf(s, span.fromRouteId), to = slotOf(s, span.toRouteId);
         if (from >= s.routes.size() || to >= s.routes.size()) continue;
         const RouteLaneChange change{to, span.fromStart, span.fromEnd, span.toStart, span.toEnd, span.towardKerb};
-        // Full to full is a discretionary span (D95); the mandatory paths never see one.
-        if (!std::isfinite(index.deadEndOfRoute[from]) && !std::isfinite(index.deadEndOfRoute[to])) {
+        // From a full route is a discretionary span (D95; D797: onto a stub too); the mandatory paths never see one.
+        if (!std::isfinite(index.deadEndOfRoute[from])) {
             index.discretionaryOfRoute[from].push_back(change); anyDiscretionary = true;
         } else index.laneChangesOfRoute[from].push_back(change);
     }
@@ -387,8 +388,9 @@ std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex
         // D101: no change by choice while the hold since this vehicle's last change runs.
         if (const auto& last = vehicle.lastLaneChange; last && behaviour.discretionaryLaneChangeHoldTime &&
             static_cast<double>(tick - last->tick) * s.timeStep < *behaviour.discretionaryLaneChangeHoldTime - 1e-9) continue;
-        // The incentive compares vehicles only, never signals, lines or dead ends: both routes end
-        // on the same Link with the same destinations, and neither is a stub.
+        // The incentive compares vehicles only, never signals or lines: both routes share the
+        // route's destination. D797: a target that is a stub is not taken once its dead end would
+        // already hold the vehicle back there; it then changes back by §2's rule.
         // With forward perception keys, against the perceived leaders on each lane (§7).
         const auto acceleration = [&](const Around& near) {
             if (!perceivesAhead(behaviour.perception))
@@ -412,6 +414,10 @@ std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex
             if (!spanHolds(change, front, rear)) continue;
             const double at = mappedOnto(change, front), atRear = at - type.length;
             if (inConflictArea(index, change.target, atRear, at)) continue;
+            if (std::isfinite(index.deadEndOfRoute[change.target])) {
+                auto there = vehicle; there.distance = at;
+                if (at >= index.deadEndOfRoute[change.target] || deadEndGoverns(index, change.target, there, type, behaviour, s.timeStep)) continue;
+            }
             const auto sideways = followerFilterOn(s, index, targetPartAt(index, change, front), at, type.width, 0, behaviour, vehicle.speed); // D448
             const auto near = around(index, change.target, at, atRear, vehicle.id, spans, buckets, moved, sight, &sideways);
             const double gain = acceleration(near) - here;

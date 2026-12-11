@@ -173,6 +173,31 @@ void appendLaneChanges(const Network& network, const RuntimeSections& table, con
     }
     spans = std::move(kept);
 }
+void appendChoicesOntoStubs(const Network& network, const RuntimeSections& table, const std::vector<FamilyRoute>& family,
+                            const std::vector<RouteDeadEnd>& deadEnds, std::vector<LaneChangeSpan>& spans) {
+    Lanes lanes(network, table);
+    for (std::size_t t = 0; t < family.size(); ++t) {
+        if (!family[t].joined || !family[t].stub) continue;
+        const auto dead = std::find_if(deadEnds.begin(), deadEnds.end(), [&](const auto& d) { return d.routeId == family[t].id; });
+        if (dead == deadEnds.end()) continue;
+        const auto target = lanes.stretchesOf(family[t].segments);
+        for (std::size_t s = 0; s < family.size(); ++s) {
+            if (family[s].stub) continue;
+            std::vector<LaneChangeSpan> found;
+            lanes.spansBetween(family[s].id, lanes.stretchesOf(family[s].segments), 0, family[t].id, target, 0, found);
+            for (auto span : found) {
+                // Only as far as the stub's dead end: past it the lane leads nowhere on this route.
+                if (span.toStart >= dead->at - 1e-9) continue;
+                if (span.toEnd > dead->at) {
+                    const double length = span.toEnd - span.toStart;
+                    span.fromEnd = span.fromStart + (dead->at - span.toStart) * (span.fromEnd - span.fromStart) / length;
+                    span.toEnd = dead->at;
+                }
+                spans.push_back(span);
+            }
+        }
+    }
+}
 double joinedLeadIn(const Network& network, const RuntimeSections& table, const std::vector<FamilyRoute>& family, std::size_t joined) {
     Lanes lanes(network, table);
     const auto own = lanes.stretchesOf(family[joined].segments);
