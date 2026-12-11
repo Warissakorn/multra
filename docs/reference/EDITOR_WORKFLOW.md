@@ -160,6 +160,8 @@ D798 replaces that last rule: a route may end on a Link it passed before, before
 pass came in; its sections stop before the first one it already holds. D800: the band is inset from
 the outer edges of the lanes it covers too, so no tint pokes out where a Connector meets a Link.
 D797: a lane vehicles may move onto by choice and must leave before the exit is drawn to where it ends.
+D801: neighbouring lanes' bands overlap before the inset, so no seam shows between them, and the inset is a round
+erosion, so a curved Connector shows no spikes. D802: a lane a route would use on both passes of one Link is drawn only up to where its vehicles must leave it.
 An unreachable or equally ambiguous path is rejected. Pass over the desired intermediate
 branch to disambiguate it; the gesture does not guess a turn. Hover never mutates the document.
 Double-click adds no second commit. Other authoring tools retain D84's Ctrl+right gesture.
@@ -211,7 +213,7 @@ From the pointer to the run, in order (D797–D800):
    per lane), `expandRouteSegments` (the sections), then `appendLaneChanges`,
    `appendDiscretionaryLaneChanges` and `appendChoicesOntoStubs`. Stubs stop at their dead end,
    joined lanes start at their first change, the origin lane at its station. `tintPath` strokes the
-   chains, insets them from the corridors' and roads' outer edges and cuts them at the red bar.
+   chains with overlap, erodes their outer edges by a disc (D801), clips them to the roads and cuts them at the red bar.
 3. **Click.** `demandPress` → `commitRouteDraft` → `EditorWindow::commitDrawnRoute`: `putRoute`,
    the destination marker, and a placed routing decision when the origin has a station.
 4. **Run.** `compileDocument` → `buildScenario`, per route: `routeLaneFamily`,

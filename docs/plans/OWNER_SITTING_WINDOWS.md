@@ -197,7 +197,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D800)
+## K — Route, Conflict areas (D788–D802)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -260,5 +260,16 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - At a junction with a turn pocket beside the through lane, a through route's band now also covers the pocket lane up
      to the stop line (the same rule as image 1). Is that what you want?
    - The shipped behaviours never change lanes by choice, so vehicles stay in their lane in a default Run (D797).
+
+   Anything wrong or surprising? *Owner:* 2026-12-11, on package #175, six screenshots, no text; asked what they show:
+   "ร่องดำคั่นระหว่างช่อง (แนะนำ)" / "แถบเลยทางออก, โค้งขวาล่างไม่มีแถบ, วงซ้ายและบน การแสดง Route ผ่าน Connector
+   เป็นหยักๆ ผิดพลาด". **Not passed; fixed in D801 (D802 explains one gap), recheck in item 6.**
+6. **Route band recheck after D801–D802** (listed 2026-12-11; package #176). On your triangle from the #175 screenshots,
+   Route tool (`R`):
+   - Where the band covers two lanes: is there no dark seam between them?
+   - On every curved Connector: is the band smooth, with no spikes?
+   - Round the loop and off at the exit stem: does the band stop where the route leaves, and cover the curves?
+   - Round the loop and back onto the bottom Link to the second stem: lane 2 of the last curve stays untinted, because
+     vehicles must return to lane 1 before it (D802). Is that acceptable, or should they keep lane 2 there?
 
    Anything wrong or surprising?

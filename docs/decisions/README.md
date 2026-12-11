@@ -269,3 +269,5 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D798](RECORD.md#d798) — A route may end on a Link it passed before, before where its first pass came in
 - [D799](RECORD.md#d799) — The route preview follows the pointer onto a Connector
 - [D800](RECORD.md#d800) — No tint pokes out where a Connector meets a Link
+- [D801](RECORD.md#d801) — The route band has no seam between lanes, no spikes on curved Connectors, and is not turned inside out on a loop
+- [D802](RECORD.md#d802) — On a route back onto a Link it passed, a lane both passes would use is drawn only where vehicles can use it

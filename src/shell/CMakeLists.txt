@@ -36,7 +36,6 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
 add_executable(multra-run-view-benchmark ../../tools/run_view_benchmark.cpp)
 target_link_libraries(multra-run-view-benchmark PRIVATE multra_shell Qt6::Test multra_options)
 target_precompile_headers(multra-run-view-benchmark REUSE_FROM ${MULTRA_UI_PCH})
-
 # The M1.27.3 gate: it counts inputs per authoring task and replays the Vissim reflexes. Not a
 # test and not in `check` -- it reports what happened, the UI suites are what assert it. It needs
 # Qt6::Test for the input simulation, which is why it is not guarded by BUILD_TESTING: the
@@ -305,6 +304,7 @@ target_precompile_headers(multra-authoring-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
     multra_ui_test(stop-line-ui multra-stop-line-ui-tests stop_line_ui_tests.cpp 120)
     multra_ui_test(recent-files-ui multra-recent-files-ui-tests recent_files_ui_tests.cpp 120)
     multra_ui_test(route-band-ui multra-route-band-ui-tests route_band_ui_tests.cpp 120) # D792
+    multra_ui_test(route-loop-ui multra-route-loop-ui-tests route_loop_ui_tests.cpp 120) # D802
     add_executable(multra-scenario-run-tests ../../tests/scenario_run_ui_tests.cpp)
     target_link_libraries(multra-scenario-run-tests PRIVATE multra_shell Qt6::Test multra_options)
 target_precompile_headers(multra-scenario-run-tests REUSE_FROM ${MULTRA_UI_PCH})

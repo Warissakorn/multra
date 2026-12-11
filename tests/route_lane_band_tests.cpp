@@ -202,3 +202,65 @@ TEST(editor, vehicles_may_use_a_lane_that_ends_before_the_exit_and_change_back) 
     CHECK(end.vehicles.empty()); // all arrived, none held at the dead end
     CHECK(end.completed>0);
 }
+namespace {
+// D802: the owner's #175 triangle. Two-lane Links B (west), D (north-east) and R (south-east) close
+// a loop through two-lane Connectors. Stem S1 arrives on B at 140 m; stem S2 leaves B at 120 m,
+// upstream of that arrival; stem E leaves R's lane 1 at 60 m.
+struct Triangle { ProjectDocument d; std::string s1,s2,e,b,dl,r,cIn,cS2,cE,cLeft,cTop,cRight; };
+Triangle triangle() {
+    Triangle t;t.d.definition=AuthoringDefinition{};auto& d=t.d;
+    t.b=addLink(d,{{200,0},{0,0}},2,3.5);
+    t.dl=addLink(d,{{-15,15},{85,115}},2,3.5);
+    t.r=addLink(d,{{115,115},{215,15}},2,3.5);
+    t.s1=addLink(d,{{60,-100},{60,-10}},1,3.5);
+    t.s2=addLink(d,{{80,-10},{80,-100}},1,3.5);
+    t.e=addLink(d,{{185,55},{300,55}},1,3.5);
+    const auto lane=[&](const std::string& id,std::size_t k){for(const auto& l:d.network.links)if(l.id==id)return l.lanes.at(k).id;return std::string{};};
+    t.cLeft=addConnectorRange(d,{t.b,lane(t.b,0)},{t.dl,lane(t.dl,0)},2,2);
+    t.cTop=addConnectorRange(d,{t.dl,lane(t.dl,0)},{t.r,lane(t.r,0)},2,2);
+    t.cRight=addConnectorRange(d,{t.r,lane(t.r,0)},{t.b,lane(t.b,0)},2,2);
+    t.cIn=addConnector(d,{t.s1,lane(t.s1,0)},{t.b,lane(t.b,0),140.0});
+    t.cS2=addConnector(d,{t.b,lane(t.b,0),120.0},{t.s2,lane(t.s2,0)});
+    t.cE=addConnector(d,{t.r,lane(t.r,0),60.0},{t.e,lane(t.e,0)});
+    return t;
+}
+// The furthest station, along any lane of `link`, of a drawn point lying on that lane's line; -1 when none.
+double stationOn(const Network& n,const std::string& link,const Point& p) {
+    double best=-1;
+    for(const auto& l:n.links)if(l.id==link)for(const auto& lane:l.lanes){
+        const auto g=laneGeometry(l,lane.id,n.drivingSide);
+        const double s=stationOfClosestPoint(g,p);const auto q=pointAlong(g,s);
+        if(std::hypot(p.x-q.x,p.y-q.y)<0.1)best=std::max(best,s);
+    }
+    return best;
+}
+}
+TEST(editor, the_band_on_a_loop_stops_at_the_exit_and_covers_every_object) {
+    auto t=triangle();
+    // Image 5: round the loop and off R at its exit -- nothing drawn on R past 60 m.
+    const std::vector<std::string> five{t.s1,t.cIn,t.b,t.cLeft,t.dl,t.cTop,t.r,t.cE,t.e};
+    CHECK(routeChainTo(t.d.network,{t.s1},t.e)==std::vector<std::string>(five.begin()+1,five.end()));
+    const auto drawnFive=routeLaneBand(t.d.network,five);
+    double past=0;
+    for(const auto& chain:drawnFive)for(const auto& p:chain)past=std::max(past,stationOn(t.d.network,t.r,p));
+    CHECK(past<60+3.5);
+    // Image 6: round the loop and back onto B before where S1 came in -- the Connector from R to B is drawn.
+    const std::vector<std::string> six{t.s1,t.cIn,t.b,t.cLeft,t.dl,t.cTop,t.r,t.cRight,t.b,t.cS2,t.s2};
+    CHECK(routeChainTo(t.d.network,{t.s1,t.cIn,t.b,t.cLeft,t.dl,t.cTop,t.r},t.s2)==std::vector<std::string>({t.cRight,t.b,t.cS2,t.s2}));
+    const auto family=routeLaneFamily(t.d.network,six);
+    CHECK(std::any_of(family.begin(),family.end(),[](const auto& f){return !f.stub;}));
+    const auto drawnSix=routeLaneBand(t.d.network,six);
+    double onB=1e9; // the second pass on B starts at its 0 m
+    for(const auto& chain:drawnSix)for(const auto& p:chain){const double s=stationOn(t.d.network,t.b,p);if(s>=0)onB=std::min(onB,s);}
+    CHECK(onB<5);
+    for(const auto* route:{&five,&six}){
+        auto d=t.d;const auto id=putRoute(d,{"",*route});putInput(d,{"",id,"car",600,0,120,{}});
+        auto s=buildScenario(d.network,*d.definition);
+        const auto catalog=resolveCatalogs(AuthoringDefinition{},test::root()/"data");
+        s.vehicleTypes=catalog.vehicleTypes;s.behaviours=catalog.behaviours;s.duration=400;
+        for(const auto& issue:validateScenario(s))std::fprintf(stderr,"ISSUE %s %s\n",issue.code.c_str(),issue.path.c_str());
+        CHECK(validateScenario(s).empty());
+        const auto end=runSimulation(s,5);
+        CHECK(end.completed>0);CHECK(end.vehicles.empty());
+    }
+}

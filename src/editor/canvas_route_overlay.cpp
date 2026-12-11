@@ -51,7 +51,7 @@ double tintInset(const Network& n,const std::vector<std::string>& segments) {
 // D800 (#174 image 4): the lanes' corridors are inset by the same margin as the road, so a
 // Connector's band and the Link lane it joins have one width. Insetting the road alone left the
 // band full width inside the Link and narrower on the Connector: a step at the mouth's corner.
-// Each chain runs on `inset` past its ends first, so the inset leaves its start and end in place.
+// Each chain runs on 2*inset past its ends first (D801), so the erosion leaves its start and end in place.
 std::vector<Point> extended(std::vector<Point> chain,double by) {
     if(chain.size()<2 || by<=0)return chain;
     const auto push=[&](Point from,Point to)->Point{const double d=std::hypot(to.x-from.x,to.y-from.y);
@@ -62,12 +62,17 @@ std::vector<Point> extended(std::vector<Point> chain,double by) {
 }
 QPainterPath tintPath(const std::vector<std::vector<Point>>& chains,const QPainterPath& roads,double width,
                       const std::optional<RoadCrossbar>& end,double inset) {
-    QPainterPathStroker stroke;stroke.setWidth(width);stroke.setCapStyle(Qt::FlatCap);
-    QPainterPath corridors;
-    for(const auto& chain:chains)corridors=corridors.united(stroke.createStroke(polylinePath(extended(end?cutAtBar(chain,*end):chain,inset))));
+    // D801 (#175): each chain is stroked `inset` wider on both sides, so neighbouring lanes overlap and
+    // their union has no seam along the lane line; round joins keep a curve's boundary smooth. The
+    // union is then eroded by a disc of 2*inset (a round-joined stroke of its boundary), which leaves
+    // every outer edge `inset` inside the lane and throws no spike at a curve's many small corners.
+    QPainterPathStroker stroke;stroke.setWidth(width+2*inset);stroke.setCapStyle(Qt::FlatCap);stroke.setJoinStyle(Qt::RoundJoin);
+    QPainterPath corridors;corridors.setFillRule(Qt::WindingFill);
+    for(const auto& chain:chains)corridors=corridors.united(stroke.createStroke(polylinePath(extended(end?cutAtBar(chain,*end):chain,2*inset))));
+    corridors=corridors.simplified();
     if(inset>0) {
-        QPainterPathStroker shrink;shrink.setWidth(2*inset);shrink.setJoinStyle(Qt::MiterJoin);shrink.setMiterLimit(8);
-        corridors=corridors.subtracted(shrink.createStroke(corridors.simplified()));
+        QPainterPathStroker shrink;shrink.setWidth(4*inset);shrink.setJoinStyle(Qt::RoundJoin);
+        corridors=corridors.subtracted(shrink.createStroke(corridors));
     }
     return roads.intersected(corridors);
 }
