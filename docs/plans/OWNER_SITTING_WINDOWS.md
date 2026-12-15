@@ -284,6 +284,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Round the loop and back onto the bottom Link: are both passes covered, and the last curve too?
 
    Anything wrong or surprising?
+   Answered on #178 (owner's words in D808): "รูปที่ 1 การวาด route ถูกต้อง", with two findings on another network
+   (cars vanish at a lane's end; a Connector refused), diagnosed in D808.
 8. **Lane-change distance (D806–D807)** (listed 2026-12-15; package #178). Asked first on `line-stop-lab`; the
    owner: "ข้อ 8 ไม่เห็นการเปลี่ยนแปลง จาก version ก่อนหน้า". The session's error: that lab's approaches are 220 m,
    so the window moved from 0 m to 20 m, which cannot be seen. Asked again on the same package: open

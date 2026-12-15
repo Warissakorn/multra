@@ -276,3 +276,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D805](RECORD.md#d805) — Overtaking on a long route measured; no lane-change distance (G6); Vissim, SUMO and Aimsun sources
 - [D806](RECORD.md#d806) — Mandatory lane changes open 200 m before a stub's dead end (lane-change distance, slice 1)
 - [D807](RECORD.md#d807) — A swap partner beside a car waiting at its dead end drives on (fixes the D806 line-stop-lab lock)
+- [D808](RECORD.md#d808) — Two route findings on #178 diagnosed: a decision dropped for want of a from-origin lane; two successive joined chains refused
