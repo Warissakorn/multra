@@ -284,9 +284,11 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Round the loop and back onto the bottom Link: are both passes covered, and the last curve too?
 
    Anything wrong or surprising?
-8. **Lane-change distance (D806–D807)** (listed 2026-12-15; package #178). Open `line-stop-lab`, run it and watch
-   the approaches at 1× or 2×:
-   - Do cars that must leave their lane keep it until about the last 200 m before the junction, then change?
-   - Does every approach keep moving after each green, with no car left standing at the end of its lane?
+8. **Lane-change distance (D806–D807)** (listed 2026-12-15; package #178). Asked first on `line-stop-lab`; the
+   owner: "ข้อ 8 ไม่เห็นการเปลี่ยนแปลง จาก version ก่อนหน้า". The session's error: that lab's approaches are 220 m,
+   so the window moved from 0 m to 20 m, which cannot be seen. Asked again on the same package: open
+   `lane-change-lab` (Links of 1,000 m), run it and watch at 1× or 2×:
+   - Do cars that must leave their lane keep it until about the last 200 m before its end, then change?
+   - Does every lane keep moving, with no car left standing at the end of its lane?
 
    Does this look realistic? Anything wrong or surprising?
