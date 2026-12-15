@@ -82,6 +82,7 @@ acceptance records live in [plans](../plans/README.md); milestone status lives i
 | [GAP_SEEKING.md](GAP_SEEKING.md) | Gap seeking: a follower opens a gap anywhere in the span (D455); switched on, a refused changer falls back behind its blocker (D458); rows BA194–BA195, BA204–BA205 |
 | [STOP_DWELL.md](STOP_DWELL.md) | Stop dwell time: `stopDwellTime` on the driver behaviour, rest in whole ticks of at least that time, absent = today, schema 41, rows BA117–BA123 (B-8 contract, D230; implemented, D231) |
 | [OVERTAKING.md](OVERTAKING.md) | Keep to the kerb lane: `kerbLaneBias`, return/pass/undertake gains, rows BA64–BA71 (M3.4 contract, D213; slice 1 implemented, D215) |
+| [LANE_CHANGE_DISTANCE.md](LANE_CHANGE_DISTANCE.md) | Lane-change distance: mandatory changes start 200 m before a stub's dead end (Vissim standard), rows BA306–BA309 (M3.4 G6 contract, D806) |
 | [SPEED_CONTROL.md](SPEED_CONTROL.md) | Curve speed on Connectors: the behaviour key, the radius, the anticipated bound, rows BA56–BA63 (M3.6 contract, D211; slice 1 implemented, D212) |
 | [LANE_CHANGE_DURATION.md](LANE_CHANGE_DURATION.md) | Lane changes as lateral moves: start rule before conflict areas, crossing, end, display, rows BA48–BA53 (M3.4 contract, D204; slice 1 implemented, D206) |
 | [WEAVING_FIXTURE.md](WEAVING_FIXTURE.md) | The weaving lab: three Type A weaves as a synthetic fixture, demand and lateral variants, measures, rows BA179–BA183; mechanism evidence, not validation (M3.4, D449) |

@@ -200,7 +200,7 @@ Implemented: source first-step clearance (D108), the give-way stop (D240) and `c
 
 **Open; carved out of M3.2.8c by D143 (R7).** Visibility at conflict areas, a between-lanes state
 (a change is instantaneous in the engine), `laneChangeDistance` where changes are measured late
-(D87/D89), D95's booked route (i), the only way discretionary changes reopen, after M3.5's look-past (D201), and
+(D87/D89; slice 1, a fixed 200 m, D806, [contract](reference/LANE_CHANGE_DISTANCE.md)), D95's booked route (i), the only way discretionary changes reopen, after M3.5's look-past (D201), and
 Vissim's cooperative lane change. Extended by the [driving-behaviour review](audits/DRIVING_BEHAVIOUR_REVIEW.md)
 (D177, §3 F–G): lane-change duration with between-lanes occupancy (on M3.7.0; [LATERAL](reference/LATERAL.md) §5, §7), minimum
 lane-change headway and safety-distance reduction, politeness, zipper merging and a blocking

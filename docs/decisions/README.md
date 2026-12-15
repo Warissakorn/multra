@@ -274,3 +274,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D803](RECORD.md#d803) — The route band is the carriageway of each object the route travels, between where it enters and leaves it
 - [D804](RECORD.md#d804) — Route band pieces name their object; the canvas drops a hidden level's pieces after outlining
 - [D805](RECORD.md#d805) — Overtaking on a long route measured; no lane-change distance (G6); Vissim, SUMO and Aimsun sources
+- [D806](RECORD.md#d806) — Mandatory lane changes open 200 m before a stub's dead end (lane-change distance, slice 1)

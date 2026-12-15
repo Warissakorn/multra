@@ -309,8 +309,9 @@ TEST(lanechange, the_four_leg_turns_compile_to_a_stub_per_other_lane) { // A34
     CHECK(deadEnd(left + "/lane-1") < 0);
     const auto leftSpans = spansOf(left + "/lane-2");
     CHECK(leftSpans.size() == 2);
-    test::near(leftSpans[0].fromStart, 0); test::near(leftSpans[0].fromEnd, length(left + "/lane-1", 1));
     test::near(deadEnd(left + "/lane-2"), length(left + "/lane-1", 3));
+    // D806: the span opens 200 m before the dead end (was 0, the approach's start; 84 m on this fixture).
+    test::near(leftSpans[0].fromStart, deadEnd(left + "/lane-2") - 200); test::near(leftSpans[0].fromEnd, length(left + "/lane-1", 1));
     test::near(leftSpans[1].fromEnd, deadEnd(left + "/lane-2"));
     for (const auto& x : leftSpans) { CHECK(x.toRouteId == left + "/lane-1"); test::near(x.toStart, x.fromStart); test::near(x.toEnd, x.fromEnd); }
     // West right: the kerb lane is the stub, and must change before the pocket entry.

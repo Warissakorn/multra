@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D805)
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D806)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
 - **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
@@ -114,6 +114,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **D803:** on #176 the owner proposed drawing the route from the objects' centrelines joined along the route, offset from their edges. Reviewed and done: the band is each object's carriageway between where the route enters and leaves it (`routeStretches`), no longer the compiled lanes, so seams, spikes and past-exit tint cannot arise. The owner asked next for the simulation's lane use to match the band (NEXT). Package #177 (run 48736015276, `3cf56b0`) built; K item 7 waits on the owner.
 - **D804:** the owner's design review of D803: band pieces now carry their object id and the canvas drops hidden-level pieces after outlining, so joints see their real neighbours. A probe found 18 of 61 bundled routes whose band covers a lane the simulation does not use, all another movement's turn pocket; the owner chose that vehicles may use it and must leave it before the stop line.
 - **D805:** on a long 3-lane route, a probe shows no overtaking with shipped behaviour (D95 off, D201), none onto a lane that leads elsewhere even with D95 on, and a car that must leave its lane doing so within 13 m, 1.5 km before the exit: there is no lane-change distance (G6). Vissim's (200 m standard), SUMO's and Aimsun's equivalents are cited in [lane-change-distance](evidence/lane-change-distance.md).
+- **D806:** lane-change distance slice 1 ([LANE_CHANGE_DISTANCE](reference/LANE_CHANGE_DISTANCE.md), BA306–BA309): mandatory spans open 200 m before a stub's dead end. Results move a little in seven shipped projects; line-stop-lab locks in seeds 12, 31 and 51 of 1–60 (none before), a car at its dead end beside a lane-2 car that never moves. Waits on the owner.
 
 ## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
 

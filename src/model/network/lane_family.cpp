@@ -105,6 +105,9 @@ std::size_t routeLaneShareCount(const Network& network, const std::vector<std::s
         for (const auto& link : network.links) if (link.id == objectIds.front()) return link.lanes.size();
     return routeLaneFamily(network, objectIds).size();
 }
+// D806 (LANE_CHANGE_DISTANCE §2): PTV Vissim's connector "Lane change distance", "Standard value:
+// 200 m" -- how far before its dead end a stub's vehicles start to change towards the way on.
+constexpr double kLaneChangeDistance = 200;
 void appendLaneChanges(const Network& network, const RuntimeSections& table, const std::vector<FamilyRoute>& family,
                        std::vector<LaneChangeSpan>& spans, std::vector<RouteDeadEnd>& deadEnds) {
     if (std::none_of(family.begin(), family.end(), [](const auto& r) { return r.stub; })) return;
@@ -158,7 +161,8 @@ void appendLaneChanges(const Network& network, const RuntimeSections& table, con
         deadEnds.push_back({family[s].id, deadEnd[s]});
     }
     // A span ends at its stub's dead end: past it no change is offered (cut proportionally on the
-    // target), and a span that starts there or later is dropped.
+    // target), and a span that starts there or later is dropped. D806 (LANE_CHANGE_DISTANCE §3): nor
+    // does it open earlier than the lane-change distance before that dead end; one wholly before is dropped.
     std::vector<LaneChangeSpan> kept(spans.begin(), spans.begin() + static_cast<std::ptrdiff_t>(begin));
     for (std::size_t k = 0; k < pairs.size(); ++k) {
         auto span = spans[begin + k];
@@ -168,6 +172,13 @@ void appendLaneChanges(const Network& network, const RuntimeSections& table, con
             const double length = span.fromEnd - span.fromStart;
             span.toEnd = span.toStart + (end - span.fromStart) * (span.toEnd - span.toStart) / length;
             span.fromEnd = end;
+        }
+        const double open = end - kLaneChangeDistance;
+        if (span.fromStart < open - 1e-9) {
+            if (span.fromEnd <= open + 1e-9) continue;
+            const double length = span.fromEnd - span.fromStart;
+            span.toStart = span.toStart + (open - span.fromStart) * (span.toEnd - span.toStart) / length;
+            span.fromStart = open;
         }
         kept.push_back(span);
     }
