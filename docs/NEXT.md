@@ -29,8 +29,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
-  [#179](https://github.com/Warissakorn/multra/actions/runs/49491395101) (`2750138`), #178 plus D808–D811,
-  for section K items 8 and 9 (lane-change distance, the #178 network).
+  [#180](https://github.com/Warissakorn/multra/actions/runs/49526981922) (`14f8cc7`), #179 plus D812–D813,
+  for section K items 8 and 10 (lane-change distance, the route back over link-5).
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 - **Next milestone (D796):** routeless vehicles circle a loop; read PTV's manual first.
