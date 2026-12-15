@@ -43,11 +43,16 @@ look-ahead zones are the same idea with no comparable default used here.
   The shipped-project results that move are listed in the D-row.
 - Inputs still split across every lane of the first Link (laneSplit), so a lane that must be left
   now carries its share for most of a long Link.
+- Swap pairs now meet at dead ends (D807). Under D207/D450, a car x waiting at its dead end held its swap
+  partner y, the rear one, behind x's target place even when y already stood beside that place, so
+  neither moved (line-stop-lab seeds 12, 31 and 51). Now, once x stands at its dead end, a partner already
+  beside its target place drives on if it has room before its own dead end; x takes the place behind it.
 
 ## 5. Failure-first acceptance rows
 
 Each row is a test in group `lanechangedistance`. BA306 and BA307 fail before slice 1 and are shown to
-fail; BA308 and BA309 guard what must not change and pass before and after.
+fail; BA308 and BA309 guard what must not change and pass before and after. BA310 and BA311 (D807)
+failed before the swap-pair fix and are shown to fail.
 
 | Row | Fixture / forcing condition | Required outcome |
 |---|---|---|
@@ -55,3 +60,5 @@ fail; BA308 and BA309 guard what must not change and pass before and after.
 | BA307 | The same Link, compiled | Every span from a stub starts at or after that stub's dead end minus 200 m and ends at or before its dead end; each stub keeps at least one span; the dead ends are those of today |
 | BA308 | The same Link with every lane carried on by one 3-lane Connector | No dead end; the spans between full chains (D95's discretionary spans) still open at the Link's start |
 | BA309 | A 2-lane Link of 150 m whose exit leaves lane 0 | Spans and dead ends identical to today: a stub shorter than 200 m is untouched |
+| BA310 | A 2-lane Link a of 300 m: route X leaves from lane 1, route Y goes on from both lanes to a 2-lane Link b of 100 m and leaves b from lane 0. x (X on lane 0) stands 1 m before its dead end; y (Y on lane 1) stands beside it, its front 1.5 m behind x's; nothing else | No vehicle stands within 5 m of its dead end for 30 s; both arrive (before D807: x waited the whole 120 s) |
+| BA311 | line-stop-lab (data/projects/line-stop-lab.traffic.json), seeds 12, 31 and 51 | No vehicle stands within 5 m of its dead end for more than 120 s, one signal cycle (before D807: 987 s in seed 12) |

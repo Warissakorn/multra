@@ -197,7 +197,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    Is anything clipped, missing, or different from #155? *Owner:*
 
-## K — Route, Conflict areas (D788–D803)
+## K — Route, Conflict areas, lane-change distance (D788–D807)
 
 1. **Route gesture, preview and band; a refused conflict edit** (listed 2026-12-10, D788–D791; next package). Open your
    junction from the 2026-12-10 screenshots (or `four-leg-signalised`), Route tool (`R`):
@@ -283,3 +283,9 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Round the loop and back onto the bottom Link: are both passes covered, and the last curve too?
 
    Anything wrong or surprising?
+8. **Lane-change distance (D806–D807)** (listed 2026-12-15; package #178). Open `line-stop-lab`, run it and watch
+   the approaches at 1× or 2×:
+   - Do cars that must leave their lane keep it until about the last 200 m before the junction, then change?
+   - Does every approach keep moving after each green, with no car left standing at the end of its lane?
+
+   Does this look realistic? Anything wrong or surprising?
