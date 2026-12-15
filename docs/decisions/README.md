@@ -279,3 +279,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D808](RECORD.md#d808) — Two route findings on #178 diagnosed: a decision dropped for want of a from-origin lane; two successive joined chains refused
 - [D809](RECORD.md#d809) — A routing decision follows a route whose lanes join part way along
 - [D810](RECORD.md#d810) — A route may change lanes on several Links in a row
+- [D811](RECORD.md#d811) — D809–D810 verified: shipped projects identical against a separate build
