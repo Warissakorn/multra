@@ -157,7 +157,7 @@ Scenario buildScenario(const Network& network, const RuntimeSections& table, con
         std::vector<FamilyRoute> members;
         for (std::size_t k = 0; k < family.size(); ++k) {
             const auto id = family.size() == 1 ? route.id : route.id + "/lane-" + std::to_string(k + 1);
-            members.push_back({id, expandRouteSegments(table, family[k].ids), family[k].stub, {}, family[k].joined});
+            members.push_back({id, expandRouteSegments(table, family[k].ids), family[k].stub, {}, family[k].joined, family[k].steps});
             routes.push_back({id, members.back().segments});
             expanded[route.id].push_back(id);
             laneOf[route.id].push_back(family[k].joined ? std::size_t(-1) : family[k].lane);

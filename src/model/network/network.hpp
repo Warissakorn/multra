@@ -392,7 +392,9 @@ std::vector<std::vector<std::string>> routeLaneChains(const Network&, const Conn
 // D459: a JOINED chain starts on a later Link, on a lane no chain of the family enters, and lies
 // next to a stub that stops there; it has no first-Link lane (lane == npos) and no input share.
 // `joining` false (downstream routing decisions) never builds one.
-struct FamilyChain { std::vector<std::string> ids; std::size_t lane{}; bool stub{}; bool joined{}; };
+// `steps` (D812): the route step of each Link pass the chain covers, in order, so a Link the route
+// passes twice is two places; empty for a chain that starts on a Connector.
+struct FamilyChain { std::vector<std::string> ids; std::size_t lane{}; bool stub{}; bool joined{}; std::vector<std::size_t> steps; };
 std::vector<FamilyChain> routeLaneFamily(const Network&, const std::vector<std::string>& objectIds,
                                          std::vector<std::string>* ambiguous = nullptr);
 std::vector<FamilyChain> routeLaneFamily(const Network&, const ConnectorPathTable&,
@@ -422,7 +424,8 @@ std::optional<int> entryKerbLanes(const Network&, const ScenarioDefinition&, con
 // D93 rule 5: a downstream decision's family names its Link in `after`, and only spans on or past
 // where each route reaches that Link are kept -- before the decision no vehicle knows its
 // destination. Empty: anywhere, as for an entry family (whose routes start there anyway).
-struct FamilyRoute { std::string id; std::vector<std::string> segments; bool stub{}; std::string after; bool joined{}; };
+struct FamilyRoute { std::string id; std::vector<std::string> segments; bool stub{}; std::string after; bool joined{};
+                     std::vector<std::size_t> steps; }; // D812: FamilyChain::steps; empty when not known
 void appendLaneChanges(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&,
                        std::vector<LaneChangeSpan>& spans, std::vector<RouteDeadEnd>& deadEnds);
 // D95: the spans a vehicle may change along BY CHOICE -- between two FULL routes on adjacent lanes

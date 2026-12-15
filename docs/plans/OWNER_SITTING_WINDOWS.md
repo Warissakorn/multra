@@ -301,3 +301,13 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Route tool: drag route-67 on through connector-29 onto link-15. Does it go, and do the cars follow it?
 
    Anything wrong or surprising?
+
+   Answered 2026-12-15 on #179: "สามารถลากผ่าน connector ตัวที่ลากไม่ได้รอบที่แล้ว ได้แล้ว แต่พอถึง connector ตัวในรูปที่ 2
+   ไม่สามารถลากต่อได้" (D812). The drag through connector-29 went. The drag stopped at connector-38, which is item 10.
+10. **The route back over link-5 (D812)** (listed 2026-12-15; package #180). In your network, drag route-67 on
+   round the loop: link-1 → connector-13 → link-5 → connector-38 (the Connector in your picture 2) → link-35.
+   - Does it go?
+   - Run it with your routing decision on link-31: do the cars change lanes on link-5's second pass and leave
+     by link-35?
+
+   Anything wrong or surprising?

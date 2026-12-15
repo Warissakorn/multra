@@ -116,3 +116,66 @@ TEST(joinedroute, ba316_one_link_of_changes_keeps_its_family) {
     for (const auto& c : family) { stubs += c.stub; joined += c.joined; }
     CHECK(stubs == 2); CHECK(joined == 2);
 }
+namespace {
+// The owner's #179 shape (D812): A (1 lane) feeds lane 2 of B (3 lanes) part way along; B's end
+// leads on lane 2 to C (3 lanes), which D leaves from lane 0; D comes back onto B's lane 0 at its
+// start, and E leaves B from lane 2 before A joins. The route passes B twice and changes lanes on
+// C and on B's second pass.
+struct Loop { ProjectDocument d; std::string e, route; };
+Loop loop() {
+    Loop n; auto& d = n.d; d.definition = AuthoringDefinition{};
+    changeRunSettings(d, 900, 0.1);
+    const auto a = addLink(d, {{150, -100}, {150, -10}}, 1, 3.5);
+    const auto b = addLink(d, {{0, 0}, {300, 0}}, 3, 3.5);
+    const auto c = addLink(d, {{310, 0}, {500, 0}, {500, 100}}, 3, 3.5);
+    const auto dd = addLink(d, {{490, 110}, {-50, 110}, {-50, 10}}, 1, 3.5);
+    n.e = addLink(d, {{100, -10}, {100, -150}}, 1, 3.5);
+    const auto lane = [&](const std::string& link, std::size_t k) {
+        for (const auto& l : d.network.links) if (l.id == link) return l.lanes[k].id;
+        return std::string{}; };
+    const auto ab = addConnector(d, {a, lane(a, 0)}, {b, lane(b, 2), 160.0});
+    const auto bc = addConnector(d, {b, lane(b, 2)}, {c, lane(c, 2)});
+    const auto cd = addConnector(d, {c, lane(c, 0)}, {dd, lane(dd, 0)});
+    const auto db = addConnector(d, {dd, lane(dd, 0)}, {b, lane(b, 0)});
+    const auto be = addConnector(d, {b, lane(b, 2), 90.0}, {n.e, lane(n.e, 0)});
+    n.route = putRoute(d, {"", {a, ab, b, bc, c, cd, dd, db, b, be, n.e}});
+    return n;
+}
+}
+// BA317 (D812): that route has lane chains, so the Route tool accepts the Connector off B's second
+// pass (the owner's connector-38, refused on #179). Before D812 the run on B's second pass matched
+// A's chain from the first pass and dropped the chain that leaves by E.
+TEST(joinedroute, ba317_a_route_changing_lanes_on_a_link_it_passes_again_has_lane_chains) {
+    auto n = loop();
+    const auto& ids = n.d.definition->routes.back().segmentIds;
+    CHECK(ids.size() == 11);
+    CHECK(!routeLaneChains(n.d.network, ids).empty());
+}
+// BA318 (D812): cars on that route reach E.
+TEST(joinedroute, ba318_cars_on_that_route_reach_the_link_after_the_second_pass) {
+    auto n = loop();
+    VehicleInput input; input.vehicleTypeId = "car"; input.vehiclesPerHour = 600; input.endTime = 300; input.routeId = n.route;
+    putInput(n.d, input);
+    const auto s = compileDocument(n.d, test::root() / "data").scenario;
+    std::string eLane;
+    for (const auto& l : n.d.network.links) if (l.id == n.e) eLane = l.lanes[0].id;
+    const auto left = leftOn(s, eLane, 900);
+    CHECK(left.total >= 20);
+    CHECK(left.elsewhere == 0);
+}
+// BA319 (D812): an input with no route on A and a routing decision there sending it all along that
+// route, as in the owner's file: cars reach E.
+TEST(joinedroute, ba319_a_decision_onto_a_route_passing_a_link_twice_is_followed) {
+    auto n = loop();
+    VehicleInput input; input.vehicleTypeId = "car"; input.vehiclesPerHour = 600; input.endTime = 300;
+    input.linkId = n.d.definition->routes.back().segmentIds.front();
+    putInput(n.d, input);
+    RoutingDecision decision; decision.linkId = input.linkId; decision.position = 20; decision.routes = {{n.route, 1.0, {}, {}}};
+    putRoutingDecision(n.d, decision);
+    const auto s = compileDocument(n.d, test::root() / "data").scenario;
+    std::string eLane;
+    for (const auto& l : n.d.network.links) if (l.id == n.e) eLane = l.lanes[0].id;
+    const auto left = leftOn(s, eLane, 900);
+    CHECK(left.total >= 20);
+    CHECK(left.elsewhere == 0);
+}

@@ -219,6 +219,7 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
     struct Walks { std::vector<std::vector<std::string>> paths; std::vector<std::size_t> lanes;
                    std::vector<std::vector<double>> share; std::vector<bool> stub; std::vector<std::vector<FamilyTag>> families;
                    std::vector<bool> joined; // D809
+                   std::vector<std::vector<std::size_t>> steps; // D812: the entry family's route steps
                    bool byDestination{}; bool failed{}; };
     std::map<std::pair<std::string,std::string>, Walks> walks;
     std::vector<VehicleInput> inputs;
@@ -244,7 +245,7 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                     if (at == w.paths.size()) {
                         w.paths.push_back(c.laneChain); w.lanes.push_back(c.lane);
                         w.share.emplace_back(placed.size(), 0.0);
-                        w.stub.push_back(c.stub); w.families.push_back(c.families); w.joined.push_back(c.joined);
+                        w.stub.push_back(c.stub); w.families.push_back(c.families); w.joined.push_back(c.joined); w.steps.push_back(c.steps);
                     } else // a merged full path is a full member of every family either belongs to
                         for (const auto& tag : c.families)
                             if (std::find(w.families[at].begin(), w.families[at].end(), tag) == w.families[at].end())
@@ -263,7 +264,8 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                         const auto& tag = w.families[k][f];
                         const bool stub = w.stub[k] && f + 1 == w.families[k].size();
                         const auto after = tag.linkId == input.linkId ? std::string{} : tag.linkId;
-                        families[tag.name].push_back({route.id, route.segmentIds, stub, after, w.joined[k]});
+                        families[tag.name].push_back({route.id, route.segmentIds, stub, after, w.joined[k],
+                                                      after.empty() ? w.steps[k] : std::vector<std::size_t>{}});
                         if (!w.stub[k]) {
                             full.back().names.push_back(tag.name);
                             if (!after.empty()) full.back().after.push_back(after);

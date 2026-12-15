@@ -30,6 +30,7 @@ struct Walk {
     bool stopped{};
     std::vector<FamilyTag> families;               // the families being walked (M3.2.8b, D93)
     bool joining{};                                // D809: walking a destination's joined chain
+    std::vector<std::size_t> steps;                // D812: the entry leg's route steps, while walking it
     std::map<std::string, std::string> decisionOf; // family -> its decision's path
     const Link* link(const std::string& id) const {
         for (const auto& l : network.links) if (l.id == id) return &l;
@@ -52,7 +53,7 @@ struct Walk {
             if (!stopped) result.issues.push_back({"ROUTELESS_TOO_MANY_PATHS", {}});
             stopped = true; return;
         }
-        result.chains.push_back({std::move(chain), lane, share, stub, families, joining});
+        result.chains.push_back({std::move(chain), lane, share, stub, families, joining, steps});
     }
     void cycle() {
         if (std::none_of(result.issues.begin(), result.issues.end(), [](const auto& i) { return i.code == "ROUTELESS_CYCLE"; }))
@@ -198,6 +199,7 @@ struct Walk {
             for (const auto& leg : s.legs) {
                 families.push_back({s.family, start.id, leg.lane});
                 const double share = s.weight / sum / static_cast<double>(s.legs.size());
+                steps = leg.chain.steps;
                 if (leg.chain.stub) finish(leg.chain.ids, leg.lane, share, true);
                 else follow({start.lanes[leg.lane].id}, leg.chain.ids, start.id, leg.lane, share);
                 families.pop_back();
@@ -206,10 +208,11 @@ struct Walk {
             families.push_back({s.family, start.id, std::size_t(-1)});
             joining = true;
             for (const auto& chain : s.joined) {
+                steps = chain.steps;
                 if (chain.stub) finish(chain.ids, std::size_t(-1), 0, true);
                 else follow({chain.ids.front()}, chain.ids, linkOfLane(chain.ids.front()), std::size_t(-1), 0);
             }
-            joining = false;
+            joining = false; steps.clear();
             families.pop_back();
         }
         return true;

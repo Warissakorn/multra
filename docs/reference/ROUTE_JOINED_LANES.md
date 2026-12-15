@@ -1,4 +1,4 @@
-# Routes whose lanes join part way along (M3.2.8b, D809–D810)
+# Routes whose lanes join part way along (M3.2.8b, D809–D810, D812)
 
 Written 2026-12-15 from the owner's #178 findings (D808), on the owner's go-ahead: "แก้ทั้งสองข้อตามลำดับ".
 Rule 4 applies: nothing here is validated.
@@ -59,3 +59,29 @@ change and pass before and after.
 | BA314 | C has 3 lanes, is entered on lane 0, and Link E leaves it from lane 2; the route A → B → C → E | `routeLaneChains` is not empty; the family has at least two stubs and a joined full chain (before D810: no chain) |
 | BA315 | That route on an input, 600 veh/h for 300 s, run 600 s | At least 45 cars leave, all from E |
 | BA316 | The BA312 network's route A → B → C | Its family stays three chains: a stub, a joined full chain and a joined stub |
+
+## 5. A Link the route passes twice (D812)
+
+Added 2026-12-15 from the owner's #179 finding: "สามารถลากผ่าน connector ตัวที่ลากไม่ได้รอบที่แล้ว ได้แล้ว แต่พอถึง
+connector ตัวในรูปที่ 2 ไม่สามารถลากต่อได้".
+
+A route may pass one Link twice over stretches that do not overlap (D795). Each pass is a separate place:
+
+- **Families.** A chain records each Link lane it covers with the route step of that pass (`LaneVisit`,
+  `network_internal.hpp`). The runs of D459, D794, D797 and D810 look lanes up by Link *and* pass. Before
+  D812 they used the Link alone. On the owner's route the run on the second pass over link-5 then matched
+  the entry chain's lane from the first pass, and the chain leaving by connector-38 was dropped.
+- **Compiled spans.** `FamilyChain::steps` carries each chain's pass steps into the compiled family
+  (`FamilyRoute::steps`). `appendLaneChanges`, `appendChoicesOntoStubs` and `joinedLeadIn` pair two lane
+  sections only on the same pass. A joined chain on a pass that no first-Link chain drives takes its lead-in
+  along the joined chain that reaches that pass. A routing decision's paths carry the steps of their entry
+  leg (`WeightedChain::steps`). A routeless path's passes after the route's end, and every path of a
+  downstream decision, stay unknown, and unknown pairs as before.
+
+| Row | Fixture / forcing condition | Required outcome |
+|---|---|---|
+| BA317 | A (1 lane) joins lane 2 of B (3 lanes) at 160 m; B's end leads on lane 2 to C (3 lanes); D leaves C from lane 0 and comes back onto B's lane 0 at its start; E leaves B from lane 2 at 90 m. The route A → B → C → D → B → E | `routeLaneChains` is not empty (before D812: empty, so the Route tool refused the Connector to E) |
+| BA318 | That route on an input, 600 veh/h for 300 s, run 900 s | At least 20 cars leave, all from E (before D812: the compile refused the family, `LANE_CHANGE_DEAD_END_UNREACHABLE`) |
+| BA319 | An input on A with no route and a routing decision on A at 20 m sending all of it along that route | At least 20 cars leave, all from E |
+
+BA317 and BA318 were shown to fail first. BA319 was added with the fix and was not shown to fail first.

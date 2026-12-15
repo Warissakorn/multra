@@ -34,7 +34,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 - **Next milestone (D796):** routeless vehicles circle a loop; read PTV's manual first.
-- **Owner (D806–D810):** lane-change distance in (D806–D807); the two #178 route defects fixed (D808–D810). Route (i) next to ask.
+- **Owner (D806–D812):** lane-change distance in (D806–D807); the #178 and #179 route defects fixed (D808–D812). Route (i) next to ask.
 
 ## Owner (Windows sheet, in order)
 

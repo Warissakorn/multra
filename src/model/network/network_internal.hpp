@@ -18,7 +18,10 @@ int connectorLaneShift(const Network&, const Connector&);
 std::vector<ValidationIssue> routeAmbiguityIssues(const Network&, const ScenarioDefinition&);
 // D810: what routeLaneFamily's keep rules see of a chain -- whether it stops, whether it joined on a
 // later Link, and each Link lane it covers in travel order.
-struct KeepChain { bool stub{}, joined{}; const std::vector<std::pair<std::string, std::size_t>>* visited{}; };
+// D812: one Link lane a chain covers -- the Link, the lane's index and the route step of that pass,
+// so a Link the route passes twice is two places.
+struct LaneVisit { std::string link; std::size_t lane{}, step{}; };
+struct KeepChain { bool stub{}, joined{}; const std::vector<LaneVisit>* visited{}; };
 // D810: lane changes on successive Links. A stub is kept when a run of neighbouring lanes on the Link
 // it stops on, each covered by a chain, leads to a chain that goes on past that Link and is itself
 // kept this way -- a full chain, or a stub that changes again later. Only adds: `keep` (first-Link

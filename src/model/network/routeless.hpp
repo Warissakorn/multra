@@ -42,6 +42,9 @@ struct WeightedChain {
     // D809: a joined chain (D459) of an entry decision's destination: it starts on a later Link,
     // takes no input share (lane is npos) and is reached by changing lanes there.
     bool joined{};
+    // D812: for an entry decision's path, the route step of each of its first Link passes (its
+    // leg's FamilyChain::steps); the passes after the route's end are not listed.
+    std::vector<std::size_t> steps;
 };
 struct RoutelessResult {
     std::vector<WeightedChain> chains;

@@ -280,3 +280,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D809](RECORD.md#d809) — A routing decision follows a route whose lanes join part way along
 - [D810](RECORD.md#d810) — A route may change lanes on several Links in a row
 - [D811](RECORD.md#d811) — D809–D810 verified: shipped projects identical against a separate build
+- [D812](RECORD.md#d812) — a route may change lanes on a Link it passes twice (owner, #179)

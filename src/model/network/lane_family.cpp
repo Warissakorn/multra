@@ -6,21 +6,29 @@
 
 namespace multra {
 namespace {
-// One lane section of a compiled route, with the route distance it starts at.
-struct Stretch { const LaneSection* section{}; double at{}; };
+constexpr std::size_t kNoStep = std::size_t(-1);
+// One lane section of a compiled route, with the route distance it starts at and the route step of
+// its Link pass (D812; kNoStep when not known).
+struct Stretch { const LaneSection* section{}; double at{}; std::size_t step{kNoStep}; };
 std::vector<Stretch> stretches(const RuntimeSections& table, const std::map<std::string, const LaneSection*>& sections,
-                               const std::vector<std::string>& segments) {
+                               const std::vector<std::string>& segments, const std::vector<std::size_t>& steps) {
     std::vector<Stretch> result;
     double at = 0;
+    std::size_t pass = 0; bool crossed = false; // a Connector path between sections starts a new pass
     for (const auto& id : segments) {
         if (const auto s = sections.find(id); s != sections.end()) {
-            result.push_back({s->second, at});
+            if (crossed && !result.empty()) ++pass;
+            crossed = false;
+            result.push_back({s->second, at, pass < steps.size() ? steps[pass] : kNoStep});
             at += s->second->end - s->second->start;
             continue;
         }
         // A Connector path: the same length buildScenario gives its segment.
-        for (const auto& path : table.paths) if (path.id == id) { at += connectorPathLength(path); break; }
+        for (const auto& path : table.paths) if (path.id == id) { at += connectorPathLength(path); crossed = true; break; }
     }
+    // More steps than passes is not the chain's list: none is trusted. Fewer leaves the passes past
+    // the route's end unknown (a routeless path walks on, D812).
+    if (!result.empty() && steps.size() > pass + 1) for (auto& stretch : result) stretch.step = kNoStep;
     return result;
 }
 double routeLength(const RuntimeSections& table, const std::map<std::string, const LaneSection*>& sections,
@@ -39,7 +47,9 @@ public:
     Lanes(const Network& network, const RuntimeSections& table) : network_(network), table_(table) {
         for (const auto& section : table.sections) sections_[section.id] = &section;
     }
-    std::vector<Stretch> stretchesOf(const std::vector<std::string>& segments) const { return stretches(table_, sections_, segments); }
+    std::vector<Stretch> stretchesOf(const std::vector<std::string>& segments, const std::vector<std::size_t>& steps = {}) const {
+        return stretches(table_, sections_, segments, steps);
+    }
     double lengthOf(const std::vector<std::string>& segments) const { return routeLength(table_, sections_, segments); }
     const LaneAt& laneOf(const std::string& laneId) {
         if (const auto it = lanes_.find(laneId); it != lanes_.end()) return it->second;
@@ -65,6 +75,7 @@ public:
         for (const auto& a : s)
             for (const auto& b : t) {
                 if (a.section->linkId != b.section->linkId) continue;
+                if (a.step != kNoStep && b.step != kNoStep && a.step != b.step) continue; // D812: another pass
                 if (a.at < fromS - 1e-9 || b.at < fromT - 1e-9) continue; // before the decision
                 const auto& la = laneOf(a.section->laneId);
                 const auto& lb = laneOf(b.section->laneId);
@@ -115,7 +126,7 @@ void appendLaneChanges(const Network& network, const RuntimeSections& table, con
     std::vector<std::vector<Stretch>> routes;
     std::vector<double> from; // where each route reaches its family's decision Link (D93 rule 5)
     for (const auto& route : family) {
-        routes.push_back(lanes.stretchesOf(route.segments));
+        routes.push_back(lanes.stretchesOf(route.segments, route.steps));
         from.push_back(Lanes::reaching(routes.back(), route.after));
     }
     const auto begin = spans.size();
@@ -191,11 +202,11 @@ void appendChoicesOntoStubs(const Network& network, const RuntimeSections& table
         if (!family[t].joined || !family[t].stub) continue;
         const auto dead = std::find_if(deadEnds.begin(), deadEnds.end(), [&](const auto& d) { return d.routeId == family[t].id; });
         if (dead == deadEnds.end()) continue;
-        const auto target = lanes.stretchesOf(family[t].segments);
+        const auto target = lanes.stretchesOf(family[t].segments, family[t].steps);
         for (std::size_t s = 0; s < family.size(); ++s) {
             if (family[s].stub) continue;
             std::vector<LaneChangeSpan> found;
-            lanes.spansBetween(family[s].id, lanes.stretchesOf(family[s].segments), 0, family[t].id, target, 0, found);
+            lanes.spansBetween(family[s].id, lanes.stretchesOf(family[s].segments, family[s].steps), 0, family[t].id, target, 0, found);
             for (auto span : found) {
                 // Only as far as the stub's dead end: past it the lane leads nowhere on this route.
                 if (span.toStart >= dead->at - 1e-9) continue;
@@ -211,14 +222,27 @@ void appendChoicesOntoStubs(const Network& network, const RuntimeSections& table
 }
 double joinedLeadIn(const Network& network, const RuntimeSections& table, const std::vector<FamilyRoute>& family, std::size_t joined) {
     Lanes lanes(network, table);
-    const auto own = lanes.stretchesOf(family[joined].segments);
+    const auto own = lanes.stretchesOf(family[joined].segments, family[joined].steps);
     if (own.empty()) return 0;
     const auto& link = own.front().section->linkId;
+    const auto step = own.front().step;
+    const auto samePass = [&](const Stretch& stretch) {
+        return stretch.section->linkId == link && (step == kNoStep || stretch.step == kNoStep || stretch.step == step); };
     for (const auto& member : family) {
         if (member.joined) continue;
-        for (const auto& stretch : lanes.stretchesOf(member.segments))
-            if (stretch.section->linkId == link) return stretch.at;
+        for (const auto& stretch : lanes.stretchesOf(member.segments, member.steps))
+            if (samePass(stretch)) return stretch.at;
     }
+    // D812: a pass no first-Link chain drives (the route came back onto a Link) is reached along a
+    // joined chain that started on an earlier pass: its own lead-in, then its distance to this one.
+    if (step != kNoStep)
+        for (std::size_t m = 0; m < family.size(); ++m) {
+            if (m == joined || !family[m].joined) continue;
+            const auto theirs = lanes.stretchesOf(family[m].segments, family[m].steps);
+            if (theirs.empty() || theirs.front().step == kNoStep || theirs.front().step >= step) continue;
+            for (const auto& stretch : theirs)
+                if (samePass(stretch)) return joinedLeadIn(network, table, family, m) + stretch.at;
+        }
     return 0;
 }
 void appendDiscretionaryLaneChanges(const Network& network, const RuntimeSections& table,
@@ -253,13 +277,13 @@ void keepSuccessiveChanges(const Network& network, const std::vector<KeepChain>&
     for (std::size_t c = 0; c < n; ++c) good[c] = !chains[c].stub;
     // The run on c's last Link to a good chain that goes on past it; empty when there is none.
     const auto runFrom = [&](std::size_t c) {
-        const auto& [linkId, own] = chains[c].visited->back();
+        const auto& [linkId, own, pass] = chains[c].visited->back();
         const auto link = std::find_if(network.links.begin(), network.links.end(), [&](const auto& l) { return l.id == linkId; });
         if (link == network.links.end() || own >= link->lanes.size()) return std::vector<std::size_t>{};
         std::vector<std::vector<std::size_t>> on(link->lanes.size());
         for (std::size_t d = 0; d < n; ++d)
-            for (const auto& [l, k] : *chains[d].visited) if (l == linkId && k < on.size()) on[k].push_back(d);
-        const auto goesOn = [&](std::size_t d) { return good[d] && (!chains[d].stub || chains[d].visited->back().first != linkId); };
+            for (const auto& [l, k, p] : *chains[d].visited) if (l == linkId && p == pass && k < on.size()) on[k].push_back(d);
+        const auto goesOn = [&](std::size_t d) { return good[d] && (!chains[d].stub || chains[d].visited->back().step != pass); };
         for (const std::ptrdiff_t step : {-1, 1}) {
             std::vector<std::size_t> run;
             for (auto j = static_cast<std::ptrdiff_t>(own) + step; j >= 0 && j < static_cast<std::ptrdiff_t>(on.size()); j += step) {
