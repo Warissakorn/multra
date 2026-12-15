@@ -179,3 +179,41 @@ TEST(joinedroute, ba319_a_decision_onto_a_route_passing_a_link_twice_is_followed
     CHECK(left.total >= 20);
     CHECK(left.elsewhere == 0);
 }
+namespace {
+// BA320 (D814): a one-lane loop. A joins L at 160 m; D leaves L's end and comes back onto L's start;
+// X leaves L at 90 m. The route passes L twice on its only lane.
+struct OneLane { ProjectDocument d; std::string a, x, route; };
+OneLane oneLane() {
+    OneLane n; auto& d = n.d; d.definition = AuthoringDefinition{};
+    changeRunSettings(d, 900, 0.1);
+    n.a = addLink(d, {{150, -100}, {150, -10}}, 1, 3.5);
+    const auto l = addLink(d, {{0, 0}, {300, 0}}, 1, 3.5);
+    const auto dd = addLink(d, {{310, 10}, {310, 110}, {-50, 110}, {-50, 10}}, 1, 3.5);
+    n.x = addLink(d, {{100, -10}, {100, -150}}, 1, 3.5);
+    const auto lane = [&](const std::string& link) {
+        for (const auto& k : d.network.links) if (k.id == link) return k.lanes[0].id;
+        return std::string{}; };
+    const auto al = addConnector(d, {n.a, lane(n.a)}, {l, lane(l), 160.0});
+    const auto ld = addConnector(d, {l, lane(l)}, {dd, lane(dd)});
+    const auto dl = addConnector(d, {dd, lane(dd)}, {l, lane(l)});
+    const auto lx = addConnector(d, {l, lane(l), 90.0}, {n.x, lane(n.x)});
+    n.route = putRoute(d, {"", {n.a, al, l, ld, dd, dl, l, lx, n.x}});
+    return n;
+}
+}
+// BA320 (D814): a routing decision onto a route that comes back onto the same lane is followed,
+// as the route on an input is. Before D814 the decision's walk called the repeated lane a cycle.
+TEST(joinedroute, ba320_a_decision_onto_a_route_passing_a_lane_twice_is_followed) {
+    auto n = oneLane();
+    VehicleInput input; input.vehicleTypeId = "car"; input.vehiclesPerHour = 600; input.endTime = 300; input.linkId = n.a;
+    putInput(n.d, input);
+    RoutingDecision decision; decision.linkId = n.a; decision.position = 20; decision.routes = {{n.route, 1.0, {}, {}}};
+    putRoutingDecision(n.d, decision);
+    for (const auto& issue : runDiagnostics(n.d, test::root() / "data")) CHECK(issue.code != "ROUTELESS_CYCLE");
+    const auto compiled = compileDocument(n.d, test::root() / "data");
+    std::string xLane;
+    for (const auto& l : n.d.network.links) if (l.id == n.x) xLane = l.lanes[0].id;
+    const auto left = leftOn(compiled.scenario, xLane, 900);
+    CHECK(left.total >= 20);
+    CHECK(left.elsewhere == 0);
+}

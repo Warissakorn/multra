@@ -282,3 +282,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D811](RECORD.md#d811) — D809–D810 verified: shipped projects identical against a separate build
 - [D812](RECORD.md#d812) — a route may change lanes on a Link it passes twice (owner, #179)
 - [D813](RECORD.md#d813) — D812 verified: shipped projects identical against a separate build
+- [D814](RECORD.md#d814) — a routing decision may follow a route that passes one lane twice (BA320)

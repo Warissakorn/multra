@@ -393,7 +393,7 @@ std::vector<std::vector<std::string>> routeLaneChains(const Network&, const Conn
 // next to a stub that stops there; it has no first-Link lane (lane == npos) and no input share.
 // `joining` false (downstream routing decisions) never builds one.
 // `steps` (D812): the route step of each Link pass the chain covers, in order, so a Link the route
-// passes twice is two places; empty for a chain that starts on a Connector.
+// passes twice is two places; a chain starting on a Connector lists the Links after it.
 struct FamilyChain { std::vector<std::string> ids; std::size_t lane{}; bool stub{}; bool joined{}; std::vector<std::size_t> steps; };
 std::vector<FamilyChain> routeLaneFamily(const Network&, const std::vector<std::string>& objectIds,
                                          std::vector<std::string>* ambiguous = nullptr);

@@ -102,7 +102,7 @@ struct Walk {
                 auto stub = chain;
                 bool looped = false;
                 for (std::size_t i = 1; i < leg.chain.ids.size() && !looped; ++i) {
-                    looped = std::find(stub.begin(), stub.end(), leg.chain.ids[i]) != stub.end();
+                    looped = std::find(chain.begin(), chain.end(), leg.chain.ids[i]) != chain.end(); // D814
                     stub.push_back(leg.chain.ids[i]);
                 }
                 if (looped) cycle(); else finish(std::move(stub), lane, each, true);
@@ -140,8 +140,11 @@ struct Walk {
     // Drive a decision's leg to its destination, then carry on without a route from there.
     void follow(std::vector<std::string> chain, const std::vector<std::string>& leg, const std::string& decisionLink,
                 std::size_t lane, double share) {
+        // D814: only a lane walked before the leg is a cycle; the leg is the route's own finite chain,
+        // which may pass a lane twice (D795).
+        const auto before = static_cast<std::ptrdiff_t>(chain.size());
         for (std::size_t k = 1; k < leg.size(); ++k) {
-            if (std::find(chain.begin(), chain.end(), leg[k]) != chain.end()) { cycle(); return; }
+            if (std::find(chain.begin(), chain.begin() + before, leg[k]) != chain.begin() + before) { cycle(); return; }
             chain.push_back(leg[k]);
         }
         // The leg ends on a lane of the destination Link; where it arrived is the arriving path's.

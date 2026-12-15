@@ -76,12 +76,16 @@ A route may pass one Link twice over stretches that do not overlap (D795). Each 
   sections only on the same pass. A joined chain on a pass that no first-Link chain drives takes its lead-in
   along the joined chain that reaches that pass. A routing decision's paths carry the steps of their entry
   leg (`WeightedChain::steps`). A routeless path's passes after the route's end, and every path of a
-  downstream decision, stay unknown, and unknown pairs as before.
+  downstream decision, stay unknown, and unknown pairs as before. A path two families share keeps steps
+  only when both routes give the same ones; otherwise they are unknown (D814).
+- **Routing decisions (D814).** A decision's leg is the route's own chain and may pass one lane twice. Only
+  a lane the walk covered before the leg is a cycle (`ROUTELESS_CYCLE`).
 
 | Row | Fixture / forcing condition | Required outcome |
 |---|---|---|
 | BA317 | A (1 lane) joins lane 2 of B (3 lanes) at 160 m; B's end leads on lane 2 to C (3 lanes); D leaves C from lane 0 and comes back onto B's lane 0 at its start; E leaves B from lane 2 at 90 m. The route A → B → C → D → B → E | `routeLaneChains` is not empty (before D812: empty, so the Route tool refused the Connector to E) |
 | BA318 | That route on an input, 600 veh/h for 300 s, run 900 s | At least 20 cars leave, all from E (before D812: the compile refused the family, `LANE_CHANGE_DEAD_END_UNREACHABLE`) |
 | BA319 | An input on A with no route and a routing decision on A at 20 m sending all of it along that route | At least 20 cars leave, all from E |
+| BA320 | One-lane loop: A joins L (1 lane) at 160 m; D leaves L's end and comes back onto L's start; X leaves L at 90 m. An input on A with no route and a routing decision on A at 20 m along A → L → D → L → X | No `ROUTELESS_CYCLE`; at least 20 cars leave, all from X (before D814: `ROUTELESS_CYCLE`) |
 
-BA317 and BA318 were shown to fail first. BA319 was added with the fix and was not shown to fail first.
+BA317, BA318 and BA320 were shown to fail first. BA319 was added with the fix and was not shown to fail first.

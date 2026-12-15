@@ -246,10 +246,12 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                         w.paths.push_back(c.laneChain); w.lanes.push_back(c.lane);
                         w.share.emplace_back(placed.size(), 0.0);
                         w.stub.push_back(c.stub); w.families.push_back(c.families); w.joined.push_back(c.joined); w.steps.push_back(c.steps);
-                    } else // a merged full path is a full member of every family either belongs to
+                    } else { // a merged full path is a full member of every family either belongs to
+                        if (w.steps[at] != c.steps) w.steps[at].clear(); // D814: another route's steps: unknown
                         for (const auto& tag : c.families)
                             if (std::find(w.families[at].begin(), w.families[at].end(), tag) == w.families[at].end())
                                 w.families[at].push_back(tag);
+                    }
                     w.share[at][s] += c.share;
                 }
             }
