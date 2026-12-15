@@ -294,3 +294,9 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Does every lane keep moving, with no car left standing at the end of its lane?
 
    Does this look realistic? Anything wrong or surprising?
+9. **Your #178 network after D809–D810** (listed 2026-12-15; package #179). Open the network you sent:
+   - Run it: do the cars change to the lane that goes on and drive on to link-23, with none vanishing at
+     the end of link-9?
+   - Route tool: drag route-67 on through connector-29 onto link-15. Does it go, and do the cars follow it?
+
+   Anything wrong or surprising?

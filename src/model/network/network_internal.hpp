@@ -16,7 +16,12 @@ int connectorLaneShift(const Network&, const Connector&);
 // Advisory: a route that DOES run but lost a lane at an implied Link-to-Link step, because that
 // lane reaches the next Link by two Connectors. Naming the one meant brings the lane back.
 std::vector<ValidationIssue> routeAmbiguityIssues(const Network&, const ScenarioDefinition&);
-// D459: a joined member's lead-in -- the route distance at which a non-joined member of its family
-// first reaches the Link the joined one starts on (0 when none does).
-double joinedLeadIn(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&, std::size_t joined);
+// D810: what routeLaneFamily's keep rules see of a chain -- whether it stops, whether it joined on a
+// later Link, and each Link lane it covers in travel order.
+struct KeepChain { bool stub{}, joined{}; const std::vector<std::pair<std::string, std::size_t>>* visited{}; };
+// D810: lane changes on successive Links. A stub is kept when a run of neighbouring lanes on the Link
+// it stops on, each covered by a chain, leads to a chain that goes on past that Link and is itself
+// kept this way -- a full chain, or a stub that changes again later. Only adds: `keep` (first-Link
+// chains) and `used` (joined chains) gain the chains a kept stub's run reaches.
+void keepSuccessiveChanges(const Network&, const std::vector<KeepChain>&, std::vector<char>& keep, std::vector<char>& used);
 }

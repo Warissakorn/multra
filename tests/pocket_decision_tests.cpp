@@ -72,9 +72,10 @@ TEST(pocketdecision, all_twelve_turns_carry_vehicles) {
         for (const auto& turn : report.nodes[0].turns) CHECK(turn.vehicles > 0);
     }
 }
-TEST(pocketdecision, a_destination_no_lane_serves_is_named) {
+TEST(pocketdecision, a_destination_reached_only_by_a_later_change_is_served) {
     // A (2 lanes) -> B (2 lanes) by lane 1 only; B leaves to C from lane 2 only. The objects connect,
-    // no lane path does, and a decision does not change lanes on a later Link: say so, do not drop it.
+    // no lane path does without a change on B. Before D809 the decision was named unreachable and its
+    // share dropped; now (D809, the owner's #178 case) its vehicles change lanes on B, as on a route.
     ProjectDocument d; d.network.drivingSide = DrivingSide::left; d.definition = AuthoringDefinition{};
     const auto a = addLink(d, {{0, 0}, {100, 0}}, 2, 3.5), b = addLink(d, {{110, 0}, {210, 0}}, 2, 3.5),
                c = addLink(d, {{220, 10}, {320, 10}}, 1, 3.5), other = addLink(d, {{220, -10}, {320, -10}}, 1, 3.5);
@@ -88,9 +89,16 @@ TEST(pocketdecision, a_destination_no_lane_serves_is_named) {
     const std::vector<PlacedDecision> placed{{"decision", a, "routingDecisions[0]",
         {{{{a, ab, b, bc, c}}, 1.0}, {{{a, ab, b, bo, other}}, 3.0}}, std::nullopt}};
     const auto walk = routelessChains(d.network, a, placed);
-    CHECK(std::count_if(walk.advisories.begin(), walk.advisories.end(), [](const auto& i) {
-        return i.code == "ROUTING_DECISION_UNREACHABLE" && i.path == "routingDecisions[0]"; }) == 1);
-    for (const auto& chain : walk.chains) CHECK(!endsOn(d.network, chain.laneChain.back(), c));
+    CHECK(std::none_of(walk.advisories.begin(), walk.advisories.end(), [](const auto& i) {
+        return i.code == "ROUTING_DECISION_UNREACHABLE"; }));
+    double toC = 0, toOther = 0; bool joined = false;
+    for (const auto& chain : walk.chains) {
+        if (endsOn(d.network, chain.laneChain.back(), c)) { joined = joined || chain.joined; }
+        if (!chain.families.empty() && chain.families.front().name == "decision>" + c) toC += chain.share;
+        if (!chain.families.empty() && chain.families.front().name == "decision>" + other) toOther += chain.share;
+    }
+    CHECK(joined);                 // C is reached on B's lane 2, joined there
+    test::near(toC, 0.25); test::near(toOther, 0.75);
 }
 TEST(pocketdecision, a_static_route_keeps_its_first_path_and_lane_change) {
     // joining = true (routes) is untouched: the chain still takes the taper's first path and reaches the

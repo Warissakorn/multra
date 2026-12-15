@@ -218,6 +218,7 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
     // D93: a path can belong to several families (an entry decision's, then a downstream one's).
     struct Walks { std::vector<std::vector<std::string>> paths; std::vector<std::size_t> lanes;
                    std::vector<std::vector<double>> share; std::vector<bool> stub; std::vector<std::vector<FamilyTag>> families;
+                   std::vector<bool> joined; // D809
                    bool byDestination{}; bool failed{}; };
     std::map<std::pair<std::string,std::string>, Walks> walks;
     std::vector<VehicleInput> inputs;
@@ -238,12 +239,12 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                 w.byDestination = w.byDestination || walk.byDestination;
                 for (const auto& c : walk.chains) {
                     std::size_t at = 0;
-                    while (at < w.paths.size() && !(w.paths[at] == c.laneChain && w.stub[at] == c.stub &&
+                    while (at < w.paths.size() && !(w.paths[at] == c.laneChain && w.stub[at] == c.stub && w.joined[at] == c.joined &&
                                                      (!c.stub || w.families[at] == c.families))) ++at;
                     if (at == w.paths.size()) {
                         w.paths.push_back(c.laneChain); w.lanes.push_back(c.lane);
                         w.share.emplace_back(placed.size(), 0.0);
-                        w.stub.push_back(c.stub); w.families.push_back(c.families);
+                        w.stub.push_back(c.stub); w.families.push_back(c.families); w.joined.push_back(c.joined);
                     } else // a merged full path is a full member of every family either belongs to
                         for (const auto& tag : c.families)
                             if (std::find(w.families[at].begin(), w.families[at].end(), tag) == w.families[at].end())
@@ -262,18 +263,26 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                         const auto& tag = w.families[k][f];
                         const bool stub = w.stub[k] && f + 1 == w.families[k].size();
                         const auto after = tag.linkId == input.linkId ? std::string{} : tag.linkId;
-                        families[tag.name].push_back({route.id, route.segmentIds, stub, after});
+                        families[tag.name].push_back({route.id, route.segmentIds, stub, after, w.joined[k]});
                         if (!w.stub[k]) {
                             full.back().names.push_back(tag.name);
                             if (!after.empty()) full.back().after.push_back(after);
                         }
                     }
                     if (familiesOut) for (const auto& tag : w.families[k]) (*familiesOut)[route.id].push_back(tag.name);
-                    stationRoutes.push_back({route,w.families[k]});
+                    if (!w.joined[k]) stationRoutes.push_back({route,w.families[k]}); // D809: a joined chain never passes the decision
                     resolved.routes.push_back(std::move(route));
                 }
-                for (const auto& [name, members] : families)
+                for (const auto& [name, members] : families) {
                     appendLaneChanges(network, table, members, resolved.laneChanges, resolved.routeDeadEnds);
+                    // D809: a joined chain's lead-in and the changes by choice onto joined stubs (D797),
+                    // as for a route on an input (compile.cpp).
+                    if (std::none_of(members.begin(), members.end(), [](const auto& m) { return m.joined; })) continue;
+                    for (std::size_t m = 0; m < members.size(); ++m)
+                        if (members[m].joined)
+                            for (auto& r : resolved.routes) if (r.id == members[m].id) r.leadIn = joinedLeadIn(network, table, members, m);
+                    appendChoicesOntoStubs(network, table, members, resolved.routeDeadEnds, resolved.laneChanges);
+                }
                 appendDiscretionaryLaneChanges(network, table, full, resolved.laneChanges);
                 appendStationRouting(network,table,authored,type,stationRoutes,resolved);
             }

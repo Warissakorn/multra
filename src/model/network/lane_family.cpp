@@ -245,4 +245,52 @@ void appendDiscretionaryLaneChanges(const Network& network, const RuntimeSection
             lanes.spansBetween(routes[s].id, stretched[s], from[s], routes[t].id, stretched[t], from[t], spans);
         }
 }
+// D810 (owner, #178): see network_internal.hpp.
+void keepSuccessiveChanges(const Network& network, const std::vector<KeepChain>& chains, std::vector<char>& keep,
+                           std::vector<char>& used) {
+    const auto n = chains.size();
+    std::vector<char> good(n, 0);
+    for (std::size_t c = 0; c < n; ++c) good[c] = !chains[c].stub;
+    // The run on c's last Link to a good chain that goes on past it; empty when there is none.
+    const auto runFrom = [&](std::size_t c) {
+        const auto& [linkId, own] = chains[c].visited->back();
+        const auto link = std::find_if(network.links.begin(), network.links.end(), [&](const auto& l) { return l.id == linkId; });
+        if (link == network.links.end() || own >= link->lanes.size()) return std::vector<std::size_t>{};
+        std::vector<std::vector<std::size_t>> on(link->lanes.size());
+        for (std::size_t d = 0; d < n; ++d)
+            for (const auto& [l, k] : *chains[d].visited) if (l == linkId && k < on.size()) on[k].push_back(d);
+        const auto goesOn = [&](std::size_t d) { return good[d] && (!chains[d].stub || chains[d].visited->back().first != linkId); };
+        for (const std::ptrdiff_t step : {-1, 1}) {
+            std::vector<std::size_t> run;
+            for (auto j = static_cast<std::ptrdiff_t>(own) + step; j >= 0 && j < static_cast<std::ptrdiff_t>(on.size()); j += step) {
+                const auto& here = on[static_cast<std::size_t>(j)];
+                if (here.empty()) break;
+                const auto target = std::find_if(here.begin(), here.end(), goesOn);
+                run.push_back(target != here.end() ? *target : here.front());
+                if (target != here.end()) return run;
+            }
+        }
+        return std::vector<std::size_t>{};
+    };
+    for (bool changed = true; changed;) {
+        changed = false;
+        for (std::size_t c = 0; c < n; ++c)
+            if (!good[c] && !chains[c].visited->empty() && !runFrom(c).empty()) { good[c] = 1; changed = true; }
+    }
+    // From the first Link's stubs that only this rule keeps, along each run, to the chains vehicles reach.
+    std::vector<std::size_t> work;
+    for (std::size_t c = 0; c < n; ++c)
+        if (!chains[c].joined && chains[c].stub && !keep[c] && good[c]) { keep[c] = 1; work.push_back(c); }
+    while (!work.empty()) {
+        const auto c = work.back(); work.pop_back();
+        const auto run = runFrom(c);
+        for (std::size_t r = 0; r < run.size(); ++r) {
+            const auto d = run[r];
+            if (!chains[d].joined || used[d]) continue;
+            used[d] = 1;
+            if (r + 1 == run.size() && chains[d].stub) work.push_back(d);
+        }
+    }
 }
+}
+

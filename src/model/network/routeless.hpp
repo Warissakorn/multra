@@ -39,6 +39,9 @@ struct WeightedChain {
     // the last one; in every earlier one it is full.
     bool stub{};
     std::vector<FamilyTag> families;
+    // D809: a joined chain (D459) of an entry decision's destination: it starts on a later Link,
+    // takes no input share (lane is npos) and is reached by changing lanes there.
+    bool joined{};
 };
 struct RoutelessResult {
     std::vector<WeightedChain> chains;

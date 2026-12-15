@@ -440,6 +440,9 @@ void appendDiscretionaryLaneChanges(const Network&, const RuntimeSections&, cons
 // use for a while and leave again), each ending at that stub's dead end. After appendLaneChanges.
 void appendChoicesOntoStubs(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&,
                             const std::vector<RouteDeadEnd>& deadEnds, std::vector<LaneChangeSpan>& spans);
+// D459: a joined member's lead-in -- the route distance at which a non-joined member of its family
+// first reaches the Link the joined one starts on (0 when none does).
+double joinedLeadIn(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&, std::size_t joined);
 // The centreline of one Link or Connector, for drawing what the pointer is over. Empty for an
 // unknown id or geometry that does not build, because a draft is drawn mid-edit.
 std::vector<Point> objectGeometry(const Network&, const std::string& objectId);

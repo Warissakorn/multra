@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "network_internal.hpp"
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -370,6 +371,11 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
             }
             if (keep[c]) break;
         }
+    }
+    if (joining) { // D810: changes on successive Links (lane_family.cpp)
+        std::vector<KeepChain> seen;
+        for (const auto& chain : chains) seen.push_back({chain.stub, chain.joined, &chain.visited});
+        keepSuccessiveChanges(network, seen, keep, used);
     }
     // D794 (owner, #172): vehicles that arrive on a later Link may use its other lanes too, as in
     // Vissim. A joining chain that reaches the route's end is kept when a run of neighbouring lanes,
