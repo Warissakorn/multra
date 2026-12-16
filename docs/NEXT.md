@@ -29,7 +29,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
-  [#180](https://github.com/Warissakorn/multra/actions/runs/49526981922) (`14f8cc7`), #179 plus D812–D813,
+  [#181](https://github.com/Warissakorn/multra/actions/runs/49691604725) (`3153155`), #180 plus D814,
   for section K items 8 and 10 (lane-change distance, the route back over link-5).
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
