@@ -11,9 +11,10 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #182** ([run](https://github.com/Warissakorn/multra/actions/runs/49715222596),
-`b5e7080` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-16, both jobs passed, artifact `multra-windows-x64`): #181 plus
-route (i) (D815–D817). On it, section K item 11 (passing on a long Link). #181: K items 8 and 10 passed.
+**Package for the next sitting: #183** ([run](https://github.com/Warissakorn/multra/actions/runs/49727709985),
+`bf00c09` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-16, both jobs passed, artifact `multra-windows-x64`): #182 plus
+D819's two LC2013 corrections. On it, section K item 11 (passing on a long Link). #182: not tested; replaced by #183.
+#181: K items 8 and 10 passed.
 #180: not tested; replaced by #181. #179: K item 9 answered (D812). #178: K item 7 answered (D808), item 8 not shown (re-asked).
 #177: K item 7 not yet answered. #176: Route not passed (K item 6, owner's words there). #175: Route not passed (K item 5, owner's words there). #174: Route not passed (K item 4, owner's words there). #173: Route not passed (K item 3, owner's words there).
 #172: D791 passed, Route not passed (K item 2,
@@ -315,7 +316,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    Anything wrong or surprising?
 
    Answered 2026-12-16 on #181: "ข้อ 10 ผ่าน".
-11. **Passing on a long Link (route (i), D815–D817)** (listed 2026-12-16; package #182). Off in shipped
+11. **Passing on a long Link (route (i), D815–D817)** (listed 2026-12-16; package #182, now #183). Off in shipped
    data, so set it on one behaviour: open `lane-change-lab`, Behaviours, the car's behaviour, lane-changing page;
    tick `speedGainEagerness` = 1 and `acceptedDecelerationTrailingVehicle` = 1, and leave
    `discretionaryLaneChangeThreshold` and `kerbLaneBias` unticked. Run and watch the Overtaking and Three lanes
