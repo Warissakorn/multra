@@ -29,12 +29,12 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
   [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
-  [#183](https://github.com/Warissakorn/multra/actions/runs/49727709985) (`bf00c09`), route (i) with D819's
-  corrections, for section K item 11 (passing on a long Link).
+  [#185](https://github.com/Warissakorn/multra/actions/runs/49750314671) (`7c01ef2`), route (i) and D822–D823,
+  for section K item 11 (passing on a long Link).
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 - **Current milestone (D796, started D820):** routeless vehicles circle a loop. Vissim's rule, first Connector reached (D821), in for the free walk (D822); changes by choice between routeless paths (D823). Next: laps in core.
-- **Owner (D806–D820):** K items 8 and 10 passed on #181. Route (i) built after LC2013, off in shipped data (D815–D817); A53 passes on the lab only. Keys off; A53's cap kept everywhere (D820). K item 11 on #183.
+- **Owner (D806–D820):** K items 8 and 10 passed on #181. Route (i) built after LC2013, off in shipped data (D815–D817); A53 passes on the lab only. Keys off; A53's cap kept everywhere (D820). K item 11 on #185.
 
 ## Owner (Windows sheet, in order)
 
