@@ -286,3 +286,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D815](RECORD.md#d815) — route (i) follows SUMO LC2013's speed-gain and keep-right rules (sources)
 - [D816](RECORD.md#d816) — the overtaking-incentive contract, schema 90, rows BA321–BA328
 - [D817](RECORD.md#d817) — LC2013 incentive implemented; A53 passes on the lab, fails on four-leg and M2.6
+- [D818](RECORD.md#d818) — LC2013 keys stay off in shipped data; BA328 diagnosis next
