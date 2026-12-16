@@ -33,6 +33,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [m3.2.8c-arrival-phases.md](m3.2.8c-arrival-phases.md) | M3.2.8c step 4: the right-turn rise was a five-seed sample, not a mechanism | — |
 | [m3.2.8c-cooperative-braking.md](m3.2.8c-cooperative-braking.md) | M3.2.8c — cooperative braking with look-ahead (D90) | D90, D89, D71 |
 | [lc2013-speed-gain.md](lc2013-speed-gain.md) | Route (i): SUMO LC2013's speed-gain and keep-right rules, quoted with lines, and their mapping to MULTRA | D815 |
+| [vissim-routeless.md](vissim-routeless.md) | D796: PTV Vissim 2025 help on vehicles without a route, quoted with page paths — 2026-12-16 | D821 |
 | [m3.2.8c-discretionary.md](m3.2.8c-discretionary.md) | M3.2.8c — discretionary lane changes (D95) and the hold (D101): A53 evidence | D95, D101 |
 | [m3.2.8c-east-approach.md](m3.2.8c-east-approach.md) | M3.2.8c step 5: the East-approach rise is the left-turn dead-end waits | — |
 | [m3.2.8c-pocket-discharge.md](m3.2.8c-pocket-discharge.md) | M3.2.8c step 3: the right-turn rise is red time, not missed greens | D88 |
