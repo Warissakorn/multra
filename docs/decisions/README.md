@@ -288,3 +288,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D817](RECORD.md#d817) — LC2013 incentive implemented; A53 passes on the lab, fails on four-leg and M2.6
 - [D818](RECORD.md#d818) — LC2013 keys stay off in shipped data; BA328 diagnosis next
 - [D819](RECORD.md#d819) — BA328 diagnosed (kerb-keeping onto signal queues); two LC2013 mapping errors corrected (BA329–BA330)
+- [D820](RECORD.md#d820) — A53's cap applies everywhere; route (i) implemented and off; D796 starts
