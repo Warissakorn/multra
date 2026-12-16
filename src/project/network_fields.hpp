@@ -89,7 +89,8 @@ inline constexpr int modeChoiceVersion=70,modeNestVersion=71,logsumVersion=76,en
     w99Cc1CurveVersion=86, // D646 (W99 §5a): a w99 behaviour's cc1Curve
     lineRestVersion=87, // D652 (LINE_STOP §5): definition.clampRules.lineRest written as false
     lineSetbackVersion=88, // D670 (LINE_SETBACK §2): a behaviour's lineSetback
-    laneSharingVersion=89; // D748 (MOTORCYCLES §6): a behaviour's lane-sharing keys
+    laneSharingVersion=89, // D748 (MOTORCYCLES §6): a behaviour's lane-sharing keys
+    overtakingIncentiveVersion=90; // D815 (OVERTAKING_INCENTIVE §2): a behaviour's LC2013 speed-gain keys
 // D636: the root procedures (D484) is refused below 73, even null; a procedure's feedback (D547) below 75,
 // checked after parsing (document.cpp).
 inline constexpr int procedureVersion=73,feedbackVersion=75;

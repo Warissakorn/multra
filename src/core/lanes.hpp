@@ -30,10 +30,12 @@ std::vector<std::uint32_t> laneChangesRemaining(const Scenario&);
 struct LaneChange { std::size_t vehicle{}; std::uint32_t route{}; double distance{}; std::optional<double> lateralTarget; };
 // This tick's accepted changes: the mandatory ones in vehicle order, then the discretionary ones (D95). `stopService` is the previous tick's table: a
 // vehicle serving a Stop line does not change lanes, since its line is a distance on its route.
+// `desires` receives (vehicle, LC2013 desires after this tick) for each vehicle OVERTAKING_INCENTIVE §3 updated.
 std::vector<LaneChange> decideLaneChanges(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
                                           const std::vector<VehicleRefs>&, const std::vector<OccupiedSpan>&,
                                           const SpanBuckets&, const std::vector<StopService>& stopService,
-                                          std::uint64_t tick);
+                                          std::uint64_t tick,
+                                          std::vector<std::pair<std::size_t, SpeedGainDesire>>* desires = nullptr);
 // Moves `vehicle` to `route` at `distance`, as a change started at `tick`: the LaneChangeEvent, the
 // D101 hold's record and the display trace. Shared by the instantaneous change and LATERAL §7's crossing.
 void recordLaneChange(const Scenario&, Vehicle& vehicle, std::uint32_t route, double distance,

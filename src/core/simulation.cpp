@@ -161,7 +161,9 @@ SimState stepSimulation(SimState&& state, double dt) {
     // moves; the rest of the tick then runs on the post-change snapshot, shared by every vehicle.
     // Free without a stub: the scenario then has no span at all.
     if (index.laneChanges) {
-        const auto changes = decideLaneChanges(scenario, index, vehicles, refs, spans, buckets, startService, startTick);
+        std::vector<std::pair<std::size_t, SpeedGainDesire>> desires; // OVERTAKING_INCENTIVE §3: written before the changes reset them
+        const auto changes = decideLaneChanges(scenario, index, vehicles, refs, spans, buckets, startService, startTick, &desires);
+        for (const auto& [v, desire] : desires) vehicles[v].speedGain = desire;
         for (const auto& change : changes) {
             applyLaneChange(scenario, vehicles[change.vehicle], change, startTick, startTime, events);
         }

@@ -64,6 +64,7 @@ struct DriverBehaviour {
     std::optional<double> yieldTime, yieldTimeDeviation, yieldTimeMinimum, yieldTimeMaximum, impatience, timeToImpatience; // s (Aimsun), SUMO: YIELD_IMPATIENCE (D618)
     std::optional<double> lineSetback; // m, LINE_SETBACK (D670): under lineRest, rest this far short of a signal head's line; absent: 1 m (D677)
     std::optional<W99Parameters> w99; // present iff the model is `w99` (W99.md §9, D639); Run refuses it until composition
+    std::optional<double> speedGainEagerness, kerbEagerness, speedGainKerbFactor, speedGainRemainTime; // OVERTAKING_INCENTIVE §2 (D815): SUMO LC2013's lcSpeedGain, lcKeepRight, lcSpeedGainRight, lcSpeedGainRemainTime (s)
     bool operator==(const DriverBehaviour&) const = default;
 };
 struct VehicleAxles { double wheelbase{}, frontOverhang{}, rearOverhang{}; bool operator==(const VehicleAxles&) const = default; };
@@ -390,6 +391,7 @@ struct RouteRemapTrace {
     std::size_t afterChanges{};
     bool operator==(const RouteRemapTrace&) const = default;
 };
+struct SpeedGainDesire { double out{}, kerb{}, keep{}; bool operator==(const SpeedGainDesire&) const = default; }; // OVERTAKING_INCENTIVE §3 (D815)
 struct Vehicle : PendingVehicle {
     double enteredTime{}, distance{}, speed{}, acceleration{};
     FollowingMode mode{FollowingMode::free};
@@ -410,6 +412,7 @@ struct Vehicle : PendingVehicle {
     std::uint64_t deadEndTicks{}; // D581: consecutive ticks waiting at its dead end; 0 unless missedExitAfter
     std::uint64_t diffusionWait{}; // D613: likewise, toward diffusionTime
     std::uint64_t standstillTicks{}; // D618: consecutive ticks below 0.1 m/s; counted only under index.yields
+    SpeedGainDesire speedGain; // OVERTAKING_INCENTIVE §3 (D815): LC2013's accumulated desires; 0 at insertion and after any change
     bool operator==(const Vehicle&) const = default;
 };
 // Parallel to Scenario::inputs, one entry each and in that order: createSimulation builds it

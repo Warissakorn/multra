@@ -24,6 +24,9 @@ void rejectBehaviourKey(const Json& document, const char* key);
 // LINE_SETBACK (D670): schema 88 exactly when an owned behaviour carries lineSetback; below it the key is refused.
 bool ownsLineSetback(const ProjectDocument&);
 void rejectLineSetbackBefore88(const Json& document);
+// OVERTAKING_INCENTIVE §2 (D815): schema 90 exactly when an owned behaviour carries an LC2013 key; below it each key is refused.
+bool ownsOvertakingIncentive(const ProjectDocument&);
+void rejectOvertakingIncentiveBefore90(const Json& document);
 // M4.2 (D147): schema 28 exactly when an owned behaviour carries `amberDeceleration`; a file below
 // 28 carrying the key in an owned behaviour is refused (EDIT_UNSUPPORTED_FIELD).
 bool ownsAmberBehaviour(const ProjectDocument&);

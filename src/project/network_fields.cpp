@@ -224,7 +224,9 @@ const BehaviourNumber sharedOptional[]={{"maxDecelerationCooperativeBraking",&B:
     {"yieldTime",&B::yieldTime,yieldVersion,true},{"yieldTimeDeviation",&B::yieldTimeDeviation,yieldVersion,true},
     {"yieldTimeMinimum",&B::yieldTimeMinimum,yieldVersion,true},{"yieldTimeMaximum",&B::yieldTimeMaximum,yieldVersion,true},
     {"impatience",&B::impatience,yieldVersion,true},{"timeToImpatience",&B::timeToImpatience,yieldVersion,true}, // D618
-    {"lineSetback",&B::lineSetback,lineSetbackVersion,true}}; // D670
+    {"lineSetback",&B::lineSetback,lineSetbackVersion,true}, // D670
+    {"speedGainEagerness",&B::speedGainEagerness,overtakingIncentiveVersion,true},{"kerbEagerness",&B::kerbEagerness,overtakingIncentiveVersion,true}, // D815
+    {"speedGainKerbFactor",&B::speedGainKerbFactor,overtakingIncentiveVersion,true},{"speedGainRemainTime",&B::speedGainRemainTime,overtakingIncentiveVersion,true}};
 enum class Model { prototype, w74, w99 };
 std::vector<Field> behaviourRow(Model model) {
     // rejectFrom 1: refused at every version, on the rows of the models that do not own the key.

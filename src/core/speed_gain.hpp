@@ -1,0 +1,41 @@
+#pragma once
+#include "following.hpp"
+#include "types.hpp"
+#include <optional>
+#include <string>
+#include <vector>
+
+// Route (i), docs/reference/OVERTAKING_INCENTIVE.md (D815): SUMO LC2013's speed-gain and keep-right
+// desires (MSLCM_LC2013.cpp, v1_29_0; docs/evidence/lc2013-speed-gain.md). Pure arithmetic; lanes.cpp
+// supplies the speeds and distances.
+namespace multra {
+// §2: the keys' ranges and completeness at `path`.<key>; empty when the behaviour carries none.
+std::vector<ValidationIssue> speedGainIssues(const DriverBehaviour&, const std::string& path);
+// §3 rule 1: the speed LC2013 anticipates on a lane -- the desired speed with no leader seen, else
+// the speed one second of the vehicle's own following acceleration `a` gives, within [0, desired].
+double anticipatedSpeed(double speed, double acceleration, double desiredSpeed, bool leaderSeen);
+// The thresholds (§3): outward 0.2 / speedGainEagerness, kerb that over speedGainKerbFactor, both
+// infinite when the eagerness is 0; keep-kerb the kerb one with the eagerness taken as 1 there.
+struct SpeedGainThresholds { double out{}, kerb{}, keep{}; };
+SpeedGainThresholds speedGainThresholds(const DriverBehaviour&);
+// §3 rule 2: (there - here) / max(there, 10 m/s).
+double relativeSpeedGain(double here, double there);
+// §3 rule 3: the outward desire after one step of `dt` s.
+double updateOutward(double desire, double here, double there, double dt);
+// §3 rule 4: the kerb desire and the keep-kerb desire after one step. `freeSeconds` is T_free and
+// `keepThreshold` SpeedGainThresholds::keep.
+struct KerbStep { double kerb{}, keep{}; };
+KerbStep updateKerb(double kerb, double keep, double here, double there, double speed, double freeSeconds,
+                    double keepThreshold, double dt);
+// §3 rule 4: T_acc = 7 max(1, v), LC2013's legacy acceptance time with road speed factor 1.
+double keepKerbAcceptanceTime(double speed);
+// One side's first holding span: the speed anticipated there, the distance D the vehicle can stay
+// on the target, the target's nearest leader, and whether the target is a stub (D is to its dead end).
+struct SpeedGainSide { double there{}, remain{}; std::optional<Leader> leader; bool stub{}; };
+// §3 rules 3-5 for one tick: the updated desires, and which sides are candidates. `kerb` is tried
+// before `out` (rule 5's priority; both kerb candidates are the same span). An absent side is not updated.
+struct SpeedGainStep { SpeedGainDesire desire; bool kerb{}, out{}; };
+SpeedGainStep stepSpeedGain(SpeedGainDesire, const DriverBehaviour&, double comfortableDeceleration, double speed,
+                            double desiredSpeed, double here, const std::optional<SpeedGainSide>& out,
+                            const std::optional<SpeedGainSide>& kerb, double dt);
+}

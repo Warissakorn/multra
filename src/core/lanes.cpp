@@ -3,6 +3,7 @@
 #include "following.hpp"
 #include "perception.hpp"
 #include "lateral.hpp"
+#include "speed_gain.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -162,6 +163,7 @@ void recordLaneChange(const Scenario& s, Vehicle& vehicle, std::uint32_t route, 
                       std::uint64_t tick, double time, std::vector<SimEvent>& events) {
     events.emplace_back(LaneChangeEvent{time, vehicle.id, s.routes[vehicle.routeIndex].id, s.routes[route].id});
     vehicle.lastLaneChange = LastLaneChange{tick, vehicle.routeIndex};
+    vehicle.speedGain = {}; // OVERTAKING_INCENTIVE §3 rule 6: LC2013's changed()
     vehicle.laneChangeTrace.push_back({vehicle.routeIndex, route, vehicle.distance, distance, vehicle.speed});
     if (vehicle.desiredQuantile >= 0) vehicle.freeFlowFrom += distance - vehicle.distance; // SPEED_DECISIONS §4 (D223)
     vehicle.routeIndex = route; vehicle.distance = distance;
@@ -316,7 +318,7 @@ void indexLaneChanges(const Scenario& s, ScenarioIndex& index) {
     for (auto& spans : index.discretionaryOfRoute)
         std::stable_sort(spans.begin(), spans.end(), [](const auto& a, const auto& b) { return a.target < b.target; });
     index.discretionary = anyDiscretionary && std::any_of(s.behaviours.begin(), s.behaviours.end(),
-        [](const auto& b) { return b.discretionaryLaneChangeThreshold.has_value(); });
+        [](const auto& b) { return b.discretionaryLaneChangeThreshold || b.speedGainEagerness; }); // D815
     // The order a vehicle tries its targets in: fewest changes left, then the lower slot (§2).
     for (auto& spans : index.laneChangesOfRoute)
         std::stable_sort(spans.begin(), spans.end(), [&](const auto& a, const auto& b) {
@@ -327,7 +329,8 @@ void indexLaneChanges(const Scenario& s, ScenarioIndex& index) {
 std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex& index,
                                           const std::vector<Vehicle>& vehicles, const std::vector<VehicleRefs>& refs,
                                           const std::vector<OccupiedSpan>& spans, const SpanBuckets& buckets,
-                                          const std::vector<StopService>& stopService, std::uint64_t tick) {
+                                          const std::vector<StopService>& stopService, std::uint64_t tick,
+                                          std::vector<std::pair<std::size_t, SpeedGainDesire>>* desires) {
     std::vector<LaneChange> accepted;
     std::vector<OccupiedSpan> moved; // accepted changers at their new places, this tick
     // D206: a change under way already holds its target place, so no other change starts into it --
@@ -379,7 +382,8 @@ std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex
         const auto route = refs[v].route;
         const auto& options = index.discretionaryOfRoute[route];
         const auto& behaviour = s.behaviours[refs[v].behaviour];
-        if (options.empty() || !behaviour.discretionaryLaneChangeThreshold || !behaviour.acceptedDecelerationTrailingVehicle) continue;
+        if (options.empty() || !(behaviour.discretionaryLaneChangeThreshold || behaviour.speedGainEagerness) ||
+            !behaviour.acceptedDecelerationTrailingVehicle) continue;
         const auto& vehicle = vehicles[v];
         const auto& type = s.vehicleTypes[refs[v].type];
         const double front = vehicle.distance, rear = front - type.length;
@@ -404,6 +408,60 @@ std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex
         const auto own = followerFilter(s, index, index.parts[route], front, type.width, vehicle.lateral, behaviour, vehicle.speed);
         const auto hereNear = around(index, route, front, rear, vehicle.id, spans, buckets, moved, sight, &own);
         const double here = acceleration(hereNear);
+        const auto nearOn = [&](const RouteLaneChange& change, double at) {
+            const auto sideways = followerFilterOn(s, index, targetPartAt(index, change, front), at, type.width, 0, behaviour, vehicle.speed); // D448
+            return around(index, change.target, at, at - type.length, vehicle.id, spans, buckets, moved, sight, &sideways);
+        };
+        // The tests every change by choice passes: conflict area, stub (D797), §2's rules 3-5 with the
+        // trailing vehicle at no worse than the CHANGER's accepted value, and the lateral start.
+        const auto admitted = [&](const RouteLaneChange& change, double at, const Around& near) -> std::optional<LaneChange> {
+            if (inConflictArea(index, change.target, at - type.length, at)) return std::nullopt;
+            if (std::isfinite(index.deadEndOfRoute[change.target])) {
+                auto there = vehicle; there.distance = at;
+                if (at >= index.deadEndOfRoute[change.target] || deadEndGoverns(index, change.target, there, type, behaviour, s.timeStep)) return std::nullopt;
+            }
+            const auto trailing = safeAt(s, vehicles, refs, v, near);
+            if (!trailing || *trailing < -*behaviour.acceptedDecelerationTrailingVehicle) return std::nullopt;
+            const auto start = lateralStart(s, index, vehicle, refs[v], change, at);
+            if (start.refused) return std::nullopt;
+            return LaneChange{v, static_cast<std::uint32_t>(change.target), at, start.target};
+        };
+        const auto take = [&](const LaneChange& c) {
+            accepted.push_back(c);
+            auto placed = vehicle; placed.routeIndex = c.route; placed.distance = c.distance;
+            appendVehicleSpans(moved, s, index, placed, {c.route, refs[v].type, refs[v].behaviour});
+        };
+        if (behaviour.speedGainEagerness) { // OVERTAKING_INCENTIVE §3 (D815): SUMO LC2013's desires
+            const auto speedOn = [&](const Around& near, double a) {
+                return anticipatedSpeed(vehicle.speed, a, vehicle.desiredSpeed,
+                                        perceivesAhead(sight) ? !near.ahead.empty() : near.leader.has_value());
+            };
+            struct Side { const RouteLaneChange* change; double at; Around near; };
+            std::optional<Side> sides[2]; // outward, kerb: the first span holding here on each
+            for (const auto& change : options)
+                if (auto& side = sides[change.towardKerb ? 1 : 0]; !side && spanHolds(change, front, rear)) {
+                    const double at = mappedOnto(change, front);
+                    side = Side{&change, at, nearOn(change, at)};
+                }
+            std::optional<SpeedGainSide> in[2];
+            for (int k = 0; k < 2; ++k)
+                if (sides[k]) {
+                    const auto t = sides[k]->change->target;
+                    const auto& last = index.parts[t].back();
+                    const double end = std::isfinite(index.deadEndOfRoute[t]) ? index.deadEndOfRoute[t]
+                        : s.routes[t].circuit ? std::numeric_limits<double>::infinity() : last.start + last.length;
+                    in[k] = SpeedGainSide{speedOn(sides[k]->near, acceleration(sides[k]->near)), end - sides[k]->at,
+                                          sides[k]->near.leader, std::isfinite(index.deadEndOfRoute[t])};
+                }
+            const auto step = stepSpeedGain(vehicle.speedGain, behaviour, type.comfortableDeceleration, vehicle.speed,
+                                            vehicle.desiredSpeed, speedOn(hereNear, here), in[0], in[1], s.timeStep);
+            if (desires) desires->push_back({v, step.desire});
+            std::optional<LaneChange> chosen;
+            if (step.kerb) chosen = admitted(*sides[1]->change, sides[1]->at, sides[1]->near);
+            if (!chosen && step.out) chosen = admitted(*sides[0]->change, sides[0]->at, sides[0]->near);
+            if (chosen) take(*chosen);
+            continue;
+        }
         // D215 (OVERTAKING §4): with a kerb bias, a return toward the kerb while free on its own lane
         // needs the threshold less the bias; passing and undertaking need it plus the bias.
         const bool free = behaviour.kerbLaneBias &&
@@ -412,29 +470,15 @@ std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex
         double bestGain = 0;
         for (const auto& change : options) { // target-slot order, so a tie keeps the lower slot
             if (!spanHolds(change, front, rear)) continue;
-            const double at = mappedOnto(change, front), atRear = at - type.length;
-            if (inConflictArea(index, change.target, atRear, at)) continue;
-            if (std::isfinite(index.deadEndOfRoute[change.target])) {
-                auto there = vehicle; there.distance = at;
-                if (at >= index.deadEndOfRoute[change.target] || deadEndGoverns(index, change.target, there, type, behaviour, s.timeStep)) continue;
-            }
-            const auto sideways = followerFilterOn(s, index, targetPartAt(index, change, front), at, type.width, 0, behaviour, vehicle.speed); // D448
-            const auto near = around(index, change.target, at, atRear, vehicle.id, spans, buckets, moved, sight, &sideways);
+            const double at = mappedOnto(change, front);
+            const auto near = nearOn(change, at);
             const double gain = acceleration(near) - here;
             const double bias = behaviour.kerbLaneBias.value_or(0);
             if (gain < *behaviour.discretionaryLaneChangeThreshold + (change.towardKerb && free ? -bias : bias)) continue;
-            // §2's rules 3-5, plus the trailing vehicle at no worse than the CHANGER's accepted value.
-            const auto trailing = safeAt(s, vehicles, refs, v, near);
-            if (!trailing || *trailing < -*behaviour.acceptedDecelerationTrailingVehicle) continue;
-            const auto start = lateralStart(s, index, vehicle, refs[v], change, at);
-            if (start.refused) continue;
-            if (!best || gain > bestGain) { best = LaneChange{v, static_cast<std::uint32_t>(change.target), at, start.target}; bestGain = gain; }
+            const auto candidate = admitted(change, at, near);
+            if (candidate && (!best || gain > bestGain)) { best = candidate; bestGain = gain; }
         }
-        if (!best) continue;
-        accepted.push_back(*best);
-        auto placed = vehicle;
-        placed.routeIndex = best->route; placed.distance = best->distance;
-        appendVehicleSpans(moved, s, index, placed, {best->route, refs[v].type, refs[v].behaviour});
+        if (best) take(*best);
     }
     return accepted;
 }

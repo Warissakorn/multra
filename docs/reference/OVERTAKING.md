@@ -91,6 +91,9 @@ No shipped behaviour gets the D95 pair, with or without the bias, until A53 pass
 lane-change lab's sweep. BA69 measures A53 with the bias and records it. Shipping a value stays an
 owner decision with cited values (D178, D201).
 
+Route (i) is specified in [OVERTAKING_INCENTIVE](OVERTAKING_INCENTIVE.md) (D815–D817): SUMO LC2013's
+accumulated desires in place of the one-tick threshold and this bias, which it refuses beside it.
+
 ## 6. Consumers
 
 | Site | Change |

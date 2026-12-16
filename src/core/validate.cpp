@@ -16,6 +16,7 @@
 #include "speed_control.hpp"
 #include "speed_decision.hpp"
 #include "speed_area.hpp"
+#include "speed_gain.hpp"
 #include "red_running.hpp"
 #include <algorithm>
 #include <cmath>
@@ -297,6 +298,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
             for (auto& issue : lateralParameterIssues(b.lateral, p)) issues.push_back(std::move(issue)); // M3.7
             for (auto& issue : curveParameterIssues(b, p)) issues.push_back(std::move(issue)); // M3.6
             for (auto& issue : kerbParameterIssues(b, p)) issues.push_back(std::move(issue)); // M3.4 (D215)
+            for (auto& issue : speedGainIssues(b, p)) issues.push_back(std::move(issue)); // D815
             for (auto& issue : commitmentParameterIssues(b, p)) issues.push_back(std::move(issue)); // B-2 (D219)
             for (auto& issue : stopDwellIssues(b, p)) issues.push_back(std::move(issue)); // B-8 (D231)
             spreadIssues(b, p, issues); // B-4 (D236)
@@ -340,9 +342,10 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
             number(*b.discretionaryLaneChangeHoldTime, p + ".discretionaryLaneChangeHoldTime");
         if (b.discretionaryLaneChangeThreshold && !b.acceptedDecelerationTrailingVehicle)
             add("INCOMPLETE_DISCRETIONARY_BEHAVIOUR", p + ".acceptedDecelerationTrailingVehicle");
-        if (!b.discretionaryLaneChangeThreshold && b.acceptedDecelerationTrailingVehicle)
+        if (!b.discretionaryLaneChangeThreshold && !b.speedGainEagerness && b.acceptedDecelerationTrailingVehicle)
             add("INCOMPLETE_DISCRETIONARY_BEHAVIOUR", p + ".discretionaryLaneChangeThreshold");
         for (auto& issue : kerbParameterIssues(b, p)) issues.push_back(std::move(issue)); // M3.4 (D215)
+        for (auto& issue : speedGainIssues(b, p)) issues.push_back(std::move(issue)); // OVERTAKING_INCENTIVE §2 (D815)
     }
     for (std::size_t i = 0; i < s.vehicleTypes.size(); ++i) {
         const auto& t = s.vehicleTypes[i];

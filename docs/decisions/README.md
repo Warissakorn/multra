@@ -283,3 +283,6 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D812](RECORD.md#d812) — a route may change lanes on a Link it passes twice (owner, #179)
 - [D813](RECORD.md#d813) — D812 verified: shipped projects identical against a separate build
 - [D814](RECORD.md#d814) — a routing decision may follow a route that passes one lane twice (BA320)
+- [D815](RECORD.md#d815) — route (i) follows SUMO LC2013's speed-gain and keep-right rules (sources)
+- [D816](RECORD.md#d816) — the overtaking-incentive contract, schema 90, rows BA321–BA328
+- [D817](RECORD.md#d817) — LC2013 incentive implemented; A53 passes on the lab, fails on four-leg and M2.6

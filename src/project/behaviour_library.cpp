@@ -306,6 +306,12 @@ bool ownsLineSetback(const ProjectDocument& d) { // LINE_SETBACK (D670)
         std::any_of(d.definition->behaviours.begin(), d.definition->behaviours.end(), [](const auto& b) { return b.lineSetback.has_value(); });
 }
 void rejectLineSetbackBefore88(const Json& j) { rejectBehaviourKey(j, "lineSetback"); }
+constexpr const char* kOvertakingIncentiveKeys[] = {"speedGainEagerness", "kerbEagerness", "speedGainKerbFactor", "speedGainRemainTime"};
+bool ownsOvertakingIncentive(const ProjectDocument& d) { // OVERTAKING_INCENTIVE §2 (D815)
+    return d.definition && !d.definition->externalBehaviours && std::any_of(d.definition->behaviours.begin(), d.definition->behaviours.end(),
+        [](const auto& b) { return b.speedGainEagerness || b.kerbEagerness || b.speedGainKerbFactor || b.speedGainRemainTime; });
+}
+void rejectOvertakingIncentiveBefore90(const Json& j) { for (const auto* key : kOvertakingIncentiveKeys) rejectBehaviourKey(j, key); }
 void parseBehaviourLibrary(const Json& j, AuthoringDefinition& d) {
     if (j.contains("behaviours")) {
         const auto& behaviours = list(j, "behaviours");

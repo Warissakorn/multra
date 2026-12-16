@@ -129,6 +129,7 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         prototype.amberDeceleration = b.amberDeceleration;
         prototype.discretionaryLaneChangeThreshold = prototype.acceptedDecelerationTrailingVehicle =
             prototype.discretionaryLaneChangeHoldTime = prototype.kerbLaneBias = std::nullopt;
+        prototype.speedGainEagerness = prototype.kerbEagerness = prototype.speedGainKerbFactor = prototype.speedGainRemainTime = std::nullopt;
     }
     // Prototype rows: the five keys and the optional ones (absent: not used, contract §4).
     struct Field { double DriverBehaviour::* member; QDoubleSpinBox* spin; };
@@ -147,6 +148,9 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
              {"acceptedDecelerationTrailingVehicle", &prototype.acceptedDecelerationTrailingVehicle, lanePage, lanes},
              {"discretionaryLaneChangeHoldTime", &prototype.discretionaryLaneChangeHoldTime, lanePage, lanes},
              {"kerbLaneBias", &prototype.kerbLaneBias, lanePage, lanes}, // M3.4 (D215): needs the two above
+             {"speedGainEagerness", &prototype.speedGainEagerness, lanePage, lanes}, // D815: LC2013, in place of the threshold
+             {"kerbEagerness", &prototype.kerbEagerness, lanePage, lanes}, {"speedGainKerbFactor", &prototype.speedGainKerbFactor, lanePage, lanes},
+             {"speedGainRemainTime", &prototype.speedGainRemainTime, lanePage, lanes},
              {"amberDeceleration", &prototype.amberDeceleration, junctionPage, junctions}}) { // M4.2 (D147)
         optionals.push_back(optional(page, rows, key, value)); prototypeRows.push_back({rows, optionals.back().spin});
     }
@@ -305,6 +309,8 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
             staged.acceptedDecelerationTrailingVehicle = prototype.acceptedDecelerationTrailingVehicle;
             staged.discretionaryLaneChangeHoldTime = prototype.discretionaryLaneChangeHoldTime;
             staged.kerbLaneBias = prototype.kerbLaneBias;
+            staged.speedGainEagerness = prototype.speedGainEagerness; staged.kerbEagerness = prototype.kerbEagerness; // D815
+            staged.speedGainKerbFactor = prototype.speedGainKerbFactor; staged.speedGainRemainTime = prototype.speedGainRemainTime;
             staged.amberDeceleration = prototype.amberDeceleration;
             staged.w74.reset(); staged.w99.reset(); if (keepShared(staged)) dialog.accept();
             return;

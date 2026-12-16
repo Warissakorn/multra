@@ -295,6 +295,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Does every lane keep moving, with no car left standing at the end of its lane?
 
    Does this look realistic? Anything wrong or surprising?
+
+   Answered 2026-12-16 on #181: "ข้อ 8 ผ่าน".
 9. **Your #178 network after D809–D810** (listed 2026-12-15; package #179). Open the network you sent:
    - Run it: do the cars change to the lane that goes on and drive on to link-23, with none vanishing at
      the end of link-9?
@@ -311,3 +313,14 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
      by link-35?
 
    Anything wrong or surprising?
+
+   Answered 2026-12-16 on #181: "ข้อ 10 ผ่าน".
+11. **Passing on a long Link (route (i), D815–D817)** (listed 2026-12-16; the package after #181). Off in shipped
+   data, so set it on one behaviour: open `lane-change-lab`, Behaviours, the car's behaviour, lane-changing page;
+   tick `speedGainEagerness` = 1 and `acceptedDecelerationTrailingVehicle` = 1, and leave
+   `discretionaryLaneChangeThreshold` and `kerbLaneBias` unticked. Run and watch the Overtaking and Three lanes
+   movements at 1× or 2×:
+   - Does a fast car behind a slower one move out, pass, and come back to the kerb lane a few seconds later?
+   - Do cars stay on the kerb lane when nothing slower is ahead?
+
+   Does this look realistic? Anything wrong or surprising? Your answer helps the decision on shipping the keys.
