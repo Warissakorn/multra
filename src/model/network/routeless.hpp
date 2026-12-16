@@ -3,7 +3,8 @@
 
 namespace multra {
 // M2.1.1: vehicles with no route, as Vissim runs them. A vehicle entering on a Link follows its
-// lane; where the lane has several ways out each gets an equal share, and a routing decision
+// lane and takes the first Connector it reaches, sharing equally among those reached together
+// (D822); with none it leaves at the lane end. A routing decision
 // placed on a Link it reaches sends it towards that decision's destinations by relative flow.
 // Every choice is random, independent and fixed, so the whole tree is expanded at compile time
 // into complete lane-level paths with a probability each -- the engine still sees static routes.

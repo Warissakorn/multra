@@ -222,29 +222,34 @@ struct Walk {
     }
     void free(std::vector<std::string> chain, const std::string& laneId, std::optional<double> arrived,
               std::size_t lane, double share) {
-        std::vector<const ConnectorPath*> out;
-        bool fromEnd = false;
+        // D822 (Vissim, D821): the vehicle takes the first Connector path it reaches along its lane;
+        // paths leaving at the same station share equally (owner). With none, it leaves the network
+        // at the lane end.
         double end = 0;
         for (const auto& l : network.links)
             for (const auto& ln : l.lanes) if (ln.id == laneId) end = polylineLength(l.geometry);
+        // D44: a path leaving within kRoutelessStubLength of the end leaves "from the end".
+        const auto station = [&](const ConnectorPath& p) {
+            return !p.from.station || *p.from.station >= end - kRoutelessStubLength ? end : *p.from.station;
+        };
+        std::optional<double> first;
         for (const auto& p : paths) {
             if (p.from.laneId != laneId) continue;
             // A way out upstream of where the vehicle came onto the lane is behind it.
             if (p.from.station && arrived && *p.from.station < *arrived - 1e-9) continue;
-            // D44: a path leaving within kRoutelessStubLength of the end leaves "from the end" --
-            // the remainder cannot hold a vehicle, so it is not a way out of the network.
-            if (!p.from.station || *p.from.station >= end - kRoutelessStubLength) fromEnd = true;
-            out.push_back(&p);
+            if (!first || station(p) < *first) first = station(p);
         }
-        const std::size_t ways = out.size() + (fromEnd ? 0 : 1);
-        const double each = share / static_cast<double>(ways);
+        std::vector<const ConnectorPath*> out;
+        for (const auto& p : paths)
+            if (p.from.laneId == laneId && !(p.from.station && arrived && *p.from.station < *arrived - 1e-9) &&
+                station(p) <= *first + 1e-9) out.push_back(&p);
+        if (out.empty()) { finish(std::move(chain), lane, share); return; }
+        const double each = share / static_cast<double>(out.size());
         for (const auto* p : out) {
             if (std::find(chain.begin(), chain.end(), p->to.laneId) != chain.end()) { cycle(); continue; }
             auto next = chain; next.push_back(p->id); next.push_back(p->to.laneId);
             at(std::move(next), p->to.linkId, p->to.laneId, p->to.station, true, lane, each);
         }
-        // Nothing leaves from the lane's end: the vehicle that reaches it leaves the network.
-        if (!fromEnd) finish(std::move(chain), lane, each);
     }
 };
 // D93 rule 4: a downstream stub is kept only when a run of adjacent lanes of its decision Link,

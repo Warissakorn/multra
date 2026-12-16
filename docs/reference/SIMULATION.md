@@ -115,10 +115,10 @@ placed on a Link (`linkId`), with rows that are destination Links (`destinationL
 routes. Both are expanded at compile time (`routelessChains`, `RoutelessDemand::expand`) into static core
 routes `link:<id>/path-k` and one input per complete path, at volume × probability:
 
-- **Free walk:** every Connector path leaving the vehicle's lane is one way out. Leaving the
-  network at the lane end is one more when no path leaves from the end. A path leaving within
-  `kRoutelessStubLength` (4.5 m) of the end counts as leaving from the end, because a shorter
-  remainder cannot hold a vehicle (D44). Each way gets an equal share. A way out upstream of where the vehicle came onto the lane is behind it.
+- **Free walk (D822, Vissim's rule, D821):** the vehicle takes the first Connector path it reaches on
+  its lane (paths at one station share equally; within `kRoutelessStubLength`, 4.5 m, of the end is
+  the end, D44). With none ahead it leaves the network at the lane end. A way out upstream of where
+  the vehicle came onto the lane is behind it. D42's equal share over every way out is replaced.
 - **Placed decision:** its destination is booked during compilation using scheduled demand
   time, then its path family governs travel on the decision's Link. A station along that Link
   is not modelled. Relative flows apply among destinations the arrival lane serves via a

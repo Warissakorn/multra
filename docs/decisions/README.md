@@ -290,3 +290,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D819](RECORD.md#d819) — BA328 diagnosed (kerb-keeping onto signal queues); two LC2013 mapping errors corrected (BA329–BA330)
 - [D820](RECORD.md#d820) — A53's cap applies everywhere; route (i) implemented and off; D796 starts
 - [D821](RECORD.md#d821) — D796 reading: Vissim takes the first Connector reached
+- [D822](RECORD.md#d822) — D796 slice 1: a routeless vehicle takes the first Connector reached
