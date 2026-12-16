@@ -37,7 +37,7 @@ bool sameShape(const Scenario& a, const Scenario& b) {
                    return reactionTicks(x.perception, a.timeStep) == reactionTicks(y.perception, b.timeStep);
                }) &&
            sameIds(a.signalPrograms, b.signalPrograms) && a.priorityRules == b.priorityRules &&
-           a.conflictZones == b.conflictZones && a.laneChanges == b.laneChanges &&
+           a.conflictZones == b.conflictZones && a.laneChanges == b.laneChanges && a.routeTies == b.routeTies &&
            a.routeDeadEnds == b.routeDeadEnds && a.routeDecisions == b.routeDecisions &&
            a.segmentBehaviours == b.segmentBehaviours && a.parkingLots == b.parkingLots &&
            w74(a) == w74(b) && w99(a) == w99(b) && curve(a) == curve(b) && // traits are drawn at generation only when some behaviour is w74 / w99 (D642)

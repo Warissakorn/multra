@@ -276,6 +276,17 @@ Fixed unkeptStubs(const RoutelessResult& r, const std::string& start) {
     return unkept;
 }
 }
+RoutelessResult routelessFrom(const Network& network, const ConnectorPathTable& table, const std::string& laneId,
+                              double arrived) {
+    std::vector<ConnectorPath> paths;
+    for (std::size_t c = 0; c < network.connectors.size(); ++c)
+        paths.insert(paths.end(), table.at(c).begin(), table.at(c).end());
+    const std::vector<PlacedDecision> none;
+    const Fixed fixed;
+    Walk walk{network, table, none, paths, {}, fixed, {}, false, {}, {}};
+    walk.free({laneId}, laneId, arrived, 0, 1.0);
+    return walk.result;
+}
 RoutelessResult routelessChains(const Network& network, const std::string& linkId,
                                 const std::vector<PlacedDecision>& decisions) {
     return routelessChains(network, ConnectorPathTable(network), linkId, decisions);

@@ -259,9 +259,11 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                 std::vector<StationRoute> stationRoutes;
                 std::map<std::string, std::vector<FamilyRoute>> families;
                 std::vector<DiscretionaryRoute> full; // D95: every full path, with all its families
+                std::vector<Route> walking; // D823: the free walk's paths (no family, no stub, not joined)
                 for (std::size_t k = 0; k < w.paths.size(); ++k) {
                     Route route{routeId(k,w.paths.size()), expandRouteSegments(table, w.paths[k])};
                     if (!w.stub[k]) full.push_back({route.id, route.segmentIds, {}, {}});
+                    if (!w.stub[k] && !w.joined[k] && w.families[k].empty()) walking.push_back(route);
                     for (std::size_t f = 0; f < w.families[k].size(); ++f) {
                         const auto& tag = w.families[k][f];
                         const bool stub = w.stub[k] && f + 1 == w.families[k].size();
@@ -288,6 +290,15 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                     appendChoicesOntoStubs(network, table, members, resolved.routeDeadEnds, resolved.laneChanges);
                 }
                 appendDiscretionaryLaneChanges(network, table, full, resolved.laneChanges);
+                // D823: changes by choice between routeless paths, built only when a behaviour makes such changes.
+                if (!walking.empty() && std::any_of(resolved.behaviours.begin(), resolved.behaviours.end(), [](const auto& b) {
+                        return b.discretionaryLaneChangeThreshold || b.speedGainEagerness; })) {
+                    auto changes = routelessChanges(network, shared.table, table, walking,
+                        "link:" + input.linkId + (typed ? "/type-" + std::to_string(type.size()) + ":" + type : std::string{}));
+                    for (auto& r : changes.routes) resolved.routes.push_back(std::move(r));
+                    for (auto& t : changes.ties) resolved.routeTies.push_back(std::move(t));
+                    for (auto& s : changes.spans) resolved.laneChanges.push_back(std::move(s));
+                }
                 appendStationRouting(network,table,authored,type,stationRoutes,resolved);
             }
         }

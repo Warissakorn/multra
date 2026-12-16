@@ -291,3 +291,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D820](RECORD.md#d820) — A53's cap applies everywhere; route (i) implemented and off; D796 starts
 - [D821](RECORD.md#d821) — D796 reading: Vissim takes the first Connector reached
 - [D822](RECORD.md#d822) — D796 slice 1: a routeless vehicle takes the first Connector reached
+- [D823](RECORD.md#d823) — D796 slice 2: routeless vehicles change lanes by choice

@@ -1,8 +1,10 @@
 #include "network.hpp"
 #include "network_internal.hpp"
+#include "routeless.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <optional>
 
 namespace multra {
 namespace {
@@ -316,5 +318,47 @@ void keepSuccessiveChanges(const Network& network, const std::vector<KeepChain>&
         }
     }
 }
+RoutelessChangeSet routelessChanges(const Network& network, const ConnectorPathTable& paths, const RuntimeSections& table,
+                                    const std::vector<Route>& routes, const std::string& prefix) {
+    Lanes lanes(network, table);
+    std::map<std::string, std::vector<const LaneSection*>> sectionsOf; // lane id -> its sections
+    for (const auto& section : table.sections) sectionsOf[section.laneId].push_back(&section);
+    RoutelessChangeSet out;
+    std::vector<std::pair<std::string, std::vector<std::string>>> queue;
+    for (const auto& route : routes) queue.push_back({route.id, route.segmentIds});
+    std::map<std::string, std::optional<std::pair<std::string, Stretch>>> target; // section id -> first route there
+    for (std::size_t q = 0; q < queue.size(); ++q) {
+        const auto id = queue[q].first;
+        const auto stretched = lanes.stretchesOf(queue[q].second);
+        for (const auto& a : stretched) {
+            const auto& here = lanes.laneOf(a.section->laneId);
+            if (!here.link) continue;
+            for (const std::size_t j : {here.index - 1, here.index + 1}) {
+                if (j >= here.link->lanes.size()) continue; // also index 0 - 1
+                for (const auto* b : sectionsOf[here.link->lanes[j].id]) {
+                    auto [it, fresh] = target.try_emplace(b->id);
+                    if (fresh) {
+                        const auto walk = routelessFrom(network, paths, b->laneId, b->start);
+                        RouteTie tie;
+                        std::vector<std::pair<std::string, std::vector<std::string>>> made;
+                        for (const auto& chain : walk.issues.empty() ? walk.chains : std::vector<WeightedChain>{}) {
+                            auto segments = expandRouteSegments(table, chain.laneChain);
+                            const auto from = std::find(segments.begin(), segments.end(), b->id);
+                            if (from == segments.end()) { made.clear(); break; }
+                            segments.erase(segments.begin(), from);
+                            made.push_back({prefix + "/change-" + std::to_string(out.routes.size() + made.size() + 1), segments});
+                            tie.routeIds.push_back(made.back().first); tie.weights.push_back(chain.share);
+                        }
+                        if (made.empty()) continue;
+                        it->second = {made.front().first, lanes.stretchesOf(made.front().second).front()};
+                        for (auto& [routeId, segments] : made) { out.routes.push_back({routeId, segments}); queue.push_back({routeId, segments}); }
+                        if (tie.routeIds.size() > 1) out.ties.push_back(std::move(tie));
+                    }
+                    if (it->second) lanes.spansBetween(id, {a}, 0, it->second->first, {it->second->second}, 0, out.spans);
+                }
+            }
+        }
+    }
+    return out;
 }
-
+}

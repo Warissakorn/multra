@@ -193,6 +193,9 @@ struct LaneChangeSpan {
 };
 // A route that cannot reach its movement's end on its own lane (a stub): a vehicle on it is held
 // at `at` until it changes lanes, and never arrives on it.
+// D823: a routeless path's continuations after Connectors reached together; a change onto a member is
+// drawn among them by weight (route_ties.hpp). Compiled, never authored.
+struct RouteTie { std::vector<std::string> routeIds; std::vector<double> weights; bool operator==(const RouteTie&) const = default; };
 struct RouteDeadEnd {
     std::string routeId; double at{};
     bool operator==(const RouteDeadEnd&) const = default;
@@ -246,6 +249,7 @@ struct ScenarioDefinition {
     ClampRules clampRules; // M3.2.8a.1 (MERGE_CLAMPS §3, D250/D251): last again; all on by default
     RandomStreams randomStreams{}; // INPUT_STREAMS §3 (D505): last again; shared unless set
     std::vector<BranchingSpan> branchings; // D623, last again: compiled; empty without a diverge
+    std::vector<RouteTie> routeTies; // D823, last again: compiled; empty without routeless changes
     // Value equality, so callers can tell "this edit changed nothing" without serialising.
     bool operator==(const ScenarioDefinition&) const = default;
 };
@@ -301,6 +305,7 @@ struct ScenarioIndex {
     // order. `discretionary` is set only when some span exists AND some behaviour has the threshold.
     bool discretionary{};
     std::vector<std::vector<RouteLaneChange>> discretionaryOfRoute;
+    std::vector<std::size_t> tieOfRoute; // D823: index into Scenario::routeTies, SIZE_MAX for none
     std::vector<std::vector<RouteZone>> routeZones;  // parallel to Scenario::routes, in conflictZones order
     bool stopZones{};                                // any Stop line, zone or rule (D615): only then is service tracked
     std::vector<std::size_t> programOfHead;          // parallel to Scenario::signalHeads

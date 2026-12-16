@@ -421,7 +421,7 @@ a full route never changes lanes: spans are emitted from stubs only (`appendLane
    - D797: the target may be a joined stub, up to its dead end; a stub vehicle leaves only by §2's rule.
    - A discretionary change therefore never alters a destination or a movement row, and every
      compiled proportion (A40) holds.
-   - Free walk with no decision has no family, so it makes no discretionary changes.
+   - Free walk with no decision changes by [ROUTELESS_CHANGES](ROUTELESS_CHANGES.md) §2 instead (D823).
 2. **Incentive.** `a_here` is the vehicle's `followingAcceleration` behind the nearest vehicle
    ahead on its own route. `a_there` is the same behind the nearest vehicle ahead of the mapped
    position on the target route. Both use the vehicle's own speed, type and behaviour.

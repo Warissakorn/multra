@@ -83,6 +83,7 @@ acceptance records live in [plans](../plans/README.md); milestone status lives i
 | [STOP_DWELL.md](STOP_DWELL.md) | Stop dwell time: `stopDwellTime` on the driver behaviour, rest in whole ticks of at least that time, absent = today, schema 41, rows BA117–BA123 (B-8 contract, D230; implemented, D231) |
 | [OVERTAKING.md](OVERTAKING.md) | Keep to the kerb lane: `kerbLaneBias`, return/pass/undertake gains, rows BA64–BA71 (M3.4 contract, D213; slice 1 implemented, D215) |
 | [LANE_CHANGE_DISTANCE.md](LANE_CHANGE_DISTANCE.md) | Lane-change distance: mandatory changes start 200 m before a stub's dead end (Vissim standard), rows BA306–BA309 (M3.4 G6 contract, D806) |
+| [ROUTELESS_CHANGES.md](ROUTELESS_CHANGES.md) | Routeless vehicles after Vissim: the first Connector reached, ties equal (D822); lane changes by choice between routeless paths, `RouteTie` draws, rows RC1–RC4 (D823) |
 | [OVERTAKING_INCENTIVE.md](OVERTAKING_INCENTIVE.md) | Route (i): an overtaking incentive after SUMO LC2013 (desires that build over time, keep-to-kerb, remain time), keys `speedGainEagerness`…`speedGainRemainTime`, schema 90, rows BA321–BA330 (M3.4, D815–D819) |
 | [ROUTE_JOINED_LANES.md](ROUTE_JOINED_LANES.md) | Routes whose lanes join part way along: decisions follow them, changes on successive Links, a Link passed twice, rows BA312–BA320 (M3.2.8b, D809–D810, D812, D814) |
 | [SPEED_CONTROL.md](SPEED_CONTROL.md) | Curve speed on Connectors: the behaviour key, the radius, the anticipated bound, rows BA56–BA63 (M3.6 contract, D211; slice 1 implemented, D212) |

@@ -165,7 +165,7 @@ SimState stepSimulation(SimState&& state, double dt) {
         const auto changes = decideLaneChanges(scenario, index, vehicles, refs, spans, buckets, startService, startTick, &desires);
         for (const auto& [v, desire] : desires) vehicles[v].speedGain = desire;
         for (const auto& change : changes) {
-            applyLaneChange(scenario, vehicles[change.vehicle], change, startTick, startTime, events);
+            applyLaneChange(scenario, index, vehicles[change.vehicle], change, startTick, startTime, events, next.seed);
         }
         // LANE_LOCKS option B (D581): a vehicle held too long at its dead end gives up its turn.
         const bool diverted = index.missedExits && applyMissedExits(scenario, index, vehicles, refs, startTick, startTime, events);
@@ -446,7 +446,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     detail::publishMoves(next, vehicles, index, refs, moves, decisions, ran, gateHeld, speedAreas, time, dt, events); // publish.cpp
     // LATERAL §7 (D189) and MOTORCYCLES §4 (D749): sideways moves after the longitudinal step, against the
     // published bodies (D753: one call).
-    moveSideways(scenario, index, next.vehicles, startTick, time, dt, events);
+    moveSideways(scenario, index, next.vehicles, startTick, time, dt, events, next.seed);
     // The tick's start colour is headColors[h] already; only the end colour is new.
     for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) {
         const auto color = signalColorAt(scenario.signalPrograms[index.programOfHead[h]], time);

@@ -4,6 +4,7 @@
 #include "perception.hpp"
 #include "lateral.hpp"
 #include "speed_gain.hpp"
+#include "route_ties.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -159,8 +160,9 @@ std::optional<double> safeAt(const Scenario& s, const std::vector<Vehicle>& vehi
     return std::numeric_limits<double>::infinity();
 }
 }
-void recordLaneChange(const Scenario& s, Vehicle& vehicle, std::uint32_t route, double distance,
-                      std::uint64_t tick, double time, std::vector<SimEvent>& events) {
+void recordLaneChange(const Scenario& s, const ScenarioIndex& index, Vehicle& vehicle, std::uint32_t route, double distance,
+                      std::uint64_t tick, double time, std::vector<SimEvent>& events, std::uint32_t seed) {
+    route = drawRouteTie(s, index, vehicle, route, seed);
     events.emplace_back(LaneChangeEvent{time, vehicle.id, s.routes[vehicle.routeIndex].id, s.routes[route].id});
     vehicle.lastLaneChange = LastLaneChange{tick, vehicle.routeIndex};
     vehicle.speedGain = {}; // OVERTAKING_INCENTIVE §3 rule 6: LC2013's changed()
@@ -168,10 +170,10 @@ void recordLaneChange(const Scenario& s, Vehicle& vehicle, std::uint32_t route, 
     if (vehicle.desiredQuantile >= 0) vehicle.freeFlowFrom += distance - vehicle.distance; // SPEED_DECISIONS §4 (D223)
     vehicle.routeIndex = route; vehicle.distance = distance;
 }
-void applyLaneChange(const Scenario& s, Vehicle& vehicle, const LaneChange& change,
-                     std::uint64_t tick, double time, std::vector<SimEvent>& events) {
+void applyLaneChange(const Scenario& s, const ScenarioIndex& index, Vehicle& vehicle, const LaneChange& change,
+                     std::uint64_t tick, double time, std::vector<SimEvent>& events, std::uint32_t seed) {
     if (change.lateralTarget) vehicle.lateralTarget = change.lateralTarget;
-    else recordLaneChange(s, vehicle, change.route, change.distance, tick, time, events);
+    else recordLaneChange(s, index, vehicle, change.route, change.distance, tick, time, events, seed);
 }
 double mappedOnto(const RouteLaneChange& c, double at) {
     const double from = c.fromEnd - c.fromStart;
@@ -295,6 +297,7 @@ void indexLaneChanges(const Scenario& s, ScenarioIndex& index) {
     for (const auto& dead : s.routeDeadEnds)
         if (const auto r = slotOf(s, dead.routeId); r < s.routes.size()) index.deadEndOfRoute[r] = dead.at;
     index.discretionaryOfRoute.assign(s.routes.size(), {});
+    indexRouteTies(s, index); // D823
     // D459: a joined route (leadIn > 0) starts on a lane others feed; the segments leading into its
     // first one lie behind it, so a change onto it sees a vehicle still arriving there.
     index.feedersOfRoute.assign(s.routes.size(), {});

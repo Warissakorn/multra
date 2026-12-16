@@ -105,7 +105,7 @@ bool bodiesOverlap(const OccupiedSpan& a, const OccupiedSpan& b) {
 }
 void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
                    std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events,
-                   const std::vector<std::size_t>& sharing) {
+                   std::uint32_t seed, const std::vector<std::size_t>& sharing) {
     for (auto& vehicle : vehicles) vehicle.lateralSpeed = 0;
     if (std::none_of(vehicles.begin(), vehicles.end(), [](const auto& v) { return v.lateralTarget.has_value(); })) return;
     const auto refs = resolveRefs(s, vehicles, index);
@@ -195,7 +195,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         const double shift = centre - crossing->section->centre;
         vehicle.lateral += shift; *vehicle.lateralTarget += shift;
         const auto route = static_cast<std::uint32_t>(crossing->change->target);
-        recordLaneChange(s, vehicle, route, mappedOnto(*crossing->change, front), tick, time, events);
+        recordLaneChange(s, index, vehicle, route, mappedOnto(*crossing->change, front), tick, time, events, seed);
         vehicle.laneChangeTrace.back().lateral = true; // D203: the body never left its place, so no display slide
         // The tick's MovedEvent reports where the vehicle ends the tick: on its new lane.
         for (auto e = events.rbegin(); e != events.rend(); ++e)
@@ -214,9 +214,9 @@ LateralReach lateralReach(const Scenario& s, const ScenarioIndex& index, std::si
     return {at.section, at.width, r.low, r.high};
 }
 void moveSideways(const Scenario& s, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
-                  std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events) {
+                  std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events, std::uint32_t seed) {
     const auto sharing = index.lateral.sharing ? laneSharingTargets(s, index, vehicles) : std::vector<std::size_t>{};
-    if (index.lateral.on) moveLaterally(s, index, vehicles, tick, time, dt, events, sharing);
+    if (index.lateral.on) moveLaterally(s, index, vehicles, tick, time, dt, events, seed, sharing);
     clearLaneSharingTargets(vehicles, sharing);
 }
 }

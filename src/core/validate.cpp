@@ -1,3 +1,4 @@
+#include "route_ties.hpp"
 #include "missed_exit.hpp"
 #include "diffusion.hpp"
 #include "line_stop.hpp"
@@ -447,6 +448,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     // M3.2.8b: compiled lateral spans and dead ends, once the routes they name are known good.
     if (routes.size() == s.routes.size())
         for (auto& issue : laneChangeIssues(s)) issues.push_back(std::move(issue));
+    for (auto& issue : routeTieIssues(s)) issues.push_back(std::move(issue)); // D823
     for(auto& issue:routingIssues(s))issues.push_back(std::move(issue));
     validateParkingLots(s, issues); // M8.4a
     for (auto& issue : lateralScenarioIssues(s)) issues.push_back(std::move(issue)); // M3.7, D187

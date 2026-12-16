@@ -72,4 +72,16 @@ RoutelessResult routelessChains(const Network&, const std::string& linkId,
 // The same walk over a table already built for this Network (D140).
 RoutelessResult routelessChains(const Network&, const ConnectorPathTable&, const std::string& linkId,
                                 const std::vector<PlacedDecision>& decisions);
+// D823: the free walk of a vehicle that came onto `laneId` at station `arrived` by changing lanes,
+// with no placed decision: its paths from that lane on, `lane` 0, shares summing to 1.
+RoutelessResult routelessFrom(const Network&, const ConnectorPathTable&, const std::string& laneId, double arrived);
+// D823 (M3_8_CONTRACT, routeless changes): changes by choice between routeless paths. For every lane
+// section beside a stretch of a `paths` route (or of a route added here), the free walk from that
+// section's start becomes routes `<prefix>/change-k` (a group in `ties` when Connectors reached
+// together split it), and `spans` let a vehicle change onto the first of them along that section.
+// A section whose walk has an issue (a loop) gets no route and no span. Lane changes stay the
+// behaviour's to decide (D95, OVERTAKING_INCENTIVE).
+struct RoutelessChangeSet { std::vector<Route> routes; std::vector<RouteTie> ties; std::vector<LaneChangeSpan> spans; };
+RoutelessChangeSet routelessChanges(const Network&, const ConnectorPathTable&, const RuntimeSections&,
+                                    const std::vector<Route>& paths, const std::string& prefix);
 }
