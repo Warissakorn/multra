@@ -74,7 +74,7 @@ These are internal states, not probabilities in the statistical sense: they are 
 
 | LC2013 | In MULTRA |
 |---|---|
-| `anticipateFollowSpeed` with SUMO's car-following | **No leader seen:** the desired speed (SUMO: the safe stopping speed over a long lane, capped at `vMax`). **A leader seen:** `v + a·1 s` from MULTRA's own `follow`, with D183's perceived leaders, capped at the desired speed; this is SUMO's one-second branch (the comment at l. 1577–1578). MULTRA has no per-lane maximum speed. |
+| `anticipateFollowSpeed` (l. 1931–1960) | **Corrected by D819 (§5).** A leader accelerating on either lane: `v + a·1 s` from MULTRA's own `follow`, capped at the desired speed (l. 1576–1578). Otherwise SUMO's generic safe speed from `MSCFModel.cpp` (v1_29_0, l. 888–907 and 958–966), which is not Krauss-specific: stop within the gap plus the leader's braking distance, or within the lane's remaining distance. D815 had used the one-second speed for every leader. MULTRA has no per-lane maximum speed. |
 | Δt, the action step | The scenario time step. MULTRA decides every tick. |
 | `neighDist` | Distance from the vehicle to the target route's dead end, or its end. |
 | `roadSpeedFactor` | 1, SUMO's vType `speedFactor` default 1.0 (contract §3 rule 4). |
@@ -114,3 +114,46 @@ back. That is the gap LC2013's `stayOnBest` covers, so it was added (§3).
 | M2.6 template | 34,283 | 12,337 (12,336) | 1,380 = 4.03 % | 6 (1) | 45.93 → 43.35 s |
 
 A53 passes on the lab and fails on four-leg and M2.6. No value was tuned: every value is LC2013's default.
+
+## 5. Diagnosis of BA328 (D819), 2026-12-16
+
+A scratch classifier (not committed) re-ran four-leg and M2.6 (seeds 42–81, `lc1`, 3 s hold). For each change by
+choice it read the vehicle's desires before the step, and for each return within 10 s, the two changes' reasons.
+Its totals match the sweep to within 2 % (its return rule counts slightly wider).
+
+- **One pattern dominates:** keep-to-kerb, then back outward for speed: 326 of 392 returns on four-leg and 1,204 of
+  1,408 on M2.6 (with D817's rules). The outward change follows 4–10 s later (about 75 % at 6–10 s), at 200–400 m
+  before the route's end, i.e. on the approaches to the signals.
+- **At the keep-kerb change** the kerb lane's nearest vehicle is usually 50–200 m ahead, often stopped or slower.
+  **At the return** the vehicle is 30–60 m (or less) behind a stopped or slower leader on the kerb lane: it has
+  kept to the kerb onto a signal queue, and leaves it for the shorter outer one.
+- **The extra clamps on M2.6** are not near a change: every one came 10 s or more after the vehicle's last change,
+  or on a vehicle that never changed.
+
+Two mapping errors were found in D815–D817 and corrected, each cited and each with a row shown failing first:
+
+1. **Anticipated speed (BA329).** For a leader that is not accelerating, LC2013 anticipates the safe follow speed,
+   which a stopped queue 100–200 m ahead hardly lowers. D815 used `v + a·1 s` from MULTRA's following, which
+   brakes for that queue much earlier. That made the kerb lane look slow too late and the outer lane look fast
+   too early.
+2. **Keep-kerb only onto a lane that is not much slower (BA330).** LC2013's keep-right request (l. 1814–1819)
+   sits inside the branch where the kerb lane is not slower by more than 5 km/h (l. 1711–1820). Only the
+   speed-gain-right request (l. 1837) is tested on every step. D815 tested keep-kerb on every step.
+
+**After both** (`multra-lane-change-sweep … --thresholds absent,lc1 --hold 3`):
+
+| project | changes by choice | returns | clamps (absent) |
+|---|---|---|---|
+| lane-change lab | 23,261 | 197 = 0.85 % | 0 (0) |
+| four-leg-signalised | 8,518 | 316 = 3.71 % | 0 (0) |
+| M2.6 template | 32,917 | 1,203 = 3.65 % | 11 (1) |
+
+The corrections change little: the pattern stays. At the keep-kerb moment the queue is still far enough that both
+LC2013 speeds see a free kerb lane, and its keep-right desire is built over the long upstream Link. The only
+queue-aware rules in LC2013 are strategic (lane `occupation` for the route's best lanes, l. 1322–1324), not
+tactical, so no LC2013 rule left out covers the pattern. M2.6's clamps rose from 6 to 11 with the corrections;
+like the earlier ones, none is within 10 s of a change.
+
+**Conclusion:** with LC2013's rules as written and its defaults, A53's 1 % cap fails on the two signalised projects
+because of kerb-keeping onto signal queues. Whether that cap applies to signal approaches, or the keys stay off,
+is the owner's decision. No value was tuned.

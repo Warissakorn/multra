@@ -11,9 +11,13 @@
 namespace multra {
 // §2: the keys' ranges and completeness at `path`.<key>; empty when the behaviour carries none.
 std::vector<ValidationIssue> speedGainIssues(const DriverBehaviour&, const std::string& path);
-// §3 rule 1: the speed LC2013 anticipates on a lane -- the desired speed with no leader seen, else
-// the speed one second of the vehicle's own following acceleration `a` gives, within [0, desired].
-double anticipatedSpeed(double speed, double acceleration, double desiredSpeed, bool leaderSeen);
+// §3 rule 1 (D819): the speed LC2013 anticipates on a lane (anticipateFollowSpeed). With an accelerating
+// leader on either lane, `oneSecondSpeed` (v + a·1 s). Otherwise SUMO's safe speed (MSCFModel, onInsertion):
+// stopping within the gap less `minGap` plus the leader's braking distance, or within `remain` with no leader,
+// at `decel` after `headway`. Always within [0, desiredSpeed].
+struct Anticipation { double desiredSpeed{}, decel{}, headway{}, minGap{}; };
+double anticipatedSpeed(const Anticipation&, double oneSecondSpeed, double remain, const std::optional<Leader>& leader,
+                        bool acceleratingLeader);
 // The thresholds (§3): outward 0.2 / speedGainEagerness, kerb that over speedGainKerbFactor, both
 // infinite when the eagerness is 0; keep-kerb the kerb one with the eagerness taken as 1 there.
 struct SpeedGainThresholds { double out{}, kerb{}, keep{}; };
@@ -24,18 +28,18 @@ double relativeSpeedGain(double here, double there);
 double updateOutward(double desire, double here, double there, double dt);
 // §3 rule 4: the kerb desire and the keep-kerb desire after one step. `freeSeconds` is T_free and
 // `keepThreshold` SpeedGainThresholds::keep.
-struct KerbStep { double kerb{}, keep{}; };
+struct KerbStep { double kerb{}, keep{}; bool notSlower{}; }; // notSlower: the branch keep-kerb may change in (D819)
 KerbStep updateKerb(double kerb, double keep, double here, double there, double speed, double freeSeconds,
                     double keepThreshold, double dt);
 // §3 rule 4: T_acc = 7 max(1, v), LC2013's legacy acceptance time with road speed factor 1.
 double keepKerbAcceptanceTime(double speed);
 // One side's first holding span: the speed anticipated there, the distance D the vehicle can stay
 // on the target, the target's nearest leader, and whether the target is a stub (D is to its dead end).
-struct SpeedGainSide { double there{}, remain{}; std::optional<Leader> leader; bool stub{}; };
+struct SpeedGainSide { double there{}, remain{}; std::optional<Leader> leader; bool stub{}; double here{}; }; // `here`: this lane, as anticipated for this side (D819)
 // §3 rules 3-5 for one tick: the updated desires, and which sides are candidates. `kerb` is tried
 // before `out` (rule 5's priority; both kerb candidates are the same span). An absent side is not updated.
 struct SpeedGainStep { SpeedGainDesire desire; bool kerb{}, out{}; };
 SpeedGainStep stepSpeedGain(SpeedGainDesire, const DriverBehaviour&, double comfortableDeceleration, double speed,
-                            double desiredSpeed, double here, const std::optional<SpeedGainSide>& out,
+                            double desiredSpeed, const std::optional<SpeedGainSide>& out,
                             const std::optional<SpeedGainSide>& kerb, double dt);
 }

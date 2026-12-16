@@ -34,7 +34,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
 - **Next milestone (D796):** routeless vehicles circle a loop; read PTV's manual first.
-- **Owner (D806–D818):** K items 8 and 10 passed on #181. Route (i) built after LC2013, off in shipped data (D815–D817); A53 passes on the lab only. Keys off (D818); BA328 diagnosis next; K item 11 on #182.
+- **Owner (D806–D819):** K items 8 and 10 passed on #181. Route (i) built after LC2013, off in shipped data (D815–D817); A53 passes on the lab only. Keys off (D818). BA328 diagnosed (D819): kerb-keeping onto signal queues. Ask: A53's cap on signal approaches.
 
 ## Owner (Windows sheet, in order)
 

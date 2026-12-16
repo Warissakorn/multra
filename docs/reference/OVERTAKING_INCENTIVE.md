@@ -58,12 +58,14 @@ For each side, the vehicle takes the first span on that side that holds here, in
 does, that side is not updated.
 
 1. **Speeds.** For each of the two lanes, the speed LC2013 anticipates there (`anticipateFollowSpeed`):
-   - **No leader seen:** v_d. LC2013 then takes the safe stopping speed over the lane's remaining distance,
-     capped at `vMax`, and that is `vMax` on any lane long enough to change for speed onto.
-   - **A leader seen:** max(0, min(v_d, v + a·1 s)), where a is the acceleration D95 already computes for
-     that lane. LC2013 uses this one-second car-following speed when a leader is accelerating ("comparing
-     speeds for the near future (1s)"). MULTRA uses it for every leader, because LC2013's other branch,
-     Krauss's safe speed, belongs to a car-following model MULTRA does not have.
+   - **A leader accelerating on either lane:** on both lanes, max(0, min(v_d, v + a·1 s)), where a is the
+     acceleration D95 already computes for that lane ("comparing speeds for the near future (1s)").
+   - **Otherwise (D819):** SUMO's generic safe speed, `maximumSafeFollowSpeed`/`maximumSafeStopSpeed` with
+     `onInsertion` (MSCFModel.cpp l. 888–907, 958–966): v = −b·τ + √((b·τ)² + 2·b·G), within [0, v_d]. With a
+     leader seen, G = max(0, s − standstill) + v_leader² / (2·b); with none, G is the distance left on the lane
+     (to the target's dead end or route end; for this lane, its route end). b is the type's comfortable
+     deceleration (the leader's taken as the vehicle's own), τ the behaviour's following time. D815 used the
+     one-second speed for every leader; that was a mapping error, since this branch is not Krauss-specific.
    - D95's accelerations use perceived leaders under forward perception keys (D183), and the D448 and D797
      filters.
    - v_d is the vehicle's desired speed. MULTRA has no per-lane maximum speed, so both lanes are capped at v_d.
@@ -74,7 +76,8 @@ does, that side is not updated.
    - otherwise: gainOut += Δt·g.
 4. **Kerb update:**
    - if v_here − 5/3.6 > v_there: gainKerb ×= 0.5^Δt;
-   - otherwise: gainKerb += Δt·g, and keepKerb −= Δt·θ_kerb·(T_free / T_acc) / 5 s.
+   - otherwise: gainKerb += Δt·g, and keepKerb −= Δt·θ_kerb·(T_free / T_acc) / 5 s. Only in this branch may
+     keep-kerb change the lane (LC2013 l. 1814–1819 sit inside it; D819).
    - T_acc = 7·max(1, v). This is LC2013's legacy acceptance time, with SUMO's road speed factor taken as 1,
      the vType default `speedFactor` 1.0.
    - T_free = min(T_acc, G / v_d), where G = max(0, D − v_d² / (2·comfortableDeceleration)).
@@ -86,7 +89,7 @@ does, that side is not updated.
    the stub check (D797), the conflict-area check and `lateralStart`. The candidates are:
    - **outward**, when gainOut > θ_out, g > 0 and D / max(0.1, v) > `speedGainRemainTime`;
    - **kerb for speed**, when gainKerb > θ_kerb and D / max(0.1, v) > `speedGainRemainTime`;
-   - **kerb by keep-kerb**, when keepKerb·`kerbEagerness` < −θ_kerb.
+   - **kerb by keep-kerb**, when keepKerb·`kerbEagerness` < −θ_kerb and the kerb lane is not slower by more than 5/3.6 m/s (rule 4).
 
    Choose by this priority:
    1. kerb by keep-kerb;
@@ -115,6 +118,8 @@ Left out of LC2013, and why (evidence §3):
 | BA326 | As BA324, run on | It passes the slow car, and is back on the kerb lane after the pass, at least 5 s after its keep-kerb desire starts to build (KEEP_RIGHT_TIME), and before the Link's end. Its desires were 0 just after each change |
 | BA327 | A53's stream: 200 m two-lane road, 1100 and 700 veh/h, 300 s, seeds 42–81, LC2013 defaults | Changes by choice > 0; returns within 10 s ≤ 1 % of them; no clamps |
 | BA328 | four-leg-signalised and M2.6, seeds 42–81, LC2013 defaults on their behaviours (sweep tool) | Returns within 10 s ≤ 1 %; no clamps. A measurement in evidence, not a ctest |
+| BA329 | `anticipatedSpeed` behind a stopped and a moving leader, with no leader on a short and a long lane, and with an accelerating leader (D819) | The safe speed −b·τ + √((b·τ)² + 2·b·G) with rule 1's G, capped at v_d; the one-second speed when a leader accelerates |
+| BA330 | `stepSpeedGain` with keep-kerb past its threshold, the kerb lane 15 m/s slower, then as fast (D819) | No kerb candidate onto the slower lane; a kerb candidate onto the free one |
 
 BA324–BA327 must be shown to fail before the code exists: with the keys unknown, the fixtures make no
 change by choice.

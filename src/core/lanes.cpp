@@ -432,10 +432,16 @@ std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex
             appendVehicleSpans(moved, s, index, placed, {c.route, refs[v].type, refs[v].behaviour});
         };
         if (behaviour.speedGainEagerness) { // OVERTAKING_INCENTIVE §3 (D815): SUMO LC2013's desires
-            const auto speedOn = [&](const Around& near, double a) {
-                return anticipatedSpeed(vehicle.speed, a, vehicle.desiredSpeed,
-                                        perceivesAhead(sight) ? !near.ahead.empty() : near.leader.has_value());
+            const auto leaderOf = [&](const Around& near) { // the nearest seen, perceived under forward keys (D183)
+                return perceivesAhead(sight) ? (near.ahead.empty() ? std::nullopt : std::optional<Leader>(near.ahead.front().leader)) : near.leader;
             };
+            const auto endOf = [&](std::size_t t) {
+                const auto& last = index.parts[t].back();
+                return std::isfinite(index.deadEndOfRoute[t]) ? index.deadEndOfRoute[t]
+                    : s.routes[t].circuit ? std::numeric_limits<double>::infinity() : last.start + last.length;
+            };
+            const Anticipation anticipation{vehicle.desiredSpeed, type.comfortableDeceleration, behaviour.followingTime, behaviour.standstillDistance};
+            const auto hereLeader = leaderOf(hereNear);
             struct Side { const RouteLaneChange* change; double at; Around near; };
             std::optional<Side> sides[2]; // outward, kerb: the first span holding here on each
             for (const auto& change : options)
@@ -447,14 +453,16 @@ std::vector<LaneChange> decideLaneChanges(const Scenario& s, const ScenarioIndex
             for (int k = 0; k < 2; ++k)
                 if (sides[k]) {
                     const auto t = sides[k]->change->target;
-                    const auto& last = index.parts[t].back();
-                    const double end = std::isfinite(index.deadEndOfRoute[t]) ? index.deadEndOfRoute[t]
-                        : s.routes[t].circuit ? std::numeric_limits<double>::infinity() : last.start + last.length;
-                    in[k] = SpeedGainSide{speedOn(sides[k]->near, acceleration(sides[k]->near)), end - sides[k]->at,
-                                          sides[k]->near.leader, std::isfinite(index.deadEndOfRoute[t])};
+                    const auto thereLeader = leaderOf(sides[k]->near);
+                    // D819: LC2013 l. 1576-1582, the one-second branch on both lanes when either leader accelerates.
+                    const bool accelerating = (hereLeader && hereLeader->acceleration > 0) || (thereLeader && thereLeader->acceleration > 0);
+                    const double remain = endOf(t) - sides[k]->at;
+                    in[k] = SpeedGainSide{anticipatedSpeed(anticipation, vehicle.speed + acceleration(sides[k]->near), remain, thereLeader, accelerating),
+                                          remain, sides[k]->near.leader, std::isfinite(index.deadEndOfRoute[t]),
+                                          anticipatedSpeed(anticipation, vehicle.speed + here, endOf(route) - front, hereLeader, accelerating)};
                 }
             const auto step = stepSpeedGain(vehicle.speedGain, behaviour, type.comfortableDeceleration, vehicle.speed,
-                                            vehicle.desiredSpeed, speedOn(hereNear, here), in[0], in[1], s.timeStep);
+                                            vehicle.desiredSpeed, in[0], in[1], s.timeStep);
             if (desires) desires->push_back({v, step.desire});
             std::optional<LaneChange> chosen;
             if (step.kerb) chosen = admitted(*sides[1]->change, sides[1]->at, sides[1]->near);

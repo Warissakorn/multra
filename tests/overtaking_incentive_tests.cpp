@@ -9,6 +9,8 @@
 #include "../src/project/run.hpp"
 #include <algorithm>
 #include <map>
+#include <cmath>
+#include "../src/core/speed_gain.hpp"
 using namespace multra;
 // Route (i), docs/reference/OVERTAKING_INCENTIVE.md (D815): rows BA322-BA327, SUMO LC2013's speed-gain
 // and keep-right desires in place of D95's one-tick threshold.
@@ -177,4 +179,27 @@ TEST(overtakingincentive, ba322_the_keys_round_trip_at_schema_90_and_are_refused
         }
         CHECK(refused);
     }
+}
+
+TEST(overtakingincentive, ba329_the_anticipated_speed_is_lc2013s_safe_speed) { // BA329 (D819)
+    const Anticipation a{20, 3, 1, 2}; // desired 20 m/s, decel 3 m/s², headway 1 s, minGap 2 m
+    const auto safe = [](double g) { return -3.0 + std::sqrt(9.0 + 2 * 3.0 * g); }; // -bτ + sqrt((bτ)² + 2bg)
+    const auto near = [](double x, double y) { return std::abs(x - y) < 1e-9; };
+    CHECK(near(anticipatedSpeed(a, 19, INFINITY, Leader{42, 0, 0}, false), safe(40)));           // a stopped queue 42 m ahead
+    CHECK(near(anticipatedSpeed(a, 19, INFINITY, Leader{22, 10, 0}, false), safe(20 + 100.0 / 6))); // plus its braking distance
+    CHECK(anticipatedSpeed(a, 19, INFINITY, Leader{500, 0, 0}, false) == 20);                    // far: the desired speed
+    CHECK(near(anticipatedSpeed(a, 19, 30, std::nullopt, false), safe(30)));                     // no leader: stop within the lane
+    CHECK(anticipatedSpeed(a, 19, INFINITY, std::nullopt, false) == 20);
+    CHECK(anticipatedSpeed(a, 25, INFINITY, Leader{42, 0, 0}, true) == 20); // accelerating: one second ahead, capped
+    CHECK(anticipatedSpeed(a, 5, INFINITY, Leader{42, 0, 0}, true) == 5);
+}
+
+TEST(overtakingincentive, ba330_no_keep_kerb_change_onto_a_much_slower_lane) { // BA330 (D819)
+    // LC2013 l. 1711-1820: the keep-right request sits in the branch where the kerb lane is not slower by more
+    // than 5 km/h, so a desire built earlier does not move the vehicle onto a lane that has since slowed.
+    DriverBehaviour b; b.speedGainEagerness = 1;
+    const SpeedGainSide slowKerb{5, 1000, std::nullopt, false, 20}, freeKerb{20, 1000, std::nullopt, false, 20};
+    const SpeedGainDesire built{0, 0, -10}; // keep-kerb far past its threshold
+    CHECK(!stepSpeedGain(built, b, 3, 20, 20, std::nullopt, slowKerb, 0.1).kerb);
+    CHECK(stepSpeedGain(built, b, 3, 20, 20, std::nullopt, freeKerb, 0.1).kerb); // the forcing
 }
