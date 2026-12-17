@@ -143,9 +143,11 @@ SimState stepSimulation(SimState&& state, double dt) {
     admitAtGates(next, vehicles, startTick, startTime);
     // A station at the source is recognized before the first lane-change/motion decision.
     bool decided = false;
+    // D824: a lap's jump clears the passed list, so each decision is met at most once per tick here.
     if(!scenario.routeDecisions.empty())for(auto& vehicle:vehicles)
-        while(const auto* decision=nextRouteDecision(scenario,vehicle)) {
-            if(vehicle.distance<decision->at-1e-9)break;
+        for(std::size_t met=0;met<scenario.routeDecisions.size();++met) {
+            const auto* decision=nextRouteDecision(scenario,index,vehicle);
+            if(!decision || vehicle.distance<decision->at-1e-9)break;
             applyRouteDecision(scenario,vehicle,*decision,startTime,next.seed,next.randomState,events);
             decided = true;
         }
@@ -428,7 +430,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     // A newly recognized route starts at a tick boundary. Never move onto its unknown
     // suffix under the previous route's safety checks; keep speed, recognize at the line.
     if(!scenario.routeDecisions.empty())for(std::size_t v=0;v<vehicles.size();++v)
-        if(const auto* decision=nextRouteDecision(scenario,vehicles[v]))
+        if(const auto* decision=nextRouteDecision(scenario,index,vehicles[v]))
             moves[v].distance=std::min(moves[v].distance,std::max(0.,decision->at-vehicles[v].distance));
     // Phase 2: requests resolved across all candidates at once -- the swept check and shared
     // receiving space. A cap only ever shortens a move.

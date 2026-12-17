@@ -28,7 +28,7 @@ void publishMoves(SimState& next, std::vector<Vehicle>& vehicles, const Scenario
         // The working copy is not read after this vehicle is published, so its lists move rather
         // than copy; its scalars (id, times, desired speed) stay readable below. The pending decision
         // is found first, because it reads the passed-decision list.
-        const auto* decision = scenario.routeDecisions.empty() ? nullptr : nextRouteDecision(scenario, vehicle);
+        const auto* decision = scenario.routeDecisions.empty() ? nullptr : nextRouteDecision(scenario, index, vehicle);
         const double startDistance = vehicle.distance;
         auto moved = std::move(vehicle);
         moved.distance += move.distance; moved.speed = move.speed;

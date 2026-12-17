@@ -61,7 +61,8 @@ allocations are provisional; their rates conserve the source total and lane shar
 A provisional suffix is not a selected destination. Legacy decisions alone still
 split source periods at their scheduled-time breakpoints.
 
-All alternatives share the same physical prefix through the line. A point beyond
+All alternatives share the same physical prefix through the line, except a choice that lands at
+another station (`toAt`, laps: [ROUTELESS_CHANGES](ROUTELESS_CHANGES.md) §3, D824). A point beyond
 an alternative's departure from the Link is blocked. A line inside an active conflict
 zone (from its wait/entry line through its exit) is refused, preserving admission. Lateral spans on the decision
 Link begin no earlier than the recognition station, on both source and target lanes.

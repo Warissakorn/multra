@@ -1,4 +1,5 @@
 #include "route_ties.hpp"
+#include "laps.hpp"
 #include "missed_exit.hpp"
 #include "diffusion.hpp"
 #include "line_stop.hpp"
@@ -269,7 +270,6 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         const auto& ids = s.routes[i].segmentIds;
         const auto p = "routes[" + std::to_string(i) + "].segmentIds";
         if (ids.empty()) add("EMPTY_ROUTE", p);
-        if (std::set<std::string>(ids.begin(), ids.end()).size() != ids.size()) add("UNSUPPORTED_ROUTE_CYCLE", p);
         double routeLength = 0;
         for (std::size_t j = 0; j < ids.size(); ++j) {
             const auto segment = segments.find(ids[j]);
@@ -449,6 +449,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     if (routes.size() == s.routes.size())
         for (auto& issue : laneChangeIssues(s)) issues.push_back(std::move(issue));
     for (auto& issue : routeTieIssues(s)) issues.push_back(std::move(issue)); // D823
+    for (auto& issue : lapRouteIssues(s)) issues.push_back(std::move(issue)); // D824
     for(auto& issue:routingIssues(s))issues.push_back(std::move(issue));
     validateParkingLots(s, issues); // M8.4a
     for (auto& issue : lateralScenarioIssues(s)) issues.push_back(std::move(issue)); // M3.7, D187

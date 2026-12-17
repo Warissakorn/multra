@@ -1,10 +1,10 @@
-# Routeless vehicles: Connectors and lane changes by choice (D796, D822–D823)
+# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D824)
 
 **Implemented; not validated.** A vehicle input on a Link with no route runs as Vissim's vehicles without a
 route do ([evidence](../evidence/vissim-routeless.md), D821). The compile expansion is in
 [SIMULATION](SIMULATION.md) ("Legacy routeless inputs"). Rows: `tests/routeless_tests.cpp` (D822) and
-`tests/routeless_change_tests.cpp` RC1–RC4 (D823). Laps round a loop are slice 3 (D796), still refused
-(`ROUTELESS_CYCLE`).
+`tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824). Laps round a loop
+are slice 3 (D796): core runs lap routes (§3); the compile still refuses a loop (`ROUTELESS_CYCLE`).
 
 ## 1. Which Connector (D822)
 
@@ -45,3 +45,24 @@ change is mandatory and no routeless path has a dead end.
     `DUPLICATE_ID` or `INVALID_SHARE` at `routeTies[i]`.
 - **The decision to change** is the behaviour's, unchanged: D95 or LC2013, with their safety tests. The
   incentive compares vehicles only, so it does not weigh the Connector each lane leads to.
+
+## 3. Laps (D824–)
+
+A routeless vehicle on a loop draws at every pass, so the number of laps has no bound (Vissim states none).
+Core carries it on a **lap route**: the lead-in, then the lap three times, as D165's circuit holds its lap.
+
+**Core (D824).**
+- A route may drive a section more than once. It runs while nothing on its sections is read once per route.
+  Signal heads, speed decisions and areas, priority rules, conflict zones, lane-change spans, parking lots,
+  the lateral switch and a circuit flag are still read once, so a lap route touching any of them reports
+  `UNSUPPORTED_ROUTE_CYCLE`. The owner chose to lift these one at a time, each with its own D-row and rows.
+- A routing choice may carry `toAt`: the vehicle lands at `toAt` on the target, at `distance − at + toAt`.
+  It is valid when, back from both stations over the longest vehicle type, the two routes hold the same
+  segments at the same offset (`ROUTING_PREFIX_MISMATCH` otherwise), and `toAt` lies outside the target's
+  conflict areas. A choice back onto its own route lands behind `at` (`INVALID_POSITION` otherwise).
+- The jump clears the passed decisions and the display traces, and moves `freeFlowFrom` with the vehicle, so
+  the free-flow time counts the lap driven again.
+- A decision with `repeats` draws afresh at each passage: under `perInput` its hash takes the vehicle's
+  identity and the tick it is met. Under shared streams every draw is already fresh.
+- The tick's opening pass applies each decision at most once per vehicle, so jumps cannot loop within a tick.
+- `nextRouteDecision` reads a per-route list sorted by station (`ScenarioIndex::decisionsOfRoute`).

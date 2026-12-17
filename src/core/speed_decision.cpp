@@ -47,7 +47,8 @@ double quantileOf(const Vehicle& v, const VehicleType& type) {
 double freeFlowTime(const Vehicle& v, double routeLength, double leadIn) {
     // D459: the plain form counts a joined route's lead-in; the piecewise one already carries it
     // across a change (freeFlowFrom, D223).
-    if (v.desiredQuantile < 0) return (leadIn > 0 ? routeLength + leadIn : routeLength) / v.desiredSpeed;
+    // D824: freeFlowFrom is 0 here unless a lap was driven again, which then counts (negative after a jump back).
+    if (v.desiredQuantile < 0) return ((leadIn > 0 ? routeLength + leadIn : routeLength) - v.freeFlowFrom) / v.desiredSpeed;
     return v.freeFlowSoFar + (routeLength - v.freeFlowFrom) / speedInForce(v);
 }
 std::vector<ValidationIssue> speedDecisionIssues(const Scenario& s) {

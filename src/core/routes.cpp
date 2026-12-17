@@ -3,6 +3,7 @@
 #include "speed_area.hpp"
 #include "conflicts.hpp"
 #include "lanes.hpp"
+#include "routing.hpp"
 #include "detail.hpp"
 #include "lateral.hpp"
 #include "join_anticipation.hpp"
@@ -186,6 +187,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     index.w99Cc1Curve = std::any_of(scenario.behaviours.begin(), scenario.behaviours.end(),
                                     [](const auto& b) { return b.w99 && !b.w99->cc1Curve.empty(); });
     indexLaneChanges(scenario, index);
+    indexRouteDecisions(scenario, index); // D824
     if (!scenario.parkingLots.empty()) { // M8.4a: which lot each gate route ends at
         index.lotOfRoute.assign(scenario.routes.size(), SIZE_MAX);
         for (std::size_t k = 0; k < scenario.parkingLots.size(); ++k)

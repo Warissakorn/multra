@@ -196,19 +196,17 @@ struct LaneChangeSpan {
 // D823: a routeless path's continuations after Connectors reached together; a change onto a member is
 // drawn among them by weight (route_ties.hpp). Compiled, never authored.
 struct RouteTie { std::vector<std::string> routeIds; std::vector<double> weights; bool operator==(const RouteTie&) const = default; };
-struct RouteDeadEnd {
-    std::string routeId; double at{};
-    bool operator==(const RouteDeadEnd&) const = default;
-};
-// Compiled station routing. Alternatives share the exact physical prefix through `at`.
+struct RouteDeadEnd { std::string routeId; double at{}; bool operator==(const RouteDeadEnd&) const = default; };
+// Compiled station routing. Alternatives share the exact physical prefix through `at`; one with `toAt` lands
+// there instead, its body on the same segments (D824, laps). `repeats`: drawn afresh at every passage.
 struct RoutingChoice {
-    std::string routeId; double weight{}; std::vector<double> intervalWeights;
+    std::string routeId; double weight{}; std::vector<double> intervalWeights; std::optional<double> toAt;
     bool operator==(const RoutingChoice&) const = default;
 };
 struct RouteDecision {
     std::string id, fromRouteId; double at{};
     std::vector<VolumeInterval> intervals; // only start/end are used
-    std::vector<RoutingChoice> choices;
+    std::vector<RoutingChoice> choices; bool repeats{};
     bool operator==(const RouteDecision&) const = default;
 };
 // M3.3.2b (D127), COMPILED from Link/Connector behaviour-type assignments, never authored: the
@@ -306,6 +304,7 @@ struct ScenarioIndex {
     bool discretionary{};
     std::vector<std::vector<RouteLaneChange>> discretionaryOfRoute;
     std::vector<std::size_t> tieOfRoute; // D823: index into Scenario::routeTies, SIZE_MAX for none
+    std::vector<std::vector<std::size_t>> decisionsOfRoute; // D824: Scenario::routeDecisions by route, by `at`
     std::vector<std::vector<RouteZone>> routeZones;  // parallel to Scenario::routes, in conflictZones order
     bool stopZones{};                                // any Stop line, zone or rule (D615): only then is service tracked
     std::vector<std::size_t> programOfHead;          // parallel to Scenario::signalHeads
@@ -402,7 +401,7 @@ struct Vehicle : PendingVehicle {
     FollowingMode mode{FollowingMode::free};
     std::optional<LastLaneChange> lastLaneChange;
     std::vector<LaneChangeTrace> laneChangeTrace;
-    std::vector<std::string> passedDecisions; // one selection per passage; routes cannot cycle
+    std::vector<std::string> passedDecisions; // one selection per passage; cleared by a lap's jump (D824)
     // W74.md §7 / PERCEPTION §5: the previous applied decision's W74 regime and sign;
     // written only at publish, cleared when an applied decision has no W74 state.
     std::optional<W74State> w74State;

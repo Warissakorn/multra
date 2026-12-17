@@ -160,8 +160,8 @@ TEST(core, input_validation) {
     test::throws([&] { createSimulation(s, 1); }, "OFF_TIME_GRID");
     s = test::straight(); s.routes[0].segmentIds.push_back("missing");
     test::throws([&] { createSimulation(s, 1); }, "DISCONNECTED_ROUTE");
-    s.routes[0].segmentIds = {"road", "road"};
-    test::throws([&] { createSimulation(s, 1); }, "UNSUPPORTED_ROUTE_CYCLE");
+    s.routes[0].segmentIds = {"road", "road"}; // D824: a lap route may repeat a section; this one is not joined
+    test::throws([&] { createSimulation(s, 1); }, "DISCONNECTED_ROUTE");
     s = test::straight(); s.segments = {{"road", 10, {"exit"}}, {"other", 10, {"exit"}}, {"exit", 10, {}}};
     test::throws([&] { createSimulation(s, 1); }, "UNSUPPORTED_MERGE");
     s.segments = {{"road", 10, {"exit"}}, {"exit", 10, {}}}; s.routes = {{"route", {"exit"}}};
