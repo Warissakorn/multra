@@ -301,3 +301,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D830](RECORD.md#d830) — Routeless vehicles change lanes by choice inside a loop
 - [D831](RECORD.md#d831) — A conflict zone past a lap route's jump needs no room before the route's end
 - [D832](RECORD.md#d832) — D796 closes on the owner's pass: routeless vehicles circle a loop
+- [D833](RECORD.md#d833) — Sources for lane-change time and angle gathered; no value adopted

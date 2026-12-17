@@ -123,6 +123,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [reduced-speed-areas.md](reduced-speed-areas.md) | B-6 slice 2: reduced-speed areas — 2026-10-17 | D224, D225 |
 | [lane-swap.md](lane-swap.md) | Swapping pair at shared dead ends: the rear one yields — 2026-10-16 | D207 |
 | [lane-change-duration.md](lane-change-duration.md) | M3.4 slice 1: lane-change duration evidence — 2026-10-16 | D204, D206 |
+| [lane-change-time-sources.md](lane-change-time-sources.md) | Lane-change time and angle: sources (NHTSA 2004, SUMO) for the owner's K item 11 review — 2026-12-17 | D833 |
 | [lateral-display.md](lateral-display.md) | M3.7 slice 4: lateral display evidence — 2026-10-16 | D180, D203 |
 | [lateral-zones.md](lateral-zones.md) | M3.7 slice 3b: zone occupancy by span evidence — 2026-10-16 | D188, D202 |
 | [lateral-motion.md](lateral-motion.md) | M3.7 slice 3a: lateral motion, admission and crossing evidence — 2026-10-15 | D180, D189 |
