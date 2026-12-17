@@ -13,7 +13,7 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 **Package for the next sitting: #188** ([run](https://github.com/Warissakorn/multra/actions/runs/49999022481),
 `c14846e`; built 2026-12-17, both jobs passed): #187 plus D831 (a conflict area at a ring merge runs). On it, K item 11
-and item 12's merge area (session file `k12-loop-one-lane-ca`).
+(open) and item 12's merge area (passed).
 **Previous: #187** ([run](https://github.com/Warissakorn/multra/actions/runs/49970508163),
 `3b69bd1` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-17, both jobs passed, artifact `multra-windows-x64`): #185 plus
 D824–D830 (vehicles with no route go round a loop, drawing at every pass, and change lanes by choice in it). On it,
@@ -347,4 +347,5 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    Answered 2026-12-17 on #187 (with the session's files `k12-loop-one-lane` and `k12-loop-two-lanes`):
    one lane, "รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก ผ่าน"; at the merge, "รถในวงรอ แต่ไม่ได้ตั้ง conflict
    area มา และเมื่อตั้ง CA แล้วไม่สามารถ run ได้" (`CONFLICT_SINK_TOO_CLOSE`, fixed by D831, package #188); two
-   lanes, "ผ่าน". Open: the conflict area at the ring merge on #188.
+   lanes, "ผ่าน". On #188 with `k12-loop-one-lane-ca` (2026-12-17): "ผ่าน รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก
+   และรถที่อยู่ในวงรอ". Item 12 passed; D796 closed (D832).
