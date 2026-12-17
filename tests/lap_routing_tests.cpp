@@ -202,3 +202,31 @@ TEST(laprouting, the_priority_line_counter_counts_every_lap) {
     CHECK(row.minorCrossed == static_cast<std::uint64_t>(passes));
     CHECK(row.excluded == 0);
 }
+// D828: lane changes between two lap routes. On a two-lane ring a car meets a car standing at a red head
+// on its lane after its first lap's jump, changes to the other lane by choice and goes round.
+TEST(laprouting, a_car_changes_lanes_on_a_later_lap) {
+    auto s = test::straight();
+    s.segments = {{"a1", 100, {"a2"}}, {"a2", 100, {"a1"}}, {"b1", 100, {"b2"}}, {"b2", 100, {"b1"}}};
+    s.routes = {{"A", {"a1", "a2", "a1", "a2", "a1", "a2"}}, {"B", {"b1", "b2", "b1", "b2", "b1", "b2"}}};
+    s.inputs.clear();
+    for (auto& b : s.behaviours) { b.discretionaryLaneChangeThreshold = 0.5; b.acceptedDecelerationTrailingVehicle = 1; }
+    s.laneChanges = {{"A", "B", 0, 600, 0, 600}, {"B", "A", 0, 600, 0, 600}};
+    s.routeDecisions = {{"lapA", "A", 450, {}, {{"A", 1, {}, 250.0}}}, {"lapB", "B", 450, {}, {{"B", 1, {}, 250.0}}}};
+    s.signalHeads = {{"head", "a2", 50, "p"}}; // at 150, 350 and 550 on A
+    s.signalPrograms = {{"p", 0, {{120, SignalColor::red}}}};
+    CHECK(validateScenario(s).empty());
+    auto state = test::withVehicles(s, {{1, "A", 349, 0}, {2, "A", 440, 10}});
+    bool lapped = false, changedAfter = false;
+    while (state.tick < totalTicks(*state.scenario)) {
+        state = stepSimulation(state);
+        CHECK(!any(state, [](const auto& e) { return std::holds_alternative<SafetyClampEvent>(e); }));
+        for (const auto& e : state.events) {
+            if (const auto* r = std::get_if<RoutingEvent>(&e); r && r->vehicleId == 2) lapped = true;
+            if (const auto* c = std::get_if<LaneChangeEvent>(&e); c && c->vehicleId == 2 && lapped) changedAfter = true;
+        }
+    }
+    CHECK(lapped && changedAfter);
+    const auto two = std::find_if(state.vehicles.begin(), state.vehicles.end(), [](const auto& v) { return v.id == 2; });
+    CHECK(two != state.vehicles.end());
+    CHECK(two->distance >= 250 - 1e-9 && two->distance <= 450 + 1e-9);
+}

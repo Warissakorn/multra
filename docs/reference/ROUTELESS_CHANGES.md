@@ -1,9 +1,9 @@
-# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D827)
+# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D828)
 
 **Implemented; not validated.** A vehicle input on a Link with no route runs as Vissim's vehicles without a
 route do ([evidence](../evidence/vissim-routeless.md), D821). The compile expansion is in
 [SIMULATION](SIMULATION.md) ("Legacy routeless inputs"). Rows: `tests/routeless_tests.cpp` (D822) and
-`tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824–D827). Laps round a loop
+`tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824–D828). Laps round a loop
 are slice 3 (D796): core runs lap routes (§3); the compile still refuses a loop (`ROUTELESS_CYCLE`).
 
 ## 1. Which Connector (D822)
@@ -53,7 +53,8 @@ Core carries it on a **lap route**: the lead-in, then the lap three times, as D1
 
 **Core (D824).**
 - A route may drive a section more than once. It runs while nothing on its sections is read once per route.
-  Lane-change spans, parking lots, the lateral switch and a circuit flag are still read once, so a lap route touching any of them reports `UNSUPPORTED_ROUTE_CYCLE`. The owner chose to
+  A stub (a route with a dead end, or a span to or from one), parking lots, the lateral switch and a circuit
+  flag are still read once (lane swaps and the lateral clear test find a lane by its first part on a route), so a lap route touching any of them reports `UNSUPPORTED_ROUTE_CYCLE`. The owner chose to
   lift these one at a time, each with its own D-row and rows.
 - Signal heads and speed decisions are met once per pass over their segment, as speed areas already were
   (D825): a lap route meets them on every lap, a circuit on every copy, any other route once.
@@ -62,6 +63,8 @@ Core carries it on a **lap route**: the lead-in, then the lap three times, as D1
 - A conflict zone is met once per pass over its chain (`zoneIncidence`, D827): each meeting is its own area
   on the route, with its own line, entry and exit. The priority-line counter keys a passage by the meeting
   ([PRIORITY_LINES](PRIORITY_LINES.md)), so every lap counts.
+- Lane-change spans between full routes are read by distance, so a lap route takes and gives changes by
+  choice on every lap (D828). A jump clears the display traces; the editor then places the car plainly.
 - A routing choice may carry `toAt`: the vehicle lands at `toAt` on the target, at `distance − at + toAt`.
   It is valid when, back from both stations over the longest vehicle type, the two routes hold the same
   segments at the same offset (`ROUTING_PREFIX_MISMATCH` otherwise), and `toAt` lies outside the target's
