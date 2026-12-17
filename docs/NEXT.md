@@ -33,7 +33,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
   for section K item 11 (passing on a long Link).
   See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
 
-- **Current milestone (D796, started D820):** routeless vehicles circle a loop. Vissim's rule, first Connector reached (D821), in for the free walk (D822); changes by choice between routeless paths (D823); core runs lap routes and choices that land elsewhere (D824), signals and speed decisions (D825) and priority rules (D826) on every lap. Next, as the owner chose ("ยกทีละส่วน"): conflict zones and lane changes per pass, then the compile.
+- **Current milestone (D796, started D820):** routeless vehicles circle a loop. Vissim's rule, first Connector reached (D821), in for the free walk (D822); changes by choice between routeless paths (D823); core runs lap routes and choices that land elsewhere (D824), signals and speed decisions (D825), priority rules (D826) and conflict zones (D827) on every lap. Next, as the owner chose ("ยกทีละส่วน"): lane changes per pass, then the compile.
 - **Owner (D806–D820):** K items 8 and 10 passed on #181. Route (i) built after LC2013, off in shipped data (D815–D817); A53 passes on the lab only. Keys off; A53's cap kept everywhere (D820). K item 11 on #185.
 
 ## Owner (Windows sheet, in order)

@@ -28,10 +28,12 @@ void PriorityLineAccumulator::observe(const SimState& state) {
     // the next minor vehicle ahead, all measured as distance to the line.
     struct Short { double remaining{}, length{}; std::uint64_t id{}; bool standing{}; };
     std::vector<std::vector<Short>> shortOf(zones_.size());
-    for (const auto& v : state.vehicles)
+    for (const auto& v : state.vehicles) {
+        std::set<std::size_t> met; // D827: a lap route meets a zone once per lap; only the line ahead queues
         for (const auto& z : state.index->routeZones[v.routeIndex])
-            if (z.role == ZoneRole::minor && !pastLine(v.distance, z.waitAt))
+            if (z.role == ZoneRole::minor && !pastLine(v.distance, z.waitAt) && met.insert(z.zoneIndex).second)
                 shortOf[z.zoneIndex].push_back({z.waitAt - v.distance, s.vehicleTypes[v.typeIndex].length, v.id, v.speed < beginSpeed_});
+    }
     for (std::size_t i = 0; i < shortOf.size(); ++i) {
         auto& q = shortOf[i];
         std::sort(q.begin(), q.end(), [](const auto& a, const auto& b) { return a.remaining < b.remaining || (a.remaining == b.remaining && a.id < b.id); });
@@ -49,11 +51,28 @@ void PriorityLineAccumulator::observe(const SimState& state) {
         if (prior != previous_.end()) from = prior->second;
         else if (departed.contains(v.id)) from = Position{static_cast<std::uint32_t>(v.routeIndex), 0.0};
         const bool proved = from && from->route == v.routeIndex && !remapped.contains(v.id);
+        // D827: a lap's jump (back along its own route) starts the lap's lines afresh; those behind the landing
+        // were passed on an earlier lap and are not passed again by the jump.
+        const bool jumped = from && from->route == v.routeIndex && v.distance < from->distance - 1e-9;
+        // A pass is the k-th meeting of (zone, role) on the route: 0 on any route that meets it once.
+        std::map<std::pair<std::size_t, int>, int> passes;
+        const auto keyOf = [&](const RouteZone& z) {
+            const int role = z.role == ZoneRole::minor ? 0 : 1;
+            return std::tuple{v.id, z.zoneIndex, role, passes[{z.zoneIndex, role}]++};
+        };
+        if (jumped) {
+            std::erase_if(done_, [&](const auto& k) { return std::get<0>(k) == v.id; });
+            for (const auto& z : state.index->routeZones[v.routeIndex]) {
+                const auto key = keyOf(z);
+                if (pastLine(v.distance, z.role == ZoneRole::minor ? z.waitAt : z.entryAt)) done_.insert(key);
+            }
+            passes.clear();
+        }
         for (const auto& z : state.index->routeZones[v.routeIndex]) {
             const int role = z.role == ZoneRole::minor ? 0 : 1;
             const double at = role == 0 ? z.waitAt : z.entryAt;
             auto& zone = zones_[z.zoneIndex];
-            const auto key = std::tuple{v.id, z.zoneIndex, role};
+            const auto key = keyOf(z);
             if (!pastLine(v.distance, at) || done_.contains(key) || !from) continue;
             done_.insert(key);
             if (!proved) { ++zone.excluded; continue; } // a route change cannot prove the passage

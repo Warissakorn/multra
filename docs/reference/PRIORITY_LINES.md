@@ -35,6 +35,8 @@ Per conflict area (`Scenario::conflictZones`, Stop and Yield alike), in `Scenari
 - A vehicle whose route changed between the two snapshots (a lane change or a routing remap) is
   not timed at that snapshot: its passage cannot be proved, as DISCHARGE refuses it. Such
   skipped passages are counted per area as `excluded`, so none is silent.
+- A lap route (D827) meets an area once per lap, and each lap's line is counted. A lap's jump back along its
+  own route proves no passage and excludes none: the lines behind the landing count as passed.
 - A vehicle that leaves the network between two snapshots after passing a line is not counted
   (a waiting line or entry is never at a route's last metres in the U projects). Priority rules
   (`PriorityRule`, the older merge form) have no row; the U projects use conflict areas.

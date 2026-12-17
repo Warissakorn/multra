@@ -3,6 +3,7 @@
 #include "test.hpp"
 #include "../src/core/routing.hpp"
 #include "../src/core/validate.hpp"
+#include "../src/eval/priority_lines.hpp"
 using namespace multra;
 namespace {
 // A two-segment ring with a way out of r1; "loop" holds the lap (200 m) three times. Its self-switch at
@@ -90,12 +91,11 @@ TEST(laprouting, a_repeating_decision_draws_afresh_each_lap) {
             }
     }
 }
-// A lap route runs while nothing on it is read once per route; a conflict zone still is (D824-D826).
+// A lap route runs while nothing on it is read once per route; a circuit flag still is (D824-D827).
 TEST(laprouting, a_lap_route_runs_undecorated_and_is_refused_decorated) {
     auto s = ring();
     CHECK(validateScenario(s).empty());
-    ConflictZone zone; zone.id = "zone"; zone.major.segmentIds = {"r1"}; zone.minor.segmentIds = {"out"};
-    s.conflictZones = {zone};
+    s.routes[0].circuit = true;
     bool refused = false;
     for (const auto& issue : validateScenario(s)) refused = refused || (issue.code == "UNSUPPORTED_ROUTE_CYCLE" && issue.path == "routes[0].segmentIds");
     CHECK(refused);
@@ -162,4 +162,43 @@ TEST(laprouting, a_priority_rule_on_the_lap_holds_on_every_lap) {
     CHECK(ring != state.vehicles.end());
     CHECK(ring->distance > 390 && ring->distance <= 400 + 1e-9); // waiting at the second copy's line, never past it
     CHECK(ring->speed < 0.1);
+}
+// D827: a conflict zone on the lap admits the vehicle on every lap. The ring is the minor side of a crossing
+// whose major area holds a car standing at a red head, so the ring car waits at its line.
+TEST(laprouting, a_conflict_zone_on_the_lap_holds_on_every_lap) {
+    auto s = ring();
+    s.segments.push_back({"cross", 100, {}});
+    s.routes.push_back({"crossing", {"cross"}});
+    s.routeDecisions = {{"lap", "loop", 450, {}, {{"loop", 1, {}, 250.0}}}}; // r2's lines at 140, 340 and 540
+    s.conflictZones = {{"zone", {{"cross"}, 45, 55}, {{"r2"}, 45, 55}, 40, 3, 10}};
+    s.signalHeads = {{"head", "cross", 56, "p"}};
+    s.signalPrograms = {{"p", 0, {{120, SignalColor::red}}}};
+    CHECK(validateScenario(s).empty());
+    auto state = test::finish(test::withVehicles(s, {{1, "loop", 260, 10}, {2, "crossing", 52, 0}}));
+    const auto ring = std::find_if(state.vehicles.begin(), state.vehicles.end(), [](const auto& v) { return v.id == 1; });
+    CHECK(ring != state.vehicles.end());
+    CHECK(ring->distance > 330 && ring->distance <= 340 + 1e-9); // waiting at the second copy's line
+    CHECK(ring->speed < 0.1);
+}
+// D827: the priority-line counter counts a lap route's line on every pass, and a lap's jump excludes nothing.
+TEST(laprouting, the_priority_line_counter_counts_every_lap) {
+    auto s = ring();
+    s.segments.push_back({"cross", 100, {}});
+    s.routes.push_back({"crossing", {"cross"}});
+    s.routeDecisions = {{"lap", "loop", 450, {}, {{"loop", 1, {}, 250.0}}}};
+    s.conflictZones = {{"zone", {{"cross"}, 45, 55}, {{"r2"}, 45, 55}, 40, 3, 10}};
+    auto state = test::withVehicles(s, {{1, "loop", 260, 10}});
+    EvaluationSpec spec; spec.queue = {5 / 3.6, 10 / 3.6, 20}; spec.end = 120;
+    PriorityLineAccumulator lines(spec);
+    lines.observe(state);
+    int passes = 0; double from = state.vehicles[0].distance;
+    while (state.tick < totalTicks(s)) {
+        state = stepSimulation(std::move(state)); lines.observe(state);
+        if (from <= 340 + 1e-9 && state.vehicles[0].distance > 340 + 1e-9) ++passes;
+        from = state.vehicles[0].distance;
+    }
+    CHECK(passes >= 3);
+    const auto row = lines.report().rows.front();
+    CHECK(row.minorCrossed == static_cast<std::uint64_t>(passes));
+    CHECK(row.excluded == 0);
 }
