@@ -12,7 +12,7 @@ nothing here is validated, and the marker stays.
 
 The [driving-behaviour review](../audits/DRIVING_BEHAVIOUR_REVIEW.md) §3 F names the gap: a change
 is instantaneous, so a changer blocks nothing on its old lane and appears in the new one at once,
-while the screen slides it over `3·max(v, 5)` m. Its §6 sketch is the target: during a change the
+while the screen slides it over `6.28·max(v, 5)` m (D834; `3·` before). Its §6 sketch is the target: during a change the
 changer occupies both lanes, followers on either lane treat it as a leader, nothing enters the
 space it is vacating until the change ends, and display and engine positions agree.
 

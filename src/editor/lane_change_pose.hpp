@@ -2,6 +2,9 @@
 #include "rear_axle_pose.hpp"
 
 namespace multra {
+// D834: a drawn lane change lasts this long at the speed before it (floor 5 m/s, D102). The mean of single lane
+// changes in NHTSA DOT HS 809 702 (Lee, Olsen and Wierwille 2004), first lateral movement to settled; owner's choice.
+inline constexpr double kDisplayLaneChangeSeconds = 6.28;
 // A complete display journey from the first change, including overlapping changes
 // and the subsequent settling of body heading. Progress is longitudinal travel,
 // not elapsed time: a stopped vehicle holds its entire pose. Engine lane occupancy

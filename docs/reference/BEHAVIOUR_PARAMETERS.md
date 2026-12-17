@@ -74,7 +74,7 @@ give-way delay first. Item numbers are stable labels, not ranks.
 | The prototype's free-flow relaxation reusing `followingTime`; the 1.5 × desired-gap band | `following.cpp` | The prototype's form; a different form is a new model, not a key |
 | Id and slot tie-breaks (D207's higher id yields, lower slot on ties) | `lanes.cpp` | Determinism |
 | `kStoppedSpeed` 0.1 m/s, `kWaitingSpeed` 0.5 m/s, `kLineReach` 0.1 m | `conflicts.cpp`, `types.hpp` | They change outcomes but classify states (standing, waiting, at the line); as keys a study could break invariants. Reopen only with evidence |
-| Lane-change display slide `3·max(v, 5)` | `lane_change_pose.cpp` | Display only |
+| Lane-change display slide `6.28·max(v, 5)` | `lane_change_pose.hpp` | Display only; 6.28 s cited (NHTSA DOT HS 809 702, D834), the 5 m/s floor not |
 | Lateral reference speed 50 km/h (`dLat` stops rising there) | `lateral.cpp` | Moved here from tier B by D214: no study needs it, and Vissim uses the same fixed reference |
 
 ## 5. Where tier A can be edited today
