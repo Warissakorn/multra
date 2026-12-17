@@ -334,7 +334,9 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    On #188 (2026-12-17, with the session's file `k11-lane-change-lab-keys-on`, both keys set on the car's
    behaviour), the owner's words: "* รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก ถูกต้อง * ถ้าข้างหน้าไม่มีรถช้า
    รถอยู่ช่องริมตามเดิม ถูกต้อง". The first line repeats item 12's question; the passing question (move out,
-   pass, come back) and the realism verdict are not yet answered (re-asked).
+   pass, come back) and the realism verdict are not yet answered (re-asked). Answered the same day: "* รถเร็วที่ตามหลังรถช้า
+   ออกไปแซง แล้วกลับเข้าช่องริมภายในไม่กี่วินาที ผ่าน"; on realism: "อยากทบทวนเรื่องความเร็วการเปลี่ยนเลน และองศาการเลี้ยว
+   ที่ให้เปลี่ยนเลน" (lane-change duration and steering angle to be reviewed; keys stay off meanwhile).
 12. **Vehicles with no route round a loop (D829–D830)** (listed 2026-12-17; package #187). Draw an entry Link
    (one lane) onto a ring of two Links joined both ways by Connectors. From the end of the ring's second Link,
    draw one more Connector to an exit Link, so it leaves together with the one going round. Put a vehicle
