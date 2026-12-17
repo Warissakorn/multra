@@ -4,7 +4,7 @@
 route do ([evidence](../evidence/vissim-routeless.md), D821). The compile expansion is in
 [SIMULATION](SIMULATION.md) ("Legacy routeless inputs"). Rows: `tests/routeless_tests.cpp` (D822) and
 `tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824–D828) and
-`tests/routeless_lap_tests.cpp` L4–L8 (D829, D830). Laps round a loop are slice 3 (D796): core runs lap routes and
+`tests/routeless_lap_tests.cpp` L4–L9 (D829–D831). Laps round a loop are slice 3 (D796): core runs lap routes and
 the compile builds them for a routeless input whose walk comes round, with changes by choice (§3).
 
 ## 1. Which Connector (D822)
@@ -77,6 +77,9 @@ Core carries it on a **lap route**: the lead-in, then the lap several times, as 
   identity and the tick it is met. Under shared streams every draw is already fresh.
 - The tick's opening pass applies each decision at most once per vehicle, so jumps cannot loop within a tick.
 - `nextRouteDecision` reads a per-route list sorted by station (`ScenarioIndex::decisionsOfRoute`).
+- A conflict zone met past a lap route's jump (a decision whose every choice lands behind on the route
+  itself) needs no room before the route's end (`CONFLICT_SINK_TOO_CLOSE`): no vehicle gets past the jump
+  (D831; the route ends on the Connector that closes the lap, at a merge).
 
 **Compile (D829).** Only a free walk that comes round, which D822's expansion reports as `ROUTELESS_CYCLE`,
 takes this way; every other input compiles as before (`src/model/network/routeless_laps.cpp`).

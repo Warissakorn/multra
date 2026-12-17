@@ -23,6 +23,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <set>
 
@@ -213,6 +214,13 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         if (parts.empty()) continue;
         const auto p = "routes[" + std::to_string(r) + "]";
         const auto incidence = zoneIncidence(s, parts);
+        // D831: a lap route's jump (every choice its own route, landing behind) takes every vehicle back a lap,
+        // so nobody reaches a meeting past it, and nobody is removed at the end it would run into.
+        double wall = std::numeric_limits<double>::infinity();
+        for (const auto& d : s.routeDecisions)
+            if (d.fromRouteId == s.routes[r].id && !d.choices.empty() &&
+                std::all_of(d.choices.begin(), d.choices.end(), [&](const auto& c) { return c.routeId == d.fromRouteId && c.toAt && *c.toAt < d.at; }))
+                wall = std::min(wall, d.at);
         for (const auto& m : incidence)
             for (const auto& j : incidence)
                 if (m.role == ZoneRole::minor && j.role == ZoneRole::major &&
@@ -221,7 +229,8 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
             const auto zone = "conflictZones[" + std::to_string(rz.zoneIndex) + "] " + p;
             // The route must run on past the area far enough to carry the longest vehicle's rear
             // out of it, or removal at the route's end would drop a tail still inside (A12).
-            if (start - rz.exitAt < longest) add("CONFLICT_SINK_TOO_CLOSE", zone);
+            if (start - rz.exitAt < longest && (rz.role == ZoneRole::minor ? rz.waitAt : rz.entryAt) < wall)
+                add("CONFLICT_SINK_TOO_CLOSE", zone);
             if (rz.role != ZoneRole::minor) continue;
             // Meeting a minor chain part way, or starting past its line, enters without asking.
             if (rz.joinsInside) add("CONFLICT_ROUTE_JOINS_INSIDE", zone);

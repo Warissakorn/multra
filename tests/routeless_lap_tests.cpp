@@ -6,6 +6,8 @@
 #include "../src/project/demand_catalog.hpp"
 #include "../src/project/run.hpp"
 #include "../src/core/routes.hpp"
+#include "../src/commands/right_of_way_commands.hpp"
+#include "right_of_way_fixture.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -161,4 +163,15 @@ TEST(routelesslap, l8_a_vehicle_on_a_ring_changes_lanes_and_leaves_on_a_later_la
     CHECK(afterJump > 0); // changes still happen once a vehicle has come round
     CHECK(arrived > 0); // lane 1 has no way out: every arrival changed lanes first
     CHECK(clamps == 0);
+}
+TEST(routelesslap, l9_a_conflict_area_at_the_ring_merge_runs) { // L9, owner on #187
+    auto w = ring(true);
+    takeOverMerge(w.d, rowfixture::mergeAt(w.d, 2), rowfixture::kDefaults); // the merge onto R1 made an authored conflict area
+    const auto c = compileDocument(w.d, data());
+    CHECK(!c.scenario.conflictZones.empty());
+    const auto issues = validateScenario(c.scenario);
+    CHECK(issues.empty());
+    if (!issues.empty()) return;
+    const auto t = tally(c.scenario, 42);
+    CHECK(t.laps > 0); CHECK(t.clamps == 0); CHECK(t.arrived > 0);
 }

@@ -299,3 +299,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D828](RECORD.md#d828) — Lap routes: lane changes between full routes on every lap
 - [D829](RECORD.md#d829) — The compile builds lap routes for routeless inputs that loop
 - [D830](RECORD.md#d830) — Routeless vehicles change lanes by choice inside a loop
+- [D831](RECORD.md#d831) — A conflict zone past a lap route's jump needs no room before the route's end
