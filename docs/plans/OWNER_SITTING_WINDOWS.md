@@ -11,7 +11,9 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #188** (pending; #187 plus D831, the conflict area at a ring merge, K item 12).
+**Package for the next sitting: #188** ([run](https://github.com/Warissakorn/multra/actions/runs/49999022481),
+`c14846e`; built 2026-12-17, both jobs passed): #187 plus D831 (a conflict area at a ring merge runs). On it, K item 11
+and item 12's merge area (session file `k12-loop-one-lane-ca`).
 **Previous: #187** ([run](https://github.com/Warissakorn/multra/actions/runs/49970508163),
 `3b69bd1` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-17, both jobs passed, artifact `multra-windows-x64`): #185 plus
 D824–D830 (vehicles with no route go round a loop, drawing at every pass, and change lanes by choice in it). On it,
