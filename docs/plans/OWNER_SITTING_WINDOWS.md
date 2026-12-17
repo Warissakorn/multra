@@ -11,10 +11,11 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #185** ([run](https://github.com/Warissakorn/multra/actions/runs/49750314671),
-`7c01ef2` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-16, both jobs passed, artifact `multra-windows-x64`): #183 plus
-D822–D823 (routeless vehicles take the first Connector reached; lane changes by choice). On it, section K item 11
-(passing on a long Link). #184 (`8c6ea40`, D822 only) and #183: not tested; replaced by #185. #182: replaced by #183.
+**Package for the next sitting: #187** ([run](https://github.com/Warissakorn/multra/actions/runs/49970508163),
+`3b69bd1` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-17, both jobs passed, artifact `multra-windows-x64`): #185 plus
+D824–D830 (vehicles with no route go round a loop, drawing at every pass, and change lanes by choice in it). On it,
+section K items 11 and 12. #186 (`e3bec79`, D829 without D830): both jobs passed; replaced by #187. #185 (`7c01ef2`):
+K item 11 not yet answered; carried to #187. #184 (`8c6ea40`, D822 only) and #183: not tested; replaced by #185. #182: replaced by #183.
 #181: K items 8 and 10 passed.
 #180: not tested; replaced by #181. #179: K item 9 answered (D812). #178: K item 7 answered (D808), item 8 not shown (re-asked).
 #177: K item 7 not yet answered. #176: Route not passed (K item 6, owner's words there). #175: Route not passed (K item 5, owner's words there). #174: Route not passed (K item 4, owner's words there). #173: Route not passed (K item 3, owner's words there).
@@ -326,3 +327,16 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Do cars stay on the kerb lane when nothing slower is ahead?
 
    Does this look realistic? Anything wrong or surprising? Your answer helps the decision on shipping the keys.
+12. **Vehicles with no route round a loop (D829–D830)** (listed 2026-12-17; package #187). Draw an entry Link
+   (one lane) onto a ring of two Links joined both ways by Connectors. From the end of the ring's second Link,
+   draw one more Connector to an exit Link, so it leaves together with the one going round. Put a vehicle
+   input on the entry Link with no route (an input on a ring Link is refused as an internal input). Run:
+   - Do the cars go round, and do about half of those reaching the exit leave on each pass, the rest going
+     round again?
+   - Make the ring two lanes with the exit from the kerb lane only, and enter every car on the other lane
+     (lane shares 0 and 1). Tick `speedGainEagerness` = 1 and `acceptedDecelerationTrailingVehicle` = 1 on
+     the car's behaviour, as in item 11. Do cars move to the kerb lane, some only after a lap, and leave?
+   - Where the entry joins the ring, who gives way? (The give-way at a merge is generated as for any merge;
+     a priority rule you draw replaces it.)
+
+   Does this look like Vissim? Anything wrong or surprising? Your answer closes D796.
