@@ -1,9 +1,9 @@
-# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D824)
+# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D825)
 
 **Implemented; not validated.** A vehicle input on a Link with no route runs as Vissim's vehicles without a
 route do ([evidence](../evidence/vissim-routeless.md), D821). The compile expansion is in
 [SIMULATION](SIMULATION.md) ("Legacy routeless inputs"). Rows: `tests/routeless_tests.cpp` (D822) and
-`tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824). Laps round a loop
+`tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824–D825). Laps round a loop
 are slice 3 (D796): core runs lap routes (§3); the compile still refuses a loop (`ROUTELESS_CYCLE`).
 
 ## 1. Which Connector (D822)
@@ -53,9 +53,11 @@ Core carries it on a **lap route**: the lead-in, then the lap three times, as D1
 
 **Core (D824).**
 - A route may drive a section more than once. It runs while nothing on its sections is read once per route.
-  Signal heads, speed decisions and areas, priority rules, conflict zones, lane-change spans, parking lots,
-  the lateral switch and a circuit flag are still read once, so a lap route touching any of them reports
-  `UNSUPPORTED_ROUTE_CYCLE`. The owner chose to lift these one at a time, each with its own D-row and rows.
+  Priority rules, conflict zones, lane-change spans, parking lots, the lateral switch and a circuit flag are
+  still read once, so a lap route touching any of them reports `UNSUPPORTED_ROUTE_CYCLE`. The owner chose to
+  lift these one at a time, each with its own D-row and rows.
+- Signal heads and speed decisions are met once per pass over their segment, as speed areas already were
+  (D825): a lap route meets them on every lap, a circuit on every copy, any other route once.
 - A routing choice may carry `toAt`: the vehicle lands at `toAt` on the target, at `distance − at + toAt`.
   It is valid when, back from both stations over the longest vehicle type, the two routes hold the same
   segments at the same offset (`ROUTING_PREFIX_MISMATCH` otherwise), and `toAt` lies outside the target's

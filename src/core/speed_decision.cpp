@@ -12,17 +12,16 @@ void indexSpeedDecisions(const Scenario& s, ScenarioIndex& index) {
     const double none = std::numeric_limits<double>::infinity();
     for (std::size_t r = 0; r < s.routes.size(); ++r) {
         std::vector<std::pair<std::string, RouteSpeedDecision>> found;
-        for (const auto& d : s.speedDecisions) {
-            const auto& parts = index.parts[r];
-            const auto part = std::find_if(parts.begin(), parts.end(), [&](const auto& p) { return p.segmentId == d.segmentId; });
-            if (part == parts.end()) continue;
-            RouteSpeedDecision entry{part->start + d.position, std::vector<double>(s.vehicleTypes.size(), none),
-                                     std::vector<double>(s.vehicleTypes.size(), -none)};
-            for (const auto& speed : d.speeds)
-                for (std::size_t t = 0; t < s.vehicleTypes.size(); ++t)
-                    if (s.vehicleTypes[t].id == speed.vehicleTypeId) { entry.min[t] = speed.min; entry.max[t] = speed.max; }
-            found.push_back({d.id, std::move(entry)});
-        }
+        for (const auto& d : s.speedDecisions)
+            for (const auto& part : index.parts[r]) { // D825: every passage, as areas (a lap route, a circuit's copies)
+                if (part.segmentId != d.segmentId) continue;
+                RouteSpeedDecision entry{part.start + d.position, std::vector<double>(s.vehicleTypes.size(), none),
+                                         std::vector<double>(s.vehicleTypes.size(), -none)};
+                for (const auto& speed : d.speeds)
+                    for (std::size_t t = 0; t < s.vehicleTypes.size(); ++t)
+                        if (s.vehicleTypes[t].id == speed.vehicleTypeId) { entry.min[t] = speed.min; entry.max[t] = speed.max; }
+                found.push_back({d.id, std::move(entry)});
+            }
         std::stable_sort(found.begin(), found.end(), [](const auto& a, const auto& b) {
             return a.second.at != b.second.at ? a.second.at < b.second.at : a.first < b.first; });
         for (auto& [id, entry] : found) index.routeSpeedDecisions[r].push_back(std::move(entry));

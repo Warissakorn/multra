@@ -293,3 +293,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D822](RECORD.md#d822) — D796 slice 1: a routeless vehicle takes the first Connector reached
 - [D823](RECORD.md#d823) — D796 slice 2: routeless vehicles change lanes by choice
 - [D824](RECORD.md#d824) — D796 slice 3, core: lap routes and routing choices that land elsewhere
+- [D825](RECORD.md#d825) — Lap routes: signal heads and speed decisions met once per pass

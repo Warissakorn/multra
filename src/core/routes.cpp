@@ -97,18 +97,11 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     }
     index.routeHeads.resize(scenario.routes.size());
     for (std::size_t r = 0; r < scenario.routes.size(); ++r)
-        // signalHeads order is preserved, and only the first matching part is recorded, so the
-        // per-vehicle find_if this replaces sees an identical sequence of heads and stations.
-        for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) {
-            const auto& parts = index.parts[r];
-            const auto part = std::find_if(parts.begin(), parts.end(),
-                [&](const auto& item) { return item.segmentId == scenario.signalHeads[h].segmentId; });
-            if (part != parts.end()) index.routeHeads[r].push_back({h, part->start});
-            // D165: a circuit meets the head once per copy of its lap.
-            if (part != parts.end() && scenario.routes[r].circuit)
-                for (auto later = std::next(part); later != parts.end(); ++later)
-                    if (later->segmentId == part->segmentId) index.routeHeads[r].push_back({h, later->start});
-        }
+        // signalHeads order is preserved. A route meets a head once per pass over its segment: a circuit
+        // once per copy of its lap (D165), a lap route once per lap (D825); any other route once.
+        for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h)
+            for (const auto& part : index.parts[r])
+                if (part.segmentId == scenario.signalHeads[h].segmentId) index.routeHeads[r].push_back({h, part.start});
     indexSpeedDecisions(scenario, index); indexSpeedAreas(scenario, index); // B-6 (D223, D225)
     // Rule incidence, resolved once per scenario for the same reason heads are: the per-vehicle
     // loop must not search by id once per tick.

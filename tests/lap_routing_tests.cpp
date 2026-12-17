@@ -90,13 +90,58 @@ TEST(laprouting, a_repeating_decision_draws_afresh_each_lap) {
             }
     }
 }
-// A lap route runs while nothing on it is read once per route; a signal head still is (D824).
+// A lap route runs while nothing on it is read once per route; a priority rule still is (D824, D825).
 TEST(laprouting, a_lap_route_runs_undecorated_and_is_refused_decorated) {
     auto s = ring();
     CHECK(validateScenario(s).empty());
-    s.signalHeads = {{"head", "r2", 50, "p"}};
-    s.signalPrograms = {{"p", 0, {{30, SignalColor::green}, {30, SignalColor::red}}}};
+    PriorityRule rule; rule.id = "rule"; rule.yieldSegmentId = "r1"; rule.conflictSegmentId = "r2";
+    s.priorityRules = {rule};
     bool refused = false;
     for (const auto& issue : validateScenario(s)) refused = refused || (issue.code == "UNSUPPORTED_ROUTE_CYCLE" && issue.path == "routes[0].segmentIds");
     CHECK(refused);
+}
+// D825: a signal head on a lap holds the vehicle on every lap, not just the first copy.
+TEST(laprouting, a_signal_on_the_lap_holds_on_every_lap) {
+    auto s = ring();
+    s.signalHeads = {{"head", "r2", 50, "p"}}; // at 150, 350 and 550 on "loop"
+    s.signalPrograms = {{"p", 0, {{30, SignalColor::green}, {30, SignalColor::red}}}};
+    CHECK(validateScenario(s).empty());
+    auto state = test::withVehicles(s, {{1, "loop", 390, 13}, {2, "loop", 300, 13}});
+    std::map<std::uint64_t, std::pair<std::string, double>> was;
+    int crossings = 0, stops = 0;
+    while (state.tick < totalTicks(*state.scenario)) {
+        const double start = state.time;
+        state = stepSimulation(state);
+        // The program has no amber, so a car too near the line at red onset is clamped there (core's report).
+        if (any(state, [](const auto& e) { return std::holds_alternative<SafetyClampEvent>(e); }))
+            CHECK(std::fmod(start + 1e-9, 60.0) >= 30 && std::fmod(start + 1e-9, 60.0) < 31);
+        for (const auto& e : state.events)
+            if (const auto* m = std::get_if<MovedEvent>(&e)) {
+                const auto before = was.find(m->vehicleId);
+                if (before != was.end() && before->second.first == "r2" && before->second.second <= 50 + 1e-9 &&
+                    (m->segmentId != "r2" || m->position > 50 + 1e-9)) {
+                    ++crossings;
+                    CHECK(std::fmod(start + 1e-9, 60.0) < 30); // only on green
+                }
+                if (m->segmentId == "r2" && m->speed < 0.1 && std::abs(m->position - 50) < 10) ++stops;
+                was[m->vehicleId] = {m->segmentId, m->position};
+            }
+    }
+    CHECK(crossings >= 6); // both vehicles pass the head on at least three laps
+    CHECK(stops > 0);      // and some lap meets it red
+}
+// D825: a speed decision on a lap is passed on every lap: two decisions alternate the desired speed.
+TEST(laprouting, a_speed_decision_on_the_lap_is_met_every_lap) {
+    auto s = ring();
+    s.speedDecisions = {{"slow", "r2", 50, {{"car", 6, 6}}}, {"fast", "r1", 50, {{"car", 14, 14}}}};
+    CHECK(validateScenario(s).empty());
+    auto state = test::withVehicles(s, {{1, "loop", 390, 13}});
+    std::vector<double> seen;
+    while (state.tick < totalTicks(*state.scenario)) {
+        state = stepSimulation(state);
+        const double desired = state.vehicles[0].desiredSpeed;
+        if (seen.empty() || std::abs(seen.back() - desired) > 1e-9) seen.push_back(desired);
+    }
+    CHECK(seen.size() >= 7); // 120 s at 6-14 m/s is more than three 200 m laps, two changes each
+    for (std::size_t k = 1; k < seen.size(); ++k) CHECK(std::abs(seen[k] - 6) < 1e-9 || std::abs(seen[k] - 14) < 1e-9);
 }
