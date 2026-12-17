@@ -62,3 +62,20 @@ on the guide.
   the next change came within 3 s in 147 cases and within 6.28 s in 240 cases. The median gap was 17.1 s and
   the 10th percentile 1.3 s. At 6.28 s, about a quarter of follow-up changes would start before the earlier
   blend ends, so they would be drawn as composed blends that never settle in the middle lane.
+
+## Drawn overlaps at 3 s and 6.28 s (measured, same day)
+
+A throwaway probe (not committed) stepped each run and posed every vehicle as the canvas does
+(`vehiclePose`, `RearAxlePath`, `LaneChangePath`; `canvas_run.cpp`). Every 0.5 s it counted body
+rectangles, shrunk 0.1 m on each side, that overlap another. The display's blend time was set to 0.01 s
+(about the engine's own lane), 3 s (today) or 6.28 s. Seeds 42–46.
+
+| Project | Nearby pairs checked | 0.01 s | 3 s | 6.28 s |
+|---|---|---|---|---|
+| `lane-change-lab` (keys off) | 58,300 | 0 | 1 | 3 |
+| `k11-lane-change-lab-keys-on` | 73,300 | 1 | 0 | 4 |
+| `four-leg-signalised` | 101,000 | 0 | 0 | 3 |
+
+Every overlap involved a changer. Drawn overlaps stay rare at 6.28 s: a few frames in about 9,000–12,000 per
+project. What grows more is the share of follow-up changes that start before the earlier blend ends: 15 %
+at 3 s and 24 % at 6.28 s (above).
