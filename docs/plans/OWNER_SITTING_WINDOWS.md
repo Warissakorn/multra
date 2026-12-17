@@ -330,6 +330,11 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - Do cars stay on the kerb lane when nothing slower is ahead?
 
    Does this look realistic? Anything wrong or surprising? Your answer helps the decision on shipping the keys.
+
+   On #188 (2026-12-17, with the session's file `k11-lane-change-lab-keys-on`, both keys set on the car's
+   behaviour), the owner's words: "* รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก ถูกต้อง * ถ้าข้างหน้าไม่มีรถช้า
+   รถอยู่ช่องริมตามเดิม ถูกต้อง". The first line repeats item 12's question; the passing question (move out,
+   pass, come back) and the realism verdict are not yet answered (re-asked).
 12. **Vehicles with no route round a loop (D829–D830)** (listed 2026-12-17; package #187). Draw an entry Link
    (one lane) onto a ring of two Links joined both ways by Connectors. From the end of the ring's second Link,
    draw one more Connector to an exit Link, so it leaves together with the one going round. Put a vehicle
