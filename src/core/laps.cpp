@@ -16,8 +16,6 @@ std::vector<ValidationIssue> lapRouteIssues(const Scenario& s) {
         const std::set<std::string> on(route.segmentIds.begin(), route.segmentIds.end());
         const auto onAny = [&](const std::vector<std::string>& ids) { return std::any_of(ids.begin(), ids.end(), [&](const auto& id) { return on.contains(id); }); };
         const bool read =
-            std::any_of(s.priorityRules.begin(), s.priorityRules.end(), [&](const auto& p) {
-                return on.contains(p.yieldSegmentId) || on.contains(p.conflictSegmentId); }) ||
             std::any_of(s.conflictZones.begin(), s.conflictZones.end(), [&](const auto& z) {
                 return onAny(z.major.segmentIds) || onAny(z.minor.segmentIds); }) ||
             std::any_of(s.laneChanges.begin(), s.laneChanges.end(), [&](const auto& c) {

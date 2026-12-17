@@ -90,12 +90,12 @@ TEST(laprouting, a_repeating_decision_draws_afresh_each_lap) {
             }
     }
 }
-// A lap route runs while nothing on it is read once per route; a priority rule still is (D824, D825).
+// A lap route runs while nothing on it is read once per route; a conflict zone still is (D824-D826).
 TEST(laprouting, a_lap_route_runs_undecorated_and_is_refused_decorated) {
     auto s = ring();
     CHECK(validateScenario(s).empty());
-    PriorityRule rule; rule.id = "rule"; rule.yieldSegmentId = "r1"; rule.conflictSegmentId = "r2";
-    s.priorityRules = {rule};
+    ConflictZone zone; zone.id = "zone"; zone.major.segmentIds = {"r1"}; zone.minor.segmentIds = {"out"};
+    s.conflictZones = {zone};
     bool refused = false;
     for (const auto& issue : validateScenario(s)) refused = refused || (issue.code == "UNSUPPORTED_ROUTE_CYCLE" && issue.path == "routes[0].segmentIds");
     CHECK(refused);
@@ -144,4 +144,22 @@ TEST(laprouting, a_speed_decision_on_the_lap_is_met_every_lap) {
     }
     CHECK(seen.size() >= 7); // 120 s at 6-14 m/s is more than three 200 m laps, two changes each
     for (std::size_t k = 1; k < seen.size(); ++k) CHECK(std::abs(seen[k] - 6) < 1e-9 || std::abs(seen[k] - 14) < 1e-9);
+}
+// D826: a priority rule whose line is on the lap holds the vehicle on every lap. Here the ring gives way to
+// "in", where a car stands at a red head inside the rule's headway, so the ring car waits at its line.
+TEST(laprouting, a_priority_rule_on_the_lap_holds_on_every_lap) {
+    auto s = ring();
+    s.segments.push_back({"in", 50, {"r1"}});
+    s.routes.push_back({"enter", {"in", "r1", "out"}});
+    s.routeDecisions = {{"lap", "loop", 450, {}, {{"loop", 1, {}, 250.0}}}}; // lines at 200, 400 and 600
+    s.priorityRules = {{"rule", "r2", 100, "in", 50, 3, 5}};
+    s.signalHeads = {{"head", "in", 49.5, "p"}};
+    s.signalPrograms = {{"p", 0, {{120, SignalColor::red}}}};
+    CHECK(validateScenario(s).empty());
+    auto state = test::withVehicles(s, {{1, "loop", 260, 10}, {2, "enter", 49, 0}});
+    state = test::finish(state);
+    const auto ring = std::find_if(state.vehicles.begin(), state.vehicles.end(), [](const auto& v) { return v.id == 1; });
+    CHECK(ring != state.vehicles.end());
+    CHECK(ring->distance > 390 && ring->distance <= 400 + 1e-9); // waiting at the second copy's line, never past it
+    CHECK(ring->speed < 0.1);
 }

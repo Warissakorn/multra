@@ -159,13 +159,10 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         for (const auto& lot : scenario.parkingLots) index.keyOfLot.push_back(detail::streamKey(detail::kLotStream, lot.id));
     }
     index.routeRules.resize(scenario.routes.size());
-    for (std::size_t r = 0; r < scenario.routes.size(); ++r)
-        for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k) {
-            const auto& parts = index.parts[r];
-            const auto part = std::find_if(parts.begin(), parts.end(),
-                [&](const auto& item) { return item.segmentId == scenario.priorityRules[k].yieldSegmentId; });
-            if (part != parts.end()) index.routeRules[r].push_back({k, part->start});
-        }
+    for (std::size_t r = 0; r < scenario.routes.size(); ++r) // D826: a line on every pass over its segment
+        for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k)
+            for (const auto& part : index.parts[r])
+                if (part.segmentId == scenario.priorityRules[k].yieldSegmentId) index.routeRules[r].push_back({k, part.start});
     // Zone incidence (M3.2.3a/b): every route through either side, in route distances, so a
     // major vehicle is seen on its whole approach and a chain is followed across section cuts.
     index.routeZones.reserve(scenario.routes.size());
