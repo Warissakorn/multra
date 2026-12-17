@@ -1,10 +1,11 @@
-# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D828)
+# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D829)
 
 **Implemented; not validated.** A vehicle input on a Link with no route runs as Vissim's vehicles without a
 route do ([evidence](../evidence/vissim-routeless.md), D821). The compile expansion is in
 [SIMULATION](SIMULATION.md) ("Legacy routeless inputs"). Rows: `tests/routeless_tests.cpp` (D822) and
-`tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824–D828). Laps round a loop
-are slice 3 (D796): core runs lap routes (§3); the compile still refuses a loop (`ROUTELESS_CYCLE`).
+`tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824–D828) and
+`tests/routeless_lap_tests.cpp` L4–L7 (D829). Laps round a loop are slice 3 (D796): core runs lap routes and
+the compile builds them for a routeless input whose walk comes round (§3). Lane changes in a loop are next.
 
 ## 1. Which Connector (D822)
 
@@ -49,7 +50,7 @@ change is mandatory and no routeless path has a dead end.
 ## 3. Laps (D824–)
 
 A routeless vehicle on a loop draws at every pass, so the number of laps has no bound (Vissim states none).
-Core carries it on a **lap route**: the lead-in, then the lap three times, as D165's circuit holds its lap.
+Core carries it on a **lap route**: the lead-in, then the lap several times, as D165's circuit holds its lap.
 
 **Core (D824).**
 - A route may drive a section more than once. It runs while nothing on its sections is read once per route.
@@ -75,3 +76,23 @@ Core carries it on a **lap route**: the lead-in, then the lap three times, as D1
   identity and the tick it is met. Under shared streams every draw is already fresh.
 - The tick's opening pass applies each decision at most once per vehicle, so jumps cannot loop within a tick.
 - `nextRouteDecision` reads a per-route list sorted by station (`ScenarioIndex::decisionsOfRoute`).
+
+**Compile (D829).** Only a free walk that comes round, which D822's expansion reports as `ROUTELESS_CYCLE`,
+takes this way; every other input compiles as before (`src/model/network/routeless_laps.cpp`).
+- Each lane of the entry Link gets one route that follows the first Connector reached. Where several are
+  reached together it takes the first in path order and records the draw.
+- A walk that comes back to a state it had (the same lane, arrived at the same station) is a lap. A lane met
+  again at another station is not, as D798 allows. The route is the lead-in, then the lap four times.
+- A decision (`/lap`, `repeats`) stands a third of the way along the lap's longest stretch, two laps in, and
+  lands the vehicle one lap back (`toAt`). The fourth copy keeps every look-ahead and sink on the route.
+- Each draw becomes a decision (`/tie-n`) halfway along the lane it is made on, between the entry and the
+  jump. It is drawn at every pass after the lead-in (`repeats`), with equal weights (owner, D822): the
+  route itself, or an exit route that takes another Connector.
+- An exit route (`/exit-n`) starts at the latest state that still lies the longest vehicle type behind the
+  draw, so the vehicle's body is on the same segments when it lands. It walks on in turn (finite, or a lap
+  route) and is shared by its start and Connector; past 256 routes is `ROUTELESS_TOO_MANY_PATHS`.
+- The input's volume is split across its lanes as for a route; there is no compile-time split by draw.
+- Still refused: a looping walk that reaches a Link with a placed routing decision (`ROUTELESS_CYCLE`), and
+  a draw halfway along a lane inside a conflict area (`ROUTING_POSITION_IN_CONFLICT`). Inputs still start
+  only on entry Links (`UNSUPPORTED_INTERNAL_INPUT`). Lane changes by choice (D823) are not yet built for a
+  looping input.

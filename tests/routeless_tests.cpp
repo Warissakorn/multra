@@ -203,7 +203,7 @@ TEST(routeless, problems_are_named_and_block_run) {
     auto both = w.d; both.definition->inputs.push_back({"both", both.definition->routes[3].id, "car", 1, 0, 900, {}, {}, {}, {}, w.upstream});
     CHECK(routingDecisionIssues(*both.definition).at(0).code == "INPUT_TARGET_CONFLICT");
 }
-TEST(routeless, a_loop_is_refused) {
+TEST(routeless, a_loop_walks_as_laps_but_an_input_on_the_ring_is_internal) {
     ProjectDocument d; d.definition = AuthoringDefinition{};
     const auto a = addLink(d, {{0, 0}, {100, 0}}, 1, 3.5);
     const auto b = addLink(d, {{100, 20}, {0, 20}}, 1, 3.5);
@@ -216,7 +216,9 @@ TEST(routeless, a_loop_is_refused) {
     CHECK(routeChainTo(d.network, {a}, b).size() == 2); CHECK(routeChainTo(d.network, {b}, a).size() == 2);
     const auto r = routelessChains(d.network, a, {});
     CHECK(r.chains.empty()); CHECK(r.issues.size() == 1); CHECK(r.issues[0].code == "ROUTELESS_CYCLE");
-    test::throws([&] { compileDocument(d, data()); }, "ROUTELESS_CYCLE");
+    // D829: the loop now runs as lap routes (routelesslap rows); an input on a Link the ring feeds is still an
+    // internal input, as for a route.
+    test::throws([&] { compileDocument(d, data()); }, "UNSUPPORTED_INTERNAL_INPUT");
 }
 TEST(routeless, round_trip_and_cascade) {
     auto w = westRouteless();

@@ -222,27 +222,7 @@ struct Walk {
     }
     void free(std::vector<std::string> chain, const std::string& laneId, std::optional<double> arrived,
               std::size_t lane, double share) {
-        // D822 (Vissim, D821): the vehicle takes the first Connector path it reaches along its lane;
-        // paths leaving at the same station share equally (owner). With none, it leaves the network
-        // at the lane end.
-        double end = 0;
-        for (const auto& l : network.links)
-            for (const auto& ln : l.lanes) if (ln.id == laneId) end = polylineLength(l.geometry);
-        // D44: a path leaving within kRoutelessStubLength of the end leaves "from the end".
-        const auto station = [&](const ConnectorPath& p) {
-            return !p.from.station || *p.from.station >= end - kRoutelessStubLength ? end : *p.from.station;
-        };
-        std::optional<double> first;
-        for (const auto& p : paths) {
-            if (p.from.laneId != laneId) continue;
-            // A way out upstream of where the vehicle came onto the lane is behind it.
-            if (p.from.station && arrived && *p.from.station < *arrived - 1e-9) continue;
-            if (!first || station(p) < *first) first = station(p);
-        }
-        std::vector<const ConnectorPath*> out;
-        for (const auto& p : paths)
-            if (p.from.laneId == laneId && !(p.from.station && arrived && *p.from.station < *arrived - 1e-9) &&
-                station(p) <= *first + 1e-9) out.push_back(&p);
+        const auto out = routelessWaysOut(network, paths, laneId, arrived);
         if (out.empty()) { finish(std::move(chain), lane, share); return; }
         const double each = share / static_cast<double>(out.size());
         for (const auto* p : out) {
@@ -275,6 +255,28 @@ Fixed unkeptStubs(const RoutelessResult& r, const std::string& start) {
     }
     return unkept;
 }
+}
+std::vector<const ConnectorPath*> routelessWaysOut(const Network& network, const std::vector<ConnectorPath>& paths,
+                                                   const std::string& laneId, std::optional<double> arrived) {
+    // D822 (Vissim, D821): the vehicle takes the first Connector path it reaches along its lane;
+    // paths leaving at the same station share equally (owner). With none, it leaves the network
+    // at the lane end.
+    double end = 0;
+    for (const auto& l : network.links)
+        for (const auto& ln : l.lanes) if (ln.id == laneId) end = polylineLength(l.geometry);
+    // D44: a path leaving within kRoutelessStubLength of the end leaves "from the end".
+    const auto station = [&](const ConnectorPath& p) {
+        return !p.from.station || *p.from.station >= end - kRoutelessStubLength ? end : *p.from.station;
+    };
+    // A way out upstream of where the vehicle came onto the lane is behind it.
+    const auto behind = [&](const ConnectorPath& p) { return p.from.station && arrived && *p.from.station < *arrived - 1e-9; };
+    std::optional<double> first;
+    for (const auto& p : paths)
+        if (p.from.laneId == laneId && !behind(p) && (!first || station(p) < *first)) first = station(p);
+    std::vector<const ConnectorPath*> out;
+    for (const auto& p : paths)
+        if (p.from.laneId == laneId && !behind(p) && station(p) <= *first + 1e-9) out.push_back(&p);
+    return out;
 }
 RoutelessResult routelessFrom(const Network& network, const ConnectorPathTable& table, const std::string& laneId,
                               double arrived) {

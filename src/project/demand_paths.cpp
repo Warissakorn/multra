@@ -155,6 +155,36 @@ const RoutelessResult& RoutelessDemand::walk(const std::string& linkId, const st
     if (fresh) it->second = routelessChains(network, table, linkId, placed(type)[slice]);
     return it->second;
 }
+namespace {
+bool loops(const RoutelessResult& walk) {
+    return std::any_of(walk.issues.begin(), walk.issues.end(), [](const auto& i) { return i.code == "ROUTELESS_CYCLE"; });
+}
+double longestType(const std::vector<VehicleType>& types) {
+    double reach = 0;
+    for (const auto& type : types) if (std::isfinite(type.length)) reach = std::max(reach, type.length);
+    return reach;
+}
+std::string typeSuffix(const std::string& type) { return type.empty() ? std::string{} : "/type-" + std::to_string(type.size()) + ":" + type; }
+}
+const RoutelessLaps* RoutelessDemand::laps(const std::string& linkId, const std::string& type, double reach) {
+    auto [it, fresh] = laps_.try_emplace({linkId, type, reach});
+    if (fresh) {
+        bool looping = false;
+        std::set<std::string> decisionLinks;
+        for (std::size_t s = 0; s < placed(type).size(); ++s) {
+            looping = looping || loops(walk(linkId, type, s));
+            for (const auto& d : placed(type)[s]) decisionLinks.insert(d.linkId);
+        }
+        if (looping) {
+            std::size_t lanes = 0;
+            for (const auto& l : network.links) if (l.id == linkId) lanes = l.lanes.size();
+            std::vector<std::string> ids;
+            for (std::size_t k = 0; k < lanes; ++k) ids.push_back(routelessRouteId(linkId, k, lanes) + typeSuffix(type));
+            it->second = routelessLaps(network, sections(), linkId, decisionLinks, reach, ids, "link:" + linkId + typeSuffix(type));
+        }
+    }
+    return it->second ? &*it->second : nullptr;
+}
 const RuntimeSections& RoutelessDemand::sections() {
     if (!sections_) sections_ = runtimeSections(network);
     return *sections_;
@@ -181,8 +211,10 @@ RoutelessIssues RoutelessDemand::issues() {
         const auto link = routelessLink(d, d.inputs[i]);
         if (link.empty()) continue;
         const auto field = "inputs[" + std::to_string(i) + "]." + (d.inputs[i].linkId.empty() ? "routingDecisionId" : "linkId");
-        const auto record = [&](const RoutelessResult& walk) {
-            for (const auto& issue : walk.issues)
+        const auto record = [&](const RoutelessResult& walk, const std::string& type) {
+            // D829: a loop with no placed decision on its way runs as lap routes; their issues stand instead.
+            const auto* laps = loops(walk) ? walks.laps(link, type, longestType(d.vehicleTypes)) : nullptr;
+            for (const auto& issue : laps ? laps->issues : walk.issues)
                 if (std::find(result.blocking.begin(), result.blocking.end(), ValidationIssue{issue.code, field}) == result.blocking.end())
                     result.blocking.push_back({issue.code, field});
             for (const auto& issue : walk.advisories)
@@ -190,13 +222,13 @@ RoutelessIssues RoutelessDemand::issues() {
                     result.advisory.push_back(issue);
         };
         // Without timed flows the static placement is the one slice's, so its walk is shared too.
-        if (!timed) record(walks.walk(link, {}, 0));
+        if (!timed) record(walks.walk(link, {}, 0), {});
         else {
             auto [it, fresh] = staticWalks.try_emplace(link);
             if (fresh) it->second = routelessChains(network, walks.table, link, statics);
-            record(it->second);
+            record(it->second, {});
         }
-        for (const auto& [type, s] : sliced) record(walks.walk(link, type, s));
+        for (const auto& [type, s] : sliced) record(walks.walk(link, type, s), type);
     }
     return result;
 }
@@ -220,7 +252,8 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                    std::vector<std::vector<double>> share; std::vector<bool> stub; std::vector<std::vector<FamilyTag>> families;
                    std::vector<bool> joined; // D809
                    std::vector<std::vector<std::size_t>> steps; // D812: the entry family's route steps
-                   bool byDestination{}; bool failed{}; };
+                   bool byDestination{}; bool failed{};
+                   const RoutelessLaps* laps{}; }; // D829: the input runs as lap routes, one per entry lane
     std::map<std::pair<std::string,std::string>, Walks> walks;
     std::vector<VehicleInput> inputs;
     for (const auto& input : resolved.inputs) {
@@ -233,7 +266,14 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
         };
         auto [it, fresh] = walks.try_emplace(std::pair{input.linkId,type});
         auto& w = it->second;
-        if (fresh) {
+        if (fresh) w.laps = shared.laps(input.linkId, type, longestType(resolved.vehicleTypes));
+        if (fresh && w.laps) {
+            if (!w.laps->issues.empty()) w.failed = true;
+            else {
+                for (const auto& r : w.laps->routes) resolved.routes.push_back(r);
+                for (const auto& d : w.laps->decisions) resolved.routeDecisions.push_back(d);
+            }
+        } else if (fresh) {
             for (std::size_t s = 0; s < placed.size(); ++s) {
                 const auto& walk = shared.walk(input.linkId, type, s);
                 if (!walk.issues.empty()) { w.failed = true; break; }
@@ -306,6 +346,23 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
         // The Link total divided across its lanes, as for a route (M1.26, M1.26.1).
         std::size_t lanes = 0;
         for (const auto& l : network.links) if (l.id == input.linkId) lanes = l.lanes.size();
+        if (w.laps) { // D829: each lane's share on its lap route; the draws are the decisions'
+            std::vector<std::size_t> every(lanes);
+            for (std::size_t k = 0; k < lanes; ++k) every[k] = k;
+            const auto split = laneSplit(every, lanes, input.laneShares, entryKerbLanes(network, resolved, input));
+            for (std::size_t k = 0; k < lanes; ++k) {
+                const double fraction = k < split.fraction.size() ? split.fraction[k] : 1.0 / static_cast<double>(lanes);
+                if (!(fraction > 0)) continue;
+                auto part = input;
+                part.linkId.clear(); part.laneShares.clear();
+                part.routeId = routeId(k, lanes);
+                if (lanes > 1) part.id = input.id + "/path-" + std::to_string(k + 1);
+                part.vehiclesPerHour *= fraction;
+                for (auto& period : part.intervals) period.vehiclesPerHour *= fraction;
+                inputs.push_back(std::move(part));
+            }
+            continue;
+        }
         // Weights are per Link lane here, so every lane is a "chain" (laneSplit): a path takes
         // the fraction of the lane it starts on.
         std::vector<std::size_t> everyLane(lanes);

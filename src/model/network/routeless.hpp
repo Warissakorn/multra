@@ -64,6 +64,10 @@ constexpr std::size_t kMaxRoutelessPaths = 256;
 // it) leaves a remainder shorter than the shortest shipped vehicle (car, 4.5 m), which no vehicle
 // can mean to drive into. Measured on the Link's reference polyline, like every station.
 constexpr double kRoutelessStubLength = 4.5;
+// D822: the Connector paths a vehicle on `laneId`, having come onto it at `arrived` (absent: its start), takes:
+// the first reached, in `paths` order; several when they leave together; none at a lane end.
+std::vector<const ConnectorPath*> routelessWaysOut(const Network&, const std::vector<ConnectorPath>& paths,
+                                                   const std::string& laneId, std::optional<double> arrived);
 // Deterministic: the Link's lanes in order, then ways out in connector-path order, then
 // destinations in decision order. For each starting lane the shares sum to 1 unless an issue
 // cut a branch off.

@@ -297,3 +297,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D826](RECORD.md#d826) — Lap routes: a priority rule's line met once per pass
 - [D827](RECORD.md#d827) — Lap routes: conflict zones met once per pass; the priority-line counter counts each lap
 - [D828](RECORD.md#d828) — Lap routes: lane changes between full routes on every lap
+- [D829](RECORD.md#d829) — The compile builds lap routes for routeless inputs that loop
