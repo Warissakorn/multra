@@ -48,3 +48,17 @@ No value is adopted here; the owner chooses (D178).
 
 The angle is the guide's (the front's path). The body's heading lags it slightly, because the rear axle rolls
 on the guide.
+
+## Review of the display-only option (same day)
+
+- Lee et al. define a lane change from "the point that the vehicle first moved laterally" to "settled in the
+  destination lane" (p. ii), the span the display's blend covers. The data were collected on interstate and
+  highway routes, so 6.28 s is a highway figure; Tijerina et al. give 5.0 s on city streets.
+- The engine still moves a changer to its new lane in one tick, and the scalar station stays authoritative
+  ([VEHICLE_POSE](../reference/VEHICLE_POSE.md)). A longer display blend widens the stretch over which the
+  drawn car lags the engine's lane: the gap that [LANE_CHANGE_DURATION](../reference/LANE_CHANGE_DURATION.md)
+  §1 names. No drawn-overlap measurement has been made yet.
+- In `k11-lane-change-lab-keys-on` (seeds 42–46: 4,005 changes, 989 by a vehicle that had changed before),
+  the next change came within 3 s in 147 cases and within 6.28 s in 240 cases. The median gap was 17.1 s and
+  the 10th percentile 1.3 s. At 6.28 s, about a quarter of follow-up changes would start before the earlier
+  blend ends, so they would be drawn as composed blends that never settle in the middle lane.
