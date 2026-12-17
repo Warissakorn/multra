@@ -1,12 +1,15 @@
 #include "test.hpp"
 #include "../tools/four_leg_network.hpp"
 #include "../src/project/demand_paths.hpp"
+#include "../src/commands/catalog_commands.hpp"
 #include "../src/commands/demand_commands.hpp"
+#include "../src/project/demand_catalog.hpp"
 #include "../src/project/run.hpp"
 #include "../src/core/routes.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 using namespace multra;
 // D829 (ROUTELESS_CHANGES §3): a routeless input whose walk comes round runs as lap routes. Vehicles follow
 // the first Connector reached on every lap; Connectors reached together are drawn afresh at every pass.
@@ -109,4 +112,53 @@ TEST(routelesslap, l6_a_signal_and_a_priority_rule_on_the_ring_hold_on_every_lap
     }, false);
     CHECK(laps > 0); // vehicles did come round past the jump
     CHECK(red == 0); CHECK(clamps == 0);
+}
+namespace {
+// A two-lane ring, lane by lane: E -> R1 -> R2 -> R1, and an exit X from R2's kerb lane, reached together
+// with its way back onto R1. Every vehicle enters on lane 1, which has no way out: only a change leaves.
+ProjectDocument twoLaneRing(bool keys) {
+    ProjectDocument d; d.definition = AuthoringDefinition{};
+    const auto e = addLink(d, {{-200, 0}, {0, 0}}, 2, 3.5);
+    const auto r1 = addLink(d, {{20, 0}, {320, 0}}, 2, 3.5);
+    const auto r2 = addLink(d, {{320, 120}, {20, 120}}, 2, 3.5);
+    const auto x = addLink(d, {{0, 160}, {-200, 160}}, 1, 3.5);
+    const auto lane = [&](const std::string& l, std::size_t k) { return fixture::detail::lane(d, l, k); };
+    for (std::size_t k = 0; k < 2; ++k) {
+        addConnector(d, {e, lane(e, k)}, {r1, lane(r1, k)});
+        addConnector(d, {r1, lane(r1, k)}, {r2, lane(r2, k)});
+        addConnector(d, {r2, lane(r2, k)}, {r1, lane(r1, k)});
+    }
+    addConnector(d, {r2, lane(r2, 0)}, {x, lane(x, 0)});
+    changeRunSettings(d, 600, 0.1);
+    auto catalog = resolveDemandCatalog(AuthoringDefinition{}, data());
+    for (auto& behaviour : catalog.behaviours) {
+        behaviour.amberDeceleration.reset();
+        if (!keys || behaviour.w74 || behaviour.w99) continue;
+        behaviour.acceptedDecelerationTrailingVehicle = 1; behaviour.speedGainEagerness = 1; behaviour.kerbEagerness = 1;
+    }
+    putDemandCatalog(d, catalog);
+    putInput(d, {"in", "", "car", 600, 0, 120, {0, 1}, {}, {}, {}, e});
+    return d;
+}
+}
+TEST(routelesslap, l8_a_vehicle_on_a_ring_changes_lanes_and_leaves_on_a_later_lap) { // L8
+    const auto off = compileDocument(twoLaneRing(false), data()).scenario;
+    CHECK(off.laneChanges.empty());
+    const auto s = compileDocument(twoLaneRing(true), data()).scenario;
+    CHECK(validateScenario(s).empty());
+    CHECK(!s.laneChanges.empty());
+    int changes = 0, afterJump = 0, arrived = 0, clamps = 0;
+    for (std::uint64_t seed = 42; seed <= 46; ++seed) {
+        std::set<std::uint64_t> jumped;
+        runSimulation(s, seed, [&](const SimEvent& e) {
+            if (const auto* r = std::get_if<RoutingEvent>(&e); r && r->decisionId.find("/lap") != std::string::npos) jumped.insert(r->vehicleId);
+            if (const auto* c = std::get_if<LaneChangeEvent>(&e)) { ++changes; if (jumped.contains(c->vehicleId)) ++afterJump; }
+            if (std::holds_alternative<ArrivedEvent>(e)) ++arrived;
+            if (std::holds_alternative<SafetyClampEvent>(e)) ++clamps;
+        }, false);
+    }
+    CHECK(changes > 0);
+    CHECK(afterJump > 0); // changes still happen once a vehicle has come round
+    CHECK(arrived > 0); // lane 1 has no way out: every arrival changed lanes first
+    CHECK(clamps == 0);
 }

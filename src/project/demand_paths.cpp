@@ -166,8 +166,8 @@ double longestType(const std::vector<VehicleType>& types) {
 }
 std::string typeSuffix(const std::string& type) { return type.empty() ? std::string{} : "/type-" + std::to_string(type.size()) + ":" + type; }
 }
-const RoutelessLaps* RoutelessDemand::laps(const std::string& linkId, const std::string& type, double reach) {
-    auto [it, fresh] = laps_.try_emplace({linkId, type, reach});
+const RoutelessLaps* RoutelessDemand::laps(const std::string& linkId, const std::string& type, double reach, bool changes) {
+    auto [it, fresh] = laps_.try_emplace({linkId, type, reach, changes});
     if (fresh) {
         bool looping = false;
         std::set<std::string> decisionLinks;
@@ -180,7 +180,7 @@ const RoutelessLaps* RoutelessDemand::laps(const std::string& linkId, const std:
             for (const auto& l : network.links) if (l.id == linkId) lanes = l.lanes.size();
             std::vector<std::string> ids;
             for (std::size_t k = 0; k < lanes; ++k) ids.push_back(routelessRouteId(linkId, k, lanes) + typeSuffix(type));
-            it->second = routelessLaps(network, sections(), linkId, decisionLinks, reach, ids, "link:" + linkId + typeSuffix(type));
+            it->second = routelessLaps(network, sections(), linkId, decisionLinks, reach, ids, "link:" + linkId + typeSuffix(type), changes);
         }
     }
     return it->second ? &*it->second : nullptr;
@@ -266,12 +266,17 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
         };
         auto [it, fresh] = walks.try_emplace(std::pair{input.linkId,type});
         auto& w = it->second;
-        if (fresh) w.laps = shared.laps(input.linkId, type, longestType(resolved.vehicleTypes));
+        // D823/D830: changes by choice are built only when a behaviour makes them.
+        const bool changing = std::any_of(resolved.behaviours.begin(), resolved.behaviours.end(), [](const auto& b) {
+            return b.discretionaryLaneChangeThreshold || b.speedGainEagerness; });
+        if (fresh) w.laps = shared.laps(input.linkId, type, longestType(resolved.vehicleTypes), changing);
         if (fresh && w.laps) {
             if (!w.laps->issues.empty()) w.failed = true;
             else {
                 for (const auto& r : w.laps->routes) resolved.routes.push_back(r);
                 for (const auto& d : w.laps->decisions) resolved.routeDecisions.push_back(d);
+                for (const auto& tie : w.laps->ties) resolved.routeTies.push_back(tie);
+                for (const auto& span : w.laps->spans) resolved.laneChanges.push_back(span);
             }
         } else if (fresh) {
             for (std::size_t s = 0; s < placed.size(); ++s) {
@@ -331,8 +336,7 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
                 }
                 appendDiscretionaryLaneChanges(network, table, full, resolved.laneChanges);
                 // D823: changes by choice between routeless paths, built only when a behaviour makes such changes.
-                if (!walking.empty() && std::any_of(resolved.behaviours.begin(), resolved.behaviours.end(), [](const auto& b) {
-                        return b.discretionaryLaneChangeThreshold || b.speedGainEagerness; })) {
+                if (!walking.empty() && changing) {
                     auto changes = routelessChanges(network, shared.table, table, walking,
                         "link:" + input.linkId + (typed ? "/type-" + std::to_string(type.size()) + ":" + type : std::string{}));
                     for (auto& r : changes.routes) resolved.routes.push_back(std::move(r));

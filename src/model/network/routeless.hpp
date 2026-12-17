@@ -1,4 +1,5 @@
 #pragma once
+#include <functional>
 #include "network.hpp"
 
 namespace multra {
@@ -88,4 +89,11 @@ RoutelessResult routelessFrom(const Network&, const ConnectorPathTable&, const s
 struct RoutelessChangeSet { std::vector<Route> routes; std::vector<RouteTie> ties; std::vector<LaneChangeSpan> spans; };
 RoutelessChangeSet routelessChanges(const Network&, const ConnectorPathTable&, const RuntimeSections&,
                                     const std::vector<Route>& paths, const std::string& prefix);
+// The same, with the routes a vehicle landing on a section takes made by `make`: `routes` (drawn among by
+// `weights` when several; the first must start on the section), and `also`, routes they bring that take
+// changes too (D830: a loop's exit routes). `made` counts the routes made so far; an empty target means none.
+struct ChangeTarget { std::vector<Route> routes; std::vector<double> weights; std::vector<Route> also; };
+using ChangeTargetMaker = std::function<ChangeTarget(const LaneSection&, std::size_t made)>;
+RoutelessChangeSet routelessChanges(const Network&, const RuntimeSections&, const std::vector<Route>& paths,
+                                    const ChangeTargetMaker& make);
 }

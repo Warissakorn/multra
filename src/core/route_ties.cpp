@@ -34,13 +34,13 @@ void indexRouteTies(const Scenario& s, ScenarioIndex& index) {
             if (const auto r = slot(s, id); r < s.routes.size()) index.tieOfRoute[r] = i;
 }
 std::uint32_t drawRouteTie(const Scenario& s, const ScenarioIndex& index, const Vehicle& vehicle, std::uint32_t route,
-                           std::uint32_t seed) {
+                           std::uint64_t tick, std::uint32_t seed) {
     if (route >= index.tieOfRoute.size() || index.tieOfRoute[route] >= s.routeTies.size()) return route;
     const auto& tie = s.routeTies[index.tieOfRoute[route]];
     double sum = 0;
     for (const double w : tie.weights) sum += w;
     const double draw = sum * detail::hashedUniform(seed, detail::traitIdentity(vehicle.id, vehicle.streamKey, vehicle.ordinal),
-        static_cast<std::uint32_t>(vehicle.laneChangeTrace.size()), detail::streamKey('T', tie.routeIds.front()));
+        static_cast<std::uint32_t>(tick), detail::streamKey('T', tie.routeIds.front())); // D830: a lap's jump clears the trace
     double cumulative = 0;
     for (std::size_t m = 0; m < tie.routeIds.size(); ++m) {
         cumulative += tie.weights[m];

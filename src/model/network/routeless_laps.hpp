@@ -14,6 +14,11 @@ namespace multra {
 struct RoutelessLaps {
     std::vector<Route> routes; // the entry Link's lanes first, in lane order; then exit routes
     std::vector<RouteDecision> decisions;
+    // D830, with `changes`: changes by choice (ROUTELESS_CHANGES §2) between these routes and the routes they
+    // change onto (`<exitPrefix>/change-n`, lap routes in turn), drawn among on the change where Connectors
+    // are reached together.
+    std::vector<RouteTie> ties;
+    std::vector<LaneChangeSpan> spans;
     // ROUTELESS_CYCLE when the walk reaches a Link with a placed decision (laps carry no decision's family);
     // ROUTELESS_TOO_MANY_PATHS past kMaxRoutelessPaths routes. Empty path, as routelessChains.
     std::vector<ValidationIssue> issues;
@@ -21,5 +26,5 @@ struct RoutelessLaps {
 // `entryIds` names the entry Link's lanes' routes; exit routes are `<exitPrefix>/exit-n`.
 RoutelessLaps routelessLaps(const Network&, const RuntimeSections&, const std::string& linkId,
                             const std::set<std::string>& decisionLinks, double reach, const std::vector<std::string>& entryIds,
-                            const std::string& exitPrefix);
+                            const std::string& exitPrefix, bool changes = false);
 }

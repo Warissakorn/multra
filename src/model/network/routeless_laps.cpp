@@ -28,7 +28,9 @@ struct Builder {
     double reach;
     RoutelessLaps out;
     std::map<std::string, double> length;
+    std::map<std::string, const LaneSection*> sectionById;
     std::map<Key, std::string> exits;
+    std::size_t made = 0, changes = 0; // routes made, kept or handed to the change set; change targets named
     struct Pending { std::size_t route; Walked walked; double entryAt; };
     std::deque<Pending> pending;
 
@@ -68,6 +70,10 @@ struct Builder {
         if (s.taken) ids.push_back(s.taken->id);
         auto result = expandRouteSegments(table, ids);
         if (!s.state.via.empty() && !result.empty()) result.erase(result.begin());
+        // D830: a change target starts part-way along its lane, at the section it lands on.
+        if (s.state.via.empty() && s.state.arrived)
+            while (!result.empty() && sectionById.contains(result.front()) && sectionById.at(result.front())->end <= *s.state.arrived + 1e-9)
+                result.erase(result.begin());
         return result;
     }
     double lengthOf(const std::vector<std::string>& ids) const {
@@ -82,7 +88,7 @@ struct Builder {
         return std::max(0.0, to - from);
     }
     std::string add(std::string id, Walked walked, double entryAt) {
-        if (out.routes.size() >= kMaxRoutelessPaths) {
+        if (made++ >= kMaxRoutelessPaths) {
             if (out.issues.empty()) out.issues.push_back({"ROUTELESS_TOO_MANY_PATHS", {}});
             return {};
         }
@@ -151,6 +157,42 @@ struct Builder {
             out.decisions.push_back(std::move(d));
         }
     }
+    void drain(const std::string& exitPrefix) {
+        while (!pending.empty() && out.issues.empty()) {
+            const auto next = pending.front();
+            pending.pop_front();
+            build(next, exitPrefix);
+        }
+    }
+    // D830: the routes a vehicle changing onto section `b` takes: one per Connector it reaches first, drawn
+    // among equally (owner, D822) on the change, each walking on as a lap route; and the exit routes they
+    // bring. None when a walk fails (a loop under a placed decision, too many routes): no change onto `b`.
+    ChangeTarget target(const LaneSection& b, const std::string& exitPrefix) {
+        const auto routes = out.routes.size(), decisions = out.decisions.size(), count = made;
+        const auto memo = exits;
+        auto ways = routelessWaysOut(network, table.paths, b.laneId, b.start);
+        if (ways.empty()) ways.push_back(nullptr);
+        std::vector<std::string> ids;
+        for (const auto* way : ways) {
+            auto walked = walk({}, State{{}, b.laneId, b.start}, way);
+            if (walked.failed) { fail(); break; }
+            const double entryAt = walked.steps.empty() ? 0 : stretch(walked.steps.front()); // the change draws the first
+            ids.push_back(add(exitPrefix + "/change-" + std::to_string(changes + ids.size() + 1), std::move(walked), entryAt));
+            if (ids.back().empty()) break;
+        }
+        drain(exitPrefix);
+        ChangeTarget result;
+        if (out.issues.empty()) {
+            changes += ids.size();
+            for (std::size_t r = routes; r < out.routes.size(); ++r)
+                (r < routes + ids.size() ? result.routes : result.also).push_back(std::move(out.routes[r]));
+            result.weights.assign(result.routes.size(), 1.0);
+        } else {
+            out.decisions.resize(decisions); exits = memo; made = count; out.issues.clear(); pending.clear();
+        }
+        out.routes.resize(routes);
+        return result;
+    }
     void fail() {
         if (std::none_of(out.issues.begin(), out.issues.end(), [](const auto& i) { return i.code == "ROUTELESS_CYCLE"; }))
             out.issues.push_back({"ROUTELESS_CYCLE", {}});
@@ -159,9 +201,9 @@ struct Builder {
 }
 RoutelessLaps routelessLaps(const Network& network, const RuntimeSections& table, const std::string& linkId,
                             const std::set<std::string>& decisionLinks, double reach, const std::vector<std::string>& entryIds,
-                            const std::string& exitPrefix) {
-    Builder b{network, table, decisionLinks, reach, {}, {}, {}, {}};
-    for (const auto& s : table.sections) b.length[s.id] = s.end - s.start;
+                            const std::string& exitPrefix, bool changes) {
+    Builder b{network, table, decisionLinks, reach, {}, {}, {}, {}, {}};
+    for (const auto& s : table.sections) { b.length[s.id] = s.end - s.start; b.sectionById[s.id] = &s; }
     for (const auto& p : table.paths) b.length[p.id] = connectorPathLength(p);
     const Link* link = nullptr;
     for (const auto& l : network.links) if (l.id == linkId) link = &l;
@@ -171,10 +213,12 @@ RoutelessLaps routelessLaps(const Network& network, const RuntimeSections& table
         if (walked.failed) { b.fail(); return b.out; }
         if (b.add(entryIds[k], std::move(walked), 0).empty()) return b.out;
     }
-    while (!b.pending.empty() && b.out.issues.empty()) {
-        const auto next = b.pending.front();
-        b.pending.pop_front();
-        b.build(next, exitPrefix);
+    b.drain(exitPrefix);
+    if (changes && b.out.issues.empty()) {
+        auto set = routelessChanges(network, table, b.out.routes, [&](const LaneSection& s, std::size_t) { return b.target(s, exitPrefix); });
+        for (auto& r : set.routes) b.out.routes.push_back(std::move(r));
+        b.out.ties = std::move(set.ties);
+        b.out.spans = std::move(set.spans);
     }
     return b.out;
 }

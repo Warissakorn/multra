@@ -1,11 +1,11 @@
-# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D829)
+# Routeless vehicles: Connectors, lane changes by choice and laps (D796, D822–D830)
 
 **Implemented; not validated.** A vehicle input on a Link with no route runs as Vissim's vehicles without a
 route do ([evidence](../evidence/vissim-routeless.md), D821). The compile expansion is in
 [SIMULATION](SIMULATION.md) ("Legacy routeless inputs"). Rows: `tests/routeless_tests.cpp` (D822) and
 `tests/routeless_change_tests.cpp` RC1–RC4 (D823), `tests/lap_routing_tests.cpp` (D824–D828) and
-`tests/routeless_lap_tests.cpp` L4–L7 (D829). Laps round a loop are slice 3 (D796): core runs lap routes and
-the compile builds them for a routeless input whose walk comes round (§3). Lane changes in a loop are next.
+`tests/routeless_lap_tests.cpp` L4–L8 (D829, D830). Laps round a loop are slice 3 (D796): core runs lap routes and
+the compile builds them for a routeless input whose walk comes round, with changes by choice (§3).
 
 ## 1. Which Connector (D822)
 
@@ -40,7 +40,8 @@ change is mandatory and no routeless path has a dead end.
   it only. The vehicle's mapped place therefore lies before that route's first Connector.
 - **Connectors reached together.** The section's routes form a `RouteTie`, weighted by their §1 shares.
   - A change onto any member lands on one drawn by weight (`drawRouteTie`, `src/core/route_ties.cpp`).
-  - The draw is hashed from the run seed, the vehicle's identity and its count of changes, so it takes
+  - The draw is hashed from the run seed, the vehicle's identity and the tick of the change (D830; before,
+    its count of changes, which a lap's jump resets), so it takes
     nothing from the run stream.
   - A tie names known routes, each once, with finite positive weights: otherwise `UNKNOWN_ROUTE`,
     `DUPLICATE_ID` or `INVALID_SHARE` at `routeTies[i]`.
@@ -94,5 +95,15 @@ takes this way; every other input compiles as before (`src/model/network/routele
 - The input's volume is split across its lanes as for a route; there is no compile-time split by draw.
 - Still refused: a looping walk that reaches a Link with a placed routing decision (`ROUTELESS_CYCLE`), and
   a draw halfway along a lane inside a conflict area (`ROUTING_POSITION_IN_CONFLICT`). Inputs still start
-  only on entry Links (`UNSUPPORTED_INTERNAL_INPUT`). Lane changes by choice (D823) are not yet built for a
-  looping input.
+  only on entry Links (`UNSUPPORTED_INTERNAL_INPUT`).
+
+**Changes by choice in a loop (D830).** As §2, built only when a behaviour makes such changes.
+- Every lane section beside a stretch of a lap or exit route gets the routes a vehicle landing there takes
+  (`<prefix>/change-n`): one per Connector it reaches first from that section, each walking on as above
+  (a lap route with its own draws and jump, or a finite route), with the exit routes they bring.
+- Connectors reached together on that first lane are drawn on the change, equally (owner, D822), as a
+  `RouteTie`; draws further on are the routes' own decisions. The first lane's draw is therefore not
+  also a decision.
+- A span lands on the target's first section only, so never past its jump.
+- A section whose routes cannot be built (a loop under a placed decision, past 256 routes) gets no change
+  onto it, as §2 for a section whose walk has an issue.

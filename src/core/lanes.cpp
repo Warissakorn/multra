@@ -162,7 +162,7 @@ std::optional<double> safeAt(const Scenario& s, const std::vector<Vehicle>& vehi
 }
 void recordLaneChange(const Scenario& s, const ScenarioIndex& index, Vehicle& vehicle, std::uint32_t route, double distance,
                       std::uint64_t tick, double time, std::vector<SimEvent>& events, std::uint32_t seed) {
-    route = drawRouteTie(s, index, vehicle, route, seed);
+    route = drawRouteTie(s, index, vehicle, route, tick, seed);
     events.emplace_back(LaneChangeEvent{time, vehicle.id, s.routes[vehicle.routeIndex].id, s.routes[route].id});
     vehicle.lastLaneChange = LastLaneChange{tick, vehicle.routeIndex};
     vehicle.speedGain = {}; // OVERTAKING_INCENTIVE §3 rule 6: LC2013's changed()

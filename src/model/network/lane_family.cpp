@@ -320,6 +320,24 @@ void keepSuccessiveChanges(const Network& network, const std::vector<KeepChain>&
 }
 RoutelessChangeSet routelessChanges(const Network& network, const ConnectorPathTable& paths, const RuntimeSections& table,
                                     const std::vector<Route>& routes, const std::string& prefix) {
+    // D823: the free walk from the section's start, cut to begin there; Connectors reached together are its tie.
+    return routelessChanges(network, table, routes, [&](const LaneSection& b, std::size_t made) {
+        ChangeTarget target;
+        const auto walk = routelessFrom(network, paths, b.laneId, b.start);
+        if (!walk.issues.empty()) return ChangeTarget{};
+        for (const auto& chain : walk.chains) {
+            auto segments = expandRouteSegments(table, chain.laneChain);
+            const auto from = std::find(segments.begin(), segments.end(), b.id);
+            if (from == segments.end()) return ChangeTarget{};
+            segments.erase(segments.begin(), from);
+            target.routes.push_back({prefix + "/change-" + std::to_string(made + target.routes.size() + 1), segments});
+            target.weights.push_back(chain.share);
+        }
+        return target;
+    });
+}
+RoutelessChangeSet routelessChanges(const Network& network, const RuntimeSections& table, const std::vector<Route>& routes,
+                                    const ChangeTargetMaker& make) {
     Lanes lanes(network, table);
     std::map<std::string, std::vector<const LaneSection*>> sectionsOf; // lane id -> its sections
     for (const auto& section : table.sections) sectionsOf[section.laneId].push_back(&section);
@@ -338,21 +356,18 @@ RoutelessChangeSet routelessChanges(const Network& network, const ConnectorPathT
                 for (const auto* b : sectionsOf[here.link->lanes[j].id]) {
                     auto [it, fresh] = target.try_emplace(b->id);
                     if (fresh) {
-                        const auto walk = routelessFrom(network, paths, b->laneId, b->start);
-                        RouteTie tie;
-                        std::vector<std::pair<std::string, std::vector<std::string>>> made;
-                        for (const auto& chain : walk.issues.empty() ? walk.chains : std::vector<WeightedChain>{}) {
-                            auto segments = expandRouteSegments(table, chain.laneChain);
-                            const auto from = std::find(segments.begin(), segments.end(), b->id);
-                            if (from == segments.end()) { made.clear(); break; }
-                            segments.erase(segments.begin(), from);
-                            made.push_back({prefix + "/change-" + std::to_string(out.routes.size() + made.size() + 1), segments});
-                            tie.routeIds.push_back(made.back().first); tie.weights.push_back(chain.share);
+                        auto made = make(*b, out.routes.size());
+                        if (made.routes.empty() || made.routes.front().segmentIds.empty() ||
+                            made.routes.front().segmentIds.front() != b->id) continue;
+                        it->second = {made.routes.front().id, lanes.stretchesOf(made.routes.front().segmentIds).front()};
+                        if (made.routes.size() > 1) {
+                            RouteTie tie;
+                            for (const auto& r : made.routes) tie.routeIds.push_back(r.id);
+                            tie.weights = made.weights;
+                            out.ties.push_back(std::move(tie));
                         }
-                        if (made.empty()) continue;
-                        it->second = {made.front().first, lanes.stretchesOf(made.front().second).front()};
-                        for (auto& [routeId, segments] : made) { out.routes.push_back({routeId, segments}); queue.push_back({routeId, segments}); }
-                        if (tie.routeIds.size() > 1) out.ties.push_back(std::move(tie));
+                        for (auto* list : {&made.routes, &made.also})
+                            for (auto& r : *list) { queue.push_back({r.id, r.segmentIds}); out.routes.push_back(std::move(r)); }
                     }
                     if (it->second) lanes.spansBetween(id, {a}, 0, it->second->first, {it->second->second}, 0, out.spans);
                 }
