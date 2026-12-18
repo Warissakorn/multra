@@ -117,7 +117,7 @@ Left out of LC2013, and why (evidence §3):
 | BA325 | As BA324, but the outward lane ends 100 m ahead (a stub) | No change for speed onto it (remain time) |
 | BA326 | As BA324, run on | It passes the slow car, and is back on the kerb lane after the pass, at least 5 s after its keep-kerb desire starts to build (KEEP_RIGHT_TIME), and before the Link's end. Its desires were 0 just after each change |
 | BA327 | A53's stream: 200 m two-lane road, 1100 and 700 veh/h, 300 s, seeds 42–81, LC2013 defaults | Changes by choice > 0; returns within 10 s ≤ 1 % of them; no clamps |
-| BA328 | four-leg-signalised and M2.6, seeds 42–81, LC2013 defaults on their behaviours (sweep tool) | Returns within 10 s ≤ 1 %; no clamps. A measurement in evidence, not a ctest |
+| BA328 | four-leg-signalised and M2.6, seeds 42–81, LC2013 defaults on their behaviours (sweep tool) | Returns within 10 s ≤ 5 % (the owner's cap on signal approaches, D839; was 1 %); no clamps. A measurement in evidence, not a ctest |
 | BA329 | `anticipatedSpeed` behind a stopped and a moving leader, with no leader on a short and a long lane, and with an accelerating leader (D819) | The safe speed −b·τ + √((b·τ)² + 2·b·G) with rule 1's G, capped at v_d; the one-second speed when a leader accelerates |
 | BA330 | `stepSpeedGain` with keep-kerb past its threshold, the kerb lane 15 m/s slower, then as fast (D819) | No kerb candidate onto the slower lane; a kerb candidate onto the free one |
 
