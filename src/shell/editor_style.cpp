@@ -1,4 +1,5 @@
 #include "editor_style.hpp"
+#include "cell_fields.hpp"
 #include "table_grid.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QApplication>
@@ -88,6 +89,17 @@ QString editorStyleSheet() {
         QTabBar::tab:selected { color: palette(text); border-bottom: 2px solid palette(highlight); background: palette(base); }
         QTabBar::tab:hover { background: palette(midlight); }
         QTabBar::tab:focus { color: palette(highlight); }
+        /* D764 (owner): a group's page tabs and the group tabs sit below the table, small, like Excel's sheet tabs. */
+        /* The size on the bar, not the tab: a tab's own font-size is drawn but not measured, so labels were cut. */
+        /* Owner on package 161: "แถบด้านล่างเล็ก ขยายอีกเล็กน้อย" -- the body size and 3 px more height. */
+        QMainWindow > QTabBar, QTabWidget[editorSheetTabs="true"] > QTabBar { font-size: @fontBodypx; }
+        QMainWindow > QTabBar::tab, QTabWidget[editorSheetTabs="true"] > QTabBar::tab { min-height: 0; padding: 2px @space2px; border-bottom: 0; border-top: 2px solid transparent; }
+        QMainWindow > QTabBar::tab:selected, QTabWidget[editorSheetTabs="true"] > QTabBar::tab:selected { border-bottom: 0; border-top: 2px solid palette(highlight); }
+        QWidget#editorDockTitle { background: palette(window); border-bottom: 1px solid palette(mid); }
+        QLabel#editorDockTitleName { font-size: @fontBodypx; font-weight: 600; color: palette(text); }
+        QWidget#editorDockTitle QToolButton { min-height: 0; max-height: 9999px; padding: 0 2px; border: 0; background: transparent; }
+        QWidget#editorDockTitle QToolButton:hover { background: palette(midlight); }
+        QToolButton#editorDockCallUp::menu-indicator { image: none; width: 0; }
         QLineEdit, QComboBox, QAbstractSpinBox { min-height: @fieldContentpx; max-height: @fieldContentpx; background: palette(base); border: 1px solid palette(dark); border-radius: @radiuspx; padding: 0 @space2px; selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }
         QAbstractSpinBox, QLineEdit[numeric="true"], QComboBox[numeric="true"] { font-size: @fontNumericpx; }
         QAbstractSpinBox, QLineEdit[numeric="true"] { qproperty-alignment: 'AlignRight | AlignVCenter'; }
@@ -122,22 +134,25 @@ QString editorStyleSheet() {
         QTreeWidget::item:selected:first, QTreeWidget::item:selected:only-one, QListWidget::item:selected { border-left: 2px solid palette(highlight); }
         QTreeWidget::branch:selected { background: palette(mid); border: 0; }
         QTreeWidget::item:focus:!selected, QListWidget::item:focus:!selected { border: 1px solid palette(highlight); }
-        QTableView { background: palette(base); alternate-background-color: palette(window); border: 1px solid palette(dark); selection-background-color: palette(mid); selection-color: palette(text); gridline-color: palette(mid); }
+        QTableView { background: palette(base); alternate-background-color: palette(window); border: 1px solid palette(dark); selection-background-color: palette(mid); selection-color: palette(text); gridline-color: palette(mid); outline: 0; }
         /* D490: a spreadsheet grid -- the view draws every cell line, the current cell has a frame,
            the row header numbers rows and a selected cell lights its row and column headers. */
-        QTableView::item { min-height: @controlContentpx; padding: @padYpx @space1px; }
+        /* D782: the sides keep the current cell's 2 px frame even off it, so a column fitted to its contents fits the current
+           cell too (owner item 42: "town-..." cut in the Macro set editors) and text does not shift as the frame moves. */
+        QTableView::item { min-height: @controlContentpx; padding: @padYpx @space1px; border-left: 2px solid transparent; border-right: 2px solid transparent; }
         QTableView::item:hover { background: palette(midlight); }
-        QTableView::item:focus { border: 2px solid palette(highlight); }
+        /* Owner on package 164, the OD grid: "สถานะเลือกในตารางนี้ ขึ้นผิดตำแหน่ง ไม่ตรงช่อง". Inside the 2 px frame Qt drew its
+           focus rectangle (now off: outline 0 on QTableView) over the selection fill, a second box out of line with the
+           field on the cell. The current cell is drawn as Excel's active cell: the frame alone, on the plain cell. */
+        QTableView::item:focus { border: 2px solid palette(highlight); background: transparent; }
+        /* Owner on package 165: "บางตารางเมือคลิกเลือก เหมือนมีกรอกเลือกซ้อนกัน 2 อัน". A table that can select a block draws the
+           block's outline itself (table_grid); there the current cell keeps its place but draws no frame of its own (D776). */
+        QTableView[editorSelectionOutline="true"]::item:focus { border: 2px solid transparent; }
         QHeaderView::section { min-height: @controlContentpx; background: palette(window); color: palette(text); border: 0; border-right: 1px solid palette(mid); border-bottom: 1px solid palette(mid); padding: @padYpx @space2px; font-size: @fontLabelpx; font-weight: 600; }
         QHeaderView::section:vertical { padding: 0 @space1px; color: palette(window-text); font-weight: 400; }
         QHeaderView::section:checked { background: palette(mid); color: palette(text); }
         QTableView QHeaderView { background: palette(base); } /* no grey band past the last row or column */
-        /* F8 (owner, 2026-11-26): a cell's editor fills its cell (table_grid.cpp): not a pinned 24 px field. */
-        QLineEdit[cellEditor="true"], QLineEdit[cellEditor="true"]:focus, QAbstractSpinBox[cellEditor="true"], QAbstractSpinBox[cellEditor="true"]:focus { min-height: 0; max-height: 9999px; margin: 0; padding: 0 @space1px; border: 1px solid palette(highlight); border-radius: 0; }
-        /* D683: a field set on a cell (a combo, spin box or line edit in a table) fills its cell too, as the
-           editor does: the 24 px field rule made a combo 1 px taller than a 23 px row and left 4 px under a spin box. */
-        QTableView QComboBox, QTableView QAbstractSpinBox, QTableView QLineEdit { min-height: 0; max-height: 9999px; border-radius: 0; }
-        QTableView QComboBox:focus, QTableView QAbstractSpinBox:focus, QTableView QLineEdit:focus { min-height: 0; max-height: 9999px; }
+    )")+cellFieldStyle()+QStringLiteral(R"(
         /* F8: a table that is not used (disabled) reads as such: muted cells and headers, no current-cell frame. */
         QTableView:disabled { background: palette(midlight); color: palette(dark); }
         QTableView::item:disabled, QTableView::item:focus:disabled { border: 0; background: transparent; color: palette(dark); }

@@ -137,7 +137,7 @@ namespace {
 Json fourLegJson() { // the four-leg with its catalogs owned, so its behaviours are written in the file
     std::ifstream file(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json j; file >> j;
     auto d = parseDocument(j);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     return documentJson(d);
 }
 bool refused(const Json& doc, const std::string& code, const std::string& path) {
@@ -182,4 +182,7 @@ TEST(linesetback, lab_committed_file_is_the_builder_output) {
         CHECK(std::any_of(lab.definition->behaviours.begin(), lab.definition->behaviours.end(), [&](const auto& b) { return b.id == id; }));
     CHECK(std::all_of(lab.definition->vehicleTypes.begin(), lab.definition->vehicleTypes.end(), [](const auto& t) { return t.behaviourId == "w99-lab"; }));
     CHECK(lab.definition->clampRules.lineRest);
+    // D727: the three test behaviours decide stop-or-go at amber, as the shipped prototype does (3.0), so
+    // amber is not held as red (AMBER, D147).
+    for (const auto& b : lab.definition->behaviours) CHECK(b.amberDeceleration == 3.0);
 }

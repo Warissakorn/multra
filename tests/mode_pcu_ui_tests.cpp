@@ -101,7 +101,7 @@ int main(int argc, char** argv) {
         require(!d().definition->externalModes && d().definition->modes.size() == 2, "The copy did not own the named modes");
         const auto car = std::find_if(d().definition->vehicleTypes.begin(), d().definition->vehicleTypes.end(), [](const auto& t) { return t.id == "car"; });
         require(car != d().definition->vehicleTypes.end() && car->pcu == Pcu{1.5, "Test citation"}, "The PCU row did not write pcu");
-        require(documentJson(d())["schemaVersion"] == 49, "Not saved at schema 49");
+        require(documentJson(d())["schemaVersion"] == 90, "Not saved at schema 90"); // D841: the owned default's LC2013 keys (90) are above pcu's 49
         require(table->item(0, 3)->text() == "1.50" && table->item(1, 3)->text() == QStringLiteral("—"),
                 "The mode list does not derive PCU (car-only 1.50; urban-mixed lacks the heavy vehicle's)");
 

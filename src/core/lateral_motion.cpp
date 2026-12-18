@@ -1,6 +1,7 @@
 #include "lateral_motion.hpp"
 #include "following.hpp"
 #include "lanes.hpp"
+#include "lane_sharing.hpp"
 #include "lateral.hpp"
 #include "routes.hpp"
 #include <algorithm>
@@ -43,11 +44,32 @@ std::optional<Crossing> crossingOn(const Scenario& s, const ScenarioIndex& index
         }
     return std::nullopt;
 }
+// The clamp of LATERAL §7, with the crossings it allows (moveLaterally needs them; lateralReach not).
+struct Reach { double low, high; std::optional<Crossing> toRight, toLeft; };
+Reach reachAt(const Scenario& s, const ScenarioIndex& index, std::size_t route, const Place& at,
+              double front, double rear, double width) {
+    const double centre = at.section->centre, half = at.width / 2;
+    // The carriageway's outer edges at this station, then the lane on each side no span covers.
+    double right = centre - half, left = centre + half;
+    forNeighbours(s, index, at, [&](const auto& c) {
+        right = std::min(right, c.centre - c.startWidth / 2); left = std::max(left, c.centre + c.startWidth / 2);
+    });
+    Reach r{right + width / 2 - centre, left - width / 2 - centre,
+            crossingOn(s, index, route, at, front, rear, -1), crossingOn(s, index, route, at, front, rear, +1)};
+    // D444: on a side it cannot cross, the whole body stays in its lane (a body over that line comes back).
+    const double inside = std::max(0.0, half - width / 2);
+    if (!r.toRight) r.low = std::max(r.low, -inside);
+    if (!r.toLeft) r.high = std::min(r.high, inside);
+    return r;
+}
 // LANE_CHANGE_DURATION §4 (D208): a move that puts the body further over a lane line waits at the
 // line until that lane is as safe as a start (M3_8_CONTRACT §2 rules 3-5): no vehicle of that lane
 // alongside the body, and the car-following model accepts the nearest leader ahead of it and the
 // nearest follower behind it with the changer as leader. Each vehicle whose route runs on the covered
 // segment is compared in its own route's distances, so the test sees across segment ends.
+// D752: a MOTORCYCLES §4 target skips this test, which reads whole lanes: a rider between two queues has a
+// vehicle of the lane it reaches into alongside, and that lane's nearest leader may be outside its band.
+// §4's own clear test reads the band, and 2D overlap still refuses.
 bool coversSafely(const Scenario& s, const ScenarioIndex& index, const std::vector<Vehicle>& vehicles,
                   const std::vector<VehicleRefs>& refs, std::size_t v, const std::vector<OccupiedSpan>& body) {
     const auto& vehicle = vehicles[v];
@@ -82,7 +104,8 @@ bool bodiesOverlap(const OccupiedSpan& a, const OccupiedSpan& b) {
 }
 }
 void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
-                   std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events) {
+                   std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events,
+                   std::uint32_t seed, const std::vector<std::size_t>& sharing) {
     for (auto& vehicle : vehicles) vehicle.lateralSpeed = 0;
     if (std::none_of(vehicles.begin(), vehicles.end(), [](const auto& v) { return v.lateralTarget.has_value(); })) return;
     const auto refs = resolveRefs(s, vehicles, index);
@@ -121,18 +144,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         const double front = vehicle.distance, rear = front - type.length;
         const auto at = placeAt(s, index.parts[refs[v].route], front);
         const double centre = at.section->centre, half = at.width / 2;
-        // The carriageway's outer edges at this station, then the lane on each side no span covers.
-        double right = centre - half, left = centre + half;
-        forNeighbours(s, index, at, [&](const auto& c) {
-            right = std::min(right, c.centre - c.startWidth / 2); left = std::max(left, c.centre + c.startWidth / 2);
-        });
-        double low = right + type.width / 2 - centre, high = left - type.width / 2 - centre;
-        const auto toRight = crossingOn(s, index, refs[v].route, at, front, rear, -1);
-        const auto toLeft = crossingOn(s, index, refs[v].route, at, front, rear, +1);
-        // D444: on a side it cannot cross, the whole body stays in its lane (a body over that line comes back).
-        const double inside = std::max(0.0, half - type.width / 2);
-        if (!toRight) low = std::max(low, -inside);
-        if (!toLeft) high = std::min(high, inside);
+        const auto [low, high, toRight, toLeft] = reachAt(s, index, refs[v].route, at, front, rear, type.width);
         if (low > high) continue;
         const double step = *behaviour.lateral.maxLateralSpeed * dt;
         const double delta = std::clamp(std::clamp(*vehicle.lateralTarget, low, high) - vehicle.lateral, -step, step);
@@ -158,6 +170,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         auto body = bodyAt(move);
         // D208, and D447 for a move refused by 2D overlap: a refused move waits in its own lane, so a
         // body already over the line steps back toward its centre by up to one step. False: no move.
+        const bool filtering = std::binary_search(sharing.begin(), sharing.end(), v); // MOTORCYCLES §4's target (D752)
         const auto stepBack = [&] {
             const auto now = bodyAt(0);
             if (std::all_of(now.begin(), now.end(), [](const auto& x) { return x.own; })) return false;
@@ -171,7 +184,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         const bool intoPartner = outward && side &&
             landsInWaitingPlace(s, index, vehicles, refs, spans, buckets, v, *side->change, mappedOnto(*side->change, front));
         if (blocked(body)) { if (!stepBack()) continue; }
-        else if (outward && (intoPartner || !coversSafely(s, index, vehicles, refs, v, body)) && !stepBack()) continue;
+        else if (outward && (intoPartner || (!filtering && !coversSafely(s, index, vehicles, refs, v, body))) && !stepBack()) continue;
         vehicle.lateral += move; vehicle.lateralSpeed = move / dt;
         moved.insert(moved.end(), body.begin(), body.end()); movedIds.push_back(vehicle.id);
         // Crossing: the centre strictly past a boundary only a covering span lets it reach.
@@ -182,7 +195,7 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
         const double shift = centre - crossing->section->centre;
         vehicle.lateral += shift; *vehicle.lateralTarget += shift;
         const auto route = static_cast<std::uint32_t>(crossing->change->target);
-        recordLaneChange(s, vehicle, route, mappedOnto(*crossing->change, front), tick, time, events);
+        recordLaneChange(s, index, vehicle, route, mappedOnto(*crossing->change, front), tick, time, events, seed);
         vehicle.laneChangeTrace.back().lateral = true; // D203: the body never left its place, so no display slide
         // The tick's MovedEvent reports where the vehicle ends the tick: on its new lane.
         for (auto e = events.rbegin(); e != events.rend(); ++e)
@@ -193,5 +206,17 @@ void moveLaterally(const Scenario& s, const ScenarioIndex& index, std::vector<Ve
             }
         arrive();
     }
+}
+LateralReach lateralReach(const Scenario& s, const ScenarioIndex& index, std::size_t route,
+                          double front, double rear, double width) {
+    const auto at = placeAt(s, index.parts[route], front);
+    const auto r = reachAt(s, index, route, at, front, rear, width);
+    return {at.section, at.width, r.low, r.high};
+}
+void moveSideways(const Scenario& s, const ScenarioIndex& index, std::vector<Vehicle>& vehicles,
+                  std::uint64_t tick, double time, double dt, std::vector<SimEvent>& events, std::uint32_t seed) {
+    const auto sharing = index.lateral.sharing ? laneSharingTargets(s, index, vehicles) : std::vector<std::size_t>{};
+    if (index.lateral.on) moveLaterally(s, index, vehicles, tick, time, dt, events, seed, sharing);
+    clearLaneSharingTargets(vehicles, sharing);
 }
 }

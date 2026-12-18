@@ -200,7 +200,7 @@ Implemented: source first-step clearance (D108), the give-way stop (D240) and `c
 
 **Open; carved out of M3.2.8c by D143 (R7).** Visibility at conflict areas, a between-lanes state
 (a change is instantaneous in the engine), `laneChangeDistance` where changes are measured late
-(D87/D89), D95's booked route (i), the only way discretionary changes reopen, after M3.5's look-past (D201), and
+(D87/D89; slice 1, a fixed 200 m, D806, [contract](reference/LANE_CHANGE_DISTANCE.md)), D95's booked route (i), the only way discretionary changes reopen, after M3.5's look-past (D201; an LC2013 incentive, [contract](reference/OVERTAKING_INCENTIVE.md), D815–D819: implemented and off, A53 failing on signal approaches, D820), and
 Vissim's cooperative lane change. Extended by the [driving-behaviour review](audits/DRIVING_BEHAVIOUR_REVIEW.md)
 (D177, §3 F–G): lane-change duration with between-lanes occupancy (on M3.7.0; [LATERAL](reference/LATERAL.md) §5, §7), minimum
 lane-change headway and safety-distance reduction, politeness, zipper merging and a blocking
@@ -265,7 +265,10 @@ lane sharing, filtering through standing queues, forming at the stop line, small
 gaps, and PCU values handed to M10. Values start from cited published standards, flagged
 uncertain; the owner's later research and M6 replace them through data (D178). **Gate:** contract and failure-first rows,
 then M6 measurements of motorcycle discharge and PCU before any result is reported as more than
-not-yet-validated.
+not-yet-validated. **M3.8.0 contract written** ([MOTORCYCLES](reference/MOTORCYCLES.md), D745, rows BA288–BA296): filtering
+and lane sharing through one lateral-target rule past a slow leader, behaviour keys `filterBelowSpeed` and `filterStartGap`,
+and a desired position in the lane, `desiredLateralPosition` (D746, rows to BA299), no value shipped; started before M3.7.1 on the owner's word ("เริ่ม M3.8"). Slice 1, the keys and codec at schema 89, is in (D748); slice 2, §4 in the tick, is in (D749, amended by D752); slice 3, the [motorcycle lab](reference/MOTORCYCLE_LAB.md) and the dialog's fields, is in (D751), with the owner's look (item 58) open. Choices in OWNER_SITTING item 57. Advanced stop
+lines, smaller accepted gaps and the PCU hand-off are later contracts.
 
 ### M3.9 — Intersection behaviour extensions
 
@@ -354,7 +357,7 @@ rehearsal, and the M5 gate.
 
 **Done when:** the engine reproduces published benchmark results — capacity and delay for a signalized approach, gap-acceptance capacity for an unsignalized minor movement — within a stated tolerance, and the tolerance is published in the docs and shown in the app.
 
-**M6.0 — benchmark option sheet** (D143, R2): docs only, at least two published options per benchmark kind, no engine numbers and no tolerance, so the choice stays pre-registered. **Delivered 2026-10-10:** [m6-benchmark-options](evidence/m6-benchmark-options.md), kinds S1 (saturation flow and capacity), S2 (delay) and U (minor-movement capacity and gap acceptance). **Chosen 2026-11-11 (D505), sources only:** Q4 (d); S1-a with S1-d second; S2-b below saturation and S2-a across it, S2-c first; U-a after U-c, U-e booked for R7. The tolerance is set before any comparable run: **set 2026-11-12 (D516, B47 (a)):** S1 ±5 %, S2 ±15 %, U ±15 % of the reference, on the mean over seeds 42–81 ([§6](evidence/m6-benchmark-options.md)). Calibrated gap acceptance (moved from M3.2 by R7) is validated here. **First comparable run, kind S1 (D535, 2026-11-12):** [m6-s1-first-run](evidence/m6-s1-first-run.md). S1-a passes (1,944 against 1,900 veh/h, ±5 %); S1-f misses (−6.7 % against 2,083); S1-d passes 3 of 8 banded ranks. S2-c passes at all three `x` (D538, [m6-s2c-first-run](evidence/m6-s2c-first-run.md)); S2-b passes 1 of 4 and S2-a 0 of 4 levels against HCM `d1 + d2` (D539, [m6-s2ab-first-run](evidence/m6-s2ab-first-run.md)); U misses at all five levels (D542, [m6-u-first-run](evidence/m6-u-first-run.md); follow-up split D543). **No calibration on M6** (D544, [options](evidence/m6-calibration-options.md)): the misses stand as known deviations of the uncalibrated engine; a pre-registered sweep measures the levers (D545). The gate stays open.
+**M6.0 — benchmark option sheet** (D143, R2): docs only, at least two published options per benchmark kind, no engine numbers and no tolerance, so the choice stays pre-registered. **Delivered 2026-10-10:** [m6-benchmark-options](evidence/m6-benchmark-options.md), kinds S1 (saturation flow and capacity), S2 (delay) and U (minor-movement capacity and gap acceptance). **Chosen 2026-11-11 (D505), sources only:** Q4 (d); S1-a with S1-d second; S2-b below saturation and S2-a across it, S2-c first; U-a after U-c, U-e booked for R7. The tolerance is set before any comparable run: **set 2026-11-12 (D516, B47 (a)):** S1 ±5 %, S2 ±15 %, U ±15 % of the reference, on the mean over seeds 42–81 ([§6](evidence/m6-benchmark-options.md)). Calibrated gap acceptance (moved from M3.2 by R7) is validated here. **First comparable run, kind S1 (D535, 2026-11-12):** [m6-s1-first-run](evidence/m6-s1-first-run.md). S1-a passes (1,944 against 1,900 veh/h, ±5 %), and S1's part of the gate is S1-a alone ([D720](decisions/RECORD.md#d720)); S1-f misses (−6.7 % against 2,083); S1-d passes 3 of 8 banded ranks. S2-c passes at all three `x` (D538, [m6-s2c-first-run](evidence/m6-s2c-first-run.md)); S2-b passes 1 of 4 and S2-a 0 of 4 levels against HCM `d1 + d2` (D539, [m6-s2ab-first-run](evidence/m6-s2ab-first-run.md)); U misses at all five levels (D542, [m6-u-first-run](evidence/m6-u-first-run.md); follow-up split D543). **No calibration on M6** (D544, [options](evidence/m6-calibration-options.md)): the misses stand as known deviations of the uncalibrated engine; a pre-registered sweep measures the levers (D545). The gate stays open. **Re-run on the current engine (D739, 2026-12-02, [m6-rerun](evidence/m6-rerun.md)):** S1-a 1,895 veh/h (pass); S2-c 3 of 3; S2-b and S2-a 3 of 4; U-c 2 of 5, U-a 0 of 5; nothing tuned. **These are M6's verdicts** (owner, D740); the first runs above are history. S1-g, shown (D742–D743): [AbdelRahim11]'s NGSIM Peachtree 1,773 veh/h against the engine's 1,876 (+5.8 %). The gate stays open on U and S2 at `x` 0.85.
 
 **This is a hard gate.** Numbers from an unvalidated engine must never reach a regulator. Until M6 passes, every results screen carries a permanent "not yet validated" marker.
 
@@ -378,9 +381,9 @@ Offline install, native file dialogs, no server required.
 Design, decisions and slices: [`plans/MULTI_LEVEL_MODELLING.md`](plans/MULTI_LEVEL_MODELLING.md).
 One authoring network and one demand compile to three views; each engine imports nothing; every
 result of every level carries the not-yet-validated marker until that level's M6 benchmark
-passes (Micro's may close before M10 and M11, D505). M8 is code complete (gate open); M10 and M11 are in progress, M9 open, M12 R1–R2 done; each slice begins with its
-contract and acceptance rows. **Equal weight (D378):** open level work follows the study chain, M10.2–M10.4,
-M9, M11.5 and the M11 gate, then M12 ([PROBLEM](PROBLEM.md) §3); hybrid meso–micro is not booked (B26).
+passes (Micro's may close before M10 and M11, D505). M8 is code complete (gate open); M11 is in progress, M9 closed (D719), M10 closed (D787), M12 closed (D785); each slice begins with its
+contract and acceptance rows. **Equal weight (D378):** open level work follows the study chain:
+M11.5 and the M11 gate (M9, M10 and M12 closed) ([PROBLEM](PROBLEM.md) §3); hybrid meso–micro is not booked (B26).
 **Amended 2026-10-15 ([D175](decisions/RECORD-D001-D199.md#d175), [workflow](plans/MULTI_LEVEL_WORKFLOW.md)):**
 stages S0 Node (merging M5.1's evaluation nodes) and S1 StudyPeriod + PCU come before M10.1;
 Street segments with cross-section templates replace centreline-only Links; M12's stored cut becomes a
@@ -400,22 +403,22 @@ byte-identical; editor tools and the OD table ship in the milestone.
 
 ### M9 — Dynamic assignment (Micro)
 
-**Open; A1–A3 implemented ([DYNAMIC_ASSIGNMENT](reference/DYNAMIC_ASSIGNMENT.md), D549), gate rows in place, closing is the owner's; placed decisions wait for A2b.** Iterative between-run path-cost loop (MSA) over the existing routing decisions;
+**Closed by the owner's ruling, 2026-12-02 ([D719](decisions/RECORD.md#d719), "ปิด M9").** A1–A3 ([DYNAMIC_ASSIGNMENT](reference/DYNAMIC_ASSIGNMENT.md), D549) and A2b (placed and positioned decisions, D551) implemented; gate rows re-run 5/5; the Results page look passed (C17). The not-yet-validated marker stays. Iterative between-run path-cost loop (MSA) over the existing routing decisions;
 costs in a separate file with provenance; convergence reported. En-route rerouting is excluded.
 **Done when:** an analytic two-route fixture converges to its equilibrium split within the stated
 tolerance; same inputs give the same bytes; non-convergence is flagged.
 
 ### M10 — Macro four-step model
 
-**Open, gate open; M10.1–M10.4 code implemented.** Macro network compile with link types and volume-delay functions as data; static user-equilibrium assignment; trip generation, gravity distribution with Furness balancing, multinomial-logit mode choice; skims, select-link, Results and Export. Owner's B7 answers (D158, D272): BPR 0.15/4 default with a local override, doubly-constrained gravity with HBW/HBO/NHB, modes car/motorcycle/bus/truck, 0.01 % relative gap. **Done when:** assignment reproduces a published test network's equilibrium within a stated relative gap; each step passes a hand-computed fixture; parameters swap with no code edit. Slice history: [archive](archive/ROADMAP-implemented-2026-11-10.md#m10).
+**Closed by the owner's ruling, 2026-12-10 ([D787](decisions/RECORD.md#d787), "ตามแนะนำ").** MA15 reproduces Sheffi's Table 5.4 on the printed Figure 5.1 (D786); the hand fixtures and data-owned parameter sets pass; the looks passed (item 42). The not-yet-validated marker stays. Macro network compile with link types and volume-delay functions as data; static user-equilibrium assignment; trip generation, gravity distribution with Furness balancing, multinomial-logit mode choice; skims, select-link, Results and Export. Owner's B7 answers (D158, D272): BPR 0.15/4 default with a local override, doubly-constrained gravity with HBW/HBO/NHB, modes car/motorcycle/bus/truck, 0.01 % relative gap. **Done when:** assignment reproduces a published test network's equilibrium within a stated relative gap; each step passes a hand-computed fixture; parameters swap with no code edit. Slice history: [archive](archive/ROADMAP-implemented-2026-11-10.md#m10).
 
 | Slice | Contract | Implemented | Open |
 |---|---|---|---|
-| M10.1 network and assignment | [MACRO_NETWORK](reference/MACRO_NETWORK.md) (D271, D272) | Link types and graph (D273); multi-class Frank–Wolfe (D274); run settings, outputs, `--macro` (D275); Run Macro, links table, link-type editor (D277); MA15 on Sheffi's Table 5.4 (D294); named run definitions, schema 56 (D339) | MA15's capacities await the owner's check against the print |
-| M10.2 trip generation | [TRIP_GENERATION](reference/TRIP_GENERATION.md) (D468, D469) | G1 engine, run, outputs, `--trip-generation` (D470); G2 owned rate sets at schema 66, zone attributes, the page (D471) | The owner's Windows look |
+| M10.1 network and assignment | [MACRO_NETWORK](reference/MACRO_NETWORK.md) (D271, D272) | Link types and graph (D273); multi-class Frank–Wolfe (D274); run settings, outputs, `--macro` (D275); Run Macro, links table, link-type editor (D277); MA15 on Sheffi's Table 5.4 (D294); named run definitions, schema 56 (D339) | Closed (D787) |
+| M10.2 trip generation | [TRIP_GENERATION](reference/TRIP_GENERATION.md) (D468, D469) | G1 engine, run, outputs, `--trip-generation` (D470); G2 owned rate sets at schema 66, zone attributes, the page (D471) | The owner's Windows look passed on #169, 2026-12-09 (item 42) |
 | M10.3 trip distribution | [TRIP_DISTRIBUTION](reference/TRIP_DISTRIBUTION.md) (D472) | D1 engine, skim, outputs, `--trip-distribution` (D473); D2 owned deterrence sets and cost matrices, schema 67 (D474); singly constrained purposes (D475, D476); D4 destination-constrained, schema 72 (D482) | — |
-| Procedure sequence | [PROCEDURE_SEQUENCE](reference/PROCEDURE_SEQUENCE.md) (D483) | P1, schema 73, `--procedure` (D484); P2 dialog and Procedure page (D485); feedback F1–F2, schema 75 ([PROCEDURE_FEEDBACK](reference/PROCEDURE_FEEDBACK.md), D547) | The owner's Windows look of feedback |
-| M10.4 mode choice | D477, [NESTED_LOGIT](reference/NESTED_LOGIT.md) (D480) | E1 (D478); E2 owned sets, the page, Write OD matrices (D479); N1 nested logit, schema 71 (D481); logsum composite into distribution, schema 76 ([MODE_CHOICE_LOGSUM](reference/MODE_CHOICE_LOGSUM.md), D548) | The owner's Windows look |
+| Procedure sequence | [PROCEDURE_SEQUENCE](reference/PROCEDURE_SEQUENCE.md) (D483) | P1, schema 73, `--procedure` (D484); P2 dialog and Procedure page (D485); feedback F1–F2, schema 75 ([PROCEDURE_FEEDBACK](reference/PROCEDURE_FEEDBACK.md), D547) | The owner's Windows look passed on #169, 2026-12-09 (item 42) |
+| M10.4 mode choice | D477, [NESTED_LOGIT](reference/NESTED_LOGIT.md) (D480) | E1 (D478); E2 owned sets, the page, Write OD matrices (D479); N1 nested logit, schema 71 (D481); logsum composite into distribution, schema 76 ([MODE_CHOICE_LOGSUM](reference/MODE_CHOICE_LOGSUM.md), D548) | The owner's Windows look passed on #169, 2026-12-09 (item 42) |
 
 ### M11 — Meso engine
 
@@ -432,7 +435,7 @@ tolerance; same inputs give the same bytes; non-convergence is flagged.
 
 ### M12 — Multi-resolution subarea workflow
 
-**Open; R1 CLI report and R2 Cross-level page done ([SUBAREA_CONSISTENCY](reference/SUBAREA_CONSISTENCY.md), D553, D554); the owner's look waits.** S5's cut run in M11 and Micro with a cross-level
+**Closed by the owner's ruling, 2026-12-10 ([D785](decisions/RECORD.md#d785), "ปิด M12").** R1 CLI report and R2 Cross-level page ([SUBAREA_CONSISTENCY](reference/SUBAREA_CONSISTENCY.md), D553, D554, D784); gate rows re-run 6/6; the look passed (C18 on #170). The not-yet-validated marker stays. S5's cut run in M11 and Micro with a cross-level
 consistency report. **Done when:** one cut runs at both finer levels with recorded provenance and a reported volume comparison.
 
 ### M13 — Analytical junction capacity (HCM 7, D370)

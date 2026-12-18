@@ -308,8 +308,9 @@ TEST(discretionary, the_four_leg_and_m2_6_spans_join_full_routes_ending_on_one_l
         for (const auto& span : s.laneChanges) {
             if (stub[span.fromRouteId]) continue;
             ++discretionary;
-            CHECK(!stub[span.toRouteId]); // never from a full route into a stub
-            CHECK(!lastLink(span.fromRouteId).empty() && lastLink(span.fromRouteId) == lastLink(span.toRouteId));
+            if (stub[span.toRouteId]) { // D797: onto a stub only up to its dead end
+                for (const auto& d : s.routeDeadEnds) if (d.routeId == span.toRouteId) CHECK(span.toEnd <= d.at + 1e-9);
+            } else CHECK(!lastLink(span.fromRouteId).empty() && lastLink(span.fromRouteId) == lastLink(span.toRouteId));
             // Both ways: every discretionary span has its mirror.
             CHECK(std::any_of(s.laneChanges.begin(), s.laneChanges.end(), [&](const auto& x) {
                 return x.fromRouteId == span.toRouteId && x.toRouteId == span.fromRouteId; }));

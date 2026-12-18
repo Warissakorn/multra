@@ -6,6 +6,10 @@
 #include "../src/shell/results_levels.hpp"
 #include "../src/project/subarea_consistency.hpp"
 #include "ui_test_storage.hpp"
+#include "ui_geometry_support.hpp"
+#include <QComboBox>
+#include <QDockWidget>
+#include <QTabWidget>
 #include <QAction>
 #include <QApplication>
 #include <QLabel>
@@ -39,7 +43,7 @@ int main(int argc, char** argv) {
         auto c = mesoCorridor(100);
         setStudyAreaNodes(c.d, {c.a});
         c.d.zones.studyArea.flowSource = "macro";
-        EditorWindow w{data}; w.show(); QApplication::processEvents();
+        EditorWindow w{data}; w.resize(1360, 860); w.show(); QApplication::processEvents();
         w.openFile(save(dir, "corridor.traffic.json", c.d)); QApplication::processEvents();
         const auto& doc = [&]() -> const ProjectDocument& { return w.history().document(); };
 
@@ -72,6 +76,26 @@ int main(int argc, char** argv) {
             }
         require(panel->csv().rfind("# MULTRA - not yet validated.", 0) == 0, "SC8: the CSV carries the marker");
         require(panel->csv() == consistencyCsv(expected), "SC8: the CSV equals the report's");
+
+        // D784 (owner item C18, "the table fits"): the page after a run, shown, in English and Thai, has no G1-G5
+        // finding at the scale the test runs at (1, 1.5 and 2). MULTRA_UI_SWEEP_PNG=<dir> saves each for review.
+        // Opened as a user does: the Results layout (the toolbar's third workspace button), its Consistency tab current.
+        item<QAction>(w, "editorWorkspaceResults")->trigger(); QApplication::processEvents();
+        for (QWidget* up = panel; up; up = up->parentWidget())
+            if (auto* tabs = qobject_cast<QTabWidget*>(up->parentWidget() ? up->parentWidget()->parentWidget() : nullptr); tabs && tabs->indexOf(up) >= 0)
+                tabs->setCurrentWidget(up);
+        QApplication::processEvents();
+        require(panel->isVisible() && table->isVisible(), "D784: forcing, the page is on show");
+        auto* language = item<QComboBox>(w, "editorLanguage");
+        for (int lang = 0; lang < 2; ++lang) {
+            language->setCurrentIndex(lang); QApplication::processEvents();
+            const auto found = uiGeometry::findings(*panel, false);
+            if (const auto png = qEnvironmentVariable("MULTRA_UI_SWEEP_PNG"); !png.isEmpty())
+                panel->grab().save(png + "/consistency-" + (lang ? "th" : "en") + ".png");
+            for (const auto& f : found) std::cerr << f << "\n";
+            require(found.empty(), "D784: the Consistency page has a geometry finding");
+        }
+        language->setCurrentIndex(0); QApplication::processEvents();
 
         // SC9: an edit after the run marks it stale; no study area turns Run off and a forced run is refused.
         require(!panel->stale(), "SC9: forcing, fresh before the edit");

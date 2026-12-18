@@ -1,3 +1,4 @@
+#include "node_model_demand_fixture.hpp"
 #include "../src/editor/canvas.hpp"
 #include "../src/editor/canvas_style.hpp"
 #include "../src/commands/connector_commands.hpp"
@@ -33,6 +34,8 @@ QPoint middle(EditorCanvas& c,const Network& n,const std::string& id) {
     require(c.viewport()->rect().contains(at),"Fixture point outside viewport");return at;
 }
 void click(EditorCanvas& c,QPoint p) {QTest::mouseClick(c.viewport(),Qt::LeftButton,{},p);}
+// D788: Ctrl+right-click sets a route's origin.
+void origin(EditorCanvas& c,QPoint p) {QTest::mouseClick(c.viewport(),Qt::RightButton,Qt::ControlModifier,p);}
 void move(EditorCanvas& c,QPoint p) {QTest::mouseMove(c.viewport(),p);QApplication::processEvents();}
 void geometry() {
     for(const auto side:{DrivingSide::left,DrivingSide::right}) {
@@ -97,16 +100,16 @@ void trace(EditorCanvas& c) {
     int commits=0,rejects=0;std::vector<std::string> saved;
     c.hooks.routeCommitted=[&](auto ids,auto,auto){++commits;saved=std::move(ids);};c.hooks.creationRejected=[&]{++rejects;};
     const auto from=middle(c,d.network,start),to=middle(c,d.network,end);
-    click(c,from);require(c.routeDraft()==std::vector<std::string>{start},"Click did not start trace");
+    origin(c,from);require(c.routeDraft()==std::vector<std::string>{start},"Ctrl+right did not start the trace");
     move(c,to);require(!routeChainTo(d.network,{start},end).size(),"Ambiguity fixture was not ambiguous");
-    click(c,to);require(commits==0 && rejects==1,"Ambiguous destination guessed a branch");
+    click(c,to);require(commits==0 && rejects==0,"Ambiguous destination guessed a branch"); // D792: silent
     move(c,middle(c,d.network,upper));
     require(c.routePreview()==std::vector<std::string>({start,a,upper}),"Hover did not remember the chosen branch");
     move(c,to);require(c.routePreview()==std::vector<std::string>({start,a,upper,b,end}),"Preview missed the destination chain");
     require(drawn(c,"route-start") && drawn(c,"route-end") && !drawn(c,"route-band"),"Preview is not road crossbars");
     require(commits==0 && !d.definition,"Hover mutated the authored document");
     move(c,middle(c,d.network,isolated));click(c,middle(c,d.network,isolated));
-    require(commits==0 && rejects==2,"Unreachable destination committed");
+    require(commits==0 && rejects==0,"Unreachable destination committed"); // D792: silent
     move(c,to);QTest::keyClick(&c,Qt::Key_Backspace);
     require(c.routePreview()==std::vector<std::string>({start,a,upper,b}),"Backspace did not go back");
     click(c,to);require(commits==1 && saved==std::vector<std::string>({start,a,upper,b,end}),"Final click did not commit once");
@@ -114,9 +117,9 @@ void trace(EditorCanvas& c) {
     require(c.routeDraft()==std::vector<std::string>{start} && c.routePreview().empty(),"Commit did not keep just the origin");
     click(c,from);move(c,middle(c,d.network,upper));QTest::keyClick(&c,Qt::Key_Escape);
     require(commits==1 && c.routePreview().empty(),"Escape committed or retained preview");
-    click(c,from);QFocusEvent blur(QEvent::FocusOut);QApplication::sendEvent(&c,&blur);
+    origin(c,from);QFocusEvent blur(QEvent::FocusOut);QApplication::sendEvent(&c,&blur);
     require(c.routeDraft().empty(),"Focus loss retained trace");
-    click(c,from);c.setTool(EditorCanvas::Tool::input);
+    origin(c,from);c.setTool(EditorCanvas::Tool::input);
     require(c.routeDraft().empty() && c.routePreview().empty(),"Tool change retained trace");
     c.hooks={};c.setDocument(nullptr);
 }
@@ -256,11 +259,43 @@ void polesOffRoad(const std::filesystem::path& data) {
         require(poles>0,"Setup: no head in a signalised project has a pole");
     }
 }
+// D767 (owner on #159, "สัญญาณไฟจราจรไม่การซ้อนกันหลายต้น"): the heads of one stop line -- those whose bar finds the
+// same kerb point -- hang from one pole, however their turning paths bend: the pole follows the road, not the path.
+void onePolePerStopLine(const std::filesystem::path& data) {
+    for(const auto* name:{"four-leg-signalised.traffic.json","m2.6-study-template.traffic.json"}) {
+        const auto document=parseDocument(Json::parse(std::ifstream(data/"projects"/name)));
+        std::vector<std::pair<Point,QPointF>> seen;int shared=0;
+        for(const auto& head:document.network.signalHeads) {
+            const auto bar=signalCrossbar(document.network,head);if(!bar||!bar->pole)continue;
+            const auto arm=SignalHeadItem(*bar,QColor(Qt::black),100.).arm();if(!arm)continue;
+            for(const auto& [kerb,pole]:seen)if(std::hypot(kerb.x-bar->pole->x,kerb.y-bar->pole->y)<1e-6) {
+                ++shared;
+                if(QLineF(pole,arm->p1()).length()>1e-6){std::cerr<<name<<": "<<head.id<<" stands "<<QLineF(pole,arm->p1()).length()<<" m from its stop line's pole\n";throw std::runtime_error("The heads of one stop line stand on different poles");}
+            }
+            seen.emplace_back(*bar->pole,arm->p1());
+        }
+        require(shared>0,"Setup: no stop line in a signalised project has two heads");
+    }
+    // E32's junction (the owner's file): left, straight and right paths leave each stop line, each bending its own way.
+    for(const auto side:{DrivingSide::left,DrivingSide::right}) {
+        const auto document=nodeModelTest::fixture(side);
+        std::vector<std::pair<Point,QPointF>> seen;int shared=0;
+        for(const auto& head:document.network.signalHeads) {
+            const auto bar=signalCrossbar(document.network,head);if(!bar||!bar->pole)continue;
+            const auto arm=SignalHeadItem(*bar,QColor(Qt::black),100.).arm();if(!arm)continue;
+            for(const auto& [kerb,pole]:seen)if(std::hypot(kerb.x-bar->pole->x,kerb.y-bar->pole->y)<1e-6) {
+                ++shared;require(QLineF(pole,arm->p1()).length()<1e-6,"The heads of one E32 stop line stand on different poles");
+            }
+            seen.emplace_back(*bar->pole,arm->p1());
+        }
+        require(shared>=8,"Setup: E32's stop lines do not each hold several heads");
+    }
+}
 int main(int argc,char** argv) {
     QApplication app(argc,argv);
     try {
         geometry();connectorPoles();oneArm();
-        require(argc>2,"Expected the data directory as the second argument");polesOffRoad(argv[2]);
+        require(argc>2,"Expected the data directory as the second argument");polesOffRoad(argv[2]);onePolePerStopLine(argv[2]);
         EditorCanvas canvas;canvas.resize(1000,700);canvas.show();QTest::qWait(20);
         trace(canvas);signalsAndInputs(canvas,argc>1&&*argv[1]?argv[1]:nullptr);std::cout<<"road crossbars ok\n";
     } catch(const std::exception& e){std::cerr<<"FAIL: "<<e.what()<<'\n';return 1;}

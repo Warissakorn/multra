@@ -149,7 +149,7 @@ bool refused(const Json& doc, const std::string& code, const std::string& path) 
 TEST(driverfactor, ba137_the_key_round_trips_at_schema_43_and_each_fault_is_named) { // BA137
     std::ifstream file(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json source; file >> source;
     auto d = parseDocument(source);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     const auto owned = documentJson(d);
     CHECK(owned["schemaVersion"] < 43);
     d.definition->behaviours[0].driverFactorSpread = 0.25;

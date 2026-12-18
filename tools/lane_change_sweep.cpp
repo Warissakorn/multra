@@ -2,7 +2,9 @@
 // process, printed as markdown. Not in `check`: development evidence, like the other sweeps.
 //
 //   multra-lane-change-sweep <repo root> [--project FILE] [--seeds 42-51]
-//                                [--thresholds absent,0.25,0.5,1.0] [--accepted 1] [--hold 3]
+//                                [--thresholds absent,0.25,0.5,1.0,lc1] [--accepted 1] [--hold 3]
+//
+// A variant `lcE` runs OVERTAKING_INCENTIVE (D815) with speedGainEagerness E instead of a threshold.
 //
 // The project defaults to the lane-change lab; A55 runs four-leg and M2.6 through the same tool.
 // Deltas are paired by seed against the first variant, so list `absent` first to read them as A55.
@@ -17,7 +19,7 @@
 #include <sstream>
 using namespace multra;
 namespace {
-struct Variant { std::string name; std::optional<double> threshold; };
+struct Variant { std::string name; std::optional<double> threshold, speedGain; };
 struct Totals { std::uint64_t mandatory{}, discretionary{}, quick{}, back{}, afterMandatory{}, onward{}, returns{}; };
 void add(Totals& t, const LaneChangeRow& r) {
     t.mandatory += r.changes; t.discretionary += r.discretionaryChanges; t.quick += r.quickRepeats;
@@ -51,7 +53,9 @@ int main(int argc, char** argv) {
                 first = static_cast<std::uint32_t>(std::stoul(value.substr(0, dash)));
                 last = dash == std::string::npos ? first : static_cast<std::uint32_t>(std::stoul(value.substr(dash + 1)));
             } else if (flag == "--thresholds") {
-                for (const auto& v : split(value)) variants.push_back({v, v == "absent" ? std::nullopt : std::optional{std::stod(v)}});
+                for (const auto& v : split(value))
+                    if (v.rfind("lc", 0) == 0) variants.push_back({v, std::nullopt, std::stod(v.substr(2))});
+                    else variants.push_back({v, v == "absent" ? std::nullopt : std::optional{std::stod(v)}, std::nullopt});
             } else if (flag == "--accepted") accepted = std::stod(value);
             else if (flag == "--hold") hold = std::stod(value);
             else throw std::invalid_argument("unknown option " + flag);
@@ -69,7 +73,7 @@ int main(int argc, char** argv) {
         std::vector<std::vector<sweep::LaneChangeRun>> runs(variants.size());
         for (std::size_t v = 0; v < variants.size(); ++v)
             for (auto seed = first; seed <= last; ++seed)
-                runs[v].push_back(sweep::runLaneChanges(document, snapshot, data, seed, variants[v].threshold, accepted, hold));
+                runs[v].push_back(sweep::runLaneChanges(document, snapshot, data, seed, variants[v].threshold, accepted, hold, variants[v].speedGain));
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - started).count();
 
         std::cout << "## " << project.filename().string() << ", seeds " << first << "-" << last

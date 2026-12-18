@@ -392,7 +392,9 @@ std::vector<std::vector<std::string>> routeLaneChains(const Network&, const Conn
 // D459: a JOINED chain starts on a later Link, on a lane no chain of the family enters, and lies
 // next to a stub that stops there; it has no first-Link lane (lane == npos) and no input share.
 // `joining` false (downstream routing decisions) never builds one.
-struct FamilyChain { std::vector<std::string> ids; std::size_t lane{}; bool stub{}; bool joined{}; };
+// `steps` (D812): the route step of each Link pass the chain covers, in order, so a Link the route
+// passes twice is two places; a chain starting on a Connector lists the Links after it.
+struct FamilyChain { std::vector<std::string> ids; std::size_t lane{}; bool stub{}; bool joined{}; std::vector<std::size_t> steps; };
 std::vector<FamilyChain> routeLaneFamily(const Network&, const std::vector<std::string>& objectIds,
                                          std::vector<std::string>* ambiguous = nullptr);
 std::vector<FamilyChain> routeLaneFamily(const Network&, const ConnectorPathTable&,
@@ -422,7 +424,8 @@ std::optional<int> entryKerbLanes(const Network&, const ScenarioDefinition&, con
 // D93 rule 5: a downstream decision's family names its Link in `after`, and only spans on or past
 // where each route reaches that Link are kept -- before the decision no vehicle knows its
 // destination. Empty: anywhere, as for an entry family (whose routes start there anyway).
-struct FamilyRoute { std::string id; std::vector<std::string> segments; bool stub{}; std::string after; bool joined{}; };
+struct FamilyRoute { std::string id; std::vector<std::string> segments; bool stub{}; std::string after; bool joined{};
+                     std::vector<std::size_t> steps; }; // D812: FamilyChain::steps; empty when not known
 void appendLaneChanges(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&,
                        std::vector<LaneChangeSpan>& spans, std::vector<RouteDeadEnd>& deadEnds);
 // D95: the spans a vehicle may change along BY CHOICE -- between two FULL routes on adjacent lanes
@@ -436,12 +439,29 @@ struct DiscretionaryRoute {
 };
 void appendDiscretionaryLaneChanges(const Network&, const RuntimeSections&, const std::vector<DiscretionaryRoute>&,
                                     std::vector<LaneChangeSpan>& spans);
+// D797: the changes by choice from a family's full chains onto its joined stubs (a lane vehicles may
+// use for a while and leave again), each ending at that stub's dead end. After appendLaneChanges.
+void appendChoicesOntoStubs(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&,
+                            const std::vector<RouteDeadEnd>& deadEnds, std::vector<LaneChangeSpan>& spans);
+// D459: a joined member's lead-in -- the route distance at which a non-joined member of its family
+// first reaches the Link the joined one starts on (0 when none does).
+double joinedLeadIn(const Network&, const RuntimeSections&, const std::vector<FamilyRoute>&, std::size_t joined);
 // The centreline of one Link or Connector, for drawing what the pointer is over. Empty for an
 // unknown id or geometry that does not build, because a draft is drawn mid-edit.
 std::vector<Point> objectGeometry(const Network&, const std::string& objectId);
-// One polyline per lane chain, clipped to the sections the vehicles actually travel. Drawing
-// the whole lane instead put a line upstream of a mid-body arrival, against the traffic on it.
-std::vector<std::vector<Point>> routeGeometries(const Network&, const std::vector<std::string>& objectIds);
+// D803: the stretch of each object a route travels, in route order: on a Link from where it is
+// entered (origin station, or the arriving Connector's station) to where it is left (the next
+// Connector's station, or `end` on the last object); a Connector whole, or to `end`. A later pass
+// over a Link stops before an earlier pass's stretch (D798). Stations follow routeDestinationGeometry.
+struct RouteStretch { std::string objectId; double from{}, to{}; };
+std::vector<RouteStretch> routeStretches(const Network&, const std::vector<std::string>& objectIds,
+                                         std::optional<double> origin = std::nullopt, std::optional<double> end = std::nullopt);
+// One closed outline per stretch: the object's whole carriageway between its stations, inset from
+// its own outer edges, overlapping its route neighbours at joints. Pass every stretch of the route
+// (neighbours are found by position) and drop pieces afterwards, e.g. on a hidden level. A stretch
+// whose geometry does not build (a draft mid-edit) gives no piece. The canvas unites the pieces.
+struct RouteBandPiece { std::string objectId; std::vector<Point> outline; };
+std::vector<RouteBandPiece> routeBandOutlines(const Network&, const std::vector<RouteStretch>&, double inset);
 // One priority rule per Connector arriving inside a lane body: the arriving path gives way to the
 // section upstream of the arrival, which is the merge that sectioning creates. Derived from the
 // drawing, never authored or persisted. Throws EDIT_NO_PRIORITY_DEFAULTS rather than deriving a

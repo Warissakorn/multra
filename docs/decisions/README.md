@@ -187,3 +187,130 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 [D716](RECORD.md#d716) — the single run is `SingleRun` (no Qt), stepped and read through one interface; `RunSession` keeps the timer and identity
 [D717](RECORD.md#d717) — the batch and comparison jobs are `SeedBatches` (no Qt): worker, generation, results, markings and CSV
 [D718](RECORD.md#d718) — the canvas's hooks are one `CanvasHooks` struct; three route commits become one
+[D719](RECORD.md#d719) — M9 closes by the owner's ruling; gate rows re-run 5/5; A2b inside; marker stays
+[D720](RECORD.md#d720) — S1's part of M6's gate is S1-a alone; weaving's next step is the seed-48 clamp
+[D721](RECORD.md#d721) — the weaving clamps are a follower braking into a slow-moving leader; options (a)–(d) wait for the owner
+[D722](RECORD.md#d722) — behind a slow-moving vehicle a certain clamp is braked instead (LINE_APPROACH §10); weaving clamps 3 → 0
+[D723](RECORD.md#d723) — W99 behind a moving leader: D722's floor measured (clamps −40 %/−45 %, headways unchanged); proposed
+[D724](RECORD.md#d724) — review of D722: the floor fired behind fast leaders with no clamp to prevent; corrected to mirror the cap; weaving 3 → 1, all projects identical
+[D725](RECORD.md#d725) — the moving floor also for W99 under lineRest: W99 clamps −40 %/−46 %, headways unchanged
+[D726](RECORD.md#d726) — W99's remaining clamps are 93–96 % amber holds (fixtures without amberDeceleration); questions asked
+[D727](RECORD.md#d727) — amber versions of the W99/W74 fixtures; line-stop-lab's test behaviours carry amberDeceleration 3.0
+[D728](RECORD.md#d728) — the final millimetres behind a creeping vehicle are braking (LINE_APPROACH §12)
+[D729](RECORD.md#d729) — §12's landing uses the engine's own cap: W99 M2.6 clamps 0.65 → 0.33 per run
+[D730](RECORD.md#d730) — W99's join clamps: the give-way rule sees only its 21 m conflict connector; look-back measured; questions asked
+[D731](RECORD.md#d731) — RULE_LOOKBACK reopened as G1R-1 (one segment upstream, stops at red): clamps 13 → 1, +0.9–1.2 % cost; awaiting go-ahead
+[D732](RECORD.md#d732) — G1R-1 built: a rule reads one segment upstream, up to a red; M2.6 W99 clamps 13 → 1
+[D733](RECORD.md#d733) — W74's remaining clamps; §10–§12 for W74 measured (−90 %, no project changes); question asked
+[D734](RECORD.md#d734) — §10–§12 apply to W74 under lineRest: W74 clamps −90 %, no project changes
+[D735](RECORD.md#d735) — coarse-step clamps: W99 restarts behind a faster leader (§10's speed gate), W74 joins; question asked
+[D736](RECORD.md#d736) — §10's speed gate dropped: W99 dt 0.5 clamps 0.82 → 0.05 per run on M2.6
+[D737](RECORD.md#d737) — W74's last dt 0.1 clamps on M2.6: 6 of 9 J2 late catch-ups; a known limit
+[D738](RECORD.md#d738) — the leader search bisects by rear on a queued tick: study −9.0 % Ir, M2.6 +0.42 %, benchmark +0.48 %, events identical
+[D739](RECORD.md#d739) — M6 re-run on the current engine: S2-b/S2-a 3 of 4, U-c 2 of 5, U-a 0 of 5; item 55 asked
+[D740](RECORD.md#d740) — the M6 re-run's figures are M6's verdicts; the first runs are history
+[D741](RECORD.md#d741) — independent data for M6: NGSIM open but not usable for an own figure; a published Peachtree figure asked (item 56)
+[D742](RECORD.md#d742) — S1-g ([AbdelRahim11], 1,773 veh/h) shown; contract M6_S1_RUN §8 and MS12 before code
+[D743](RECORD.md#d743) — S1-g: 1,876 veh/h against 1,773 (+5.8 %, shown); lost time 0.35 against 1.79 s
+[D744](RECORD.md#d744) — D743's lost-time reading corrected: by rear 0.72–0.95 s, the larger part is behaviour
+[D745](RECORD.md#d745) — M3.8.0 motorcycles contract: filtering and lane sharing by one lateral-target rule; item 57 asked
+[D746](RECORD.md#d746) — M3.8.0 gains `desiredLateralPosition` (kerb, centre, offside, any); item 57 (4) answered
+[D747](RECORD.md#d747) — item 57 closed; M3.8 slice 1's interface: `lane_sharing` in core, a JSON module in project, the dialog carries the keys
+[D748](RECORD.md#d748) — M3.8 slice 1 implemented: the three lane-sharing keys at schema 89, BA289 forcing first, BA288 kept
+[D749](RECORD.md#d749) — M3.8 slice 2 implemented: §4's targets in the tick, lasting one tick; BA290–BA299 forcing first; the switched-on cost over 10 %, open
+[D750](RECORD.md#d750) — the switched-on cost accepted for now, measured again on slice 3's lab; slice 3 next
+[D751](RECORD.md#d751) — M3.8 slice 3 implemented: the motorcycle lab and the dialog's fields, BA300–BA303; the lab's cost +55.9 %; clamps stated (item 58)
+[D752](RECORD.md#d752) — MOTORCYCLES §4 amended: D208 skipped for a §4 target, the clear test reads the swept band; BA304–BA305
+[D753](RECORD.md#d753) — Sharing the published bodies measured (−0.13 %) and not kept; `moveSideways`, one call for the sideways step, ships
+[D754](RECORD.md#d754) — Slice 4 started: Minh 2005 read (rider-with-rider spacing only), no value; item 59 asks where values come from
+[D755](RECORD.md#d755) — Item 59 (a): Wong, Lee and Chen (2016) read; P5 lateral spacing 0.36 / 0.60 m proposed as rider clearances (item 60); nothing ships
+[D756](RECORD.md#d756) — Item 60 (a): clearances 0.36 / 0.60 m taken; Agrawal et al. 2026 read; `maxLateralSpeed` is item 61
+[D757](RECORD.md#d757) — Item 61 (a): `maxLateralSpeed` 0.6 m/s; the cited rider preset `rider-lateral-cited.json`, not loaded
+[D758](RECORD.md#d758) — "หาต่อ": Minh et al. 2007 read (reaction time 0.79 s, ~14 m start-to-act); Promraksa et al. 2022 unreachable; item 62
+[D759](RECORD.md#d759) — Item 62 (a): the rider preset gains `reactionTime` 0.79 s; waiting for the Promraksa PDF
+[D760](RECORD.md#d760) — Promraksa et al. 2022 read (filter between vehicles < 30 km/h; 13 km/h; 64 cm); item 63
+[D761](RECORD.md#d761) — Item 63 (a): the rider preset gains `filterBelowSpeed` 30 km/h and `filterStartGap` 14 m
+[D762](RECORD.md#d762) — Owner finding on #159: the mouse wheel no longer changes any tab page
+[D763](RECORD.md#d763) — #159 results; a group dock's tab drags it out (GroupedDragging); title row for drag-all and close asked
+[D764](RECORD.md#d764) — Object panels redesigned (owner): one group at a time, small tabs below, title row, left/right split
+[D765](RECORD.md#d765) — Excel-style table fields: a cell field reads as its value until clicked (owner, #159)
+[D766](RECORD.md#d766) — D764 built: one group after Reset, "+" and title row, tabs below, a group's two sides
+- [D767](RECORD.md#d767) — signal heads on one stop line share one pole (the road's direction, not the path's)
+- [D768](RECORD.md#d768) — the Properties summary measures at the width with no scroll bar, so it no longer flickers
+- [D769](RECORD.md#d769) — the bottom group and page tabs a little larger
+- [D770](RECORD.md#d770) — a field on a table cell is edited as Excel edits a cell: click selects, double click, F2 or typing edits
+- [D771](RECORD.md#d771) — the pointer alone selects no cell: a move over a table beside a field no longer focuses it
+- [D772](RECORD.md#d772) — View → Objects opens on the first press (its tick was stale at startup)
+- [D773](RECORD.md#d773) — a task group shrinks as far as it is dragged; its page tabs stay in view
+- [D774](RECORD.md#d774) — a selected table cell draws its frame alone (no focus rectangle inside it)
+- [D775](RECORD.md#d775) — a table's selection outline lives in the viewport, in the cells' coordinates
+- [D776](RECORD.md#d776) — one frame on a selected cell: the outline's, where a table draws one
+- [D777](RECORD.md#d777) — table rows one space1 taller (28 px at Compact)
+- [D778](RECORD.md#d778) — table lists and number arrows checked; a typed list edits as text; Alt+Down or F4 opens a list
+- [D779](RECORD.md#d779) — a table cell's widgets in one module, `cell_fields` (no behaviour change)
+- [D780](RECORD.md#d780) — the code review of D775–D779 fixed: F4 alone, one raise per turn, typed-list Esc, help popup on a cell click, one cell scan, outline follows mode and viewport
+- [D781](RECORD.md#d781) — a skill, `owner-check-triage`, triages what is asked of the owner
+- [D782](RECORD.md#d782) — the owner-check skill closes listed items only through a batch the owner approves (D602); milestone gates stay owner-only
+- [D783](RECORD.md#d783) — dialog sweep presses the panel buttons again; current-cell frame fits a fitted column; L1: no English OK/Cancel in Thai
+- [D784](RECORD.md#d784) — C18 prepared: the Consistency page geometry-checked in two languages and two scales; a shipped study-area example; SC8–SC10 proposed to close Cancel, stale and Export
+- [D785](RECORD.md#d785) — M12 closes by the owner's ruling; gate rows re-run 6/6; C18 passed
+- [D786](RECORD.md#d786) — MA15's capacities read from the printed Figure 5.1 (owner's PDF); Macro rows 13/13
+- [D787](RECORD.md#d787) — M10 closes by the owner's ruling ("ตามแนะนำ"); gate rows re-run 46/46; item 21 closed
+- [D788](RECORD.md#d788) — Route: Ctrl+right-click origin, left-click destinations; no preview on Connectors or unreachable/upstream targets
+- [D789](RECORD.md#d789) — routeLaneBand: the route band draws only the lanes the compiled routes use
+- [D790](RECORD.md#d790) — Conflict entry on a section cut compiles in range; a bad compiled zone no longer refuses edits
+- [D791](RECORD.md#d791) — Conflict overlaps 0.5 m or shorter on both paths are not offered (Vissim's rule); authored ones get an advisory
+- [D792](RECORD.md#d792) — Route on #171: no band before a reachable destination, silent left clicks, a joined lane from the arrival, one outline for a chosen route
+- [D793](RECORD.md#d793) — Route on #172: no hover bar before the origin, a Connector keeps the preview, no destination upstream of a mid-Link arrival
+- [D794](RECORD.md#d794) — Vehicles may use every lane of a Link after a narrower Connector; the band shows them (simulation change)
+- [D795](RECORD.md#d795) — A route may pass one Link twice, and never takes a Connector behind the vehicle
+- [D796](RECORD.md#d796) — Vehicles without a route may circle a loop several times: owner's choice, a separate milestone
+- [D797](RECORD.md#d797) — Vehicles may use a lane that ends before the route's exit, and change back
+- [D798](RECORD.md#d798) — A route may end on a Link it passed before, before where its first pass came in
+- [D799](RECORD.md#d799) — The route preview follows the pointer onto a Connector
+- [D800](RECORD.md#d800) — No tint pokes out where a Connector meets a Link
+- [D801](RECORD.md#d801) — The route band has no seam between lanes, no spikes on curved Connectors, and is not turned inside out on a loop
+- [D802](RECORD.md#d802) — On a route back onto a Link it passed, a lane both passes would use is drawn only where vehicles can use it
+- [D803](RECORD.md#d803) — The route band is the carriageway of each object the route travels, between where it enters and leaves it
+- [D804](RECORD.md#d804) — Route band pieces name their object; the canvas drops a hidden level's pieces after outlining
+- [D805](RECORD.md#d805) — Overtaking on a long route measured; no lane-change distance (G6); Vissim, SUMO and Aimsun sources
+- [D806](RECORD.md#d806) — Mandatory lane changes open 200 m before a stub's dead end (lane-change distance, slice 1)
+- [D807](RECORD.md#d807) — A swap partner beside a car waiting at its dead end drives on (fixes the D806 line-stop-lab lock)
+- [D808](RECORD.md#d808) — Two route findings on #178 diagnosed: a decision dropped for want of a from-origin lane; two successive joined chains refused
+- [D809](RECORD.md#d809) — A routing decision follows a route whose lanes join part way along
+- [D810](RECORD.md#d810) — A route may change lanes on several Links in a row
+- [D811](RECORD.md#d811) — D809–D810 verified: shipped projects identical against a separate build
+- [D812](RECORD.md#d812) — a route may change lanes on a Link it passes twice (owner, #179)
+- [D813](RECORD.md#d813) — D812 verified: shipped projects identical against a separate build
+- [D814](RECORD.md#d814) — a routing decision may follow a route that passes one lane twice (BA320)
+- [D815](RECORD.md#d815) — route (i) follows SUMO LC2013's speed-gain and keep-right rules (sources)
+- [D816](RECORD.md#d816) — the overtaking-incentive contract, schema 90, rows BA321–BA328
+- [D817](RECORD.md#d817) — LC2013 incentive implemented; A53 passes on the lab, fails on four-leg and M2.6
+- [D818](RECORD.md#d818) — LC2013 keys stay off in shipped data; BA328 diagnosis next
+- [D819](RECORD.md#d819) — BA328 diagnosed (kerb-keeping onto signal queues); two LC2013 mapping errors corrected (BA329–BA330)
+- [D820](RECORD.md#d820) — A53's cap applies everywhere; route (i) implemented and off; D796 starts
+- [D821](RECORD.md#d821) — D796 reading: Vissim takes the first Connector reached
+- [D822](RECORD.md#d822) — D796 slice 1: a routeless vehicle takes the first Connector reached
+- [D823](RECORD.md#d823) — D796 slice 2: routeless vehicles change lanes by choice
+- [D824](RECORD.md#d824) — D796 slice 3, core: lap routes and routing choices that land elsewhere
+- [D825](RECORD.md#d825) — Lap routes: signal heads and speed decisions met once per pass
+- [D826](RECORD.md#d826) — Lap routes: a priority rule's line met once per pass
+- [D827](RECORD.md#d827) — Lap routes: conflict zones met once per pass; the priority-line counter counts each lap
+- [D828](RECORD.md#d828) — Lap routes: lane changes between full routes on every lap
+- [D829](RECORD.md#d829) — The compile builds lap routes for routeless inputs that loop
+- [D830](RECORD.md#d830) — Routeless vehicles change lanes by choice inside a loop
+- [D831](RECORD.md#d831) — A conflict zone past a lap route's jump needs no room before the route's end
+- [D832](RECORD.md#d832) — D796 closes on the owner's pass: routeless vehicles circle a loop
+- [D833](RECORD.md#d833) — Sources for lane-change time and angle gathered; no value adopted
+- [D834](RECORD.md#d834) — A drawn lane change lasts 6.28 s (NHTSA); the 5 m/s floor stays
+- [D835](RECORD.md#d835) — K item 11: the drawn lane change looks realistic (owner, #189)
+- [D836](RECORD.md#d836) — No cited rule fixes BA328; the keys stay off
+- [D837](RECORD.md#d837) — D836's evidence corrected after review
+- [D838](RECORD.md#d838) — Observed returns on signalised arterials: 1.02 % and 5.36 % (NGSIM)
+- [D839](RECORD.md#d839) — A53's cap on roads with signal approaches is 5 % (owner); M2.6 clamps still fail BA328
+- [D840](RECORD.md#d840) — A change sees a car still on any Connector feeding its target lane; BA328 passes
+- [D841](RECORD.md#d841) — The shipped default behaviour carries LC2013's overtaking incentive
+- [D842](RECORD.md#d842) — K item 11 on #190: passing with the shipped default matches #189
+- [D843](RECORD.md#d843) — The incentive conflict has a message in both locales
+- [D844](RECORD.md#d844) — Licences in every build and under Help → About MULTRA
+- [D845](RECORD.md#d845) — README driving-behaviour GIFs and the `view.zoom` automation command

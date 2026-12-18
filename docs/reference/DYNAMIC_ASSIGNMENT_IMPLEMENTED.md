@@ -74,8 +74,8 @@ file. The contract still governs.
   - same inputs giving the same bytes (DA8);
   - non-convergence flagged (DA1, DA8).
 
-  Every part is now asserted by a row. Closing the gate is the owner's call (rule 8). Placed and
-  positioned decisions (A2b) stay open.
+  Every part is now asserted by a row. The owner closed the gate on 2026-12-02 (D719); A2b was
+  implemented by D551 (§16).
 
 ## 16. As implemented (A2b, 2026-11-13)
 

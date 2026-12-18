@@ -111,9 +111,9 @@ TEST(nodeanalysis, na7_refusals_name_the_turn_and_give_no_number) { // NA7; shar
     const auto tdef = t.definition.value_or(AuthoringDefinition{});
     CHECK(advised(compileNodeAnalysis(t.network, 0, tdef.signalControllers, tdef.signalPrograms).advisories, "NODE_ANALYSIS_NOT_SIGNALISED"));
 }
-TEST(nodeanalysis, na8_codec_schema_and_command) { // NA8: schema 58, old bytes kept
+TEST(nodeanalysis, na8_codec_schema_and_command) { // NA8: schema 58, old bytes kept; lateral-lab owns the default at 90 (D841)
     for (const char* project : {"four-leg-signalised.traffic.json", "t-junction-priority.traffic.json",
-                                "m2.6-study-template.traffic.json", "lane-change-lab.traffic.json", "weaving-lab.traffic.json", "lateral-lab.traffic.json"}) {
+                                "m2.6-study-template.traffic.json", "lane-change-lab.traffic.json", "weaving-lab.traffic.json"}) {
         const auto d = shipped(project);
         auto older = d; storeDerivedLines(older); // D594: derived lines alone need 79
         CHECK(documentSchemaVersion(older) < 58);

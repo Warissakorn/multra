@@ -7,12 +7,12 @@ Schema 20 writes it only when present. Older files keep their scheduled-demand-t
 routing, compilation order, IDs and schema choice. A schema below 20 containing the
 field is rejected, including `position: 0`. Missing and zero have different semantics.
 
-The Route tool's first plain click on a Link captures the projected physical station.
+The Route tool's origin click on a Link (`Ctrl`+right, D788) captures the projected physical station.
 Hover remains a local preview; the destination commits the Route and its positioned
 Routing decision in one History operation. Starting within the line's ten-pixel
 station tolerance reuses its exact stored station and appends another Route. Existing
 periods gain one default weight for the new Route; type rules lock destination membership.
-Ctrl+right/Enter and starts on a Connector retain their legacy unpositioned Route semantics.
+An origin within 10 px of the Link's start keeps the legacy unpositioned Route semantics; a Route no longer starts on a Connector (D788).
 
 Select and drag the decision line along its Link, or edit `position` in the decision
 dialog. Preview does not change History. Release commits once; Escape/focus/tool/level
@@ -61,7 +61,8 @@ allocations are provisional; their rates conserve the source total and lane shar
 A provisional suffix is not a selected destination. Legacy decisions alone still
 split source periods at their scheduled-time breakpoints.
 
-All alternatives share the same physical prefix through the line. A point beyond
+All alternatives share the same physical prefix through the line, except a choice that lands at
+another station (`toAt`, laps: [ROUTELESS_CHANGES](ROUTELESS_CHANGES.md) §3, D824). A point beyond
 an alternative's departure from the Link is blocked. A line inside an active conflict
 zone (from its wait/entry line through its exit) is refused, preserving admission. Lateral spans on the decision
 Link begin no earlier than the recognition station, on both source and target lanes.

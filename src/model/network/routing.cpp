@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "network_internal.hpp"
 #include <algorithm>
 #include <cmath>
 #include <deque>
@@ -26,11 +27,22 @@ namespace {
 // What an author names in a route: Links and Connectors, never a lane and never a path. A
 // Connector's lane count is a drawing decision the author keeps changing, so a route that named
 // one would stop meaning anything the moment the Connector was narrowed.
-struct RouteObject { std::string id; std::vector<std::string> next; };
+struct RouteObject {
+    std::string id; std::vector<std::string> next;
+    // D795: where a Connector leaves its Link and arrives on the next (stations along each), and a
+    // Link's length, so a route never takes a Connector behind the vehicle and passes a Link twice
+    // only over stretches it has not driven.
+    bool connector{}; std::string fromLink; double depart{}, arrive{}, length{};
+};
 std::vector<RouteObject> routeObjects(const Network& network, const ConnectorPathTable& table) {
     std::vector<RouteObject> objects;
-    for (const auto& link : network.links) objects.push_back({link.id, {}});
-    for (const auto& connector : network.connectors) objects.push_back({connector.id, {}});
+    for (const auto& link : network.links) objects.push_back({link.id, {}, false, {}, 0, 0, polylineLength(link.geometry)});
+    for (const auto& connector : network.connectors) {
+        double length = 0;
+        for (const auto& link : network.links) if (link.id == connector.from.linkId) length = polylineLength(link.geometry);
+        objects.push_back({connector.id, {}, true, connector.from.linkId, connector.from.station.value_or(length),
+                           connector.to.station.value_or(0.0), 0});
+    }
     const auto add = [&](const std::string& from, const std::string& to) {
         for (auto& object : objects) if (object.id == from)
             if (std::find(object.next.begin(), object.next.end(), to) == object.next.end())
@@ -46,21 +58,65 @@ std::vector<RouteObject> routeObjects(const Network& network, const ConnectorPat
     }
     return objects;
 }
+const RouteObject* objectById(const std::vector<RouteObject>& objects, const std::string& id) {
+    const RouteObject* found = nullptr;
+    for (const auto& object : objects) if (object.id == id) found = &object; // the last match, as before
+    return found;
+}
+// D795: the stretch [entry, exit] of each pass the route makes over `linkId`. A pass enters where
+// the Connector before it arrives (the start for the route's first object) and leaves where the
+// Connector after it departs; one still open (the tail) leaves at the Link's end for now.
+struct Pass { double entry{}, exit{}; };
+std::vector<Pass> passesOver(const std::vector<RouteObject>& objects, const std::vector<std::string>& authored,
+                             const std::string& linkId) {
+    std::vector<Pass> passes;
+    const auto* link = objectById(objects, linkId);
+    for (std::size_t i = 0; i < authored.size(); ++i) {
+        if (authored[i] != linkId) continue;
+        Pass pass{0, link ? link->length : 0};
+        if (i > 0) if (const auto* before = objectById(objects, authored[i - 1]); before && before->connector) pass.entry = before->arrive;
+        if (i + 1 < authored.size()) if (const auto* after = objectById(objects, authored[i + 1]); after && after->connector) pass.exit = after->depart;
+        passes.push_back(pass);
+    }
+    return passes;
+}
+constexpr double kStationTolerance = 1e-6;
+bool overlaps(const Pass& a, const Pass& b) {
+    return a.entry < b.exit - kStationTolerance && b.entry < a.exit - kStationTolerance;
+}
 std::vector<std::string> continuations(const std::vector<RouteObject>& objects,
                                        const std::vector<std::string>& authored) {
     std::vector<std::string> result;
     // The tail's object, found once rather than per candidate: that rescan was 43 % of validating
     // the M2.6 study template. The last match wins, as it did when each candidate rescanned.
-    const RouteObject* tail = nullptr;
-    if (!authored.empty()) for (const auto& last : objects) if (last.id == authored.back()) tail = &last;
+    const RouteObject* tail = authored.empty() ? nullptr : objectById(objects, authored.back());
+    // D795: the tail Link's passes; the last is the one the vehicle is on.
+    std::vector<Pass> passes;
+    if (tail && !tail->connector) passes = passesOver(objects, authored, tail->id);
     for (const auto& object : objects) {
         // An empty route may start anywhere; otherwise only where the tail leads.
         const bool allowed = authored.empty()
             || (tail && std::find(tail->next.begin(), tail->next.end(), object.id) != tail->next.end());
-        // A route that revisited an object would loop. The dialog refused that and the pointer
-        // gesture refuses the same thing, or the two disagree about one network.
-        if (allowed && std::find(authored.begin(), authored.end(), object.id) == authored.end())
-            result.push_back(object.id);
+        if (!allowed) continue;
+        const bool seen = std::find(authored.begin(), authored.end(), object.id) != authored.end();
+        if (object.connector) {
+            // A Connector is never passed twice, and one leaving behind the vehicle is not a way on.
+            if (seen) continue;
+            if (!passes.empty()) {
+                Pass on = passes.back(); on.exit = object.depart;
+                if (on.exit < on.entry - kStationTolerance) continue;
+                if (std::any_of(passes.begin(), passes.end() - 1, [&](const Pass& p) { return overlaps(p, on); })) continue;
+            }
+        } else if (seen) {
+            // D795: a Link again, entered where no earlier pass ran. The Connector it leaves by is
+            // checked on the next step, so the new pass must also end before an earlier one starts.
+            if (!tail || !tail->connector) continue;
+            const Pass from{tail->arrive, tail->arrive};
+            const auto earlier = passesOver(objects, authored, object.id);
+            if (std::any_of(earlier.begin(), earlier.end(), [&](const Pass& p) {
+                    return from.entry > p.entry - kStationTolerance && from.entry < p.exit - kStationTolerance; })) continue;
+        }
+        result.push_back(object.id);
     }
     return result;
 }
@@ -93,6 +149,8 @@ std::vector<std::string> routeChainTo(const Network& network,
             auto path = authored; path.insert(path.end(), chain.begin(), chain.end());
             for (const auto& candidate : continuations(objects, path)) {
                 auto extended = chain; extended.push_back(candidate);
+                // D798: a Link passed a second time may be the destination too; the route then
+                // stops before the stretch its first pass drove (expandRouteSegments).
                 if (candidate != target) { next.push_back(std::move(extended)); continue; }
                 // Two ways to reach the target at the same depth is an ambiguity only the author
                 // can settle, by clicking an intermediate object. Guessing one of them would
@@ -175,9 +233,9 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
     // A chain in progress: the lane-level ids so far, where the vehicle currently is, the lane it
     // started on, and whether it has stopped on a lane the next object does not leave (M3.2.8b).
     // D459: a joining chain starts on a later Link's lane that no chain enters (lane npos), and
-    // `visited` lists each Link lane a chain covers, by Link id and lane index.
+    // `visited` lists each Link lane a chain covers, by Link id, lane index and route step (D812).
     struct Chain { std::vector<std::string> ids; LaneReference at; bool onConnector{}; std::size_t lane{}; bool stub{};
-                   bool joined{}; std::vector<std::pair<std::string, std::size_t>> visited; };
+                   bool joined{}; std::vector<LaneVisit> visited; };
     const auto laneIndex = [&](const std::string& linkId, const std::string& laneId) {
         if (const auto* l = linkById(network, linkId))
             for (std::size_t k = 0; k < l->lanes.size(); ++k) if (l->lanes[k].id == laneId) return k;
@@ -190,7 +248,7 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
     // routing decision belongs to the carriageway, not to one lane of it.
     if (firstLink) {
         for (std::size_t k = 0; k < firstLink->lanes.size(); ++k)
-            chains.push_back({{firstLink->lanes[k].id}, {firstLink->id, firstLink->lanes[k].id}, false, k, false, false, {{firstLink->id, k}}});
+            chains.push_back({{firstLink->lanes[k].id}, {firstLink->id, firstLink->lanes[k].id}, false, k, false, false, {{firstLink->id, k, 0}}});
     } else if (const auto* connector = connectorById(network, objectIds.front())) {
         const auto paths = pathsOf(*connector);
         for (std::size_t k = 0; k < paths.size(); ++k) chains.push_back({{paths[k].id}, paths[k].to, true, k});
@@ -224,7 +282,7 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
                 if (chain.onConnector) {
                     if (chain.at.linkId != link->id) continue;
                     auto ids = chain.ids; ids.push_back(chain.at.laneId);
-                    auto visited = chain.visited; visited.emplace_back(link->id, laneIndex(link->id, chain.at.laneId));
+                    auto visited = chain.visited; visited.push_back({link->id, laneIndex(link->id, chain.at.laneId), i});
                     carried.push_back({std::move(ids), chain.at, false, chain.lane, false, chain.joined, std::move(visited)});
                     continue;
                 }
@@ -256,7 +314,7 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
                 if (twoWays) continue;
                 if (!bridge) { stop(carried, chain); continue; }
                 auto ids = chain.ids; ids.push_back(bridge->id); ids.push_back(bridge->to.laneId);
-                auto visited = chain.visited; visited.emplace_back(link->id, laneIndex(link->id, bridge->to.laneId));
+                auto visited = chain.visited; visited.push_back({link->id, laneIndex(link->id, bridge->to.laneId), i});
                 carried.push_back({std::move(ids), bridge->to, false, chain.lane, false, chain.joined, std::move(visited)});
             }
         }
@@ -266,7 +324,7 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
             for (std::size_t k = 0; k < link->lanes.size(); ++k)
                 if (std::none_of(chains.begin(), chains.end(), [&](const auto& c) {
                         return !c.stub && !c.onConnector && c.at.linkId == link->id && c.at.laneId == link->lanes[k].id; }))
-                    chains.push_back({{link->lanes[k].id}, {link->id, link->lanes[k].id}, false, std::size_t(-1), false, true, {{link->id, k}}});
+                    chains.push_back({{link->lanes[k].id}, {link->id, link->lanes[k].id}, false, std::size_t(-1), false, true, {{link->id, k, i}}});
         if (std::all_of(chains.begin(), chains.end(), [](const auto& c) { return c.stub || c.joined; }) &&
             std::none_of(chains.begin(), chains.end(), [](const auto& c) { return c.joined; })) return {};
     }
@@ -291,14 +349,14 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
         auto& chain = chains[c];
         if (chain.joined) continue;
         if (!chain.stub || reaches(chain.lane)) { keep[c] = 1; continue; }
-        if (!joining || chain.visited.empty() || chain.visited.back().first == firstLink->id) continue;
-        const auto& [linkId, own] = chain.visited.back();
+        if (!joining || chain.visited.empty() || chain.visited.back().step == 0) continue;
+        const auto& [linkId, own, pass] = chain.visited.back();
         const auto* link = linkById(network, linkId);
         if (!link || own >= link->lanes.size()) continue;
         std::vector<std::ptrdiff_t> on(link->lanes.size(), -1); // the chain covering each lane, full first
         for (std::size_t d = 0; d < chains.size(); ++d)
-            for (const auto& [l, k] : chains[d].visited)
-                if (l == linkId && k < on.size() && (on[k] < 0 || (chains[on[k]].stub && !chains[d].stub))) on[k] = static_cast<std::ptrdiff_t>(d);
+            for (const auto& [l, k, p] : chains[d].visited)
+                if (l == linkId && p == pass && k < on.size() && (on[k] < 0 || (chains[on[k]].stub && !chains[d].stub))) on[k] = static_cast<std::ptrdiff_t>(d);
         for (const std::ptrdiff_t step : {-1, 1}) {
             std::vector<std::size_t> run;
             for (auto j = static_cast<std::ptrdiff_t>(own) + step; j >= 0 && j < static_cast<std::ptrdiff_t>(on.size()); j += step) {
@@ -314,6 +372,73 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
             if (keep[c]) break;
         }
     }
+    if (joining) { // D810: changes on successive Links (lane_family.cpp)
+        std::vector<KeepChain> seen;
+        for (const auto& chain : chains) seen.push_back({chain.stub, chain.joined, &chain.visited});
+        keepSuccessiveChanges(network, seen, keep, used);
+    }
+    // D794 (owner, #172): vehicles that arrive on a later Link may use its other lanes too, as in
+    // Vissim. A joining chain that reaches the route's end is kept when a run of neighbouring lanes,
+    // each covered by a chain, leads from it to a full chain the route already drives on that Link;
+    // the discretionary changes between full chains (D95) then let vehicles move onto it.
+    if (joining) for (std::size_t c = 0; c < chains.size(); ++c) {
+        const auto& chain = chains[c];
+        if (!chain.joined || chain.stub || used[c] || chain.visited.empty()) continue;
+        const auto& [linkId, own, pass] = chain.visited.front();
+        const auto* link = linkById(network, linkId);
+        if (!link || own >= link->lanes.size()) continue;
+        std::vector<std::ptrdiff_t> on(link->lanes.size(), -1);
+        for (std::size_t d = 0; d < chains.size(); ++d) {
+            if (chains[d].stub || (chains[d].joined ? false : !keep[d])) continue;
+            for (const auto& [l, k, p] : chains[d].visited)
+                if (l == linkId && p == pass && k < on.size() && (on[k] < 0 || chains[on[k]].joined)) on[k] = static_cast<std::ptrdiff_t>(d);
+        }
+        for (const std::ptrdiff_t step : {-1, 1}) {
+            std::vector<std::size_t> run{c};
+            for (auto j = static_cast<std::ptrdiff_t>(own) + step; j >= 0 && j < static_cast<std::ptrdiff_t>(on.size()); j += step) {
+                const auto d = on[static_cast<std::size_t>(j)];
+                if (d < 0) break;
+                if (!chains[static_cast<std::size_t>(d)].joined) { for (const auto r : run) used[r] = 1; break; }
+                run.push_back(static_cast<std::size_t>(d));
+            }
+            if (used[c]) break;
+        }
+    }
+    // D797 (owner, #174): a joining chain that stops before the route's end -- a lane vehicles may
+    // use for a while and must leave again -- is kept when a run of neighbouring lanes leads from its
+    // first Link to a full chain the route drives there (they move onto it by choice, D95) and from
+    // the Link it stops on to a full chain there (they change back by §2's rule before its dead end).
+    if (joining) for (std::size_t c = 0; c < chains.size(); ++c) {
+        const auto& chain = chains[c];
+        if (!chain.joined || !chain.stub || used[c] || chain.visited.empty()) continue;
+        const auto runTo = [&](const LaneVisit& where, bool entering) {
+            std::vector<std::size_t> found;
+            const auto* link = linkById(network, where.link);
+            if (!link || where.lane >= link->lanes.size()) return found;
+            std::vector<std::ptrdiff_t> on(link->lanes.size(), -1);
+            const auto full = [&](std::size_t d) { return !chains[d].stub && (chains[d].joined ? used[d] != 0 : keep[d] != 0) && (!entering || !chains[d].joined); };
+            for (std::size_t d = 0; d < chains.size(); ++d) {
+                if (d == c || (chains[d].joined && !used[d] && !chains[d].stub) || (!chains[d].joined && !keep[d])) continue;
+                for (const auto& [l, k, p] : chains[d].visited)
+                    if (l == where.link && p == where.step && k < on.size() && (on[k] < 0 || (!full(static_cast<std::size_t>(on[k])) && full(d)))) on[k] = static_cast<std::ptrdiff_t>(d);
+            }
+            for (const std::ptrdiff_t step : {-1, 1}) {
+                std::vector<std::size_t> run;
+                for (auto j = static_cast<std::ptrdiff_t>(where.lane) + step; j >= 0 && j < static_cast<std::ptrdiff_t>(on.size()); j += step) {
+                    const auto d = on[static_cast<std::size_t>(j)];
+                    if (d < 0 || (entering && !full(static_cast<std::size_t>(d)))) break; // a choice starts on a full chain
+                    run.push_back(static_cast<std::size_t>(d));
+                    if (full(static_cast<std::size_t>(d))) return run;
+                }
+            }
+            return std::vector<std::size_t>{};
+        };
+        const auto in = runTo(chain.visited.front(), true), out = runTo(chain.visited.back(), false);
+        if (in.empty() || out.empty()) continue;
+        used[c] = 1;
+        for (const auto r : in) if (chains[r].joined) used[r] = 1;
+        for (const auto r : out) if (chains[r].joined) used[r] = 1;
+    }
     // D501: still one chain per first-Link lane; of a lane's forks, the first full one, else its first stub.
     if (!joining && firstLink) {
         std::vector<std::ptrdiff_t> chosen(kind.size(), -1);
@@ -327,8 +452,10 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
     std::vector<FamilyChain> result, joined;
     for (std::size_t c = 0; c < chains.size(); ++c) {
         auto& chain = chains[c];
-        if (chain.joined ? used[c] : keep[c])
-            (chain.joined ? joined : result).push_back({std::move(chain.ids), chain.lane, chain.stub, chain.joined});
+        if (!(chain.joined ? used[c] : keep[c])) continue;
+        std::vector<std::size_t> steps;
+        for (const auto& visit : chain.visited) steps.push_back(visit.step);
+        (chain.joined ? joined : result).push_back({std::move(chain.ids), chain.lane, chain.stub, chain.joined, std::move(steps)});
     }
     if (std::none_of(result.begin(), result.end(), [](const auto& f) { return !f.stub; }) && joined.empty()) return {};
     for (auto& j : joined) result.push_back(std::move(j));
@@ -355,59 +482,5 @@ std::vector<Point> objectGeometry(const Network& network, const std::string& obj
     if (const auto* connector = connectorById(network, objectId))
         try { return connectorCentreline(network, *connector); } catch (const std::exception&) { return {}; }
     return {};
-}
-std::vector<std::vector<Point>> routeGeometries(const Network& network,
-                                                const std::vector<std::string>& objectIds) {
-    const auto table = runtimeSections(network);
-    auto family = routeLaneFamily(network, objectIds);
-    // Full chains first: an input's chevron is drawn on the front one, and a stub ends at a dead end.
-    std::stable_partition(family.begin(), family.end(), [](const auto& chain) { return !chain.stub; });
-    std::vector<std::vector<Point>> result;
-    for (const auto& chain : family) {
-        std::vector<Point> drawn;
-        const auto append = [&](const std::vector<Point>& part) {
-            for (const auto& point : part)
-                if (drawn.empty() || std::hypot(point.x - drawn.back().x, point.y - drawn.back().y) > 1e-9)
-                    drawn.push_back(point);
-        };
-        // The COMPILED chain, not the whole lane: a Connector arriving part way along a Link
-        // means the vehicle never travels the stretch upstream of the arrival, and drawing that
-        // stretch put a line on the road running against the traffic on it.
-        for (const auto& id : expandRouteSegments(table, chain.ids)) {
-            for (const auto& section : table.sections) if (section.id == id) append(section.geometry);
-            for(const auto& path:table.paths)if(path.id==id) {
-                // Display tessellation only; travel positions and lengths use the equation.
-                if(path.equation){std::vector<Point> shown;for(int j=0;j<=64;++j)shown.push_back(equationPoint(*path.equation,j/64.));append(shown);}
-                else append(path.geometry);
-            }
-        }
-        if (drawn.size() > 1) result.push_back(std::move(drawn));
-    }
-    if (family.empty()) return result;
-    // The route names Links whole (D96). A lane of a later Link that no chain arrives on is still
-    // the route's, so it is drawn too -- from the cross-section where the route enters that Link,
-    // for the same reason as above. The run is unchanged: its vehicles stay on their arrival lane.
-    for (std::size_t i = 1; i < objectIds.size(); ++i) {
-        const auto* link = linkById(network, objectIds[i]);
-        if (!link) continue;
-        std::optional<double> entry;
-        for (const auto& path : table.paths)
-            if (path.to.linkId == link->id
-                && std::any_of(family.begin(), family.end(), [&](const auto& c) {
-                       return std::find(c.ids.begin(), c.ids.end(), path.id) != c.ids.end(); }))
-                entry = std::min(entry.value_or(path.to.station.value_or(0)), path.to.station.value_or(0));
-        if (!entry) continue;
-        for (const auto& lane : link->lanes) {
-            if (std::any_of(family.begin(), family.end(), [&](const auto& c) {
-                    return std::find(c.ids.begin(), c.ids.end(), lane.id) != c.ids.end(); }))
-                continue;
-            std::vector<Point> geometry;
-            try { geometry = laneGeometry(*link, lane.id, network.drivingSide); } catch (const std::exception&) { continue; }
-            auto drawn = polylineSpan(geometry, matchedStation(link->geometry, geometry, *entry),
-                                      polylineLength(geometry));
-            if (drawn.size() > 1) result.push_back(std::move(drawn));
-        }
-    }
-    return result;
 }
 }

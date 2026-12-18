@@ -378,3 +378,21 @@ TEST(studyarea, sa13_side_file_cut) { // SA13 (S5.5a)
         CHECK(flows.size() == mesoAtCompile.size() && std::abs(total(flows) - total(mesoAtCompile)) < 1e-9);
     }
 }
+// D784: the shipped study-area example is its builder's output (numbers to 1e-9: Connector curves are computed
+// geometry) and opens with Node A in a study area fed from Macro, so the Consistency page runs on it.
+namespace {
+bool sameJson(const Json& a, const Json& b) {
+    if (a.is_number() && b.is_number()) return std::abs(a.get<double>() - b.get<double>()) <= 1e-9;
+    if (a.type() != b.type() || a.size() != b.size()) return false;
+    if (a.is_object()) { for (auto it = a.begin(); it != a.end(); ++it) if (!b.contains(it.key()) || !sameJson(it.value(), b.at(it.key()))) return false; return true; }
+    if (a.is_array()) { for (std::size_t i = 0; i < a.size(); ++i) if (!sameJson(a[i], b[i])) return false; return true; }
+    return a == b;
+}
+}
+TEST(studyarea, example_matches_builder) {
+    std::ifstream file(test::root() / "data/projects/study-area-consistency.traffic.json"); Json committed; file >> committed;
+    const auto built = studyexample::studyAreaExample(test::root() / "data");
+    CHECK(sameJson(committed, documentJson(built)));
+    const auto opened = parseDocument(committed);
+    CHECK(opened.zones.studyArea.nodes.size() == 1 && opened.zones.studyArea.flowSource == "macro");
+}

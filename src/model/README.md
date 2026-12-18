@@ -29,6 +29,7 @@ paths, Node membership, conflicts) is computed on every read and never stored.
 | `display.*` | Display types and vehicle colours by type | [VEHICLE_POSE](../../docs/reference/VEHICLE_POSE.md) |
 | `rotation.*` | Rotating a selection: what carries geometry and the centre it turns about | [NETWORK_EDITOR](../../docs/reference/NETWORK_EDITOR.md) |
 | `routeless.*` | Vehicles with no route, as Vissim runs them: follow the lane, equal shares at splits | [SIMULATION](../../docs/reference/SIMULATION.md) |
+| `routeless_laps.*` | A routeless input whose walk comes round: lap routes and draws at every pass (D829) | [ROUTELESS_CHANGES](../../docs/reference/ROUTELESS_CHANGES.md) |
 | `travel_time.*` | What an authored travel-time section means, and its checks | [TRAVEL_TIME_SECTIONS](../../docs/reference/TRAVEL_TIME_SECTIONS.md) |
 | `polygon.*` | Plane polygon tests shared by zones and Nodes | [NODES §2](../../docs/reference/NODES.md) |
 | `node_values.hpp` | Shared Point and Node/coarse value types; optional junction recipe and independent compass overrides | [JUNCTION_TEMPLATES §4](../../docs/reference/JUNCTION_TEMPLATES.md) |

@@ -1,6 +1,6 @@
 #pragma once
 #include "document.hpp"
-#include "../model/network/routeless.hpp"
+#include "../model/network/routeless_laps.hpp"
 #include <map>
 #include <optional>
 #include <tuple>
@@ -44,6 +44,9 @@ private:
     const std::vector<std::vector<PlacedDecision>>& placed(const std::string& vehicleTypeId);
     // The walk from linkId through slice `slice` of placed(vehicleTypeId).
     const RoutelessResult& walk(const std::string& linkId, const std::string& vehicleTypeId, std::size_t slice);
+    // D829: a walk that loops, with no placed decision on its way, runs as lap routes; null when the walk has no
+    // loop. `reach` is the longest vehicle type's length; `changes` builds changes by choice (D830).
+    const RoutelessLaps* laps(const std::string& linkId, const std::string& vehicleTypeId, double reach, bool changes = false);
     const Network& network;
     const AuthoringDefinition& definition;
     const ConnectorPathTable table; // lazy itself: free for a project that never walks
@@ -53,6 +56,7 @@ private:
     std::optional<RuntimeSections> sections_;
     std::map<std::string, std::vector<std::vector<PlacedDecision>>> placed_;
     std::map<std::tuple<std::string, std::string, std::size_t>, RoutelessResult> walks_;
+    std::map<std::tuple<std::string, std::string, double, bool>, std::optional<RoutelessLaps>> laps_;
 };
 // M2.1.2: an input's periods (inputPeriods) cut at every breakpoint inside them, each piece at
 // its period's volume. Pieces of zero length are not produced.
@@ -64,4 +68,6 @@ InputLanePolicy inputLanePolicy(const Network&,const AuthoringDefinition&,const 
 std::vector<ValidationIssue> demandAdvisories(const Network&,const AuthoringDefinition&);
 // The runtime route id for path k of n from a Link.
 std::string routelessRouteId(const std::string& linkId, std::size_t k, std::size_t n);
+// D841: the entry Link of a routeless route (`link:<id>...`, its changes and laps included), else empty.
+std::string routelessEntryLink(const std::string& routeId);
 }

@@ -94,7 +94,7 @@ std::optional<RoadCrossbar> signalCrossbar(const Network& n,const NetworkSignalH
                 const auto axis=linkCentreline(l,n.drivingSide);
                 const auto road=roadCrossbar(axis,laneBoundaryGeometry(l,0,n.drivingSide),laneBoundaryGeometry(l,l.lanes.size(),n.drivingSide),
                     matchedStation(lane,axis,h.position),l.level);
-                bar->pole=kerbEnd(road?*road:*bar,n.drivingSide);
+                bar->pole=kerbEnd(road?*road:*bar,n.drivingSide);bar->poleTravel=(road?*road:*bar).travel;
                 return bar;
             }
         for(const auto& c:n.connectors) {
@@ -112,7 +112,9 @@ std::optional<RoadCrossbar> signalCrossbar(const Network& n,const NetworkSignalH
                 // D461: the pole stands beside the attached Link's edge at the mouth; a head inside
                 // the junction, away from any mouth, has no pole.
                 if(bar && (source || target))
-                    if(const auto road=objectCrossbar(n,ref.linkId,ref==paths[k].from,ref.station))bar->pole=kerbEnd(*road,n.drivingSide);
+                    if(const auto road=objectCrossbar(n,ref.linkId,ref==paths[k].from,ref.station)) {
+                        bar->pole=kerbEnd(*road,n.drivingSide);bar->poleTravel=road->travel; // D767: the road's way, not the path's
+                    }
                 return bar;
             }
         }
@@ -148,7 +150,8 @@ void RoadCrossbarItem::paint(QPainter* painter,const QStyleOptionGraphicsItem* o
     }
 }
 SignalHeadItem::SignalHeadItem(const RoadCrossbar& bar,QColor colour,double scale,bool preview,SignalCue cue)
-    : RoadCrossbarItem(bar,colour,scale,preview,cue),travel_(bar.travel),scale_(std::max(1e-9,std::abs(scale))),lamp_(cue),pole_(bar.pole) {
+    : RoadCrossbarItem(bar,colour,scale,preview,cue),travel_(bar.travel),scale_(std::max(1e-9,std::abs(scale))),lamp_(cue),pole_(bar.pole),
+      poleTravel_(bar.poleTravel) {
     auto thin=pen();thin.setWidthF(2);setPen(thin);
 }
 std::optional<SignalHeadItem::HeadFrame> SignalHeadItem::frame() const {
@@ -177,13 +180,18 @@ QPainterPath SignalHeadItem::housing() const {
 QPainterPath SignalHeadItem::shape() const { return RoadCrossbarItem::shape().united(housing()); }
 std::optional<QPointF> SignalHeadItem::poleAt() const {
     // D466: the kerb-side road edge at the stop line, moved downstream to the boxes' back edge (the arm's
-    // line) and set back off the road -- the same point for every head on one stop line.
+    // line) and set back off the road. D767 (owner on #159): along the road's own direction and by a full
+    // head's depth, so every head of one stop line -- left, straight and right paths bending apart at a
+    // Connector mouth -- hangs from one pole, instead of one pole per path.
     const auto f=frame();if(!f || !pole_)return {};
-    const QPointF middle=(line().p1()+line().p2())/2,edge(pole_->x,pole_->y);
-    const double out=QPointF::dotProduct(edge-middle,f->across);
-    const QPointF outward=f->across*(out<0?-1.:1.);
-    const QPointF armPoint=f->centre+f->ahead*(f->size/2); // on the boxes' back edge
-    return edge+f->ahead*QPointF::dotProduct(armPoint-middle,f->ahead)+outward*poleSetback;
+    QPointF ahead=f->ahead;
+    if(poleTravel_) {
+        const double t=std::hypot(poleTravel_->x,poleTravel_->y);
+        if(t>0)ahead=QPointF(poleTravel_->x/t,poleTravel_->y/t);
+    }
+    const QPointF middle=(line().p1()+line().p2())/2,edge(pole_->x,pole_->y),across(-ahead.y(),ahead.x());
+    const QPointF outward=across*(QPointF::dotProduct(edge-middle,across)<0?-1.:1.);
+    return edge+ahead*(headGap+headSize)+outward*poleSetback;
 }
 std::optional<QLineF> SignalHeadItem::arm() const {
     // D466: one straight arm along the boxes' back edge, from the pole to this box's far side; every

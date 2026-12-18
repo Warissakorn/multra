@@ -48,7 +48,7 @@ Twin twin(bool third = false) {
     putZoneConnector(d, {"s1", "site", s, ZoneDirection::origin, 1});
     putZoneConnector(d, {"t1", "town", t, ZoneDirection::destination, 1});
     putOdMatrix(d, {"am", 0, 3600, "urban-mixed", {"site", "town"}, {{0, 1200}, {0, 0}}});
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, data()));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, data())));
     for (auto& ty : d.definition->vehicleTypes) ty.pcu = Pcu{ty.id == "car" ? 1.0 : 2.0, "Test values"};
     d.definition->externalLinkTypes = false;
     d.definition->linkTypes = {{"arterial", "Arterial", 600, 10, "bpr", {}, "Test values"}};

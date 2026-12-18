@@ -67,6 +67,11 @@ std::vector<std::string> EditorCanvas::inRectangle(Point a, Point b) const {
         if(levelVisible(at->second) && headShape(h).intersects(box))result.push_back(h.id);
     return result;
 }
+void EditorCanvas::look(QPointF centre, double pixelsPerMetre) {
+    const double scale = std::clamp(pixelsPerMetre, minimumViewScale(), 100.0);
+    setTransform(QTransform::fromScale(scale, -scale));
+    centerOn(centre); redraw(); scheduleMapUpdate();
+}
 void EditorCanvas::frame(const std::string& id) {
     if (!document_ || id.empty()) return;
     auto bounds=objectShape(id).boundingRect();if(bounds.isEmpty())return;

@@ -60,6 +60,7 @@ public:
     bool canSelect(const std::string& id) const { return objectLevel(id).has_value(); }
     void toggle(const std::string& id);                   // Shift-click selection semantics
     void frame(const std::string& id);                    // centre it, zooming only if it does not fit
+    void look(QPointF centre, double pixelsPerMetre);     // D845: centre a network point at this scale
     const std::vector<std::string>& selection() const { return selection_; }
     std::string selected() const { return selection_.empty() ? std::string{} : selection_.back(); }
     bool isSelected(const std::string& id) const;
@@ -261,22 +262,20 @@ private:
     // D509 (canvas_route_overlay.cpp): the reachable road under the pointer and where on it; the
     // preview's chains, inset road surface and tint item, so a move along one road re-tints in place.
     std::optional<RouteDestination> routeHover_;
-    std::vector<std::vector<Point>> previewChains_;
-    QPainterPath previewRoads_;
+    std::optional<double> previewOrigin_; // D803: the preview's origin station, for re-tinting in place
     QGraphicsPathItem* previewTint_{};
-    QGraphicsLineItem* previewRouteStart_{};
     std::optional<RouteDestination> previewDestination() const;
-    std::optional<double> hoverOriginStation() const;
-    std::optional<RoadCrossbar> hoverOriginBar() const;
     void retintRoutePreview();
-    void drawRouteOrigin();
-    struct RoutePress { std::vector<std::string> draft; std::optional<double> start; };
-    std::optional<RoutePress> routePress_;
-    bool applyRoutePress(QPoint);
-    bool finishRoutePress(QPoint);
+    void drawRouteDraftOrigin();
+    bool onHighlightedRoute(const std::string& object) const;
+    std::vector<std::string> routeCandidate(const std::string& target,std::optional<double> station={}) const;
+    bool againstTravel(const std::vector<std::string>& path,std::optional<double> station) const;
+    double passEntry(const std::vector<std::string>& path,std::size_t at) const; // D798
     QString inputRateLabel_, inputPeriodsLabel_;
     std::string hoverSegment_, highlightedRoute_;
     bool hoverReachable_{};
+    bool hoverObjectReachable_{}; // the hovered road, before D788's upstream-of-origin test
+    bool hoverBehindPass_{}; // D798: the pointer is upstream of the hovered Link's last pass, so the route goes round
     // Connector geometry is the most expensive thing a frame does, and a frame recomputed all
     // of it even when nothing had moved. What `connectorPaths` and `connectorBoundaries` read is
     // exactly the Connector, the two Links it names and the driving side -- nothing else in the

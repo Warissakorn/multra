@@ -3,9 +3,11 @@
 #include "speed_area.hpp"
 #include "conflicts.hpp"
 #include "lanes.hpp"
+#include "routing.hpp"
 #include "detail.hpp"
 #include "lateral.hpp"
 #include "join_anticipation.hpp"
+#include "rule_lookback.hpp"
 #include <cstdint>
 
 namespace multra {
@@ -95,18 +97,11 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     }
     index.routeHeads.resize(scenario.routes.size());
     for (std::size_t r = 0; r < scenario.routes.size(); ++r)
-        // signalHeads order is preserved, and only the first matching part is recorded, so the
-        // per-vehicle find_if this replaces sees an identical sequence of heads and stations.
-        for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) {
-            const auto& parts = index.parts[r];
-            const auto part = std::find_if(parts.begin(), parts.end(),
-                [&](const auto& item) { return item.segmentId == scenario.signalHeads[h].segmentId; });
-            if (part != parts.end()) index.routeHeads[r].push_back({h, part->start});
-            // D165: a circuit meets the head once per copy of its lap.
-            if (part != parts.end() && scenario.routes[r].circuit)
-                for (auto later = std::next(part); later != parts.end(); ++later)
-                    if (later->segmentId == part->segmentId) index.routeHeads[r].push_back({h, later->start});
-        }
+        // signalHeads order is preserved. A route meets a head once per pass over its segment: a circuit
+        // once per copy of its lap (D165), a lap route once per lap (D825); any other route once.
+        for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h)
+            for (const auto& part : index.parts[r])
+                if (part.segmentId == scenario.signalHeads[h].segmentId) index.routeHeads[r].push_back({h, part.start});
     indexSpeedDecisions(scenario, index); indexSpeedAreas(scenario, index); // B-6 (D223, D225)
     // Rule incidence, resolved once per scenario for the same reason heads are: the per-vehicle
     // loop must not search by id once per tick.
@@ -117,6 +112,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         index.conflictSegmentOfRule.push_back(found == scenario.segments.end() ? SIZE_MAX :
             static_cast<std::size_t>(found - scenario.segments.begin()));
     }
+    indexRuleLookback(scenario, index); // RULE_LOOKBACK §8 (D731)
     // D606: type masks only when some authored marker rule filters, so a merge-only run builds none.
     const auto mask = [&](const std::optional<std::vector<std::string>>& ids) {
         std::vector<bool> row;
@@ -163,13 +159,10 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         for (const auto& lot : scenario.parkingLots) index.keyOfLot.push_back(detail::streamKey(detail::kLotStream, lot.id));
     }
     index.routeRules.resize(scenario.routes.size());
-    for (std::size_t r = 0; r < scenario.routes.size(); ++r)
-        for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k) {
-            const auto& parts = index.parts[r];
-            const auto part = std::find_if(parts.begin(), parts.end(),
-                [&](const auto& item) { return item.segmentId == scenario.priorityRules[k].yieldSegmentId; });
-            if (part != parts.end()) index.routeRules[r].push_back({k, part->start});
-        }
+    for (std::size_t r = 0; r < scenario.routes.size(); ++r) // D826: a line on every pass over its segment
+        for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k)
+            for (const auto& part : index.parts[r])
+                if (part.segmentId == scenario.priorityRules[k].yieldSegmentId) index.routeRules[r].push_back({k, part.start});
     // Zone incidence (M3.2.3a/b): every route through either side, in route distances, so a
     // major vehicle is seen on its whole approach and a chain is followed across section cuts.
     index.routeZones.reserve(scenario.routes.size());
@@ -184,6 +177,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     index.w99Cc1Curve = std::any_of(scenario.behaviours.begin(), scenario.behaviours.end(),
                                     [](const auto& b) { return b.w99 && !b.w99->cc1Curve.empty(); });
     indexLaneChanges(scenario, index);
+    indexRouteDecisions(scenario, index); // D824
     if (!scenario.parkingLots.empty()) { // M8.4a: which lot each gate route ends at
         index.lotOfRoute.assign(scenario.routes.size(), SIZE_MAX);
         for (std::size_t k = 0; k < scenario.parkingLots.size(); ++k)

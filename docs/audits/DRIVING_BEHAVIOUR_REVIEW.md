@@ -120,7 +120,7 @@ is expected to bias. "Milestone" is where D177 puts it.
 | Mandatory (route) changes, gap acceptance, no change in conflict areas | ✓ (`decideLaneChanges`, `inConflictArea` `lanes.cpp:28`) | — | — |
 | Cooperation hold and cooperative braking for a stub | ✓ — D71, D90 | — | — |
 | Discretionary changes | ◐ — D95/D101 implemented, **off**; A53 failed (B2) | No lane balancing; lane utilisation at approaches comes only from input shares | M3.4 |
-| **Lane-change duration with between-lanes occupancy** | ✗ — instantaneous; the 3·max(v,5) m slide is display only (`src/editor/lane_change_pose.cpp`) | A changer blocks nothing on its old lane and appears in the new one at once: weaving capacity too high, no braking wave behind changers, visual and physical states disagree | **M3.4** (needs M3.7.0) |
+| **Lane-change duration with between-lanes occupancy** | ✗ — instantaneous; the 6.28·max(v,5) m slide (D834; 3· before) is display only (`src/editor/lane_change_pose.cpp`) | A changer blocks nothing on its old lane and appears in the new one at once: weaving capacity too high, no braking wave behind changers, visual and physical states disagree | **M3.4** (needs M3.7.0) |
 | `laneChangeDistance`, emergency stop distance | ✗ — window = compiled span (D87) | Late, clustered changes before diverges | M3.4 |
 | Politeness / MOBIL-style trade-off | ✗ — own gain only | Selfish changes; too many disruptive changes once discretionary is on | M3.4 |
 | Cooperative lane change (moving over for a merger) | ✗ | Merges on motorways rely on braking only | M3.4 |

@@ -31,7 +31,7 @@ ProjectDocument owned() {
     ProjectDocument d; const auto link = addLink(d, {{0, 0}, {300, 0}}, 1, 3.5);
     const auto route = putRoute(d, {"route", {link}}); changeRunSettings(d, 60, .1);
     auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-    for (auto& b : catalog.behaviours) b.amberDeceleration.reset();
+    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); }
     putDemandCatalog(d, catalog);
     putInput(d, {"in", route, "car", 600, 0, 60});
     validateDocument(d);

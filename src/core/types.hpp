@@ -64,6 +64,7 @@ struct DriverBehaviour {
     std::optional<double> yieldTime, yieldTimeDeviation, yieldTimeMinimum, yieldTimeMaximum, impatience, timeToImpatience; // s (Aimsun), SUMO: YIELD_IMPATIENCE (D618)
     std::optional<double> lineSetback; // m, LINE_SETBACK (D670): under lineRest, rest this far short of a signal head's line; absent: 1 m (D677)
     std::optional<W99Parameters> w99; // present iff the model is `w99` (W99.md §9, D639); Run refuses it until composition
+    std::optional<double> speedGainEagerness, kerbEagerness, speedGainKerbFactor, speedGainRemainTime; // OVERTAKING_INCENTIVE §2 (D815): SUMO LC2013's lcSpeedGain, lcKeepRight, lcSpeedGainRight, lcSpeedGainRemainTime (s)
     bool operator==(const DriverBehaviour&) const = default;
 };
 struct VehicleAxles { double wheelbase{}, frontOverhang{}, rearOverhang{}; bool operator==(const VehicleAxles&) const = default; };
@@ -192,19 +193,20 @@ struct LaneChangeSpan {
 };
 // A route that cannot reach its movement's end on its own lane (a stub): a vehicle on it is held
 // at `at` until it changes lanes, and never arrives on it.
-struct RouteDeadEnd {
-    std::string routeId; double at{};
-    bool operator==(const RouteDeadEnd&) const = default;
-};
-// Compiled station routing. Alternatives share the exact physical prefix through `at`.
+// D823: a routeless path's continuations after Connectors reached together; a change onto a member is
+// drawn among them by weight (route_ties.hpp). Compiled, never authored.
+struct RouteTie { std::vector<std::string> routeIds; std::vector<double> weights; bool operator==(const RouteTie&) const = default; };
+struct RouteDeadEnd { std::string routeId; double at{}; bool operator==(const RouteDeadEnd&) const = default; };
+// Compiled station routing. Alternatives share the exact physical prefix through `at`; one with `toAt` lands
+// there instead, its body on the same segments (D824, laps). `repeats`: drawn afresh at every passage.
 struct RoutingChoice {
-    std::string routeId; double weight{}; std::vector<double> intervalWeights;
+    std::string routeId; double weight{}; std::vector<double> intervalWeights; std::optional<double> toAt;
     bool operator==(const RoutingChoice&) const = default;
 };
 struct RouteDecision {
     std::string id, fromRouteId; double at{};
     std::vector<VolumeInterval> intervals; // only start/end are used
-    std::vector<RoutingChoice> choices;
+    std::vector<RoutingChoice> choices; bool repeats{};
     bool operator==(const RouteDecision&) const = default;
 };
 // M3.3.2b (D127), COMPILED from Link/Connector behaviour-type assignments, never authored: the
@@ -245,6 +247,7 @@ struct ScenarioDefinition {
     ClampRules clampRules; // M3.2.8a.1 (MERGE_CLAMPS §3, D250/D251): last again; all on by default
     RandomStreams randomStreams{}; // INPUT_STREAMS §3 (D505): last again; shared unless set
     std::vector<BranchingSpan> branchings; // D623, last again: compiled; empty without a diverge
+    std::vector<RouteTie> routeTies; // D823, last again: compiled; empty without routeless changes
     // Value equality, so callers can tell "this edit changed nothing" without serialising.
     bool operator==(const ScenarioDefinition&) const = default;
 };
@@ -264,6 +267,11 @@ struct RouteHead { std::size_t headIndex{}; double partStart{}; };
 // The same idea for a priority rule: a rule whose yield segment lies on this route, with the start
 // station of the first route part carrying it, so the stop line is a route coordinate.
 struct RouteRule { std::size_t ruleIndex{}; double partStart{}; };
+// RULE_LOOKBACK §8 (D731): per rule, the segments whose `next` is its conflict segment (with the distance from a
+// segment's start to the marker and its heads), the conflict segment's heads at or before the marker, and per route
+// whether it reaches the conflict segment.
+struct RuleLookback { struct Upstream { std::size_t segment{}; double toMarker{}; std::vector<std::size_t> heads; };
+    std::vector<Upstream> upstream; std::vector<std::size_t> headsBeforeMarker; std::vector<char> routeReaches; };
 // A conflict zone one of whose sides lies on this route, in route distances resolved once.
 // `entryAt`/`exitAt` bound the area along this route: a route joining the chain part way is in
 // the area from where it joins, one leaving part way is out where it leaves. For a minor role,
@@ -295,6 +303,8 @@ struct ScenarioIndex {
     // order. `discretionary` is set only when some span exists AND some behaviour has the threshold.
     bool discretionary{};
     std::vector<std::vector<RouteLaneChange>> discretionaryOfRoute;
+    std::vector<std::size_t> tieOfRoute; // D823: index into Scenario::routeTies, SIZE_MAX for none
+    std::vector<std::vector<std::size_t>> decisionsOfRoute; // D824: Scenario::routeDecisions by route, by `at`
     std::vector<std::vector<RouteZone>> routeZones;  // parallel to Scenario::routes, in conflictZones order
     bool stopZones{};                                // any Stop line, zone or rule (D615): only then is service tracked
     std::vector<std::size_t> programOfHead;          // parallel to Scenario::signalHeads
@@ -305,6 +315,7 @@ struct ScenarioIndex {
     // search by id. SIZE_MAX when the rule names a segment that does not exist; validation
     // rejects that scenario, but a hand-built index must not read out of bounds before it does.
     std::vector<std::size_t> conflictSegmentOfRule;  // parallel to Scenario::priorityRules
+    std::vector<RuleLookback> lookbackOfRule;        // parallel to Scenario::priorityRules (D731)
     // D606: per rule, which vehicle types wait at its line and which block at its marker, indexed
     // by Scenario::vehicleTypes; an empty row is every type. Both empty without a filtered rule.
     std::vector<std::vector<bool>> yieldTypesOfRule, blockTypesOfRule;
@@ -384,12 +395,13 @@ struct RouteRemapTrace {
     std::size_t afterChanges{};
     bool operator==(const RouteRemapTrace&) const = default;
 };
+struct SpeedGainDesire { double out{}, kerb{}, keep{}; bool operator==(const SpeedGainDesire&) const = default; }; // OVERTAKING_INCENTIVE §3 (D815)
 struct Vehicle : PendingVehicle {
     double enteredTime{}, distance{}, speed{}, acceleration{};
     FollowingMode mode{FollowingMode::free};
     std::optional<LastLaneChange> lastLaneChange;
     std::vector<LaneChangeTrace> laneChangeTrace;
-    std::vector<std::string> passedDecisions; // one selection per passage; routes cannot cycle
+    std::vector<std::string> passedDecisions; // one selection per passage; cleared by a lap's jump (D824)
     // W74.md §7 / PERCEPTION §5: the previous applied decision's W74 regime and sign;
     // written only at publish, cleared when an applied decision has no W74 state.
     std::optional<W74State> w74State;
@@ -404,6 +416,7 @@ struct Vehicle : PendingVehicle {
     std::uint64_t deadEndTicks{}; // D581: consecutive ticks waiting at its dead end; 0 unless missedExitAfter
     std::uint64_t diffusionWait{}; // D613: likewise, toward diffusionTime
     std::uint64_t standstillTicks{}; // D618: consecutive ticks below 0.1 m/s; counted only under index.yields
+    SpeedGainDesire speedGain; // OVERTAKING_INCENTIVE §3 (D815): LC2013's accumulated desires; 0 at insertion and after any change
     bool operator==(const Vehicle&) const = default;
 };
 // Parallel to Scenario::inputs, one entry each and in that order: createSimulation builds it

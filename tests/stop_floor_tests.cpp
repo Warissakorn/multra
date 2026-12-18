@@ -1,5 +1,7 @@
 #include "test.hpp"
 #include "../src/core/following.hpp"
+#include "../src/core/w74.hpp"
+#include "../src/core/w99.hpp"
 #include "../src/project/document.hpp"
 #include "../src/project/json.hpp"
 #include "../src/project/run.hpp"
@@ -149,4 +151,162 @@ TEST(stopfloor, ba210_a_cap_hit_behind_a_standing_vehicle_within_the_maximum_is_
     CHECK(vehicleOf(next, 1).mode == FollowingMode::braking);
     // Beyond the maximum (1.5 m/s, 5 mm: 225 m/s²) it still clamps.
     CHECK(clamped(tick(3, true, behindStanding(0.005, 1.5)), 1));
+}
+namespace {
+// LINE_APPROACH §10 (D722): the weaving lab's clamp (seed 52, ×1.0) one tick before it: 1.26 m/s, 0.13 m beyond the
+// standstill gap, behind a vehicle creeping at 0.37 m/s.
+std::vector<test::Placement> behindCreeping(double room, double speed, double leaderSpeed) {
+    const auto s = test::straight();
+    const double length = s.vehicleTypes.front().length, s0 = s.behaviours.front().standstillDistance;
+    return {test::vehicle(2, 60, leaderSpeed), test::vehicle(1, 60 - length - s0 - room, speed)};
+}
+bool clampsWithin(bool floor, const std::vector<test::Placement>& vehicles, int ticks) {
+    auto s = test::withVehicles(redHead(3, floor), vehicles);
+    for (int t = 0; t < ticks; ++t) { s = stepSimulation(std::move(s)); if (clamped(s, 1)) return true; }
+    return false;
+}
+}
+TEST(stopfloor, ba278_behind_a_creeping_vehicle_a_certain_clamp_is_braked_instead) { // BA278
+    const auto creep = behindCreeping(0.13, 1.26, 0.37);
+    CHECK(clampsWithin(false, creep, 20)); // forcing: today's law meets the cap
+    CHECK(!clampsWithin(true, creep, 20));
+    const auto next = tick(3, true, creep);
+    CHECK(vehicleOf(next, 1).acceleration >= -test::straight().vehicleTypes.front().maxDeceleration - 1e-12);
+    CHECK(sameTick(std::nullopt, creep)); // without amberDeceleration: unchanged (BA174's scope)
+}
+TEST(stopfloor, ba279_the_moving_floor_binds_only_where_the_next_tick_cannot_stop) { // BA279
+    // Room enough for the law's own braking: unchanged.
+    CHECK(sameTick(3, behindCreeping(1.0, 1.08, 0.36)));
+    // A leader as fast or faster: unchanged.
+    CHECK(sameTick(3, behindCreeping(0.05, 0.36, 0.36)));
+    CHECK(sameTick(3, behindCreeping(0.05, 0.36, 1.0)));
+    // Beyond the maximum even now (3 m/s closing in 0.02 m): it still clamps.
+    CHECK(clamped(tick(3, true, behindCreeping(0.02, 3.4, 0.4)), 1));
+}
+TEST(stopfloor, ba280_behind_a_leader_at_speed_the_moving_floor_does_not_bind) { // BA280
+    // M2.6's case (D724): 14.3 m/s, 2.51 m beyond the standstill gap, behind a leader at 13.0 m/s. The cap credits
+    // the leader one tick of the maximum braking, so the law's own braking keeps clear of it: no clamp, no floor.
+    const auto atSpeed = behindCreeping(2.513, 14.302, 13.015);
+    CHECK(!clampsWithin(true, atSpeed, 20));
+    CHECK(sameTick(3, atSpeed));
+    CHECK(sameTick(3, behindCreeping(1.527, 14.508, 13.712)));
+}
+TEST(stopfloor, ba281_a_cap_hit_behind_a_creeping_vehicle_within_the_maximum_is_braking) { // BA281
+    // The weaving case two ticks on (D724): 0.575 m/s, 0.042 m beyond the standstill gap, behind 0.36 m/s. The law's
+    // own move passes this tick's cap, though the maximum fits inside it.
+    const auto late = behindCreeping(0.042, 0.575, 0.36);
+    CHECK(clamped(tick(3, false, late), 1)); // forcing
+    CHECK(!clamped(tick(3, true, late), 1));
+    CHECK(!clampsWithin(true, late, 20));
+}
+namespace {
+// LINE_APPROACH §11 (D725): §10's floor for a W99 behaviour under lineRest. W99 §5's fixture values.
+Scenario w99Head(bool lineRest, bool w74 = false) {
+    auto s = test::straight();
+    s.signalPrograms = {{"p", 0, {{60, SignalColor::red}}}};
+    s.signalHeads = {{"h", "road", 100, "p"}};
+    for (auto& b : s.behaviours) {
+        if (w74) b.w74 = W74Parameters{.ax = 2, .bxAdd = 2, .bxMult = 1, .exAdd = 2, .exMult = 0, .cxAdd = 16, .cxMult = 0,
+            .opdvAdd = 0.5, .opdvMult = 0, .dMax = 20, .bMaxAdd = 1, .bMaxMult = 1, .bMaxSpeedRoot = 3, .bNullAdd = 0.25,
+            .bNullMult = 0, .bMinAdd = -1, .leaderAccelerationWeight = 0.5, .emergencyLeaderWeight = 0.25};
+        else b.w99 = W99Parameters{1.5, 1.3, 4, -12, -0.25, 0.35, 6, 0.25, 2, 1.5};
+    }
+    s.clampRules.lineRest = lineRest;
+    return s;
+}
+SimState w99Placed(bool lineRest, double room, double speed, double leaderSpeed, bool w74 = false) {
+    const auto s = w99Head(lineRest, w74);
+    const double length = s.vehicleTypes.front().length, gap = w74 ? 2.0 : 1.5; // cc0, or W74's ax
+    auto state = test::withVehicles(s, {test::vehicle(2, 60, leaderSpeed), test::vehicle(1, 60 - length - gap - room, speed)});
+    for (auto& v : state.vehicles) {
+        if (w74) v.w74Traits = w74Traits(state.seed, v.id, v.driverFactor); else v.w99Trait = w99Trait(state.seed, v.id);
+    }
+    return state;
+}
+bool w99ClampsWithin(SimState s, int ticks) {
+    for (int t = 0; t < ticks; ++t) { s = stepSimulation(std::move(s)); if (clamped(s, 1)) return true; }
+    return false;
+}
+}
+TEST(stopfloor, ba282_w99_behind_a_creeping_vehicle_a_certain_clamp_is_braked_instead) { // BA282
+    // The law's own move passes this tick's cap, though the maximum fits: 0.8 m/s, 0.05 m beyond CC0, behind 0.37.
+    CHECK(w99ClampsWithin(w99Placed(false, 0.05, 0.8, 0.37), 1)); // forcing: today's W99 clamps (lineRest off)
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.05, 0.8, 0.37), 20));
+    // The clamp a tick later: 1.0 m/s, 0.1 m beyond CC0, behind 0.05.
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.1, 1.0, 0.05), 20));
+}
+TEST(stopfloor, ba283_w99_scope_is_line_rest) { // BA283
+    // W99 with lineRest off: the floor stays out (a forcing of BA282 above).
+    CHECK(w99ClampsWithin(w99Placed(false, 0.1, 1.0, 0.05), 20));
+    // W74 joined the scope by D734 (BA286): with lineRest off, BA282's first case still clamps under W74.
+    CHECK(clamped(stepSimulation(w99Placed(false, 0.05, 0.8, 0.37, true)), 1));
+}
+TEST(stopfloor, ba284_the_final_millimetres_behind_a_creeping_vehicle_are_braking) { // BA284
+    // D728, the cases left after D727 (four-leg, W99): 0.255 m/s, 6.7 mm beyond the standstill gap, behind 0.003 m/s.
+    // §10 fires, but stopping over its 0.01 m guard passes this tick's cap; landing at the cap fits the maximum.
+    CHECK(w99ClampsWithin(w99Placed(false, 0.0067, 0.255, 0.003), 1)); // forcing (lineRest off)
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.0067, 0.255, 0.003), 20));
+    // The prototype, the same case.
+    CHECK(clamped(tick(3, false, behindCreeping(0.0067, 0.255, 0.003)), 1)); // forcing
+    CHECK(!clampsWithin(true, behindCreeping(0.0067, 0.255, 0.003), 20));
+    // Beyond the maximum (3 m/s in 5 mm) it still clamps.
+    CHECK(w99ClampsWithin(w99Placed(true, 0.005, 3.0, 0.003), 1));
+}
+namespace {
+// D729: W99 placed at an arbitrary position, the follower of `followerMax` braking and the leader a car.
+SimState w99At(double at, double room, double speed, double leaderSpeed, double followerMax) {
+    auto s = w99Head(true);
+    auto soft = s.vehicleTypes.front(); soft.id = "soft"; soft.maxDeceleration = followerMax;
+    s.vehicleTypes.push_back(soft);
+    const double length = s.vehicleTypes.front().length;
+    auto follower = test::vehicle(1, at - length - 1.5 - room, speed); follower.vehicleTypeId = "soft";
+    auto state = test::withVehicles(s, {test::vehicle(2, at, leaderSpeed), follower});
+    for (auto& v : state.vehicles) v.w99Trait = w99Trait(state.seed, v.id);
+    return state;
+}
+}
+TEST(stopfloor, ba285_the_final_millimetres_land_inside_the_engines_own_cap) { // BA285
+    // D729, M2.6's cases left after D728: the landing missed the cap by 1e-18 to 2e-5 m. The cap credits the leader its
+    // own type's maximum, not the follower's, and is summed in another order.
+    const double rows[][3] = {{0.0268754, 0.557017, 3.18469e-05}, {0.0125774, 0.323514, 0.000388354}, {0.0138157, 0.285314, 6.08159e-05},
+        {0.0210359, 0.496057, 0.000170718}, {0.0146535, 0.307059, 0.0246311}, {0.0110887, 0.303609, 0.0196597}, {0.0130752, 0.334931, 0.00483589},
+        {0.0234922, 0.528771, 0.00416213}, {0.00776997, 0.275269, 0.00181846}, {0.0216896, 0.581111, 0.000146516}, {0.0127115, 0.292428, 0.00231416},
+        {0.0142043, 0.298364, 0.0306574}};
+    const double positions[] = {60, 61.237, 73.71828, 87.31415926, 99.9};
+    int clamps = 0, cases = 0;
+    for (const double max : {test::straight().vehicleTypes.front().maxDeceleration, 6.0})
+        for (const double at : positions)
+            for (const auto& r : rows) {
+                if (r[1] * r[1] / (2 * max) > r[0]) continue; // beyond this follower's maximum: a clamp stays a clamp
+                ++cases; clamps += w99ClampsWithin(w99At(at, r[0], r[1], r[2], max), 1);
+            }
+    CHECK(cases > 100);
+    CHECK(clamps == 0);
+}
+TEST(stopfloor, ba286_w74_behind_a_creeping_vehicle_a_certain_clamp_is_braked_instead) { // BA286
+    // D734: LINE_APPROACH §10–§12 for W74 under lineRest, as §11 for W99. BA282's cases at W74's ax (2 m).
+    CHECK(w99ClampsWithin(w99Placed(false, 0.05, 0.8, 0.37, true), 1)); // forcing: lineRest off, it clamps
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.05, 0.8, 0.37, true), 20));
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.1, 1.0, 0.05, true), 20));
+    // BA284's final millimetres (D728), and beyond the maximum it still clamps.
+    CHECK(!w99ClampsWithin(w99Placed(true, 0.0067, 0.255, 0.003, true), 20));
+    CHECK(w99ClampsWithin(w99Placed(true, 0.005, 3.0, 0.003, true), 1));
+}
+namespace {
+// D736: W99 at dt 0.5, the leader faster than the follower (a queue restarting).
+SimState w99AtHalfSecond(bool lineRest, double room, double speed, double leaderSpeed) {
+    auto s = w99Head(lineRest); s.timeStep = 0.5;
+    const double length = s.vehicleTypes.front().length;
+    auto state = test::withVehicles(s, {test::vehicle(2, 60, leaderSpeed), test::vehicle(1, 60 - length - 1.5 - room, speed)});
+    for (auto& v : state.vehicles) v.w99Trait = w99Trait(state.seed, v.id);
+    return state;
+}
+}
+TEST(stopfloor, ba287_a_certain_clamp_behind_a_faster_vehicle_is_braked_instead) { // BA287
+    // D735's M2.6 case at dt 0.5: 0.29 m/s, 0.03 m beyond CC0, behind 0.32 m/s. Over half a second the follower's
+    // acceleration passes the cap, which credits the leader one tick of maximum braking. §10's speed gate hid it.
+    CHECK(w99ClampsWithin(w99AtHalfSecond(false, 0.03, 0.29, 0.32), 6)); // forcing: lineRest off
+    CHECK(!w99ClampsWithin(w99AtHalfSecond(true, 0.03, 0.29, 0.32), 20));
+    CHECK(!w99ClampsWithin(w99AtHalfSecond(true, 0.03, 0.8, 0.85), 20));
+    CHECK(!w99ClampsWithin(w99AtHalfSecond(true, 0.03, 0.1, 0.2), 20));
 }

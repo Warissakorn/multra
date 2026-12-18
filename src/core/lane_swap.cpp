@@ -35,8 +35,8 @@ void yieldMutualAs(const Scenario& s, const ScenarioIndex& index, const std::vec
     const auto lane = frontPart(index.parts[route], front.distance).segmentIndex;
     const auto& xType = s.vehicleTypes[refs[x].type];
     const auto& xBehaviour = s.behaviours[refs[x].behaviour];
-    const bool closing = waitingAtDeadEnd(index, route, front, xBehaviour) ||
-                         deadEndGoverns(index, route, front, xType, xBehaviour, s.timeStep); // D450
+    const bool waiting = waitingAtDeadEnd(index, route, front, xBehaviour);
+    const bool closing = waiting || deadEndGoverns(index, route, front, xType, xBehaviour, s.timeStep); // D450
     for (const auto& part : index.parts[change.target])
         for (auto i = buckets.start[part.segmentIndex]; i < buckets.start[part.segmentIndex + 1]; ++i) {
             const auto& span = spans[buckets.items[i]];
@@ -60,6 +60,11 @@ void yieldMutualAs(const Scenario& s, const ScenarioIndex& index, const std::vec
             if (!theirs) continue;
             const auto& to = index.parts[theirs->target];
             if (std::none_of(to.begin(), to.end(), [&](const auto& p) { return p.segmentIndex == lane; })) continue;
+            // D807: once x stands at its dead end, a y already beside x's target place, with room to drive
+            // on past it before its own dead end, drives on: held there it blocks the one place x can take
+            // (seed 51 of the line-stop lab locked so once D806 moved mandatory changes to the last 200 m).
+            const double yRoom = index.deadEndOfRoute[refs[y].route] - other.distance;
+            if (waiting && yFront > atRear && yRoom >= at - yRear + standstillGap(s.behaviours[refs[y].behaviour])) continue;
             // D454: once x closes in, y brakes as cooperative braking does (M3.2.8c), never less than comfortably.
             double cap = s.vehicleTypes[refs[y].type].comfortableDeceleration;
             if (const auto& cooperative = s.behaviours[refs[y].behaviour].maxDecelerationCooperativeBraking; closing && cooperative)

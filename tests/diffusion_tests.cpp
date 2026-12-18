@@ -90,7 +90,7 @@ TEST(diffusion, df7_the_summary_names_removed_only_when_there_are_some) {
 TEST(diffusion, df1_the_key_round_trips_at_82_and_is_refused_otherwise) {
     std::ifstream file(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json j0; file >> j0;
     auto d = parseDocument(j0);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     const auto owned = documentJson(d);
     CHECK(owned["schemaVersion"] < 82);
     d.definition->behaviours[0].diffusionTime = 60;

@@ -32,6 +32,8 @@ or edit evidence in place. A new measurement gets a new note.
 | [m3.2.8b-mandatory.md](m3.2.8b-mandatory.md) | M3.2.8b — mandatory lane changing, with minimal cooperation | D90, D71 |
 | [m3.2.8c-arrival-phases.md](m3.2.8c-arrival-phases.md) | M3.2.8c step 4: the right-turn rise was a five-seed sample, not a mechanism | — |
 | [m3.2.8c-cooperative-braking.md](m3.2.8c-cooperative-braking.md) | M3.2.8c — cooperative braking with look-ahead (D90) | D90, D89, D71 |
+| [lc2013-speed-gain.md](lc2013-speed-gain.md) | Route (i): SUMO LC2013's speed-gain and keep-right rules, quoted with lines, and their mapping to MULTRA | D815 |
+| [vissim-routeless.md](vissim-routeless.md) | D796: PTV Vissim 2025 help on vehicles without a route, quoted with page paths — 2026-12-16 | D821 |
 | [m3.2.8c-discretionary.md](m3.2.8c-discretionary.md) | M3.2.8c — discretionary lane changes (D95) and the hold (D101): A53 evidence | D95, D101 |
 | [m3.2.8c-east-approach.md](m3.2.8c-east-approach.md) | M3.2.8c step 5: the East-approach rise is the left-turn dead-end waits | — |
 | [m3.2.8c-pocket-discharge.md](m3.2.8c-pocket-discharge.md) | M3.2.8c step 3: the right-turn rise is red time, not missed greens | D88 |
@@ -50,6 +52,10 @@ or edit evidence in place. A new measurement gets a new note.
 | [m6-sweep-phase1.md](m6-sweep-phase1.md) | M6 sweep phase 1: B (`standstillDistance` 0.95 m) gives S1 2,030 veh/h (S1-f would pass, S1-a would miss) and C (`followingTime` 1.0 s) 2,110; both raise S2 capacity, so the S2-b/a misses grow; U's `t_f` falls only 0.7–0.8 s; nothing adopted; summary and metadata `m6-sweep-*` — 2026-11-13 | D545 |
 | [m6-calibration-options.md](m6-calibration-options.md) | M6 calibration options A–E with estimated effects, and the owner's choice: no calibration on M6, plus a pre-registered sweep — 2026-11-13 | D544 |
 | [m6-u-split.md](m6-u-split.md) | M6 kind U follow-up split: of the 13.7 s Stop follow-up, the move-up to the line takes 10.7–12.2 s (the last 0.5 m alone 3.75 s), the service 0.1 s and the release 1.6 s, almost never blocked by the gap rule; summary and metadata `m6-u-split-*` — 2026-11-13 | D543 |
+| [m6-rerun.md](m6-rerun.md) | M6 re-run on the current engine (`e048cf2`), every tool unchanged: S1-a 1,895 veh/h (pass), S1-d 7 of 8; S2-c 3 of 3; S2-b and S2-a 3 of 4 (miss `x` 0.85); U-c 2 of 5, U-a 0 of 5, follow-up 13.7 → 6.5 s (the follower now stands at its line); the sweep re-run (D now equals base); nothing tuned; summary, metadata and per-seed files `m6-rerun-*` — 2026-12-02 | D739 |
+| [m6-ngsim-sources.md](m6-ngsim-sources.md) | Independent data for M6: NGSIM open and downloaded, but Peachtree is one period with no matching signal time base and Lankershim lacks its signal package; [AbdelRahim11] publishes 2.03 s / 1,773 veh/h on Peachtree's through-only lanes (ranks 4 to last); inD needs the owner's application; no open Thai data — 2026-12-02 | D741 |
+| [motorcycle-sources.md](motorcycle-sources.md) | M3.8 values: Minh, Sano and Matsumoto (2005) (rider-with-rider spacing only); Wong, Lee and Chen (2016) (spacing to the vehicle beside; P5 0.36 / 0.60 m read from the bars); Agrawal et al. (2026) (lateral speed spreads, size); the cited rider preset and a lab probe; Minh et al. (2007) (reaction time, threshold distance); Promraksa et al. (2022) (filtering speed and clearance) — 2026-12-03 | D754–D761 |
+| [m6-s1g-run.md](m6-s1g-run.md) | M6 S1-g, shown: ranks 4–12 give 1,876.4 veh/h against [AbdelRahim11]'s 1,773 (+5.8 %); start-up lost time 0.35 s against 1.79 s, by rear at most 0.95 s, so mostly behaviour (reading corrected, D744); summary and metadata `m6-s1g-*` — 2026-12-02 | D743, D744 |
 | [m6-u-first-run.md](m6-u-first-run.md) | M6 kind U first run: the Stop-controlled rank-2 minor left turn carries 228.5 … 81.6 veh/h at `v_c` 200 … 1,000 (HCM 846 … 298); U-a and U-c miss at every level; the engine's follow-up headway is 13.7 s (HCM 3.3 s); summary, metadata and per-seed rows `m6-u-first-run-*` — 2026-11-13 | D542 |
 | [m6-s2-green.md](m6-s2-green.md) | M6 S2 effective green: the engine carries 913 veh/h per 90/40/3 s approach (HCM 844), effective green 42.3 s, lost time 0.73 s (HCM 3 s); at its own green and capacity HCM `d1 + d2` lies within ±15 % of its delay at every S2-b/S2-a level; summary and metadata `m6-s2-green-*` — 2026-11-13 | D541 |
 | [meso-benchmark-options.md](meso-benchmark-options.md) | Meso benchmark option sheet (M11.6a, 2026-10-22): published options for the Meso gate, no engine numbers | D302 |
@@ -66,6 +72,9 @@ or edit evidence in place. A new measurement gets a new note.
 | [perception-lane.md](perception-lane.md) | M3.5 slice 3: look-back, rear TTC and perceived lane-change evidence — 2026-10-15 | D183 |
 | [windows-ui-red.md](windows-ui-red.md) | Main's Windows-only UI reds: rounding at the lane threshold, unbreakable Thai label word — 2026-10-16; a scrolled page wider than its panel a top button, a wrapped text's minimum, and Thai without libthai — 2026-10-18 | D195, D200, D205, D242, D243, D244, D245 |
 | [lateral-perf.md](lateral-perf.md) | Switched-on engine round: lateral cost back inside LATERAL §11 — 2026-10-16 | D206, D209 |
+| [lane-sharing-codec.md](lane-sharing-codec.md) | M3.8 slice 1: the three lane-sharing keys at schema 89, BA289 forcing first (codec and dialog), BA288 kept — 2026-12-03 | D748 |
+| [lane-sharing-target.md](lane-sharing-target.md) | M3.8 slice 2: §4 in the tick, BA290–BA299 forcing first, three mutations caught, BA288 kept; the switched-on cost +50 % in a six-vehicle scene — 2026-12-03 | D749 |
+| [motorcycle-lab.md](motorcycle-lab.md) | M3.8 slice 3: the motorcycle lab and the dialog's fields, BA300–BA305 forcing first; §4 amended (D752) from the lab's clamps; the clamps left are LATERAL §6's; the lab's cost +55.9 % — 2026-12-03 | D751, D752 |
 | [lane-change-gap.md](lane-change-gap.md) | Mid-change gap loss: waiting at the line — 2026-10-16 | D208 |
 | [straddler-leaders.md](straddler-leaders.md) | A straddler follows the other lane's leaders — 2026-10-16 | D210 |
 | [lateral-run-audit.md](lateral-run-audit.md) | Lateral behaviour in product runs, switched on: invariants hold; a stuck straddler, waiting-changer clamps, swap lock — 2026-10-23 | D204, D208, D210 |
@@ -79,6 +88,12 @@ or edit evidence in place. A new measurement gets a new note.
 | [dead-end-second-obstacle.md](dead-end-second-obstacle.md) | A stub vehicle's dead end is a second obstacle, so a nearer leader no longer hides it (D456). Lab on at ×1.0: clamps 23 → 0; product runs within 0.1 % — 2026-11-04 | D456 |
 | [lateral-lab.md](lateral-lab.md) | The lateral lab, seeds 42–51: four scenes switched on, no clamp, nothing unfinished; kerb-lane time share 45–49 % without the bias and 68–80 % with it — 2026-11-04 | D457 |
 | [gap-seeking-changer.md](gap-seeking-changer.md) | Gap seeking slice 2: switched on, a refused changer falls back behind its blocker (D458). Lab on at ×1.0: delay 137/98/41 → 87/44/35 s and every vehicle served; switched off unchanged — 2026-11-04 | D458 |
+| [w99-remaining-clamps.md](w99-remaining-clamps.md) | What W99's remaining clamps are: 93–96 % are amber holds from fixtures without `amberDeceleration` (also `line-stop-lab`); with the key, 0.25 and 1.2 per run; questions for the owner — 2026-12-02 | D726 |
+| [w99-join-clamps.md](w99-join-clamps.md) | W99's join clamps on M2.6: the give-way rule reads only its 21 m conflict connector, shorter than its 3 s gap covers; a one-segment look-back measured (13 → 1); corrected by D731 (RULE_LOOKBACK §8) — 2026-12-02 | D730 |
+| [w74-moving-floor.md](w74-moving-floor.md) | W74's 90 remaining M2.6 clamps (66 behind a restarting queue); LINE_APPROACH §10–§12 for W74 measured: clamps −90 %, headways unchanged, every project byte-identical; question for the owner — 2026-12-02 | D733 |
+| [coarse-dt-clamps.md](coarse-dt-clamps.md) | The clamps at dt 0.5: W99 restarts behind a faster leader (§10's speed gate), W74 joins; §10 without the gate measured (W99 0.82 → 0.05 per run); question for the owner — 2026-12-02 | D735 |
+| [w99-moving-leader-floor.md](w99-moving-leader-floor.md) | W99 behind a moving leader: D722's floor as a scratch variant, four-leg and M2.6 clamps −40 % and −45 %, headways unchanged to the fourth decimal; a proposal — 2026-12-02 | D723 |
+| [weaving-moving-leader-clamps.md](weaving-moving-leader-clamps.md) | Weaving lab clamps: seed 48 no longer clamps; 3 in 320 runs remain, a follower braking into a slow-moving leader; options for the owner — 2026-12-02 | D721 |
 | [weaving-two-entries.md](weaving-two-entries.md) | Two-entry weaves run: joined chains on a downstream Link, with a lead-in and a rear check over the feeding segments (D459); product runs byte-identical — 2026-11-04 | D459 |
 | [lateral-refused-step-back.md](lateral-refused-step-back.md) | A body over the line whose move is blocked in 2D steps back (BA53 revised); product runs unchanged — 2026-11-04 | D447 |
 | [lateral-swap-lock.md](lateral-swap-lock.md) | Audit Finding 3 fixed: a swapping pair's rear one yields while too close to accept the front one; lab changes over 8 s 36 → 27 — 2026-11-04 | D446 |
@@ -88,6 +103,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [dialog-fit.md](dialog-fit.md) | Dialog heights against short screens; the behaviour editor needed 1378 px — 2026-10-23 | D318 |
 | [curve-speed.md](curve-speed.md) | M3.6 slice 1: curve speed — 2026-10-17 | D211, D212, D213, D226 |
 | [kerb-bias.md](kerb-bias.md) | M3.4 keep to the kerb lane, slice 1 — 2026-10-17 | D213, D215 |
+| [lane-change-distance.md](lane-change-distance.md) | Overtaking on a long 3-lane route and where a lane that must leave is left (probe), and Vissim/SUMO/Aimsun sources for a lane-change distance — 2026-12-11 | D805 |
 | [behaviour-key-exposure.md](behaviour-key-exposure.md) | Behaviour-key exposure: every level-4 key editable — 2026-10-17 | D217 |
 | [commitment-deceleration.md](commitment-deceleration.md) | B-2: commitment deceleration at give-way lines — 2026-10-17 | D218, D219 |
 | [merge-deceleration.md](merge-deceleration.md) | B-3: accepted deceleration for mandatory lane changes — 2026-10-17 | D220, D221 |
@@ -107,6 +123,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [reduced-speed-areas.md](reduced-speed-areas.md) | B-6 slice 2: reduced-speed areas — 2026-10-17 | D224, D225 |
 | [lane-swap.md](lane-swap.md) | Swapping pair at shared dead ends: the rear one yields — 2026-10-16 | D207 |
 | [lane-change-duration.md](lane-change-duration.md) | M3.4 slice 1: lane-change duration evidence — 2026-10-16 | D204, D206 |
+| [lane-change-time-sources.md](lane-change-time-sources.md) | Lane-change time and angle: sources (NHTSA 2004, SUMO) for the owner's K item 11 review — 2026-12-17 | D833 |
 | [lateral-display.md](lateral-display.md) | M3.7 slice 4: lateral display evidence — 2026-10-16 | D180, D203 |
 | [lateral-zones.md](lateral-zones.md) | M3.7 slice 3b: zone occupancy by span evidence — 2026-10-16 | D188, D202 |
 | [lateral-motion.md](lateral-motion.md) | M3.7 slice 3a: lateral motion, admission and crossing evidence — 2026-10-15 | D180, D189 |

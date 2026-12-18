@@ -1,4 +1,4 @@
-add_library(multra_shell ${MULTRA_LIBRARY_TYPE} form_values.cpp example_menu.cpp recent_files.cpp results_levels.cpp table_layout.cpp table_grid.cpp field_memory.cpp folded_note.cpp presentation.cpp workspace_layout.cpp editor_interaction.cpp message_label.cpp editor_style.cpp editor_appearance.cpp editor_workspace.cpp editor_window.cpp object_docks.cpp editor_commands.cpp controllers_panel.cpp controllers_panel_dialog.cpp signal_head_editor.cpp network_tables.cpp signal_timing_view.cpp editor_inspector.cpp connector_panel.cpp properties_page.cpp link_panel.cpp background_panel.cpp selection_summary.cpp appearance_panel.cpp road_behaviour_panel.cpp editor_files.cpp editor_history.cpp editor_rotation.cpp
+add_library(multra_shell ${MULTRA_LIBRARY_TYPE} form_values.cpp example_menu.cpp recent_files.cpp results_levels.cpp table_layout.cpp table_grid.cpp field_memory.cpp folded_note.cpp presentation.cpp workspace_layout.cpp editor_interaction.cpp cell_fields.cpp message_label.cpp editor_style.cpp editor_appearance.cpp editor_workspace.cpp editor_window.cpp object_docks.cpp group_title.cpp editor_commands.cpp controllers_panel.cpp controllers_panel_dialog.cpp signal_head_editor.cpp network_tables.cpp signal_timing_view.cpp editor_inspector.cpp connector_panel.cpp properties_page.cpp link_panel.cpp background_panel.cpp selection_summary.cpp appearance_panel.cpp road_behaviour_panel.cpp editor_files.cpp editor_history.cpp editor_rotation.cpp
     editor_tables.cpp editor_diagnostics.cpp editor_demand.cpp editor_demand_preview.cpp editor_catalog.cpp demand_catalog_dialog.cpp behaviour_library_dialog.cpp editor_behaviour.cpp demand_type_rules_dialog.cpp demand_period_editor.cpp inputs_panel.cpp inputs_panel_dialog.cpp decisions_panel.cpp decisions_panel_dialog.cpp editor_routing.cpp editor_control.cpp editor_run.cpp single_run.cpp editor_results.cpp editor_batch.cpp seed_batches.cpp editor_compare.cpp editor_storage.cpp editor_recovery.cpp editor_palette.cpp editor_creation.cpp behaviour_editor.cpp dialog_fit.cpp editor_lab.cpp behaviour_lab_window.cpp behaviour_lab_panel.cpp behaviour_lab_telemetry.cpp
     ../editor/canvas_feedback.cpp ../editor/canvas_cursors.cpp ../editor/editor_glyph.cpp ../editor/canvas_spatial.cpp ../editor/canvas_rotation.cpp ../editor/canvas.cpp ../editor/canvas_lanes.cpp ../editor/canvas_input.cpp ../editor/canvas_connectors.cpp ../editor/canvas_select.cpp ../editor/canvas_run.cpp ../editor/vehicle_shape.cpp ../editor/canvas_display.cpp ../editor/canvas_labels.cpp ../editor/canvas_markings.cpp ../editor/canvas_demand.cpp ../editor/canvas_cache.cpp ../editor/canvas_heads.cpp ../editor/canvas_conflicts.cpp ../editor/canvas_markers.cpp ../editor/canvas_counters.cpp ../editor/canvas_sections.cpp ../editor/canvas_zones.cpp ../editor/canvas_street_segments.cpp ../editor/canvas_creation_preview.cpp editor_conflicts.cpp conflicts_panel.cpp conflicts_panel_rules.cpp zones_panel.cpp nodes_panel.cpp editor_coarse.cpp editor_seams.cpp editor_fill.cpp editor_proposals.cpp editor_periods.cpp study_periods_panel.cpp object_table.cpp editor_modes.cpp modes_panel.cpp editor_od.cpp od_panel.cpp od_lot_dialogs.cpp gate_flow_dialog.cpp routes_panel.cpp counters_panel.cpp sections_panel.cpp speed_decisions_panel.cpp speed_areas_panel.cpp)
 target_sources(multra_shell PRIVATE junction_preview_dialog.cpp junction_cross_section_dialog.cpp junction_polygon_dialog.cpp
@@ -10,8 +10,7 @@ target_sources(multra_shell PRIVATE vehicle_color_dialog.cpp object_export.cpp u
 target_sources(multra_shell PRIVATE automation_server.cpp editor_automation.cpp editor_automation_lifecycle.cpp automation_geometry.cpp automation_document.cpp)
 target_sources(multra_shell PRIVATE trip_generation_panel.cpp trip_rate_dialog.cpp trip_distribution_panel.cpp mode_choice_panel.cpp mode_choice_nests_dialog.cpp procedure_panel.cpp dynamic_assignment_panel.cpp consistency_panel.cpp procedures_dialog.cpp period_factors_dialog.cpp owned_list_dialog.cpp macro_panel.cpp link_types_panel.cpp macro_run_dialog.cpp street_segment_zone_dialog.cpp) # Macro dialogs
 target_sources(multra_shell PRIVATE editor_street_segments.cpp street_segments_panel.cpp cross_sections_panel.cpp editor_crossings.cpp) # S3.3b (D307), S3.5 (D309)
-target_sources(multra_shell PRIVATE meso_panel.cpp) # M11.4 (D300)
-target_sources(multra_shell PRIVATE editor_side_files.cpp) # S5.5a (D331)
+target_sources(multra_shell PRIVATE meso_panel.cpp editor_side_files.cpp) # M11.4 (D300), S5.5a (D331)
 target_sources(multra_shell PRIVATE editor_results_nodes.cpp) # S0.6 (D278)
 target_sources(multra_shell PRIVATE legacy_storage.cpp) # D286
 target_sources(multra_shell PRIVATE editor_map.cpp ../editor/map_provider.cpp ../editor/map_tile_client.cpp ../editor/map_http_cache.cpp ../editor/map_layer.cpp ../editor/map_mesh.cpp ../editor/canvas_map.cpp ../editor/canvas_hud.cpp ../editor/run_vehicle_item.cpp)
@@ -37,12 +36,10 @@ find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
 add_executable(multra-run-view-benchmark ../../tools/run_view_benchmark.cpp)
 target_link_libraries(multra-run-view-benchmark PRIVATE multra_shell Qt6::Test multra_options)
 target_precompile_headers(multra-run-view-benchmark REUSE_FROM ${MULTRA_UI_PCH})
-
 # The M1.27.3 gate: it counts inputs per authoring task and replays the Vissim reflexes. Not a
 # test and not in `check` -- it reports what happened, the UI suites are what assert it. It needs
 # Qt6::Test for the input simulation, which is why it is not guarded by BUILD_TESTING: the
 # measurement has to be available in a plain build or it will not be re-run.
-find_package(Qt6 6.4 REQUIRED COMPONENTS Test)
 add_executable(multra-gesture-walkthrough ../../tools/gesture_walkthrough.cpp)
 target_link_libraries(multra-gesture-walkthrough PRIVATE multra_shell Qt6::Test multra_options)
 target_precompile_headers(multra-gesture-walkthrough REUSE_FROM ${MULTRA_UI_PCH})
@@ -165,6 +162,7 @@ if(BUILD_TESTING)
     add_dependencies(check multra-station-routing-ui-tests)
     add_executable(multra-road-crossbar-ui-tests ../../tests/road_crossbar_ui_tests.cpp)
     target_link_libraries(multra-road-crossbar-ui-tests PRIVATE multra_shell Qt6::Test multra_options)
+    target_compile_definitions(multra-road-crossbar-ui-tests PRIVATE MULTRA_SOURCE_DIR="${PROJECT_SOURCE_DIR}") # D767: E32
     target_precompile_headers(multra-road-crossbar-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
     add_test(NAME road-crossbar-ui COMMAND multra-road-crossbar-ui-tests "" "${PROJECT_SOURCE_DIR}/data")
     set_tests_properties(road-crossbar-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
@@ -258,6 +256,12 @@ target_precompile_headers(multra-demand-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
     add_test(NAME behaviour-library-ui COMMAND multra-behaviour-library-ui-tests "${PROJECT_SOURCE_DIR}/data")
     set_tests_properties(behaviour-library-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
     add_dependencies(check multra-behaviour-library-ui-tests)
+    add_executable(multra-lane-sharing-ui-tests ../../tests/lane_sharing_ui_tests.cpp) # M3.8 slice 3 (D751): BA303
+    target_link_libraries(multra-lane-sharing-ui-tests PRIVATE multra_shell Qt6::Test multra_options)
+    target_precompile_headers(multra-lane-sharing-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
+    add_test(NAME lane-sharing-ui COMMAND multra-lane-sharing-ui-tests "${PROJECT_SOURCE_DIR}/data")
+    set_tests_properties(lane-sharing-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+    add_dependencies(check multra-lane-sharing-ui-tests)
     add_executable(multra-demand-edit-ui-tests ../../tests/demand_edit_ui_tests.cpp)
     target_link_libraries(multra-demand-edit-ui-tests PRIVATE multra_shell Qt6::Test multra_options)
     target_precompile_headers(multra-demand-edit-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
@@ -299,6 +303,8 @@ target_precompile_headers(multra-authoring-ui-tests REUSE_FROM ${MULTRA_UI_PCH})
     multra_ui_test(palette-width-ui multra-palette-width-ui-tests palette_width_ui_tests.cpp 120)
     multra_ui_test(stop-line-ui multra-stop-line-ui-tests stop_line_ui_tests.cpp 120)
     multra_ui_test(recent-files-ui multra-recent-files-ui-tests recent_files_ui_tests.cpp 120)
+    multra_ui_test(route-band-ui multra-route-band-ui-tests route_band_ui_tests.cpp 120) # D792
+    multra_ui_test(route-loop-ui multra-route-loop-ui-tests route_loop_ui_tests.cpp 120) # D802
     add_executable(multra-scenario-run-tests ../../tests/scenario_run_ui_tests.cpp)
     target_link_libraries(multra-scenario-run-tests PRIVATE multra_shell Qt6::Test multra_options)
 target_precompile_headers(multra-scenario-run-tests REUSE_FROM ${MULTRA_UI_PCH})

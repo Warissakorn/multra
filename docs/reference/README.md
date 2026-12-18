@@ -24,7 +24,9 @@ acceptance records live in [plans](../plans/README.md); milestone status lives i
 | [DRIVING_BEHAVIOUR.md](DRIVING_BEHAVIOUR.md) | Class/road behaviour assignment: library storage, runtime selection and editor (M3.3.2a–c) and the target capability map |
 | [BEHAVIOUR_LAB.md](BEHAVIOUR_LAB.md) | Behaviour Lab: circuit routes, live retune, vehicle placement, the lab ring and window, rows BL1–BL12 (M3.3.4) |
 | [LATERAL.md](LATERAL.md) | Two-dimensional occupancy: lateral frame, cross-sections, spans on every overlapped lane, lateral admission, zones and display (M3.7.0 contract, D180; slices 1–4 implemented, D187–D189, D202, D203) |
-| [LATERAL_LAB.md](LATERAL_LAB.md) | The lateral lab: four scenes with the lateral switch on, the one shipped project carrying the keys, as lab placeholders; rows BA198–BA203 (D457) |
+| [MOTORCYCLES.md](MOTORCYCLES.md) | Motorcycles: lane sharing and filtering, a lateral target past a slow leader, the return, a desired position in the lane, keys `filterBelowSpeed`/`filterStartGap`/`desiredLateralPosition`, rows BA288–BA299 (M3.8.0 contract, D745–D746; docs only, no value) |
+| [LATERAL_LAB.md](LATERAL_LAB.md) | The lateral lab: four scenes with the lateral switch on, carrying the keys as lab placeholders; rows BA198–BA203 (D457) |
+| [MOTORCYCLE_LAB.md](MOTORCYCLE_LAB.md) | The motorcycle lab: three scenes (signal queue, wide lane, kerb riding), the one shipped project carrying a lane-sharing key, as lab placeholders; rows BA300–BA303, its stated clamp limit and cost (D751) |
 | [BEHAVIOUR_PARAMETERS.md](BEHAVIOUR_PARAMETERS.md) | Every value that shapes driving behaviour: settable now, should become settable, kept fixed (D213, D214), and each setting's scope, project-wide or local (D216) |
 | [COMMITMENT.md](COMMITMENT.md) | Commitment deceleration at give-way lines: `commitmentDeceleration`, the lower of it and the type maximum, rows BA72–BA78 (B-2 contract, D218; implemented, D219) |
 | [MERGE_DECELERATION.md](MERGE_DECELERATION.md) | Accepted deceleration for mandatory lane changes: own and trailing keys, rows BA79–BA85 (B-3 contract, D220; implemented, D221) |
@@ -80,6 +82,10 @@ acceptance records live in [plans](../plans/README.md); milestone status lives i
 | [GAP_SEEKING.md](GAP_SEEKING.md) | Gap seeking: a follower opens a gap anywhere in the span (D455); switched on, a refused changer falls back behind its blocker (D458); rows BA194–BA195, BA204–BA205 |
 | [STOP_DWELL.md](STOP_DWELL.md) | Stop dwell time: `stopDwellTime` on the driver behaviour, rest in whole ticks of at least that time, absent = today, schema 41, rows BA117–BA123 (B-8 contract, D230; implemented, D231) |
 | [OVERTAKING.md](OVERTAKING.md) | Keep to the kerb lane: `kerbLaneBias`, return/pass/undertake gains, rows BA64–BA71 (M3.4 contract, D213; slice 1 implemented, D215) |
+| [LANE_CHANGE_DISTANCE.md](LANE_CHANGE_DISTANCE.md) | Lane-change distance: mandatory changes start 200 m before a stub's dead end (Vissim standard), rows BA306–BA309 (M3.4 G6 contract, D806) |
+| [ROUTELESS_CHANGES.md](ROUTELESS_CHANGES.md) | Routeless vehicles after Vissim: the first Connector reached, ties equal (D822); lane changes by choice between routeless paths, `RouteTie` draws, rows RC1–RC4 (D823) |
+| [OVERTAKING_INCENTIVE.md](OVERTAKING_INCENTIVE.md) | Route (i): an overtaking incentive after SUMO LC2013 (desires that build over time, keep-to-kerb, remain time), keys `speedGainEagerness`…`speedGainRemainTime`, schema 90, rows BA321–BA330 (M3.4, D815–D819) |
+| [ROUTE_JOINED_LANES.md](ROUTE_JOINED_LANES.md) | Routes whose lanes join part way along: decisions follow them, changes on successive Links, a Link passed twice, rows BA312–BA320 (M3.2.8b, D809–D810, D812, D814) |
 | [SPEED_CONTROL.md](SPEED_CONTROL.md) | Curve speed on Connectors: the behaviour key, the radius, the anticipated bound, rows BA56–BA63 (M3.6 contract, D211; slice 1 implemented, D212) |
 | [LANE_CHANGE_DURATION.md](LANE_CHANGE_DURATION.md) | Lane changes as lateral moves: start rule before conflict areas, crossing, end, display, rows BA48–BA53 (M3.4 contract, D204; slice 1 implemented, D206) |
 | [WEAVING_FIXTURE.md](WEAVING_FIXTURE.md) | The weaving lab: three Type A weaves as a synthetic fixture, demand and lateral variants, measures, rows BA179–BA183; mechanism evidence, not validation (M3.4, D449) |

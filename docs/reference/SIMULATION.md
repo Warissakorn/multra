@@ -3,8 +3,8 @@
 Current engine/model reference. **Not yet validated.** The default following model is a reduced,
 Wiedemann-inspired prototype; W74 is selectable per behaviour since D138 ([W74](W74.md)); there is
 no W99; nothing is calibrated to Vissim. Mandatory lane changing exists (M3.2.8b, below). Discretionary changes (D95) and their
-hold (D101) are implemented but **off**: no shipped behaviour carries the fields, because A53
-fails (vehicles change back within 10 s). Derived merge priority and authored crossing/merge
+hold (D101) are **off** in shipped data (A53); changes by choice come from LC2013's incentive,
+which the shipped default behaviour carries (D841, [OVERTAKING_INCENTIVE](OVERTAKING_INCENTIVE.md)). Derived merge priority and authored crossing/merge
 areas with Stop/Yield are implemented using deterministic thresholds and occupancy checks,
 not calibrated critical-gap behaviour. LOS letters come from section delay ([LOS](LOS.md), M5.5),
 under the same not-yet-validated marker. Milestone gates are maintained
@@ -115,10 +115,10 @@ placed on a Link (`linkId`), with rows that are destination Links (`destinationL
 routes. Both are expanded at compile time (`routelessChains`, `RoutelessDemand::expand`) into static core
 routes `link:<id>/path-k` and one input per complete path, at volume × probability:
 
-- **Free walk:** every Connector path leaving the vehicle's lane is one way out. Leaving the
-  network at the lane end is one more when no path leaves from the end. A path leaving within
-  `kRoutelessStubLength` (4.5 m) of the end counts as leaving from the end, because a shorter
-  remainder cannot hold a vehicle (D44). Each way gets an equal share. A way out upstream of where the vehicle came onto the lane is behind it.
+- **Free walk (D822, Vissim's rule, D821):** the vehicle takes the first Connector path it reaches on
+  its lane (paths at one station share equally; within `kRoutelessStubLength`, 4.5 m, of the end is
+  the end, D44). With none ahead it leaves the network at the lane end. A way out upstream of where
+  the vehicle came onto the lane is behind it. D42's equal share over every way out is replaced.
 - **Placed decision:** its destination is booked during compilation using scheduled demand
   time, then its path family governs travel on the decision's Link. A station along that Link
   is not modelled. Relative flows apply among destinations the arrival lane serves via a
@@ -132,7 +132,7 @@ routes `link:<id>/path-k` and one input per complete path, at volume × probabil
   decisions", A40–A46). A kept stub needs a same-entry full route on adjacent lanes; it does
   not allow a change before arrival on that Link. Destination weights apply only to served
   paths; see the contract for stub pruning and family rules.
-- **Refused on Run:** a revisited lane (`ROUTELESS_CYCLE`), more than 256 paths, an unknown Link,
+- **Refused on Run:** a loop that reaches a Link with a placed decision (`ROUTELESS_CYCLE`; any other loop runs as lap routes, [ROUTELESS_CHANGES §3](ROUTELESS_CHANGES.md), D829), more than 256 paths, an unknown Link,
   two decisions on one Link, or a destination no lane can reach. Inputs still start only on
   entry Links (`UNSUPPORTED_INTERNAL_INPUT`), as for routes.
 - Results group these paths into movements by (first Link, last Link), as for authored routes.
@@ -184,7 +184,7 @@ interval in which every flow is 0 (nothing counted) uses the whole-period `relat
   **Since M2.3 an input may name a composition** from `data/compositions/` instead of one vehicle
   type; resolving the catalog splits it into one input per type (`id/type-<type>`, volume ×
   normalised share), which is exact for Poisson arrivals. `heavy-vehicle` is a plausible,
-  **unvalidated** type added for it. Motorcycles are not offered: lane sharing is not modelled (planned as M3.7/M3.8, D177).
+  **unvalidated** type added for it. A motorcycle type ships as data (D333), but a rider queues like a car: lane sharing and filtering are not modelled until [MOTORCYCLES](MOTORCYCLES.md)'s slices land (M3.8, D745).
   **Since M2.4 an input may follow a static routing decision** — relative flows over routes that
   leave one Link — and is split into one input per route (`id/route-<route>`) before everything
   else. Turning proportions are then exact in expectation; lane choice is still fixed at entry.

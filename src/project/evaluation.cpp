@@ -5,6 +5,7 @@
 #include "los_output.hpp"
 #include "node_output.hpp"
 #include "json.hpp"
+#include "demand_paths.hpp"
 #include "../model/network/right_of_way.hpp"
 #include "../model/network/travel_time.hpp"
 #include <nlohmann/json.hpp>
@@ -97,7 +98,9 @@ EvaluationSpec evaluationSpec(const ProjectDocument& document, const RunSnapshot
         if (const auto it = movementOfAuthored.find(origin == snapshot.routeOrigins.end() ? route.id : origin->second);
             it != movementOfAuthored.end()) { spec.movementOfRoute[route.id] = it->second; continue; }
         if (route.segmentIds.empty() || stub(route.id)) continue;
-        const std::pair key{linkOf(route.segmentIds.front()), linkOf(route.segmentIds.back())};
+        // D841: a routeless change or lap exit starts part-way; its movement is from the input's Link.
+        const auto entry = routelessEntryLink(route.id);
+        const std::pair key{entry.empty() ? linkOf(route.segmentIds.front()) : entry, linkOf(route.segmentIds.back())};
         if (key.first.empty() || key.second.empty()) continue;
         auto [it, added] = movementOfLinks.try_emplace(key, spec.movementNames.size());
         if (added)

@@ -6,6 +6,7 @@
 #include "detail.hpp"
 #include "following.hpp"
 #include "line_stop.hpp"
+#include "rule_lookback.hpp"
 #include "join_anticipation.hpp"
 #include "lanes.hpp"
 #include "lateral.hpp"
@@ -142,9 +143,11 @@ SimState stepSimulation(SimState&& state, double dt) {
     admitAtGates(next, vehicles, startTick, startTime);
     // A station at the source is recognized before the first lane-change/motion decision.
     bool decided = false;
+    // D824: a lap's jump clears the passed list, so each decision is met at most once per tick here.
     if(!scenario.routeDecisions.empty())for(auto& vehicle:vehicles)
-        while(const auto* decision=nextRouteDecision(scenario,vehicle)) {
-            if(vehicle.distance<decision->at-1e-9)break;
+        for(std::size_t met=0;met<scenario.routeDecisions.size();++met) {
+            const auto* decision=nextRouteDecision(scenario,index,vehicle);
+            if(!decision || vehicle.distance<decision->at-1e-9)break;
             applyRouteDecision(scenario,vehicle,*decision,startTime,next.seed,next.randomState,events);
             decided = true;
         }
@@ -160,9 +163,11 @@ SimState stepSimulation(SimState&& state, double dt) {
     // moves; the rest of the tick then runs on the post-change snapshot, shared by every vehicle.
     // Free without a stub: the scenario then has no span at all.
     if (index.laneChanges) {
-        const auto changes = decideLaneChanges(scenario, index, vehicles, refs, spans, buckets, startService, startTick);
+        std::vector<std::pair<std::size_t, SpeedGainDesire>> desires; // OVERTAKING_INCENTIVE §3: written before the changes reset them
+        const auto changes = decideLaneChanges(scenario, index, vehicles, refs, spans, buckets, startService, startTick, &desires);
+        for (const auto& [v, desire] : desires) vehicles[v].speedGain = desire;
         for (const auto& change : changes) {
-            applyLaneChange(scenario, vehicles[change.vehicle], change, startTick, startTime, events);
+            applyLaneChange(scenario, index, vehicles[change.vehicle], change, startTick, startTime, events, next.seed);
         }
         // LANE_LOCKS option B (D581): a vehicle held too long at its dead end gives up its turn.
         const bool diverted = index.missedExits && applyMissedExits(scenario, index, vehicles, refs, startTick, startTime, events);
@@ -174,6 +179,7 @@ SimState stepSimulation(SimState&& state, double dt) {
             buckets = bucketSpans(spans, scenario.segments.size());
         }
     }
+    orderByRear(spans, buckets, byRearLongest); // D738: a queued tick's leader search bisects by rear
     // Cooperation, from the post-change snapshot: who holds back for a vehicle waiting to change.
     const auto courtesy = index.laneChanges ? courtesyHolds(scenario, index, vehicles, refs, spans, buckets)
                                             : std::vector<CourtesyHold>{};
@@ -202,6 +208,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     std::vector<std::optional<VehicleLeader>> leaders(zones.empty() ? 0 : vehicles.size()); // phase 2 only
     std::vector<char> gateHeld(next.lots.empty() ? 0 : vehicles.size()); // M8.4a: stopped at a lot's line
     std::vector<RedRun> ran(carriesRedRunning(scenario) ? vehicles.size() : 0); std::vector<RedRelease> released; // B-9 (D238, D246): empty without the keys
+    const bool byRear = !buckets.byRear.empty(); // D738: the same leader as the scan, found faster on a queued tick
     for (std::size_t v = 0; v < vehicles.size(); ++v) {
         const auto& vehicle = vehicles[v];
         const auto& type = scenario.vehicleTypes[refs[v].type];
@@ -209,7 +216,8 @@ SimState stepSimulation(SimState&& state, double dt) {
         const auto& parts = index.parts[refs[v].route];
         std::uint64_t leaderId = 0;
         const auto lateral = followerFilter(scenario, index, parts, vehicle.distance, type.width, vehicle.lateral, behaviour, vehicle.speed); // §6
-        auto leader = closestVehicle(vehicle, parts, spans, buckets, zones.empty() ? nullptr : &leaderId, &lateral);
+        auto leader = byRear ? closestByRear(vehicle, parts, spans, buckets, zones.empty() ? nullptr : &leaderId, &lateral)
+                             : closestVehicle(vehicle, parts, spans, buckets, zones.empty() ? nullptr : &leaderId, &lateral);
         const auto vehicleLeader = leader; // receiving space is about vehicles, not stop lines
         if (leader && !zones.empty()) leaders[v] = VehicleLeader{leader->gap, leader->speed, leaderId};
         const double leaderCap = leader ? std::max(0.0, leader->gap - standstillGap(behaviour)) : std::numeric_limits<double>::infinity(); double holdCap = std::numeric_limits<double>::infinity(), headLine = holdCap; // every other hold; the nearest signal-head hold (MERGE_CLAMPS §2 Q)
@@ -311,6 +319,8 @@ SimState stepSimulation(SimState&& state, double dt) {
                 else if (span.speed > 0 && reach / span.speed < needGap) giveWay = true;
                 if (giveWay) break;
             }
+            if (!giveWay && !goes) // RULE_LOOKBACK §8 (D731): one segment upstream, routed onto the conflict segment, not past a red
+                giveWay = upstreamBlocks(scenario, index, routeRule.ruleIndex, spans, buckets, vehicles, refs, headColors, vehicle.id, blocks, needGap);
             if (!giveWay) continue;
             holdCap = std::min(holdCap, std::max(0.0, gap)); giveWayLine = std::min(giveWayLine, std::max(0.0, gap));
             if (!leader || gap < leader->gap) leader = Leader{gap, 0, 0};
@@ -343,7 +353,9 @@ SimState stepSimulation(SimState&& state, double dt) {
         auto following = follow(vehicle.speed, vehicle, vehicle.w74State, vehicle.acceleration, dt, type, behaviour, modelLeader);
         if (behaviour.lineRest) applyLineStop(following, vehicle.speed, lawLine, vehicleLeader, type, behaviour, dt, lineTarget);
         if (vehicleLeader && (!leader || vehicleLeader->gap <= leader->gap + 1e-9)) // LINE_APPROACH §8 (D583)
-            standingVehicleFloor(following, vehicle.speed, *vehicleLeader, type, behaviour);
+            if (standingVehicleFloor(following, vehicle.speed, *vehicleLeader, type, behaviour, dt)) // §12 (D728, D729): at the engine's own cap
+                if (const double c = tickCap(scenario, vehicles, refs, vehicle, parts, spans, buckets, &lateral, vehicleLeader, leaderCap, holdCap, giveWayLine,
+                                             integrate(vehicle.speed, following.acceleration, dt).distance, dt); c < holdCap) landAtCap(following, vehicle.speed, c, type, dt);
         anticipate(following, scenario, vehicles, refs, vehicle, type, behaviour, perceived); if (!joins.empty()) anticipateJoin(following, scenario, index, vehicles, refs, joins, v, type, behaviour);
         if (yields) {
             // Both from the same previous state; the kept result's state is the one stored, and
@@ -418,7 +430,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     // A newly recognized route starts at a tick boundary. Never move onto its unknown
     // suffix under the previous route's safety checks; keep speed, recognize at the line.
     if(!scenario.routeDecisions.empty())for(std::size_t v=0;v<vehicles.size();++v)
-        if(const auto* decision=nextRouteDecision(scenario,vehicles[v]))
+        if(const auto* decision=nextRouteDecision(scenario,index,vehicles[v]))
             moves[v].distance=std::min(moves[v].distance,std::max(0.,decision->at-vehicles[v].distance));
     // Phase 2: requests resolved across all candidates at once -- the swept check and shared
     // receiving space. A cap only ever shortens a move.
@@ -434,8 +446,9 @@ SimState stepSimulation(SimState&& state, double dt) {
     }
     // Phase 3: publish, in vehicle order, exactly the events one pass always emitted.
     detail::publishMoves(next, vehicles, index, refs, moves, decisions, ran, gateHeld, speedAreas, time, dt, events); // publish.cpp
-    // LATERAL §7 (D189): sideways moves after the longitudinal step, against the published bodies.
-    if (index.lateral.on) moveLaterally(scenario, index, next.vehicles, startTick, time, dt, events);
+    // LATERAL §7 (D189) and MOTORCYCLES §4 (D749): sideways moves after the longitudinal step, against the
+    // published bodies (D753: one call).
+    moveSideways(scenario, index, next.vehicles, startTick, time, dt, events, next.seed);
     // The tick's start colour is headColors[h] already; only the end colour is new.
     for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) {
         const auto color = signalColorAt(scenario.signalPrograms[index.programOfHead[h]], time);

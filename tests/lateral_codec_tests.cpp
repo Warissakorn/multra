@@ -4,6 +4,7 @@
 #include "../src/commands/connector_commands.hpp"
 #include "../src/commands/demand_commands.hpp"
 #include "../src/commands/network_commands.hpp"
+#include "../src/core/lane_sharing.hpp"
 #include "../src/core/lateral.hpp"
 #include "../src/core/validate.hpp"
 #include "../src/core/w74.hpp"
@@ -44,7 +45,7 @@ Fixture owned(DrivingSide side = DrivingSide::left) {
     f.connector = addConnector(d, {f.a, laneOf(f.a)}, {f.b, laneOf(f.b)});
     const auto route = putRoute(d, {"route", {f.a}}); changeRunSettings(d, 60, .1);
     auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-    for (auto& b : catalog.behaviours) b.amberDeceleration.reset();
+    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); }
     putDemandCatalog(d, catalog);
     putInput(d, {"in", route, "car", 600, 0, 60});
     validateDocument(d);
@@ -219,4 +220,25 @@ TEST(lateralcodec, ba39_keys_absent_leave_the_four_leg_scenario_unchanged) { // 
     for (const auto& b : scenario.behaviours) CHECK(!hasLateral(b.lateral));
     CHECK(!createSimulation(scenario, 42).index->lateral.on);
     // The switched-on run is lateral_span_tests.cpp's BA39 (D188).
+}
+
+TEST(lateralcodec, the_cited_rider_preset_is_valid_and_not_in_the_auto_loaded_catalog) { // D757, D759, D761
+    const auto data = test::root() / "data";
+    std::ifstream in(data / "driver-behaviour/presets/rider-lateral-cited.json");
+    CHECK(in.good());
+    const auto preset = parseBehaviour(Json::parse(in));
+    CHECK(preset.w74.has_value());
+    CHECK(w74ParameterIssues(*preset.w74, "preset").empty());
+    CHECK(lateralParameterIssues(preset.lateral, "preset").empty());
+    // OWNER_SITTING items 60-62: Wong, Lee and Chen (2016) P5; Agrawal et al. (2026) Figure 8c; Minh et al. (2007).
+    CHECK(preset.lateral.lateralMinDistanceStanding == 0.36);
+    CHECK(preset.lateral.lateralMinDistanceAt50 == 0.6);
+    CHECK(preset.lateral.maxLateralSpeed == 0.6);
+    CHECK(hasLaneSharing(preset.lateral.sharing)); // item 63 (a), D761
+    CHECK(preset.lateral.sharing.filterBelowSpeed == 30.0 / 3.6); // Promraksa et al. (2022)'s definition
+    CHECK(preset.lateral.sharing.filterStartGap == 14.0); // Minh et al. (2007) Eq. 18, the session's evaluation
+    CHECK(!preset.lateral.sharing.desiredLateralPosition);
+    CHECK(preset.perception.reactionTime == 0.79); // item 62 (a): Minh, Sano and Nguyen (2007), the mean
+    const auto catalog = resolveDemandCatalog(AuthoringDefinition{}, data);
+    for (const auto& b : catalog.behaviours) CHECK(b.id != preset.id);
 }

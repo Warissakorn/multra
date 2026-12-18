@@ -1,6 +1,7 @@
 #include "json.hpp"
 #include "network_fields.hpp"
 #include "node_codec.hpp"
+#include "behaviour_lane_sharing.hpp"
 #include "../core/validate.hpp"
 #include "../core/w74.hpp"
 #include "../core/w99.hpp"
@@ -113,6 +114,7 @@ static void readLateral(const Json& b, const std::string& path, LateralParameter
         if (!b.at(key.name).is_number()) throw ValidationError({{"INVALID_BEHAVIOUR_PARAMETER", path + "." + key.name}});
         p.*key.member = b.at(key.name).get<double>();
     }
+    readLaneSharing(b, path, p.sharing); // M3.8 (D748)
 }
 DriverBehaviour parseBehaviour(const Json& b, const std::string& path) {
     static constexpr const char* prototypeKeys[] = {"standstillDistance", "additiveSafetyDistance",

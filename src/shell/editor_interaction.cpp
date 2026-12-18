@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "cell_fields.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "editor_style.hpp"
 #include <QHeaderView>
@@ -22,6 +23,7 @@
 #include <QPointer>
 #include <QScreen>
 #include <QScrollBar>
+#include <QTabBar>
 #include <QTextEdit>
 #include <QTextDocument>
 #include <QTimer>
@@ -33,14 +35,6 @@
 
 namespace multra {
 namespace {
-// D681: the cell a widget set on a table cell stands for, by the table's own record, not by where it sits.
-QModelIndex cellOf(const QTableView* table,const QWidget* widget) {
-    if(auto* model=table->model())
-        for(int r=0;r<model->rowCount();++r)
-            for(int c=0;c<model->columnCount();++c)
-                if(table->indexWidget(model->index(r,c))==widget)return model->index(r,c);
-    return {};
-}
 }
 void reserveMessageLines(QLabel* label, int lines) { label->setWordWrap(true); label->setProperty("editorMessageLines", lines); }
 void setReflowPolicy(QLabel* label, QSizePolicy::Policy horizontal) {
@@ -169,6 +163,8 @@ public:
         leave_.setSingleShot(true);connect(&leave_,&QTimer::timeout,this,[this]{hide();});
     }
     ~EditorInteraction() override { delete popup_; }
+    // A press or key elsewhere closes the help popup, even one a filter after this consumes (CellFields: D779).
+    void dismiss(QWidget* widget) { if(!popup_ || (widget!=popup_ && !popup_->isAncestorOf(widget)))hide(); }
 private:
     QPointer<QTextEdit> popup_;
     QPointer<QWidget> source_;
@@ -248,29 +244,13 @@ private:
             if(event->type()==QEvent::Leave)leave_.start(200);
             return false;
         }
-        if(event->type()==QEvent::FocusIn||event->type()==QEvent::MouseButtonPress) {
-            // A combo or spin editor receives the click before its table's viewport does.
-            for(auto* at=widget->parentWidget();at;at=at->parentWidget())if(auto* table=qobject_cast<QTableView*>(at)) {
-                if(widget!=table->viewport()&&table->viewport()->isAncestorOf(widget)) {
-                    auto* editor=widget;
-                    while(editor->parentWidget()!=table->viewport())editor=editor->parentWidget();
-                    // D681: a cell widget names its own cell. Its geometry does not until the table lays it out: a
-                    // row just added (junction lanes) mapped to another row, whose widget took focus and mapped back,
-                    // without end. A delegate's editor (no cell widget) still goes by where it sits.
-                    QModelIndex index=cellOf(table,editor);
-                    if(!index.isValid())index=table->indexAt(editor->geometry().center());
-                    static bool moving=false; // setCurrentIndex may move focus to another cell widget
-                    if(!moving&&index.isValid()&&index!=table->currentIndex()){moving=true;table->setCurrentIndex(index);moving=false;}
-                }
-                break;
-            }
-        }
         if(event->type()==QEvent::Wheel) {
             QWidget* field=nullptr;
             for(auto* at=widget;at;at=at->parentWidget()) {
                 // An open combo's list can scroll; its closed field never changes a value.
                 if(qobject_cast<QAbstractItemView*>(at))break;
-                if(qobject_cast<QAbstractSpinBox*>(at) || qobject_cast<QComboBox*>(at)){field=at;break;}
+                // D762: nor does a tab bar change its page -- the owner found the wheel switching analysis tabs.
+                if(qobject_cast<QAbstractSpinBox*>(at) || qobject_cast<QComboBox*>(at) || qobject_cast<QTabBar*>(at)){field=at;break;}
             }
             if(field) {
                 const auto* wheel=static_cast<QWheelEvent*>(event);
@@ -302,20 +282,7 @@ private:
                (qobject_cast<QLineEdit*>(widget) && !internalEdit)) {
                 if(!widget->property("editorOriginalMinimumWidth").isValid())
                     widget->setProperty("editorOriginalMinimumWidth",widget->minimumWidth());
-                widget->setMinimumWidth(std::max(widget->property("editorOriginalMinimumWidth").toInt(),
-                    std::min(widget->minimumSizeHint().width(),widget->maximumWidth())));
-                // D683: a field set on a cell widens its column to that width, rather than run past its cell.
-                if(auto* table=widget->parentWidget()?qobject_cast<QTableView*>(widget->parentWidget()->parentWidget()):nullptr;
-                   table&&widget->parentWidget()==table->viewport())
-                    if(const auto cell=cellOf(table,widget);cell.isValid()) {
-                        const int need=widget->minimumWidth()+(table->showGrid()?1:0); // the grid line is not the cell's
-                        auto* header=table->horizontalHeader();
-                        // A Stretch column ignores setColumnWidth; its floor is the header's minimum section size, so a
-                        // neighbour that fills the table (Thai headers on Windows) cannot squeeze it past the field.
-                        if(header->sectionResizeMode(cell.column())==QHeaderView::Stretch) {
-                            if(header->minimumSectionSize()<need)header->setMinimumSectionSize(need);
-                        } else if(table->columnWidth(cell.column())<need)table->setColumnWidth(cell.column(),need);
-                    }
+                widget->setMinimumWidth(fieldMinimumWidth(widget)); // a field on a cell widens its column: CellFields (D683)
             }
         }
         if(event->type()==QEvent::Resize && static_cast<QResizeEvent*>(event)->size().width()!=
@@ -333,9 +300,27 @@ private:
         return false;
     }
 };
+// Installed after CellFields, so it runs first: the popup closes on a cell's press or key, which CellFields keeps.
+class PopupDismiss : public QObject {
+public:
+    PopupDismiss(EditorInteraction* interaction,QObject* parent):QObject(parent),interaction_(interaction) {}
+protected:
+    bool eventFilter(QObject* object,QEvent* event) override {
+        if(interaction_ && (event->type()==QEvent::MouseButtonPress || event->type()==QEvent::KeyPress))
+            if(auto* widget=qobject_cast<QWidget*>(object))interaction_->dismiss(widget);
+        return false;
+    }
+private:
+    QPointer<EditorInteraction> interaction_;
+};
 }
 void installEditorInteraction() {
     static QPointer<EditorInteraction> interaction;
-    if(!interaction && qApp){interaction=new EditorInteraction(qApp);qApp->installEventFilter(interaction);}
+    if(!interaction && qApp){
+        interaction=new EditorInteraction(qApp);qApp->installEventFilter(interaction);
+        // D770/D779: installed last, so it sees a cell's click and focus first.
+        qApp->installEventFilter(new CellFields(qApp));
+        qApp->installEventFilter(new PopupDismiss(interaction,qApp));
+    }
 }
 }

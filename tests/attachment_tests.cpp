@@ -126,7 +126,7 @@ TEST(attachments, an_interior_target_attachment_runs_and_its_merge_is_arbitrated
     // names the Connector, so it still says the same thing and still expands to one lane.
     h.execute("move station",[&](auto& m){changeConnectorEndpoints(m,id,{"a","a1",at(d,"a",.3)},{"b","b1",at(d,"b",.5)});});
     CHECK(h.document().definition->routes.size()==1);
-    CHECK(routeLaneChains(h.document().network,h.document().definition->routes.front().segmentIds).size()==1);
+    CHECK(routeLaneChains(h.document().network,h.document().definition->routes.front().segmentIds).size()==3); // D794: the arrival lane, plus b's lanes vehicles move onto
     CHECK(routeRuntimeIssues(h.document().network,*h.document().definition).empty());
     h.undo();CHECK(documentJson(h.document())==before);
 }

@@ -28,17 +28,19 @@ Detail lives in the linked contracts; the whole file before the last cut is
   - one pull request per topic;
   - a small fix is recorded as in AGENTS' working rules (D682).
 - **PRs [#235](https://github.com/Warissakorn/multra/pull/235) (D685–D701) and
-  [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** Package
-  [#157](https://github.com/Warissakorn/multra/actions/runs/46354525274) (`d748b45`) carries both and waits for the owner's
-  sitting; its four items are at the top of the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md). D707 (column headers, G5)
-  and D708 (wheel focus, message lines) came after #157 and go in the next package. B46 passed on #157; item 42 is to
-  look at again there.
+  [#236](https://github.com/Warissakorn/multra/pull/236) (D702–D706) are merged.** The current package is
+  [#185](https://github.com/Warissakorn/multra/actions/runs/49750314671) (`7c01ef2`), route (i) and D822–D823,
+  for section K item 11 (passing on a long Link).
+  See the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md).
+
+- **Milestone D796 closed (D832, owner on #188):** routeless vehicles circle a loop. Vissim's rule, first Connector reached (D821), in for the free walk (D822); changes by choice between routeless paths (D823); core runs lap routes and choices that land elsewhere (D824), signals and speed decisions (D825), priority rules (D826), conflict zones (D827) and lane changes (D828) on every lap; the compile builds lap routes for routeless inputs that loop (D829), with lane changes by choice inside them (D830). Package [#187](https://github.com/Warissakorn/multra/actions/runs/49970508163) (`3b69bd1`), both jobs passed: K item 12 passed on laps and lane changes; a conflict area at the ring merge was refused, fixed by D831, package [#188](https://github.com/Warissakorn/multra/actions/runs/49999022481) (`c14846e`), both jobs passed. The owner passed the merge area on #188: "ผ่าน รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก และรถที่อยู่ในวงรอ". Next milestone: the owner's choice; K item 11 on #188: passing and staying on the kerb lane passed; on realism the owner asks to review lane-change speed and angle; sources gathered (D833); a drawn lane change now lasts 6.28 s (D834), realistic on [#189](https://github.com/Warissakorn/multra/actions/runs/50034748638) (D835); keys off; no cited rule fixes BA328 (D836); the owner set a 5 % cap on signal approaches from observed NGSIM rates (D838–D839); a change now sees a car still on a feeding Connector (D840), so BA328 passes; the owner: "เปิดที่ default", and the shipped default behaviour now carries the keys (D841), package [#190](https://github.com/Warissakorn/multra/actions/runs/50226149028) (`88c3f76`), both jobs passed; owner on #190: "เหมือนที่เห็นใน #189" (D842). Licences in every install and under Help → About MULTRA (D844); README driving-behaviour GIFs (D845); Package [#191](https://github.com/Warissakorn/multra/actions/runs/50254435026) (`4cdb89b`), both jobs passed. Next milestone: the owner's choice.
+- **Owner (D806–D820):** K items 8 and 10 passed on #181. Route (i) built after LC2013, off in shipped data (D815–D817); A53 passes on the lab only. Keys off; A53's cap kept everywhere (D820). K item 11 on #185.
 
 ## Owner (Windows sheet, in order)
 
-E32, item 42 (B46 passed 2026-11-30), B48, item 50, C16, C17/C18, I.5, G1, H1, then C12 (optional). Package #157 carries E32 and three
-looks (F14 Procedures, F13 fields in tables, J1 Properties).
-- F7–F12 passed on 2026-11-26 and 2026-11-27.
+B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
+(2026-12-09); F14 on #165.
+- F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
 - A session prepares the build and records the owner's words. Linux tests close none of these (rule 3).
@@ -69,10 +71,9 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
   reach is now complete short of a run or a map; what is left is the owner's look (below).
 - **The owner's Windows look (D683, D706):** fields in tables now fill their cells, square, and a narrow column widens to
   its field (decision flows, OD grid, junction template roles, controller, parking lot). The Procedures dialog (Results →
-  Procedure → the procedures button) now scrolls on a short screen. Both are in package #157.
-- **Group docks (D709):** the six task groups of object tables are their own docks, tabbed along the bottom; changing
-  group or page resizes nothing (Linux only). The owner's look on Windows goes in the next package: drag a group out,
-  float it, and Reset. Splitting each table into its own dock was advised against; ask before doing it.
+  Procedure → the procedures button) now scrolls on a short screen. Both are in package #159.
+- **Owner on #159 (D762–D766):** Excel-style table fields (D765) and the panels of D764 (D766) are in package
+  #160; #161 adds D767 (one pole per stop line). #162 adds D768–D770 (Properties flicker, tabs, Excel cell editing).
 - **Not chosen, ask first:** sorting by header click; cell selection in one-object lists (D490).
 - **Object table:** the other tabs wait for the owner's B48 verdict on the Study periods pilot (D525).
 
@@ -80,28 +81,42 @@ looks (F14 Procedures, F13 fields in tables, J1 Properties).
 
 - **Stopping at lines ([LINE_STOP](reference/LINE_STOP.md) §11, [LINE_SETBACK](reference/LINE_SETBACK.md) §9).**
   `lineRest` is always on, and an absent `lineSetback` is 1 m (D677). Open:
-  - W99 behind a moving leader: most of W99's remaining clamps. `Leader` carries no braking, so this is a contract
-    question before code.
-  - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question. Any `reactionTime`
-    value needs a citation (D178).
-  - The M6 U record and sweep (D543, D546) ran on the earlier law; re-measure them if M6 resumes.
+  - The clamps behind slower or creeping leaders, amber holds and joins are braked or traced (D725–D737,
+    [LINE_APPROACH](reference/LINE_APPROACH.md) §10–§12, [RULE_LOOKBACK §8](reference/RULE_LOOKBACK.md#8-reopened-g1r-1-one-segment-upstream-d731)).
+    What is left per run is in [the evidence](evidence/coarse-dt-clamps.md): W74's dt 0.5 joins (1.02 on M2.6) and
+    MERGE_CLAMPS J2 late catch-ups (0.23 at dt 0.1, D737). Nothing open here without new data.
+  - Startup lost time below HCM's 2.0 s: a missing reaction at green, not a line question (S1-g by rear
+    0.72–0.95 s against 1.79, D744). Any `reactionTime` value needs a citation (D178).
   - A priority rule sees only its conflict segment: a known limit (D675; G1R kept as a patch).
-- **The lever left for speed:** `closestVehicle`, at 15.7 % of the oversaturated study. An order stored in
-  `SimState` comes with the `types.hpp` split. Measure with callgrind and hash events
-  ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
+- **M3.8 motorcycles ([MOTORCYCLES](reference/MOTORCYCLES.md), D745):** slices 1–3 are in (D748 keys; D749 §4 in
+  the tick, amended by D752; D751 [the lab](reference/MOTORCYCLE_LAB.md) and the dialog fields). Waiting on the owner:
+  - **Owner asked (D763):** a car past a roadside rider: only where widths clear; lane parking, M3.7.1 not built.
+  - **Clamps** in scenes 1–2 come from LATERAL §6's speed-widened band (MOTORCYCLE_LAB §4); a passing-speed rule
+    would be its own contract, the owner's call.
+  - **Cost:** +55.9 % (D750); shared bodies −0.13 % not kept (D753); a real cut picks bodies by segment, ask first.
+  - **Values (slice 4):** the cited rider preset `presets/rider-lateral-cited.json` (0.36 / 0.60 m, 0.6 m/s; D757),
+    not loaded. `reactionTime` 0.79 s (D759), filtering keys 30 km/h and 14 m (D760–D761). Open: lane position, W74 keys.
+- **Speed:** the leader search bisects by rear on a bucket of more than 16 spans (D738); M2.6 and the benchmark sit near
+  the +0.5 % bar. Measure with callgrind and hash events ([ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)).
 - **Phase 1 of `stepSimulation`** is still one body (D495). Split it only with callgrind before and after.
-- **M6:** nothing until independent data (R7 inD, Q4 (d)). Ask (D535): is S1's gate S1-a alone?
-- **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** the owner chooses the next step. A routing
+- **M6:** every run re-run on `e048cf2` (D739, [evidence](evidence/m6-rerun.md)): S1-a 1,895 veh/h (pass); S2-c 3/3;
+  S2-b and S2-a 3 of 4 (both miss `x` 0.85 by 0.5 point); U-c 2 of 5, U-a 0 of 5 (follow-up 6.5 s against 3.3). These are
+  M6's verdicts (owner, D740); the first runs are history. Calibration still waits for independent data (R7 inD,
+  Q4 (d)); S1's part of the gate is S1-a alone (D720). Independent data searched (D741,
+  [evidence](evidence/m6-ngsim-sources.md)): NGSIM is open but its Peachtree file is one period with no usable signal
+  time base; a published Peachtree figure is shown as S1-g (D742–D743: engine 1,876 against 1,773 veh/h, +5.8 %; lost time 0.35
+  against 1.79 s); inD needs the owner's application.
+- **Weaving (M3.4, [WEAVING_FIXTURE](reference/WEAVING_FIXTURE.md)):** a certain clamp behind a slower leader is braked instead (D722, corrected by D724, LINE_APPROACH §10): 3 → 1 over seeds 42–81 at ×0.6–×1.2; the one left is a steadily braking leader over several ticks. Times and capacity wait for NGSIM; the next step is the owner's. A routing
   decision on a weave is not supported.
 - **Lateral and gap seeking** are closed by the owner (D444–D458). There is no shipped preset without a citation.
 - **Counted study Ratchadaphisek × Lat Phrao** ([README](../studies/ratchada-latphrao/README.md)): the failing case of
-  the lane-lock defect, not tuned further (D544). The owner has never opened `entryLanes` or `missedExitAfter` in
-  the editor (item 50).
+  the lane-lock defect, not tuned further (D544). The owner saw `entryLanes` and `missedExitAfter` in the editor and
+  passed them (item 50, 2026-12-02).
 
 ## Levels (Macro → Meso → Micro, D378)
 
-- **M9, M10, M11.5 and M12 are implemented and each waits for the owner:** C17, C18, item 42, and whether M9's rows
-  close its gate. The contracts are linked from the archived NEXT.
+- **M9, M10 and M12 are closed** (D719, D787, D785); each keeps the not-yet-validated marker.
+  M11.5 waits on its S1 slice. The contracts are linked from the archived NEXT.
 - **Meso (M11):** the gate needs the benchmark, which waits on the owner's copy of Boyles et al. 2025 (D315).
   Priority at a Node waits on Brilon and Wu (2001).
 - **Macro:** B21 (Sheffi Fig. 5.1). Whether the Furness target and cap become a setting is still open from D1.

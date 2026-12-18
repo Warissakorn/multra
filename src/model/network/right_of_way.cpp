@@ -264,9 +264,19 @@ Wait waitOn(const Upstream& u, const Located& line, const Located& entry) {
 // -- one for a Connector path, the lane's sections between the two for a Link lane. Empty when
 // the exit does not locate or does not follow the entry on the same lane.
 std::optional<ZoneSide> sideChain(const Network& n, const RuntimeSections& table, const ConflictSide& side) {
-    const auto entry = locate(n, table, side.path, side.entryStation);
+    auto entry = locate(n, table, side.path, side.entryStation);
     const auto exit = locate(n, table, side.path, side.exitStation);
     if (!entry || !exit) return std::nullopt;
+    // D791: an entry exactly on a section cut (where a Connector leaves or joins mid-Link) belongs
+    // to the section that starts there. locate resolves a cut upstream, which is right for an exit
+    // and a waiting line, and put the entry at its section's very end -- out of the core's range.
+    if (linkKind(side.path) && entry->position >= entry->length - 1e-9 && entry->segment != exit->segment)
+        for (std::size_t i = 0; i + 1 < table.sections.size(); ++i)
+            if (table.sections[i].id == entry->segment && table.sections[i + 1].laneId == side.path.laneId) {
+                const auto& next = table.sections[i + 1];
+                entry = Located{next.id, 0, next.end - next.start};
+                break;
+            }
     if (entry->segment == exit->segment) return ZoneSide{{entry->segment}, entry->position, exit->position};
     if (!linkKind(side.path)) return std::nullopt;
     std::vector<std::string> chain;

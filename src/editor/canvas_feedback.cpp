@@ -83,8 +83,11 @@ void EditorCanvas::drawObjectFeedback(const std::string& id, const QPainterPath&
     const bool chosen = isSelected(id), hovered = id == hoverObject_ || conflictRelated_.contains(id);
     if ((!chosen && !hovered) || shape.isEmpty()) return;
     if (chosen) {
-        const bool primary = id == selected();
         const QColor colour = canvasStyle::selection();
+        // D792: a chosen route outlines its selected objects as one road, under its band
+        // (drawRouteOverlay), so no object's end edge crosses the band where two of them meet.
+        if (onHighlightedRoute(id)) { drawDirectionArrows(id, edges, colour, z + .01); return; }
+        const bool primary = id == selected();
         QPen pen(colour, primary ? 2 : 1.5); pen.setCosmetic(true); pen.setJoinStyle(Qt::RoundJoin);
         QColor fill = colour; fill.setAlpha(32);
         auto* item = scene_.addPath(shape, pen, QBrush(fill)); item->setZValue(z);

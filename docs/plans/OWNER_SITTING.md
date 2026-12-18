@@ -108,7 +108,11 @@ Build for the sitting: `cmake --preset desktop`, `cmake --build --preset desktop
    capacities c = (2, 4, 3) were derived from Tables 5.1 and 5.4
    ([evidence](../evidence/macro-sheffi-benchmark.md)). Does the figure print 2, 4 and 3? If yes,
    does MA15 (Table 5.4 reproduced, equilibrium within the 10⁻⁴ gap) meet the M10 gate's benchmark
-   clause? *Owner:*
+   clause? *Session note (2026-12-10, D786, no verdict):* the owner uploaded the PDF. Figure 5.1 (PDF p. 130)
+   prints capacities 2, 4 and 3 in its three link formulas, with t₀ = (10, 20, 25), BPR 0.15/4 and q = 10;
+   Table 5.4 (PDF p. 136) prints the rows MA15 replays. `macrobenchmark` re-run passes. The benchmark-clause
+   question is the owner's. *Owner, 2026-12-10:* **"ตามแนะนำ"** (the session recommended closing item 21
+   and M10's gate, keeping the not-yet-validated marker). **Closed; M10 closed ([D787](../decisions/RECORD.md#d787)).**
 22. **M11.3 sources** (listed 2026-10-22). The LTM engine waits until §4 and §5 of
    [MESO_NETWORK](../reference/MESO_NETWORK.md) are checked against Yperman (2007, KU Leuven thesis)
    and Tampère et al. (2011, TR-B 45(1) 289–309). The environment refused every host that holds them
@@ -207,6 +211,7 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
    *Owner, 2026-11-30, on package #157:* **"item 42 Macro dialogs ปุ่มไม่อยู่ที่เดิมเมื่อมีข้อความแจ้งเตือน"** (the
    buttons move when a message shows), with a picture of the Procedures dialog. Fixed by D708 in seven dialogs; look again
    on the next package.
+   *Owner, 2026-12-09, on package #169:* **"item 42 ผ่านทั้ง 5 ข้อ". Passed; closed.**
 
 45. **UI review fixes:** answered 2026-11-20, "แยกได้"; result in [PROGRESS](../PROGRESS.md).
 
@@ -242,19 +247,6 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     such a key (none in the repository); **(b3)** leave it open, as routes and inputs are (D363).
     *Session's recommendation:* (b2), since the repository has no such file and the row it sits in
     is already closed from 21. *Owner:* **"ทำต่อตามแนะนำ", 2026-11-14: (a) and (b2) (D562).**
-50. **Lane locks at dead ends** (listed 2026-11-17, D578, [LANE_LOCKS](../reference/LANE_LOCKS.md)).
-    A vehicle waiting for a lane change into a standing queue holds its lane for the rest of the
-    run (study ratchada-latphrao: 82 waiting, longest 3,411 s, 22 lanes blocked). Pick from §4:
-    **A** entry lane by destination (opt-in, compile only), **B** missed exit after a threshold
-    (engine, off by default), **C** zipper at a standing queue (with M3.4), **D** removal (against
-    M3 §4). Also §7's questions: A's key, B's threshold and reporting, and the order relative to A3.
-    *Session's recommendation:* A, then B off by default; not D. *Owner:* **"ทำตามแนะนำ", 2026-11-18:
-    A, then B off by default; not D; C with M3.4.** LL1 ran first and found a span defect (D579).
-    A is done (D580), B too, off by default (D581). *Owner, 2026-11-18:* **"ยอมรับค่าเริ่มต้นทั้ง 3
-    ข้อ ใช้ตามแนะนำ": the key on the decision, no shipped threshold, diverted delay on the movement
-    driven and `diverted` on the counted one (D582). Closed.** Still to see in the editor (with item
-    C/E checks): the decision dialog's "enters on the lanes that serve it" checkbox and the
-    behaviour editor's `missedExitAfter` field.
 53. **Bodies overlapping inside a diverge** (listed 2026-11-22, D622, [evidence](../evidence/diverge-acceptance.md)).
     M3.2's diverge row A64 fails: when one branch's queue reaches back into the split, a car to the other
     branch stops seeing the car ahead once that car's rear has left the shared lane, and drives through its
@@ -274,6 +266,128 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     *Owner, 2026-11-23, on the package (picture of a split):* asked whether the dark-red branching area could
     be adjustable like other conflict areas; after the Vissim review, "คงไว้แบบนี้ (แนะนำ)" (D624). The
     plausibility verdict itself is still open. *Owner:* **"สมจริง", 2026-11-23. Passed; closed.**
+55. **M6 on the current engine** (listed 2026-12-02, D739, [evidence](../evidence/m6-rerun.md)). Every M6 run was
+    re-run unchanged on `e048cf2`. Against the first runs (2026-11-12/13): S1-a 1,944 → 1,895 veh/h (still pass);
+    S2-c 3 of 3 pass (as before); S2-b 1 → 3 of 4 and S2-a 0 → 3 of 4 pass (both miss `x` 0.85 by 0.5 point); U-c
+    0 → 2 of 5, U-a 0 of 5 (follow-up 13.7 → 6.5 s, HCM 3.3). Nothing was tuned. Do these figures replace the
+    first runs as M6's verdicts (the first runs kept as history)? *Session's recommendation:* yes. They are what the
+    engine a user runs gives, and the change came from line-stop rules adopted for their own reasons (D677,
+    D722–D736), not from M6. M6 stays open on U and `x` 0.85 either way. *Owner:* **"เอาตามแนะนำ", 2026-12-02: the re-run
+    figures are M6's verdicts; the first runs stay as history (D740). Closed.**
+56. **A published NGSIM saturation flow for M6 S1** (listed 2026-12-02, D741, [evidence](../evidence/m6-ngsim-sources.md)).
+    Abdel-Rahim, Kyte & Dixon (2011, Univ. of Idaho NIATT KLK716), from NGSIM Peachtree: through-only lanes 2.03 s,
+    1,773 veh/h (ranks 4 to last, rear at the stop bar); start-up lost time 1.79 s. The engine's S1-a is 1,894.7 (ranks
+    5–12, cars; not a verdict, the definitions differ). Take it as **(a)** shown, like S1-f; **(b)** a gate reference;
+    or **(c)** not at all? With (a) or (b) a contract fixes the engine-side reduction before it runs. *Session's
+    recommendation:* (a): published and independent, but US data with a mixed fleet, so it is not D720's trigger.
+    Kind U still needs inD: apply at ind-dataset.com (non-commercial; a commercial MULTRA needs a bought licence).
+    *Owner:* **"ตามแนะนำ", 2026-12-02: (a), shown (D742). Closed.**
+
+57. **M3.8.0: filtering and lane sharing** (listed 2026-12-03, D745, [contract](../reference/MOTORCYCLES.md)). Owner:
+    "เริ่ม M3.8". The contract is docs only; slice 1 (keys and codec) waits for these:
+    - **(1) Where the switch lives:** **(a)** behaviour keys `filterBelowSpeed` and `filterStartGap`, assigned to
+      motorcycles through the library's classes; or **(b)** a flag on the vehicle type. *Session's recommendation:*
+      (a). Filtering is how a rider drives, and a study can switch it off on one road type.
+    - **(2) Which side first:** **(a)** the side away from the kerb (the right in Thailand), then the kerb side; or
+      **(b)** the wider side. *Session's recommendation:* (a). It follows D178's keep-left, and the order is fixed,
+      so runs replay exactly.
+    - **(3) Order against M3.7.1:** the contract adds the second writer of a lateral target before M3.7.1 (desired
+      position for every vehicle) is built. *Session's recommendation:* go on with M3.8's slices; M3.7.1 can
+      generalise the rule later without changing a rider's outcome.
+    - **(4) A desired position in the lane** (asked 2026-12-03 after the owner's "การวิ่งบนถนนมีหลักการอย่างไร วิ่งกลางถนนตลอดหรือไม่"
+      and "sumo ทำอย่างไร ทั้งรถยนต์ และจักรยานยนต์"): **(a)** add a key for it to this contract, like SUMO's
+      `latAlignment`, the kerb taken from `drivingSide`; or **(b)** leave it to M3.7.1 for every vehicle. *Session's
+      recommendation:* (a). *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D746).** `desiredLateralPosition` (`kerb`,
+      `centre`, `offside`, `any`) is in the contract, rows BA297–BA299.
+    - (1)–(3) are written in the contract as recommended. *Owner:* **"ตามแนะนำ", 2026-12-03: (1) (a), (2) (a), (3) go on
+      (D747). Closed.**
+
+    No value ships: a preset waits for cited sources the session has read (D178; candidates in the contract's §7,
+    none read yet).
+
+58. **The motorcycle lab on Windows** (listed 2026-12-03, D751, [MOTORCYCLE_LAB](../reference/MOTORCYCLE_LAB.md)). On the
+    next Windows package, *File → Open example → Motorcycle lab*, Run, and watch:
+    - **(1) Scene 1 at red:** do riders filter between the two queues to the line and start first at green?
+    - **(2) Scene 2:** do riders pass a standing car inside the 4.5 m lane, on the side away from the kerb?
+    - **(3) Scene 3:** do riders keep the kerb, with cars following them?
+    - **(4) The dialog:** in the behaviour library, edit `motorcycle-lab-rider`. Are `filterBelowSpeed`,
+      `filterStartGap` and `desiredLateralPosition` shown after the lateral keys, and does an edit stay?
+
+    *Owner:* **"ห้องทดลองรถจักรยานยนต์ ผ่าน ดูฉาก 1–3 รถจักรยานยนต์วิ่งแทรก แซง และไม่ทับกัน ปิดหน้าต่าง Behaviour ดูว่าช่องใหม่ 3 ช่องแสดงและแก้ไขได้", 2026-12-03, on #159 (D763).** Passed.
+
+    Values are lab placeholders. Riders still have counted safety clamps in scenes 1–2 (MOTORCYCLE_LAB §4, a LATERAL
+    §6 limit); whether to fix them next is in NEXT.
+
+59. **Where M3.8's values come from** (listed 2026-12-03, D754, [evidence](../evidence/motorcycle-sources.md)). Minh,
+    Sano and Matsumoto (2005), the one open source, give only spacing between two motorcycles, centre to centre, with
+    no body width and nothing at rest or beside cars. Options:
+    - **(a)** allow two more hosts (Napier's repository, and wherever Lee's thesis is held) so the session reads Lee,
+      Polak and Bell's model of riders in mixed traffic (beside cars, filtering);
+    - **(b)** the owner's own Thai field data, or a source the owner has;
+    - **(c)** a preset for rider-with-rider spacing from Minh 2005 now, with a declared body width, flagged uncertain;
+      nothing for riders beside cars.
+
+    *Session's recommendation:* (a), with (c) only if (a) gives nothing. *Owner:* **"ตามแนะนำ", 2026-12-03: (a)
+    (D755).** Napier's repository refuses automated clients and Spiral has no copy of Lee's thesis; Wong, Lee and Chen
+    (2016), Lee's group, was read instead. Closed; the preset is item 60.
+
+60. **A rider preset from Wong, Lee and Chen (2016)** (listed 2026-12-03, D755,
+    [evidence](../evidence/motorcycle-sources.md#after-item-59-a-d755)). Figure 11 gives motorcycles' lateral spacing
+    to the vehicle beside them, in Taipei, by speed. Its lower tail fits LATERAL §6's minimum clearances: P5, read
+    from the bars, is 0.36 m below 20 km/h and 0.60 m at 40–60 km/h. Nothing read gives `maxLateralSpeed`, which
+    LATERAL §9 requires with them, or the filtering keys. Options:
+    - **(a)** take the clearances 0.36 / 0.60 m now, flagged uncertain, and look further for `maxLateralSpeed` and
+      the filtering keys before anything ships;
+    - **(b)** as (a), with `maxLateralSpeed` from a source the owner names;
+    - **(c)** the 10th percentile instead (0.55 / 0.82 m). Riders could then not filter between two 1.8 m cars in
+      3.5 m lanes;
+    - **(d)** wait for the owner's own data.
+
+    *Session's recommendation:* (a). Nothing ships until all three of LATERAL §9's keys have a source. *Owner:*
+    **"ตามแนะนำ", 2026-12-03: (a) (D756).** Closed; `maxLateralSpeed` is item 61.
+
+61. **A rider's `maxLateralSpeed`** (listed 2026-12-03, D756,
+    [evidence](../evidence/motorcycle-sources.md#after-item-60-a-d756-looking-for-maxlateralspeed-and-the-filtering-keys)).
+    Agrawal et al. (2026, Chennai, drone trajectories) give lateral speeds as spreads, not maxima. Options:
+    - **(a)** 0.6 m/s, the upper end of the stream's lateral speeds at low density (their Figure 8c), flagged uncertain;
+      with the clearances of item 60 the three LATERAL §9 keys would then all have a source, so a rider preset
+      without filtering keys could ship;
+    - **(b)** 0.30 m/s, riders' 90th percentile in congestion (a typical speed, not a bound);
+    - **(c)** wait for a source that gives a maximum, or the owner's own data.
+
+    *Session's recommendation:* (a), with the preset carrying only LATERAL §9's three keys. Filtering stays a lab
+    feature until `filterBelowSpeed` and `filterStartGap` have a source. *Owner:* **"ตามแนะนำ", 2026-12-03: (a)
+    (D757).** Closed: `data/driver-behaviour/presets/rider-lateral-cited.json`.
+
+62. **More rider values, and a paper the session cannot fetch** (listed 2026-12-03, D758,
+    [evidence](../evidence/motorcycle-sources.md#searching-further-d758-the-filtering-keys-and-a-riders-following)).
+    Minh, Sano and Nguyen (2007, Hanoi and Ho Chi Minh City) measure riders' reaction time (mean 0.79 s) and a
+    distance at which riders start to act (about 14 m at their desired speed). The filtering speed is in Promraksa et
+    al. (2022, Khon Kaen, open access), whose publisher refuses the session. Options:
+    - **(a)** add `reactionTime` 0.79 s to the rider preset now, flagged uncertain; the owner downloads Promraksa et
+      al. (doi 10.1155/2022/5662117) and attaches the PDF to the session, and the session reads it for `filterBelowSpeed`, then proposes both filtering keys together (with ~14 m for `filterStartGap`);
+    - **(b)** (a) without the reaction time: the preset keeps lateral keys only;
+    - **(c)** stop the search here; filtering stays a lab feature.
+
+    *Session's recommendation:* (a). A rider's reaction time is measured on riders, unlike the preset's car
+    longitudinal keys; the two filtering keys must come together (BA289), and only Promraksa et al. look able to
+    give the speed. *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D759).** `reactionTime` 0.79 s added to the preset.
+    Open until the owner attaches Promraksa et al.'s PDF. **The owner attached it, 2026-12-03 (D760).** Closed.
+
+63. **The rider preset's filtering keys** (listed 2026-12-03, D760,
+    [evidence](../evidence/motorcycle-sources.md#promraksa-et-al-2022-read-in-full-d760)). Promraksa et al. define
+    filtering as riding between vehicles slower than 30 km/h (a definition, from Australian rules, not a measured
+    threshold); filtering riders average 13 km/h and keep 64 cm beside them. No source gives where in a queue riders
+    start. Options:
+    - **(a)** add `filterBelowSpeed` 8.3333 m/s (30 km/h) and `filterStartGap` 14 m (Minh et al. 2007 Eq. 18, the
+      session's evaluation) to `rider-lateral-cited.json`, both flagged uncertain, no `desiredLateralPosition`;
+      a rider from the preset then filters (MOTORCYCLES §4);
+    - **(b)** as (a) with `filterStartGap` 10.8 m (Eq. 18 at 5 m/s, a slower approach);
+    - **(c)** record the values only; the preset does not filter.
+
+    *Session's recommendation:* (a). Both keys must come together (BA289); 14 m uses the paper's own desired speed
+    rather than a speed the session picks. The lab probe with these values: all arrive, no overlap, clamps fall.
+    *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D761).** Closed: both keys are in the preset.
 
 ## C–I — on the Windows machine
 

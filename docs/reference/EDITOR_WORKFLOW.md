@@ -131,25 +131,37 @@ deletion cascade. No preview geometry is stored, and the schema does not change.
 
 ## Draw a route and a vehicle input
 
-Routes use an explicit trace gesture (D116, owner request):
+Routes use an explicit trace gesture (D116, owner request; D788 sets its buttons):
 
 | Gesture | Effect |
 |---|---|
-| `R`, then click a road | Starts an unsaved route at the whole Link or Connector |
-| Move over connected roads | Previews the actual path; passing a branch remembers that choice |
+| `R`, then `Ctrl`+right-click a Link | Sets the origin at the clicked station (D788), as `V` places an input; a left click with no origin does nothing (D792); the tool hint names the gesture |
+| Move over connected Links | Previews the actual path; passing a branch remembers that choice. Over a Connector, or on a Link the route cannot reach (including upstream of the origin on its own Link), no preview is drawn, not even the origin Link's band: the green origin bar alone shows, and the outline turns red (D788, D792). Upstream of where the route's Connector arrives on a later Link is refused the same way (D793). Over a Connector the band follows the pointer onto it, with the red bar there; a left click there does nothing, because a destination is a Link (D799) |
 | Move back onto an earlier route object | Trims the preview back to that object |
-| Click the destination road | Saves the complete preview as one undoable edit |
-| Click further destinations | The origin stays picked (D507): each click saves one more route from the same start, in the same routing decision |
+| Left-click a destination Link | Saves the complete preview as one undoable edit |
+| Left-click further destinations | The origin stays picked (D507): each click saves one more route from the same start, in the same routing decision |
 | `Backspace` | Removes the last object from the trace; on the bare origin, ends it |
 | `Esc`, tool/level change or focus loss | Cancels without storing anything; after a destination, ends the kept origin |
-| `Ctrl`+right press, move, release | The earlier start/append gesture; `Enter` saves it. While the button is held, a bar shows where the origin or destination will be placed and follows the pointer; the release places it (D508) |
 | `V`, then `Ctrl`+right-click a Link | Opens a vehicle input on that Link, with or without a route |
 | Right-click a stored route or input | Edit, delete, or show in its table |
 
 A click back on the kept origin's line (within 10 px of its station) does nothing, and a
 destination the origin's decision already reaches by the same roads is refused
-(`EDIT_ROUTE_DUPLICATE`). Undo removes one destination at a time; Undo, Open and
-`Ctrl`+right/`Enter` routes do not keep an origin.
+(`EDIT_ROUTE_DUPLICATE`). Undo removes one destination at a time; Undo and Open do not keep an origin.
+D788 removed the earlier `Ctrl`+right press-move-release gesture and its `Enter` commit.
+D792: a lane the route's vehicles change into on a later Link is tinted from where the first change onto it is
+offered, never from that Link's start. A route chosen in the Routes table outlines its selected objects as one
+road, so no object's end edge shows through the band where a Link meets a Connector. D794: vehicles may move onto every lane of a later Link
+that leads to the route, so the band covers them from where the Connector arrives.
+D795: a route may pass one Link twice when the passes share no stretch (round a loop and back onto
+the Link before where it first came in); a Connector behind the vehicle is never offered, and a Link
+passed twice is not a destination.
+D798 replaces that last rule: a route may end on a Link it passed before, before where its first
+pass came in; its sections stop before the first one it already holds. D800: the band is inset from
+the outer edges of the lanes it covers too, so no tint pokes out where a Connector meets a Link.
+D797: a lane vehicles may move onto by choice and must leave before the exit is drawn to where it ends.
+D803 replaces D797–D802's lane-by-lane band: the band is the carriageway of each object the route travels, between
+where it enters and leaves that object, so it has no seams, no spikes and nothing past an exit.
 An unreachable or equally ambiguous path is rejected. Pass over the desired intermediate
 branch to disambiguate it; the gesture does not guess a turn. Hover never mutates the document.
 Double-click adds no second commit. Other authoring tools retain D84's Ctrl+right gesture.
@@ -161,14 +173,14 @@ wider hit regions. Bars intersect the road normal with the actual lane rails; th
 and Run snapshots keep head bars by ID, so the program recolours the bar at the same authored stop. Route ends use
 canvas-only tones (D509: green `#5BE39A`, red `#FF6B6B`, at least 2.4:1 on every shipped road
 colour), not the semantic text inks. A route's static yellow surface tint (D509, D509b–D509d: 50 %, a
-preview 35 %; not the accent, which means selection and hover) follows its compiled spans from the
-origin bar to the destination bar, inset 0.6 m from the road's outer edges (at most a quarter of
+preview 35 %; not the accent, which means selection and hover) covers the stretch of each Link and Connector the route travels, every lane of it (D803: `routeStretches`, replacing D789's compiled lanes), from the
+origin bar to the destination bar, each object inset 0.6 m from its own outer edges (at most a quarter of
 the narrowest lane). Only the selected route is tinted: the Routes table's row, the route an
 Inputs row feeds, or the route just created; deselecting it removes the tint; past the destination bar it is not drawn, although vehicles still drive on to the
 road's end. It has no straight rubber band, moving dashes or repeated arrows. Before a route
-starts, a green bar shows where a click or `Ctrl`+right release would put the origin on the
-hovered road; with a draft, hovering a reachable road shows the red bar and the tint's end at the
-pointer (in `Ctrl`+right mode as the release would place it: the far end within 10 px). A plain
+starts, a green bar shows where a `Ctrl`+right-click would put the origin on the
+hovered Link; with a draft, hovering a reachable Link shows the red bar and the tint's end at the
+pointer. A plain
 destination click places the end crossbar at the projected pointer station;
 hovering within the same road moves that crossbar and re-cuts the tint, without rebuilding the route.
 The click is re-read even when Qt coalesces its last move. The marker persists as
@@ -176,9 +188,8 @@ The click is re-read even when Qt coalesces its last move. The marker persists a
 stations on the reference polyline and Connector stations on its bundle centreline.
 It is editor presentation only: runtime routes and their full compiled tint still
 extend to their existing object boundaries. Older routes keep boundary markers. A `Ctrl`+right
-origin released within 10 px of its Link's start routes the whole Link, as before; elsewhere it opens
-(or, within 10 px, joins) the Link's routing decision at that station. A destination released within
-10 px of its object's far end keeps the boundary marker. Backspace drops the preview destination; Escape/tool/level/focus
+origin within 10 px of its Link's start routes the whole Link, as before; elsewhere it opens
+(or, within 10 px, joins) the Link's routing decision at that station. Backspace drops the preview destination; Escape/tool/level/focus
 changes cancel it. Save/Open and Undo retain the committed point. Route deletion
 removes it; removing its road or changing the destination road drops it; reversing a Link mirrors its
 station; splitting remaps it to the appropriate child, refusing the 0.2 m cut gap.
@@ -188,6 +199,26 @@ with a localized rate unit; interval inputs show their number of periods instead
 instantaneous scalar. Inputs on a hidden level are hidden. Signal bars cover only their controlled
 lane. In Edit they are neutral, with a blue selection halo; Run colours the same snapshot bars
 from the real signal program. Reset restores the authored bars. Marker stations are saved; cosmetic paint state is not.
+
+### Route pipeline
+
+From the pointer to the run, in order (D797–D800):
+
+1. **Pointer.** `objectAt` picks the hovered Link or Connector. `routeCandidate` trims the trace
+   back to that object, or extends it with `routeChainTo`: a breadth-first search over
+   `continuations`, which knows stations, passes and the 20-object limit, and refuses a tie.
+   `routeLaneChains` checks that a lane can drive the result, `againstTravel` refuses a station
+   behind the vehicle or over an earlier pass, and the red bar is placed (`updateRouteEnd`).
+2. **Band (D803).** `routeStretches` gives each object's stretch: a Link from where the route
+   enters it (origin station, or the arriving Connector's station) to where it leaves (the next
+   Connector's station, or the red bar); a Connector whole, or to the red bar; a later pass stops
+   before an earlier one. `routeBandOutlines` turns each stretch into that object's carriageway
+   between its stations, inset from its own edges, and `bandPath` unites them.
+3. **Click.** `demandPress` → `commitRouteDraft` → `EditorWindow::commitDrawnRoute`: `putRoute`,
+   the destination marker, and a placed routing decision when the origin has a station.
+4. **Run.** `compileDocument` → `buildScenario`, per route: `routeLaneFamily`,
+   `expandRouteSegments`, the joined lead-in, the forced and chosen lane changes, then inputs split
+   by lane and station routing. Core runs `validateScenario`, then `runSimulation`.
 
 ## Workspace and screen space
 
@@ -216,17 +247,22 @@ A manual choice remains through task switches and window resizing (D432, amendin
   combo):** Network (Links, Connectors, Link types, Street segments, Cross-sections), Control (Signal heads, Signal
   control, Conflict areas), Demand (Routes, Vehicle inputs, Routing decisions, speed decisions and areas, Zones, OD
   matrices, Study periods, Modes), Measurement (Queue counters, Travel-time sections, Nodes), Results and Problems.
-  They open tabbed together along the bottom; each can be moved, floated or closed on its own and keeps its own
-  size. Bringing a group or a page forward resizes nothing. A jump to a page (a tool, Show in table, a failed check
-  or run) opens and raises its group's dock (D194). View → Objects and problems lists the six docks.
+  D764 (owner): one group is open after Reset (Network); the "+" on a group's title row, View → Objects and
+  problems, or a jump to a page (a tool, Show in table, a failed check or run, D194) calls another up, stacked with
+  the open ones. The group tabs and each group's page tabs sit below the table, small, like Excel's sheet tabs.
+  A group can be dragged as short as wanted: its table gives way and the page tabs stay in view (D773).
+  Every group has its own title row (name, "+", float, close): dragging it moves the whole stack, dragging a group
+  tab moves that group alone (D763). A page tab's menu "Show beside", or dropping the tab on the right half, shows
+  it on the group's right side (Links beside Connectors); "Move back" or the right side's close returns it. Two
+  groups side by side: drag one's tab to the other's edge. Switching group or page resizes nothing.
 - **View → Workspace → Drawing / Tables / Results** changes the session layout. Drawing is the
   opening layout, with the palette and Properties beside the canvas and Objects hidden. Tables
   opens a bounded Objects area while keeping a readable network preview. Results hides the side panels and gives
   the full dock area to results (a floating network view can remain visible). Navigating to a page no longer changes
   the workspace (D709). No document, selection or run state is changed.
 - **View → Reset panel layout** restores dock positions and the Drawing layout, with the group docks tabbed along
-  the bottom and Network (Links) in front for the next time they open.
-- **Ctrl+I**, **Ctrl+Shift+O**, **Ctrl+Shift+H** and **Ctrl+Shift+T** toggle Properties, every group dock together (D709),
+  the bottom, the sides joined, and Network (Links) alone open for the next time they open (D764).
+- **Ctrl+I**, **Ctrl+Shift+O**, **Ctrl+Shift+H** and **Ctrl+Shift+T** toggle Properties, the open group docks together (D709; reopening brings back the same ones, D764),
   History and the Network Objects palette respectively.
 - Properties has a scrollable common section (ID, Name and appearance) above independently
   scrolling tabs. Its content does not force a short window taller.
@@ -260,6 +296,14 @@ with the column headers first, unselected cells empty, hidden rows and columns l
 labels first when the table names its rows. A cell holding a tab, line break or quote is quoted.
 **Ctrl+A** in a focused multi-selection table selects every cell; elsewhere it keeps toggling the
 wireframe view.
+
+A field set on a cell (a value, choice or number inside a table: the OD grid, signal groups, procedure
+steps) reads as the cell's plain value and is edited as Excel edits a cell (D765, D770, D771): the pointer
+changes nothing (it neither opens nor selects), a click selects the cell, and a double click, **F2** or typing opens it (typing
+replaces the value). **Enter** keeps the value and **Esc** restores it, both back to the selected cell;
+Tab moves the selection without opening a field. **Alt+Down** or **F4** alone opens a list cell's list (D780); a list you can
+also type in is edited as text (D778). A selected cell has one frame: the block outline where the table selects
+blocks, else the current-cell frame (D776).
 
 Compactness (D490): a fitted column is never narrower than its header in the header's own font
 (English headers are tracked capitals). The Objects group picker keeps its current language's

@@ -8,7 +8,9 @@
 #include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMoveEvent>
 #include <QPainter>
+#include <QStyle>
 #include <QScrollBar>
 #include <QStyledItemDelegate>
 #include <QPointer>
@@ -40,34 +42,50 @@ QString cellText(const QTableView* table,const QModelIndex& index) {
     if(text.isEmpty()&&check.isValid())return check.toInt()==Qt::Checked?QStringLiteral("TRUE"):QStringLiteral("FALSE");
     return text;
 }
+bool selectsBlocks(const QTableView* table);
+void syncOutline(QTableView* table);
 class SpreadsheetKeys final : public QObject {
 public:
     using QObject::QObject;
-    bool eventFilter(QObject* object,QEvent* event) override {
-        auto* table=qobject_cast<QTableView*>(object);
-        if(!table||(event->type()!=QEvent::ShortcutOverride&&event->type()!=QEvent::KeyPress))return false;
-        auto* key=static_cast<QKeyEvent*>(event);
-        const bool copy=key->matches(QKeySequence::Copy);
-        // Select all only means something when more than one cell can be selected.
-        const bool all=key->matches(QKeySequence::SelectAll)&&(table->selectionMode()==QAbstractItemView::ExtendedSelection||table->selectionMode()==QAbstractItemView::MultiSelection);
-        if(!copy&&!all)return false;
-        // Taking the override keeps a window shortcut on the same keys (Ctrl+A) from firing
-        // while the table has focus; the key press then reaches the table.
-        if(event->type()==QEvent::ShortcutOverride){event->accept();return true;}
-        if(copy){QApplication::clipboard()->setText(tableSelectionText(table));return true;}
-        return false; // the view's own handler selects all
-    }
+    bool eventFilter(QObject* object,QEvent* event) override;
 };
+bool SpreadsheetKeys::eventFilter(QObject* object,QEvent* event) {
+    auto* table=qobject_cast<QTableView*>(object);
+    // Installed on the viewport as well: a table whose selection mode changed, or which got a new viewport, has its
+    // outline put in step after this event (not while the viewport paints).
+    auto* viewed=!table&&object->parent()?qobject_cast<QTableView*>(object->parent()):nullptr;
+    if(viewed&&viewed->viewport()==object&&event->type()==QEvent::Paint&&
+       viewed->property("editorSelectionOutline").toBool()!=selectsBlocks(viewed))
+        QMetaObject::invokeMethod(viewed,[viewed]{syncOutline(viewed);},Qt::QueuedConnection);
+    if(table&&event->type()==QEvent::ChildAdded&&static_cast<QChildEvent*>(event)->child()==table->viewport()) {
+        table->viewport()->installEventFilter(this);
+        QMetaObject::invokeMethod(table,[table]{syncOutline(table);},Qt::QueuedConnection);
+    }
+    if(!table||(event->type()!=QEvent::ShortcutOverride&&event->type()!=QEvent::KeyPress))return false;
+    auto* key=static_cast<QKeyEvent*>(event);
+    const bool copy=key->matches(QKeySequence::Copy);
+    // Select all only means something when more than one cell can be selected.
+    const bool all=key->matches(QKeySequence::SelectAll)&&selectsBlocks(table);
+    if(!copy&&!all)return false;
+    // Taking the override keeps a window shortcut on the same keys (Ctrl+A) from firing
+    // while the table has focus; the key press then reaches the table.
+    if(event->type()==QEvent::ShortcutOverride){event->accept();return true;}
+    if(copy){QApplication::clipboard()->setText(tableSelectionText(table));return true;}
+    return false; // the view's own handler selects all
+}
 // D605: drawn over the cells (above the view's own paint), never taking a click.
+// D775 (owner on package 165: "เปิดมาแล้วคลิกทันที ไม่ตรง ... พอปรับขนาดหน้าเล็กน้อยกลับตรง", "ต้องการแก้ปัญหาที่ต้นเหตุ"):
+// it was a child of the table placed over the viewport, so where it drew followed the viewport's place in the table, which
+// moves when the row header widens (its labels set, the style applied as the dialog opens); a move it did not hear left the
+// block a header's width to the left until a resize put it back. It now lives in the viewport, at its origin, in the same
+// coordinates as visualRect(): no other place to keep in step.
 class SelectionOutline final : public QWidget {
 public:
-    // A child of the table over its viewport, not of the viewport: the view scrolls the viewport's
-    // children with its pixels.
-    explicit SelectionOutline(QTableView* table):QWidget(table),table_(table) {
+    explicit SelectionOutline(QTableView* table):QWidget(table->viewport()),table_(table) {
         setAttribute(Qt::WA_TransparentForMouseEvents);setAttribute(Qt::WA_NoSystemBackground);
         setObjectName(QStringLiteral("editorTableSelectionOutline"));
         table->viewport()->installEventFilter(this);
-        setGeometry(table->viewport()->geometry());raise();show();
+        setGeometry(table->viewport()->rect());raise();show();
         if((watched_=table->selectionModel()))connect(watched_,&QItemSelectionModel::selectionChanged,this,[this]{update();});
         const auto redraw=[this]{update();};
         connect(table->horizontalScrollBar(),&QScrollBar::valueChanged,this,redraw);
@@ -76,7 +94,16 @@ public:
         connect(table->verticalHeader(),&QHeaderView::sectionResized,this,redraw);
     }
     bool eventFilter(QObject*,QEvent* event) override {
-        if(event->type()==QEvent::Resize||event->type()==QEvent::Move){setGeometry(table_->viewport()->geometry());raise();}
+        if(event->type()==QEvent::Resize&&table_)setGeometry(table_->viewport()->rect());
+        // A field set on a cell later stacks above the outline; the outline goes back on top, once per turn of the
+        // event loop: a raise reorders the viewport's children, and a grid sets thousands of fields at once.
+        if((event->type()==QEvent::ChildAdded||event->type()==QEvent::ChildPolished)&&!raising_&&
+           static_cast<QChildEvent*>(event)->child()!=this) {
+            raising_=true;
+            QMetaObject::invokeMethod(this,[this]{
+                raising_=false;if(parentWidget()&&parentWidget()->children().last()!=this)raise();
+            },Qt::QueuedConnection);
+        }
         // A selection change redraws the whole overlay: a block's outline moves off cells the view
         // does not repaint. The model (and so the selection model) can be replaced; follow it here.
         if(event->type()==QEvent::Paint&&table_&&table_->selectionModel()!=watched_) {
@@ -86,6 +113,8 @@ public:
         return false;
     }
 protected:
+    // The view scrolls its viewport's children with its pixels; the outline stays at the origin and redraws.
+    void moveEvent(QMoveEvent*) override { if(pos()!=QPoint()){move(0,0);update();} }
     void paintEvent(QPaintEvent*) override {
         if(!table_||!table_->selectionModel())return;
         QPainter painter(this);painter.setClipRect(rect());
@@ -98,8 +127,29 @@ protected:
         for(const auto& line:tableSelectionOutline(table_))painter.drawLine(line);
     }
 private:
-    QPointer<QTableView> table_;QPointer<QItemSelectionModel> watched_;
+    QPointer<QTableView> table_;QPointer<QItemSelectionModel> watched_;bool raising_=false;
 };
+bool selectsBlocks(const QTableView* table) {
+    return table->selectionMode()==QAbstractItemView::ExtendedSelection||table->selectionMode()==QAbstractItemView::MultiSelection;
+}
+// The outline follows what the table can select and the viewport it has: a table switched to one selection loses
+// it (and gets its current-cell frame back), a new viewport gets one of its own.
+void syncOutline(QTableView* table) {
+    const bool blocks=selectsBlocks(table);
+    // By name: the outline has no meta-object of its own, so a cast would take any widget on a cell.
+    QWidget* outline=table->viewport()->findChild<QWidget*>(QStringLiteral("editorTableSelectionOutline"),Qt::FindDirectChildrenOnly);
+    if(blocks&&!outline) {
+        // A block of cells only where several things may be selected. A single-selection table picks
+        // one object by its row, and Qt's selectRow() is a no-op there in cell mode.
+        table->setSelectionBehavior(QAbstractItemView::SelectItems);
+        outline=new SelectionOutline(table);
+    }
+    if(outline)outline->setVisible(blocks);
+    // D776: the outline frames the selection; the style sheet's current-cell frame would be a second box inside it.
+    if(table->property("editorSelectionOutline").toBool()!=blocks) {
+        table->setProperty("editorSelectionOutline",blocks);table->style()->unpolish(table);table->style()->polish(table);
+    }
+}
 }
 // F8 (owner, 2026-11-26): a cell's editor covers its cell exactly. Qt places it on the item's text
 // rect, which the item padding of the style sheet insets, and the field rule pins its height at
@@ -121,17 +171,12 @@ void makeSpreadsheetTable(QTableView* table) {
     // Only Qt's own delegate is replaced; a table with a delegate of its own keeps it.
     if(table->itemDelegate()&&table->itemDelegate()->metaObject()==&QStyledItemDelegate::staticMetaObject)
         table->setItemDelegate(new CellEditors(table));
-    // A block of cells only where several things may be selected. A single-selection table picks
-    // one object by its row, and Qt's selectRow() is a no-op there in cell mode.
-    if(table->selectionMode()==QAbstractItemView::ExtendedSelection||table->selectionMode()==QAbstractItemView::MultiSelection) {
-        table->setSelectionBehavior(QAbstractItemView::SelectItems);
-        new SelectionOutline(table);
-    }
+    syncOutline(table);
     table->verticalHeader()->setVisible(true);
     table->verticalHeader()->setDefaultAlignment(Qt::AlignCenter);
     table->setCornerButtonEnabled(true);
     static auto* keys=new SpreadsheetKeys(qApp);
-    table->installEventFilter(keys);
+    table->installEventFilter(keys);table->viewport()->installEventFilter(keys);
 }
 std::vector<int> selectedTableRows(const QAbstractItemView* view) {
     std::set<int> rows;

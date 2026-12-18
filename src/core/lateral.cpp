@@ -1,4 +1,5 @@
 #include "lateral.hpp"
+#include "lane_sharing.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -30,8 +31,9 @@ const std::vector<LateralKey>& lateralParameterKeys() {
     return keys;
 }
 std::vector<ValidationIssue> lateralParameterIssues(const LateralParameters& p, const std::string& path) {
-    std::vector<ValidationIssue> issues;
-    if (!hasLateral(p)) return issues;
+    // M3.8 (D748): the lane-sharing keys first, so a set of them without the three is refused here too.
+    std::vector<ValidationIssue> issues = laneSharingIssues(p, path);
+    if (!issues.empty() || !hasLateral(p)) return issues;
     for (const auto& k : keyRanges())
         if (!(p.*k.key.member)) { issues.push_back({"INVALID_BEHAVIOUR_PARAMETER", path + "." + k.key.name}); break; }
     for (const auto& k : keyRanges())
@@ -87,6 +89,7 @@ LateralIndex buildLateralIndex(const Scenario& s) {
     LateralIndex index;
     if (!lateralSwitch(s.behaviours) || s.segmentCrossSections.size() != s.segments.size()) return index;
     index.on = true;
+    index.sharing = std::any_of(s.behaviours.begin(), s.behaviours.end(), [](const auto& b) { return hasLaneSharing(b.lateral.sharing); });
     index.neighbours.resize(s.segments.size());
     std::map<std::size_t, std::vector<std::size_t>> byCarriageway;
     for (std::size_t i = 0; i < s.segmentCrossSections.size(); ++i) byCarriageway[s.segmentCrossSections[i].carriageway].push_back(i);

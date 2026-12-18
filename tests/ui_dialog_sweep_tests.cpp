@@ -6,6 +6,7 @@
 #include "ui_geometry_support.hpp"
 #include "ui_sweep_fixture.hpp"
 #include "../src/shell/editor_window.hpp"
+#include <QDockWidget>
 #include <QAction>
 #include <QApplication>
 #include <QCheckBox>
@@ -94,6 +95,11 @@ struct Sweep {
                 if (box->isVisible() && box->isEnabled() && !box->isChecked()) { box->setChecked(true); ticked = true; }
             if (ticked) for (const auto& f : uiGeometry::findings(d)) findings.push_back((tag + " " + d.objectName() + " ticked").toStdString() + " " + f);
             if (!png.isEmpty()) d.grab().save(png + "/" + tag + "-" + (d.objectName().isEmpty() ? QString::number(dialogs) : d.objectName()) + ".png");
+            // D782 L1: in Thai no button keeps Qt's own English label (the sweep found Period factors showing OK and Cancel).
+            if (tag.endsWith("-th"))
+                for (auto* b : d.findChildren<QPushButton*>())
+                    if (b->isVisibleTo(&d) && QStringList{"OK", "&OK", "Cancel", "&Cancel"}.contains(b->text()))
+                        findings.push_back((tag + " " + d.objectName() + " L1 " + b->text() + ": Qt's English label").toStdString());
             // D708 W1: the wheel never focuses a field (Qt's default for a combo or spin box is Qt::WheelFocus).
             for (auto* field : d.findChildren<QWidget*>())
                 if ((qobject_cast<QComboBox*>(field) || qobject_cast<QAbstractSpinBox*>(field)) && field->isVisibleTo(&d) && field->focusPolicy() == Qt::WheelFocus)
@@ -161,6 +167,8 @@ void reveal(QWidget* widget) {
     for (QWidget* child = widget; child && child->parentWidget(); child = child->parentWidget())
         if (auto* tabs = qobject_cast<QTabWidget*>(child->parentWidget()->parentWidget()); tabs && tabs->indexOf(child) >= 0)
             tabs->setCurrentWidget(child);
+    for (QWidget* up = widget; up; up = up->parentWidget()) // D782: a closed task group's dock (D764) opens first
+        if (auto* dock = qobject_cast<QDockWidget*>(up)) { dock->show(); dock->raise(); break; }
     QApplication::processEvents();
 }
 // The tab page that holds a widget, or the widget's window when it is on no tab.
@@ -274,6 +282,7 @@ int main(int argc, char** argv) {
         std::cout << "Panel buttons: " << sweep.pressed.size() << " of " << sweep.buttons.size() << " pressed; not reached: " << idle.join(' ').toStdString() << '\n';
         for (const auto& f : sweep.findings) std::cout << f << '\n';
         if (sweep.dialogs < 10) throw std::runtime_error("Fewer than ten dialogs reached");
+        if (idle.size() > 1) throw std::runtime_error("Panel buttons not pressed: " + idle.join(' ').toStdString()); // D782
         if (!sweep.findings.empty() && !qEnvironmentVariableIsSet("MULTRA_UI_GEOMETRY_REPORT")) throw std::runtime_error(sweep.findings.front());
         return 0;
     } catch (const std::exception& e) { std::cerr << "FAIL: " << e.what() << '\n'; return 1; }

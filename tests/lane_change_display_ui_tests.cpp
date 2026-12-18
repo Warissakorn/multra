@@ -4,6 +4,7 @@
 #include "../src/project/load.hpp"
 #include "../src/core/simulation.hpp"
 #include "../src/core/routes.hpp"
+#include "../src/editor/lane_change_pose.hpp"
 #include <QAction>
 #include <QApplication>
 #include <QGraphicsItem>
@@ -184,7 +185,7 @@ void overlappingCanvas(const std::filesystem::path& data) {
             std::abs(sought->rotation-before->rotation)<1e-12,"Seeking reused future trace");
         auto changed=frame;changed.vehicles.front().laneChangeTrace.front().speed=0;
         canvas.setRunFrame(changed);const auto faster=poseOf(canvas,1);
-        require(faster && faster->y>before->y+.5,"Changed trace reused cached guide");
+        require(faster && faster->y>before->y+.2,"Changed trace reused cached guide");
     }
     auto rotated=n;for(auto& link:rotated.links)for(auto& p:link.geometry)p={-p.y,p.x};
     canvas.setRunFrame(frame);const auto original=poseOf(canvas,1);
@@ -221,7 +222,7 @@ int main(int argc, char** argv) {
         const auto trace=find(w.runState(),*changer)->laneChangeTrace;
         require(trace.size()==1,"Setup: expected first lane change");
         require(!trace.front().lateral,"An instantaneous lane change is flagged as a lateral crossing (D203)");
-        const double reach=3*std::max(trace.front().speed,5.);
+        const double reach=kDisplayLaneChangeSeconds*std::max(trace.front().speed,5.);
         const auto startTick = find(w.runState(), *changer)->lastLaneChange->tick;
 
         // 2. Follow the spatial guide: the front arrives, then rear heading settles.

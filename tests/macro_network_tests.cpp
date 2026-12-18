@@ -68,8 +68,8 @@ ProjectDocument withPcu(ProjectDocument d) {
     return d;
 }
 }
-TEST(macronetwork, ma1_micro_never_reads_a_link_type) { // MA1
-    for (const char* p : {"four-leg-signalised.traffic.json", "t-junction-priority.traffic.json", "m2.6-study-template.traffic.json", "lane-change-lab.traffic.json", "weaving-lab.traffic.json", "lateral-lab.traffic.json"}) {
+TEST(macronetwork, ma1_micro_never_reads_a_link_type) { // MA1; lateral-lab left out: it owns the default at 90 (D841)
+    for (const char* p : {"four-leg-signalised.traffic.json", "t-junction-priority.traffic.json", "m2.6-study-template.traffic.json", "lane-change-lab.traffic.json", "weaving-lab.traffic.json"}) {
         const auto d = shipped(p);
         auto older = d; storeDerivedLines(older); // D594: derived lines alone need 79
         CHECK(!usesLinkTypes(d) && reread(older)["schemaVersion"] < 50);

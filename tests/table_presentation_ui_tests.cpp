@@ -1,5 +1,6 @@
 #include "../src/shell/editor_window.hpp"
 #include "ui_test_storage.hpp"
+#include "cell_field_helpers.hpp"
 #include "../src/editor/ui_design_tokens.hpp"
 #include <QAction>
 #include <QApplication>
@@ -9,6 +10,7 @@
 #include <QHelpEvent>
 #include <QLineEdit>
 #include <QRegularExpression>
+#include <QSpinBox>
 #include <QScreen>
 #include <QStandardPaths>
 #include <QTableWidget>
@@ -40,6 +42,65 @@ void hover(QTableWidget* table,int row,int column) {
     QApplication::sendEvent(table->viewport(),&help);settle();
 }
 const QRegularExpression figure(QStringLiteral("^-?[0-9]+(\\.[0-9]+)?$"));
+// D765 (owner on #159, "แบบ Excel"): a field on a table cell reads as a value until clicked.
+void cellFieldLook(QWidget& window) {
+    using cellFields::plain;
+    auto* table=new QTableWidget(2,3,&window);table->setWindowFlags(Qt::Window);table->resize(420,140);
+    auto* edit=new QLineEdit(QStringLiteral("12.50"));edit->setProperty("numeric",true);table->setCellWidget(0,0,edit);
+    auto* combo=new QComboBox;combo->addItems({"Car","Bus"});table->setCellWidget(0,1,combo);
+    auto* spin=new QSpinBox;spin->setValue(2);table->setCellWidget(0,2,spin);
+    table->setColumnWidth(0,120);table->setColumnWidth(1,120);table->setColumnWidth(2,120);
+    table->show();table->activateWindow();require(QTest::qWaitForWindowActive(table),"Fixture: the table window is not active");table->setFocus();
+    spin->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);settle(); // its value away from where the buttons would be
+    const auto shot=[](QWidget* field){return field->grab().toImage();};
+    require(plain(shot(edit),0,2),"An idle table field draws a frame");
+    require(plain(shot(combo),combo->width()-22,combo->width()-1),"An idle table combo draws its arrow");
+    require(plain(shot(spin),spin->width()-18,spin->width()-1),"An idle table spin box draws its buttons");
+    for(auto* field:std::initializer_list<QWidget*>{edit,combo,spin}) {
+        const auto before=shot(field);
+        field->setAttribute(Qt::WA_UnderMouse,true);QEvent enter(QEvent::Enter);QApplication::sendEvent(field,&enter);
+        field->style()->unpolish(field);field->style()->polish(field);
+        spin->setAlignment(Qt::AlignLeft|Qt::AlignVCenter);field->update();settle(); // polish restores the style's alignment
+        require(shot(field)==before,"The pointer over a table field changed it");
+        field->setAttribute(Qt::WA_UnderMouse,false);
+    }
+    // Owner on package 162, the pointer only: "การชี้ทำให้ตารางเข้าสู่สถานะเลือก". The pointer over the table's own
+    // pixels (a grid line beside a field) made the view focus that cell's field. It selects and opens nothing.
+    table->clearFocus();table->setCurrentIndex({});settle();
+    for(int c=0;c<3;++c) {
+        const auto cell=table->visualRect(table->model()->index(0,c));
+        for(const QPoint at:{QPoint(cell.right()+1,cell.center().y()),QPoint(cell.center().x(),cell.bottom()+1),cell.center()})
+            {QMouseEvent move(QEvent::MouseMove,QPointF(at),table->viewport()->mapToGlobal(QPointF(at)),Qt::NoButton,Qt::NoButton,Qt::NoModifier);
+             QApplication::sendEvent(table->viewport(),&move);}
+        settle();
+    }
+    require(!edit->hasFocus()&&!combo->hasFocus()&&!spin->hasFocus()&&!table->currentIndex().isValid(),
+            "The pointer alone selected a cell or opened its field");
+    // D770 (owner: "แบบ Excel"): a click selects the cell; a double click, F2 or typing edits it.
+    QTest::mouseClick(edit,Qt::LeftButton);settle();
+    require(!edit->hasFocus()&&table->hasFocus()&&table->currentIndex()==table->model()->index(0,0)&&plain(shot(edit),0,2),
+            "A click on a table field opened it rather than select its cell");
+    QTest::mouseDClick(edit,Qt::LeftButton);settle();
+    require(edit->hasFocus()&&!plain(shot(edit),0,2),"A double-clicked table field has no focus frame");
+    QTest::keyClick(edit,Qt::Key_Escape);settle();
+    require(table->hasFocus()&&edit->text()=="12.50","Esc did not return to the cell with its value");
+    QTest::mouseClick(spin,Qt::LeftButton);settle();QTest::keyClicks(table,"7");settle();
+    require(spin->hasFocus()&&spin->value()==7,"Typing on a selected cell did not replace its value");
+    QTest::keyClick(spin,Qt::Key_Return);settle();
+    require(table->hasFocus()&&spin->value()==7&&table->currentIndex()==table->model()->index(0,2),"Enter did not keep the value and return to the cell");
+    QTest::keyClick(table,Qt::Key_F2);settle();require(spin->hasFocus(),"F2 did not edit the selected cell");
+    QTest::keyClicks(spin,"9");QTest::keyClick(spin,Qt::Key_Escape);settle();
+    require(table->hasFocus()&&spin->value()==7,"Esc did not restore the value");
+    QTest::mouseClick(edit,Qt::LeftButton);settle();QTest::keyClick(table,Qt::Key_Tab);settle();
+    require(!combo->hasFocus()&&table->hasFocus(),"Tab opened the next field rather than select its cell");
+    QTest::mouseDClick(combo,Qt::LeftButton);settle();combo->hidePopup();settle();
+    require(!plain(shot(combo),combo->width()-22,combo->width()-1),"A clicked table combo has no arrow");
+    QTest::mouseDClick(spin,Qt::LeftButton);settle();
+    require(!plain(shot(spin),spin->width()-18,spin->width()-1),"A clicked table spin box has no buttons");
+    edit->setProperty("validationState","invalid");edit->style()->unpolish(edit);edit->style()->polish(edit);settle();
+    require(!plain(shot(edit),0,2),"An invalid table field lost its red frame");
+    delete table;
+}
 }
 int main(int argc,char** argv) {
     QApplication app(argc,argv);useTestStorage();
@@ -52,6 +113,7 @@ int main(int argc,char** argv) {
         auto* late=new QTableWidget(3,2,&window);late->setWindowFlags(Qt::Window);late->show();settle();
         require(recipe(late),"A table built after startup missed the recipe");
         delete late;
+        cellFieldLook(window);
         // A real dialog's tables, built when its action runs.
         bool inspected=false;
         QTimer::singleShot(300,[&]{

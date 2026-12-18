@@ -29,6 +29,8 @@ struct Walk {
     RoutelessResult result;
     bool stopped{};
     std::vector<FamilyTag> families;               // the families being walked (M3.2.8b, D93)
+    bool joining{};                                // D809: walking a destination's joined chain
+    std::vector<std::size_t> steps;                // D812: the entry leg's route steps, while walking it
     std::map<std::string, std::string> decisionOf; // family -> its decision's path
     const Link* link(const std::string& id) const {
         for (const auto& l : network.links) if (l.id == id) return &l;
@@ -37,6 +39,10 @@ struct Walk {
     const ConnectorPath* path(const std::string& id) const {
         for (const auto& p : paths) if (p.id == id) return &p;
         return nullptr;
+    }
+    std::string linkOfLane(const std::string& laneId) const {
+        for (const auto& l : network.links) for (const auto& ln : l.lanes) if (ln.id == laneId) return l.id;
+        return {};
     }
     const PlacedDecision* decisionOn(const std::string& linkId) const {
         for (const auto& d : decisions) if (d.linkId == linkId) return &d;
@@ -47,7 +53,7 @@ struct Walk {
             if (!stopped) result.issues.push_back({"ROUTELESS_TOO_MANY_PATHS", {}});
             stopped = true; return;
         }
-        result.chains.push_back({std::move(chain), lane, share, stub, families});
+        result.chains.push_back({std::move(chain), lane, share, stub, families, joining, steps});
     }
     void cycle() {
         if (std::none_of(result.issues.begin(), result.issues.end(), [](const auto& i) { return i.code == "ROUTELESS_CYCLE"; }))
@@ -96,7 +102,7 @@ struct Walk {
                 auto stub = chain;
                 bool looped = false;
                 for (std::size_t i = 1; i < leg.chain.ids.size() && !looped; ++i) {
-                    looped = std::find(stub.begin(), stub.end(), leg.chain.ids[i]) != stub.end();
+                    looped = std::find(chain.begin(), chain.end(), leg.chain.ids[i]) != chain.end(); // D814
                     stub.push_back(leg.chain.ids[i]);
                 }
                 if (looped) cycle(); else finish(std::move(stub), lane, each, true);
@@ -134,8 +140,11 @@ struct Walk {
     // Drive a decision's leg to its destination, then carry on without a route from there.
     void follow(std::vector<std::string> chain, const std::vector<std::string>& leg, const std::string& decisionLink,
                 std::size_t lane, double share) {
+        // D814: only a lane walked before the leg is a cycle; the leg is the route's own finite chain,
+        // which may pass a lane twice (D795).
+        const auto before = static_cast<std::ptrdiff_t>(chain.size());
         for (std::size_t k = 1; k < leg.size(); ++k) {
-            if (std::find(chain.begin(), chain.end(), leg[k]) != chain.end()) { cycle(); return; }
+            if (std::find(chain.begin(), chain.begin() + before, leg[k]) != chain.begin() + before) { cycle(); return; }
             chain.push_back(leg[k]);
         }
         // The leg ends on a lane of the destination Link; where it arrived is the arriving path's.
@@ -152,21 +161,34 @@ struct Walk {
         const auto* d = decisionOn(start.id);
         if (!d) return false;
         struct Leg { std::size_t lane; FamilyChain chain; };
-        struct Served { double weight; std::string family; std::vector<Leg> legs; };
+        struct Served { double weight; std::string family; std::vector<Leg> legs; std::vector<FamilyChain> joined; };
         std::vector<Served> served;
         double sum = 0;
         for (const auto& destination : d->destinations) {
             Served s{destination.weight, familyName(*d, destination), {}};
             std::vector<std::vector<FamilyChain>> family;
-            for (const auto& objects : destination.chains) family.push_back(routeLaneFamily(network, table, objects, nullptr, false));
-            for (std::size_t k = 0; k < start.lanes.size(); ++k) {
-                const auto* leg = legFrom(family, start.lanes[k].id, false);
-                if (!leg) leg = legFrom(family, start.lanes[k].id, true);
-                if (leg) s.legs.push_back({k, *leg});
-            }
+            const auto legs = [&](bool joining) {
+                family.clear();
+                for (const auto& objects : destination.chains) family.push_back(routeLaneFamily(network, table, objects, nullptr, joining));
+                for (std::size_t k = 0; k < start.lanes.size(); ++k) {
+                    const auto* leg = legFrom(family, start.lanes[k].id, false);
+                    if (!leg) leg = legFrom(family, start.lanes[k].id, true);
+                    if (leg) s.legs.push_back({k, *leg});
+                }
+            };
+            legs(false);
+            // D809: no lane served without a change on a later Link -- then with the joined chains (D459),
+            // as a route on an input is: its vehicles change lanes there.
+            if (s.legs.empty()) legs(true);
             // D580: "serving" entry lanes -- where some lane reaches the destination, its stubs take nothing.
             if (d->serving && std::any_of(s.legs.begin(), s.legs.end(), [](const Leg& l) { return !l.chain.stub; }))
                 std::erase_if(s.legs, [](const Leg& l) { return l.chain.stub; });
+            // The joined chains of the family the legs came from.
+            for (const auto& f : family)
+                if (!s.legs.empty() && std::any_of(f.begin(), f.end(), [&](const auto& c) { return c.ids == s.legs.front().chain.ids; })) {
+                    for (const auto& c : f) if (c.joined) s.joined.push_back(c);
+                    break;
+                }
             if (!s.legs.empty() && destination.weight > 0) { sum += destination.weight; served.push_back(std::move(s)); }
             // D501: objects that connect while no lane path does. Named, never dropped in silence.
             else if (s.legs.empty() && destination.weight > 0 &&
@@ -180,38 +202,34 @@ struct Walk {
             for (const auto& leg : s.legs) {
                 families.push_back({s.family, start.id, leg.lane});
                 const double share = s.weight / sum / static_cast<double>(s.legs.size());
+                steps = leg.chain.steps;
                 if (leg.chain.stub) finish(leg.chain.ids, leg.lane, share, true);
                 else follow({start.lanes[leg.lane].id}, leg.chain.ids, start.id, leg.lane, share);
                 families.pop_back();
             }
+            // D809: each joined chain is a path of the family with no share of its own.
+            families.push_back({s.family, start.id, std::size_t(-1)});
+            joining = true;
+            for (const auto& chain : s.joined) {
+                steps = chain.steps;
+                if (chain.stub) finish(chain.ids, std::size_t(-1), 0, true);
+                else follow({chain.ids.front()}, chain.ids, linkOfLane(chain.ids.front()), std::size_t(-1), 0);
+            }
+            joining = false; steps.clear();
+            families.pop_back();
         }
         return true;
     }
     void free(std::vector<std::string> chain, const std::string& laneId, std::optional<double> arrived,
               std::size_t lane, double share) {
-        std::vector<const ConnectorPath*> out;
-        bool fromEnd = false;
-        double end = 0;
-        for (const auto& l : network.links)
-            for (const auto& ln : l.lanes) if (ln.id == laneId) end = polylineLength(l.geometry);
-        for (const auto& p : paths) {
-            if (p.from.laneId != laneId) continue;
-            // A way out upstream of where the vehicle came onto the lane is behind it.
-            if (p.from.station && arrived && *p.from.station < *arrived - 1e-9) continue;
-            // D44: a path leaving within kRoutelessStubLength of the end leaves "from the end" --
-            // the remainder cannot hold a vehicle, so it is not a way out of the network.
-            if (!p.from.station || *p.from.station >= end - kRoutelessStubLength) fromEnd = true;
-            out.push_back(&p);
-        }
-        const std::size_t ways = out.size() + (fromEnd ? 0 : 1);
-        const double each = share / static_cast<double>(ways);
+        const auto out = routelessWaysOut(network, paths, laneId, arrived);
+        if (out.empty()) { finish(std::move(chain), lane, share); return; }
+        const double each = share / static_cast<double>(out.size());
         for (const auto* p : out) {
             if (std::find(chain.begin(), chain.end(), p->to.laneId) != chain.end()) { cycle(); continue; }
             auto next = chain; next.push_back(p->id); next.push_back(p->to.laneId);
             at(std::move(next), p->to.linkId, p->to.laneId, p->to.station, true, lane, each);
         }
-        // Nothing leaves from the lane's end: the vehicle that reaches it leaves the network.
-        if (!fromEnd) finish(std::move(chain), lane, each);
     }
 };
 // D93 rule 4: a downstream stub is kept only when a run of adjacent lanes of its decision Link,
@@ -237,6 +255,39 @@ Fixed unkeptStubs(const RoutelessResult& r, const std::string& start) {
     }
     return unkept;
 }
+}
+std::vector<const ConnectorPath*> routelessWaysOut(const Network& network, const std::vector<ConnectorPath>& paths,
+                                                   const std::string& laneId, std::optional<double> arrived) {
+    // D822 (Vissim, D821): the vehicle takes the first Connector path it reaches along its lane;
+    // paths leaving at the same station share equally (owner). With none, it leaves the network
+    // at the lane end.
+    double end = 0;
+    for (const auto& l : network.links)
+        for (const auto& ln : l.lanes) if (ln.id == laneId) end = polylineLength(l.geometry);
+    // D44: a path leaving within kRoutelessStubLength of the end leaves "from the end".
+    const auto station = [&](const ConnectorPath& p) {
+        return !p.from.station || *p.from.station >= end - kRoutelessStubLength ? end : *p.from.station;
+    };
+    // A way out upstream of where the vehicle came onto the lane is behind it.
+    const auto behind = [&](const ConnectorPath& p) { return p.from.station && arrived && *p.from.station < *arrived - 1e-9; };
+    std::optional<double> first;
+    for (const auto& p : paths)
+        if (p.from.laneId == laneId && !behind(p) && (!first || station(p) < *first)) first = station(p);
+    std::vector<const ConnectorPath*> out;
+    for (const auto& p : paths)
+        if (p.from.laneId == laneId && !behind(p) && station(p) <= *first + 1e-9) out.push_back(&p);
+    return out;
+}
+RoutelessResult routelessFrom(const Network& network, const ConnectorPathTable& table, const std::string& laneId,
+                              double arrived) {
+    std::vector<ConnectorPath> paths;
+    for (std::size_t c = 0; c < network.connectors.size(); ++c)
+        paths.insert(paths.end(), table.at(c).begin(), table.at(c).end());
+    const std::vector<PlacedDecision> none;
+    const Fixed fixed;
+    Walk walk{network, table, none, paths, {}, fixed, {}, false, {}, {}};
+    walk.free({laneId}, laneId, arrived, 0, 1.0);
+    return walk.result;
 }
 RoutelessResult routelessChains(const Network& network, const std::string& linkId,
                                 const std::vector<PlacedDecision>& decisions) {

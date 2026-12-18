@@ -99,7 +99,15 @@ Take over merge when an explicit merge override is intended.
 Link/Connector geometry edits preserve numeric stations on their reference geometry and
 recompute the visual/runtime conversion. Out-of-range or no-longer-overlapping extents
 remain visible invalid controls and block Run. Do not clamp an invalid extent and claim
-the author chose the new conflict. Split remaps the affected stations; a span crossing a
+the author chose the new conflict.
+D790: a Link side's entry that sits exactly on a section cut (a Connector leaving or joining
+mid-Link) compiles onto the section starting there, not the end of the one before; and a compiled
+zone the core finds out of range is a draft problem that blocks Run, never a refusal of other edits.
+D791: an overlap 0.5 m or shorter on both paths is not offered as an automatic area nor by Add
+crossing areas (PTV Vissim 2021 help, "Using conflict areas": not inserted "If the overlapping is
+less than or equal to 0.5 m"; MULTRA measures length along each path, so long thin strips stay).
+Authored areas are kept; one that short gets the CONFLICT_BELOW_MINIMUM advisory. Vissim's 5 m
+link-end rule is not adopted. Split remaps the affected stations; a span crossing a
 split must be represented losslessly or the split rejects atomically in the first slice.
 
 For crossing areas, validate that the selected swept lane surfaces actually overlap and

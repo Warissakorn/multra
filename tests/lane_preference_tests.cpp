@@ -16,7 +16,7 @@ namespace {
 ProjectDocument lab() {
     std::ifstream file(test::root() / "data/projects/lane-change-lab.traffic.json"); Json j; file >> j;
     auto d = parseDocument(j);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     return d;
 }
 void limit(ProjectDocument& d, const std::string& type, std::optional<int> n) {

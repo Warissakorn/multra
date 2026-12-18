@@ -13,6 +13,8 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QSpinBox>
+#include <QTabBar>
+#include <QTabWidget>
 #include <QStandardPaths>
 #include <QTest>
 #include <QTextEdit>
@@ -43,6 +45,10 @@ void fields() {
         wheel(spin,{120,0});wheel(decimal,{},QPoint(0,-30));
         require(spin->value()==50 && decimal->value()==50 && combo->currentIndex()==1,"Wheel changed a setting");
     }
+    auto* tabs=new QTabWidget(&host);for(const char* page:{"A","B","C"})tabs->addTab(new QWidget,page);
+    tabs->setCurrentIndex(1);layout->addWidget(tabs);settle();
+    wheel(tabs->tabBar());wheel(tabs->tabBar(),{0,120});
+    require(tabs->currentIndex()==1,"Wheel changed a tab"); // D762
     spin->setFocus();QTest::keyClick(spin,Qt::Key_Up);require(spin->value()==51,"Keyboard stepping blocked");
     QScrollArea area;area.resize(240,180);area.setWidgetResizable(true);
     auto* body=new QWidget;auto* column=new QVBoxLayout(body);
@@ -150,6 +156,10 @@ int main(int argc,char** argv) {
         const auto revision=window.history().revision();const auto dirty=window.history().dirty();
         for(auto* field:window.findChildren<QAbstractSpinBox*>())wheel(field);
         for(auto* field:window.findChildren<QComboBox*>())wheel(field);
+        for(auto* bar:window.findChildren<QTabBar*>()) {
+            const int page=bar->currentIndex();wheel(bar);wheel(bar,{0,120});
+            require(bar->currentIndex()==page,"Wheel changed a window tab");
+        }
         require(window.history().revision()==revision && window.history().dirty()==dirty,"Wheel edited the document");
         for(int language:{0,1}) {
             window.findChild<QComboBox*>("editorLanguage")->setCurrentIndex(language);settle();

@@ -124,7 +124,7 @@ bool refused(const Json& doc, const std::string& code, const std::string& path) 
 }
 TEST(stopdwell, ba123_the_key_round_trips_at_schema_41_and_each_fault_is_named) { // BA123
     auto d = fourLeg();
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     const auto owned = documentJson(d);
     CHECK(owned["schemaVersion"] < 41);
     d.definition->behaviours[0].stopDwellTime = 2.5;

@@ -10,13 +10,22 @@
 
 namespace multra::sweep {
 struct LaneChangeRun { MovementReport movements; LaneChangeReport changes; };
-// `threshold` absent leaves the behaviours as the catalog compiled them.
+// `threshold` absent leaves the behaviours as the catalog compiled them. `speedGain` (D815) sets
+// OVERTAKING_INCENTIVE's speedGainEagerness in place of D95's threshold and D215's bias, with LC2013's defaults.
 inline LaneChangeRun runLaneChanges(const ProjectDocument& document, RunSnapshot snapshot, const std::filesystem::path& data,
                                     std::uint32_t seed, std::optional<double> threshold, double accepted = 1,
-                                    std::optional<double> hold = std::nullopt) {
-    if (threshold)
+                                    std::optional<double> hold = std::nullopt, std::optional<double> speedGain = std::nullopt) {
+    if (speedGain)
+        for (auto& b : snapshot.scenario.behaviours) {
+            b.discretionaryLaneChangeThreshold = b.kerbLaneBias = std::nullopt;
+            b.speedGainEagerness = speedGain;
+            b.acceptedDecelerationTrailingVehicle = accepted;
+            b.discretionaryLaneChangeHoldTime = hold;
+        }
+    else if (threshold)
         for (auto& b : snapshot.scenario.behaviours) {
             b.discretionaryLaneChangeThreshold = threshold;
+            b.speedGainEagerness = std::nullopt; // D841: D95 in place of the default's LC2013
             b.acceptedDecelerationTrailingVehicle = accepted;
             b.discretionaryLaneChangeHoldTime = hold; // D101; absent, no hold
         }

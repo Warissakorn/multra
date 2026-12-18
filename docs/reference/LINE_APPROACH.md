@@ -227,3 +227,135 @@ the saturated Stop's follow-up fell from 12.7 to 6.6 s and the fit gained a thir
 
 `zonelinerest` holds LA1–LA4 and a unit row: standing 1 m short, a zone's line lets the vehicle move
 up; a vehicle or another line does not.
+
+## 10. Behind a slow-moving vehicle (D722)
+
+**The defect ([evidence](../evidence/weaving-moving-leader-clamps.md), D721).** §8's floor acts only
+behind a vehicle that stands. Behind one creeping at 0.1–3 m/s, the braking mode's linear law can
+leave the follower a few centimetres beyond `standstillDistance` while it still closes; no braking
+the type allows then stops it, and the hard cap clamps it. Weaving lab, seeds 42–81 at ×0.6–×1.2:
+3 clamps in 320 runs, all of this kind.
+
+**The rule (owner, 2026-12-02, "เอาตามแนะนำ"; trigger corrected by D724).** Same scope as §7 and §8
+(`stopFloor`: the switch and `amberDeceleration`; prototype law, braking mode, the physical vehicle leader
+when it is the nearest obstacle), behind a moving leader (slower than the follower until D736; see below):
+- **The cap it mirrors.** MERGE_CLAMPS §2 B credits the leader one tick of maximum braking:
+  `c = vL·dt − ½·b·dt²` when `vL ≥ b·dt`, else `vL² / (2·b)`; here `b` is the follower's type's
+  `maxDeceleration`. This tick's cap is `now = gap − s0 + c`.
+- **When.** Only where a clamp is certain: the law's own move `d` passes `now`; or, after the law's own
+  tick (end speed `v'` > 0, the leader at its speed), not even the maximum fits inside the next tick's
+  cap, `next = now − d + vL·dt`.
+- **Floor.** Then the acceleration is at most `−v² / (2 · max(0.01, P))`, with
+  `P = gap − s0 + vL² / (2·b)` the leader's worst-case stop point, capped at the maximum. A case already
+  beyond the maximum still clamps.
+
+**Any leader speed (D736, owner "เอาตามแนะนำ", [evidence](../evidence/coarse-dt-clamps.md)).** The rule first applied
+only behind a leader slower than the follower. At dt 0.5 a queue restarting puts a slower follower past the cap
+within one tick of its acceleration, since the cap credits the leader only a tick of maximum braking, so the
+condition is dropped; the trigger alone decides. Against D734 (amber sweeps, seeds 42–81, clamps per run at
+dt 0.1 / 0.25 / 0.5): W99 M2.6 0.03 / 0.25 / 0.82 → 0.03 / 0.12 / 0.05, four-leg 0.00 / 0.05 / 0.20 → 0.00 / 0.00 /
+0.03; W74 identical; headways and startup lost time unchanged. Every shipped project, the pin and the weaving sweep
+byte-identical but Ratchada–Lat Phrao (the prototype law): delay 649.508 (±16.224) → 649.543 s. Row BA287:
+W99 at dt 0.5, 0.29 m/s 0.03 m beyond CC0 behind 0.32 m/s (and two more) clamps today and not after; BA279's
+cases behind a faster leader with no certain clamp stay unchanged. W74's dt 0.5 clamps are joins from another
+route (MERGE_CLAMPS ground): a known limit of a coarse step.
+
+**D722's first trigger, corrected (D724).** D722 fired whenever the follower could not stop before `P`
+after the law's tick. That treats the leader as stopping dead, which the cap does not: on M2.6 it braked
+5 vehicles at up to 8 m/s² for 19 ticks behind leaders at 3–13 m/s, where no clamp followed (M2.6's
+summaries stayed identical only because they do not read those moments). The review (D724) found it with
+a per-tick state hash, and BA280 pins it.
+
+**Measured (Linux, headless, D724 against `a0335c3`).**
+- `multra-cli 42` and every shipped project, seeds 42–51, `--seeds --csv` and the summary:
+  byte-identical. Seeds 42–51 of M2.6, the four-leg, the weaving lab and the study: the floor binds in
+  no tick.
+- Ratchada × Lat Phrao, seeds 42–51: safety clamps 2 → 1.
+- Weaving sweep, seeds 42–81 at ×0.6–×1.2, off and on: clamps 3 → 1; served and delay identical.
+  The one left (×1.2 on, seed 58) is behind a leader braking steadily from 3.9 to 2.9 m/s: the
+  follower runs out of room over several ticks, which a one-tick look cannot see. Left as a known limit.
+- `ctest` 261/261.
+
+| Row | Case | Asserts |
+|---|---|---|
+| BA278 | The weaving lab's case one tick before its clamp: 1.26 m/s, 0.13 m beyond the standstill gap, behind a car at 0.37 m/s | Switch off: it clamps within 20 ticks (forcing). On: no clamp within 20 ticks, no deceleration past the maximum; without `amberDeceleration` the tick is unchanged |
+| BA279 | Room enough for the law's braking (1 m), and a leader as fast or faster | Unchanged ticks; 3.4 m/s closing in 0.02 m still clamps |
+| BA280 | M2.6's case: 14.3 m/s, 2.51 m beyond the standstill gap, behind 13.0 m/s (and 14.5 behind 13.7 at 1.53 m) | No clamp within 20 ticks, and the tick is unchanged (fails under D722's first trigger) |
+| BA281 | The weaving case two ticks on: 0.575 m/s, 0.042 m beyond, behind 0.36 m/s; the law's move passes this tick's cap | Off: it clamps (forcing). On: no clamp, now or within 20 ticks |
+
+`stopfloor` holds all four. BA175 is unchanged: its grid reads the law, which this rule does not touch.
+
+## 11. W99 behind a slower vehicle (D725)
+
+**Why ([evidence](../evidence/w99-moving-leader-floor.md), D723).** Most of W99's remaining clamps lie
+behind a leader still creeping. The note left open by D656 said a cap there needs the leader's
+braking, which `Leader` does not carry; §10 credits the leader as the cap does instead, so it needs
+no more.
+
+**The rule (owner, 2026-12-02, "ขยาย D722 ไปใช้กับ W99 ตามแนะนำ").** §10's moving branch, unchanged,
+also for a W99 behaviour under `lineRest` (every W99 behaviour since D677), in any W99 mode, with
+`CC0` as the standstill gap. The standing branch stays the prototype's: a W99 vehicle behind a
+vehicle at rest already stops by LINE_QUEUE Q2 (D656). W74 stayed out: the same variant moved its
+clamps only 10.53 → 10.35 per run (D723), but those were amber holds (D727).
+
+**W74 too (D734, owner "เอาตามแนะนำ", [evidence](../evidence/w74-moving-floor.md)).** The same branch, and §12, for a
+W74 behaviour under `lineRest`, with `ax` as the standstill gap. Against D732: every shipped project, the pin and
+the weaving sweep byte-identical; `multra-w74-discharge-sweep` (amber fixture, seeds 42–81) clamps per run at dt
+0.1 / 0.25 / 0.5: four-leg 0.33 / 0.25 / 0.82 → 0.03 / 0.03 / 0.23, M2.6 2.25 / 1.27 / 3.85 → 0.23 / 0.47 / 1.02;
+headways and startup lost time unchanged to the fourth decimal.
+
+**Measured (Linux, headless, against D724).**
+- `multra-cli 42` and every shipped project, seeds 42–51: byte-identical except `line-stop-lab`, the
+  one with W99 vehicles: safety clamps 85 → 51, mean delays move in the sixth significant figure.
+- `multra-w99-discharge-sweep` (seeds 42–81): clamps per run on the four-leg 8.40 → 5.08 / 5.08 / 5.58
+  at dt 0.1 / 0.25 / 0.5, on M2.6 33.77 → 18.12 / 18.07 / 18.25; mean headways and startup lost time
+  unchanged to four decimals.
+- `ctest` 261/261.
+
+| Row | Case | Asserts |
+|---|---|---|
+| BA282 | W99 (§5's fixture), 0.8 m/s, 0.05 m beyond CC0, behind 0.37 m/s; and 1.0 m/s, 0.1 m beyond, behind 0.05 m/s | `lineRest` off: it clamps (forcing). On: no clamp within 20 ticks |
+| BA283 | The same with `lineRest` off, under W99 and under W74 | Each still clamps (D734: W74 under `lineRest` is BA286's) |
+| BA286 | BA282's cases and BA284's final millimetres under W74 (`ax` 2 m); 3 m/s in 5 mm | `lineRest` off: it clamps (forcing). On: no clamp within 20 ticks; beyond the maximum it still clamps |
+
+`stopfloor` holds them.
+
+## 12. The final millimetres behind a creeping vehicle (D728)
+
+**Why ([evidence](../evidence/w99-remaining-clamps.md), D726).** With the amber keys (D727), what
+was left behind a vehicle was a follower at 0.25–0.37 m/s a few millimetres beyond the standstill
+gap of a leader at 0.0001–0.008 m/s. §10 fires, but its stop uses a 0.01 m guard, so the stop still
+passes this tick's cap; §8's "final millimetres" (a cap hit within the maximum is braking) reads only
+a standing leader.
+
+**The rule (owner, 2026-12-02, "เอาตามแนะนำ", question 3).** In §10's scope (and §11's for W99), when
+§10 fires and its floor's move still passes this tick's cap `now`, the follower lands at the cap
+instead: `−v² / (2·now)` if it must stop within the tick (`v·dt/2 ≥ now`), else
+`2·(now − v·dt) / dt²`, capped at the maximum. Beyond the maximum it still clamps. No threshold on
+the leader's speed.
+
+**The cap it lands at (D729, 2026-12-02).** The landing uses the engine's own cap for that move (`tickCap`,
+MERGE_CLAMPS §2 B), not §10's mirror of it, one nanometre inside it: the mirror credits the leader the
+follower's maximum braking where the engine credits the leader its own type's, and the two sums round
+differently. The landing applies only where the vehicle leader's cap binds, not a nearer hold. §10's trigger
+keeps the mirror. Measured against D728: every shipped project, the pin and the weaving sweep identical
+except one `line-stop-lab` queue-length mean at its 15th digit; W99 amber sweeps, clamps per run at dt 0.1 /
+0.25 / 0.5: four-leg 0.00 / 0.05 / 0.25 → 0.00 / 0.05 / 0.20, M2.6 0.65 / 1.20 / 1.73 → 0.33 / 0.42 / 1.40;
+headways and startup lost time unchanged. Left on M2.6 at dt 0.1 (13 in 40 runs): all behind a leader on
+another route, 12 joins and one at 0.02 m/s whose stop is beyond the maximum.
+
+**Measured (Linux, headless, against D727).**
+- `multra-cli 42` and every shipped project, seeds 42–51: byte-identical, except `line-stop-lab`:
+  its one clamp → 0, delays unchanged.
+- The weaving sweep (seeds 42–81, ×0.6–×1.2): identical.
+- The amber sweeps (seeds 42–81), clamps per run at dt 0.1 / 0.25 / 0.5: W99 four-leg 0.25 / 0.05 /
+  0.25 → 0.00 / 0.05 / 0.25; W99 M2.6 1.20 / 1.20 / 1.73 → 0.65 / 1.20 / 1.73; W74 unchanged (out of
+  scope); headways and startup lost time unchanged.
+- `ctest` 261/261.
+
+| Row | Case | Asserts |
+|---|---|---|
+| BA284 | W99 and the prototype at 0.255 m/s, 6.7 mm beyond the standstill gap, behind 0.003 m/s; W99 at 3 m/s in 5 mm | Off (`lineRest` off; the prototype's switch off): it clamps (forcing). On: no clamp within 20 ticks. Beyond the maximum: it still clamps |
+| BA285 | W99, M2.6's twelve cases left after D728 (5–27 mm beyond CC0, 0.27–0.58 m/s, behind 0.00003–0.03 m/s), at five positions on the road, the follower's maximum 8 or 6 m/s² behind a car's 8 | Every case whose stop fits the follower's maximum: no clamp on the tick (forcing: 55 of 120 clamped under D728) |
+
+`stopfloor` holds it.

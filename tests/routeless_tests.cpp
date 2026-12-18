@@ -203,7 +203,7 @@ TEST(routeless, problems_are_named_and_block_run) {
     auto both = w.d; both.definition->inputs.push_back({"both", both.definition->routes[3].id, "car", 1, 0, 900, {}, {}, {}, {}, w.upstream});
     CHECK(routingDecisionIssues(*both.definition).at(0).code == "INPUT_TARGET_CONFLICT");
 }
-TEST(routeless, a_loop_is_refused) {
+TEST(routeless, a_loop_walks_as_laps_but_an_input_on_the_ring_is_internal) {
     ProjectDocument d; d.definition = AuthoringDefinition{};
     const auto a = addLink(d, {{0, 0}, {100, 0}}, 1, 3.5);
     const auto b = addLink(d, {{100, 20}, {0, 20}}, 1, 3.5);
@@ -216,7 +216,9 @@ TEST(routeless, a_loop_is_refused) {
     CHECK(routeChainTo(d.network, {a}, b).size() == 2); CHECK(routeChainTo(d.network, {b}, a).size() == 2);
     const auto r = routelessChains(d.network, a, {});
     CHECK(r.chains.empty()); CHECK(r.issues.size() == 1); CHECK(r.issues[0].code == "ROUTELESS_CYCLE");
-    test::throws([&] { compileDocument(d, data()); }, "ROUTELESS_CYCLE");
+    // D829: the loop now runs as lap routes (routelesslap rows); an input on a Link the ring feeds is still an
+    // internal input, as for a route.
+    test::throws([&] { compileDocument(d, data()); }, "UNSUPPORTED_INTERNAL_INPUT");
 }
 TEST(routeless, round_trip_and_cascade) {
     auto w = westRouteless();
@@ -252,5 +254,32 @@ TEST(routeless, a_connector_drawn_just_short_of_the_end_leaves_from_the_end) {
         return routelessChains(d.network, a, {}).chains.size();
     };
     CHECK(split(100 - kRoutelessStubLength + 1) == 2); // a 3.5 m remainder is not an exit
-    CHECK(split(100 - kRoutelessStubLength - 1) == 3); // a 5.5 m one is: a third leave there
+    // D822: nor is a 5.5 m one -- the vehicle takes the first Connector it reaches (Vissim, D821).
+    CHECK(split(100 - kRoutelessStubLength - 1) == 2);
+}
+// D822 (Vissim, D821): "the next connector", the first one reached along the lane, not a random one.
+namespace {
+RoutelessResult firstReached(std::optional<double> mid, std::optional<double> later) {
+    ProjectDocument d; d.definition = AuthoringDefinition{};
+    const auto a = addLink(d, {{0, 0}, {100, 0}}, 1, 3.5);
+    const auto b = addLink(d, {{60, 20}, {160, 20}}, 1, 3.5);
+    const auto c = addLink(d, {{120, -10}, {220, -10}}, 1, 3.5);
+    const auto lane = [&](const std::string& l) { return fixture::detail::lane(d, l, 0); };
+    addConnector(d, {a, lane(a), mid}, {b, lane(b)});
+    addConnector(d, {a, lane(a), later}, {c, lane(c)});
+    return routelessChains(d.network, a, {});
+}
+}
+TEST(routeless, the_first_connector_reached_takes_every_vehicle) {
+    const auto r = firstReached(50.0, std::nullopt);
+    CHECK(r.issues.empty());
+    CHECK(r.chains.size() == 1);
+    CHECK(r.chains.at(0).share == 1);
+    CHECK(r.chains.at(0).laneChain.size() == 3); // lane, the mid-Link path, B's lane
+}
+TEST(routeless, connectors_reached_together_share_equally) {
+    // D44's end: a path within kRoutelessStubLength of it leaves together with one from the end.
+    const auto r = firstReached(100 - kRoutelessStubLength + 1, std::nullopt);
+    CHECK(r.chains.size() == 2);
+    for (const auto& c : r.chains) CHECK(c.share == 0.5);
 }

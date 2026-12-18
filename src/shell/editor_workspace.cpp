@@ -17,6 +17,7 @@
 #include "workspace_layout.hpp"
 #include "vehicle_color_dialog.hpp"
 #include "behaviour_lab_window.hpp"
+#include "about_dialog.hpp"
 #include "../project/demand_catalog.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
@@ -128,8 +129,11 @@ void EditorWindow::buildWorkspace() {
     floatView->setCheckable(true);
     connect(findChild<QDockWidget*>("editorCanvasDock"),&QDockWidget::topLevelChanged,floatView,&QAction::setChecked);
     action("editorShortcuts",QKeySequence::HelpContents,[this]{
-        QMessageBox::information(this,text("editorShortcuts"),text("editorKeyboardHelp")+"\n\n"+text("editorGestureHelp")+"\n\n"+text("editorRunStatusNote"));
+        QMessageBox box(QMessageBox::Information,text("editorShortcuts"),text("editorKeyboardHelp")+"\n\n"+text("editorGestureHelp")+"\n\n"+text("editorRunStatusNote"),QMessageBox::Ok,this);
+        box.setObjectName("editorShortcutsDialog");box.button(QMessageBox::Ok)->setText(text("editorClose")); // D782 L1
+        box.exec();
     });
+    action("editorAbout",QKeySequence(),[this]{showAboutDialog(this,[this](const char* key){return text(key);});}); // D844
     const auto menu=[&](const char* key,std::initializer_list<const char*> entries){
         auto* m=menuBar()->addMenu(QString());m->setObjectName(key);texts_[key]=m;
         for(const auto* entry:entries){if(!*entry)m->addSeparator();else m->addAction(actions_.at(entry));}
@@ -179,7 +183,7 @@ void EditorWindow::buildWorkspace() {
     menu("editorViewMenu",{"editorFit","editorSnap","editorToggleBackground","editorToggleWireframe","editorVehicleColors","","editorNetworkObjects","editorPaletteIconsOnly","editorInspector","editorObjects","editorHistory","","editorFocusCanvas","editorFloatCanvas","editorResetLayout"});
     menu("editorMapMenu",{"editorMapSettings","editorMapGoTo","editorMapRetry","editorToggleMap","editorRemoveMap"});
     menu("editorSimulationMenu",{"editorRun","editorStep","editorReset","editorRunSettings","editorRecheck","","editorBehaviourLab","","editorRunSeeds","editorCancelSeeds","","editorExportResults","editorCopyResults"});
-    menu("editorHelpMenu",{"editorCommandPalette","editorShortcuts","","editorAutomationEnable","editorAutomationEndpoint","editorAutomationDisable"});
+    menu("editorHelpMenu",{"editorCommandPalette","editorShortcuts","","editorAutomationEnable","editorAutomationEndpoint","editorAutomationDisable","","editorAbout"});
     auto* layouts=findChild<QMenu*>("editorViewMenu")->addMenu(QString());texts_["editorWorkspaceMenu"]=layouts;
     auto* presets=new QActionGroup(this);int preset=0;
     for(const auto* key:{"editorWorkspaceDrawing","editorWorkspaceTables","editorWorkspaceResults"}) {

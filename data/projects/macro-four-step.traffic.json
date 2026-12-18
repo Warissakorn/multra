@@ -49,6 +49,7 @@
   "definition": {
     "behaviours": [
       {
+        "acceptedDecelerationTrailingVehicle": 1.0,
         "additiveSafetyDistance": 2.0,
         "amberDeceleration": 3.0,
         "followingTime": 1.5,
@@ -56,6 +57,7 @@
         "maxDecelerationCooperativeBraking": 3.0,
         "model": "prototype",
         "multiplicativeSafetyDistance": 3.0,
+        "speedGainEagerness": 1.0,
         "speedThreshold": 0.2,
         "standstillDistance": 2.0
       }
@@ -3566,7 +3568,7 @@
     }
   ],
   "revision": 0,
-  "schemaVersion": 73,
+  "schemaVersion": 90,
   "studyPeriods": [
     {
       "end": 28800.0,

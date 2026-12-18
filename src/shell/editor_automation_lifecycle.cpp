@@ -55,10 +55,11 @@ void EditorWindow::disableAutomation() {
 QString EditorWindow::automationEndpoint() const {return automationHost_->endpoint;}
 void EditorWindow::buildAutomationActions() {
     action("editorAutomationEnable",{},[this]{
-        bool accepted{};
-        const auto endpoint=QInputDialog::getText(this,text("editorAutomationEnable"),
-            text("editorAutomationEndpointPrompt"),QLineEdit::Normal,"multra-ai",&accepted);
-        if(!accepted)return;
+        QInputDialog ask(this);ask.setObjectName("editorAutomationEndpointDialog");ask.setWindowTitle(text("editorAutomationEnable"));
+        ask.setLabelText(text("editorAutomationEndpointPrompt"));ask.setTextValue("multra-ai");
+        ask.setOkButtonText(text("editorConfirm"));ask.setCancelButtonText(text("editorCancel")); // D782 L1
+        if(ask.exec()!=QDialog::Accepted)return;
+        const QString endpoint=ask.textValue();
         QString error;
         if(!enableAutomation(endpoint,&error))
             statusBar()->showMessage(text("editorAutomationFailed").arg(error),15000);

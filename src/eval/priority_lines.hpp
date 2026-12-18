@@ -52,7 +52,7 @@ private:
     const Scenario* bound_{}; // compared only, never read after the run
     std::vector<Zone> zones_;
     std::map<std::uint64_t, Position> previous_;
-    std::set<std::tuple<std::uint64_t, std::size_t, int>> done_; // (vehicle, zone, role) already passed
+    std::set<std::tuple<std::uint64_t, std::size_t, int, int>> done_; // (vehicle, zone, role, pass) passed; D827: a lap's pass
     std::map<std::pair<std::uint64_t, std::size_t>, double> queuedSince_; // (vehicle, zone) -> first stood
 };
 }

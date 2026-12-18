@@ -134,6 +134,15 @@ struct AutomaticConflict {
     bool operator==(const AutomaticConflict&) const = default;
 };
 std::vector<AutomaticConflict> automaticConflicts(const Network&);
+// D791: an overlap no longer than this on BOTH paths is not offered as a conflict area, automatically
+// or by Add crossing areas. PTV Vissim 2021 help, "Using conflict areas": conflict areas are not
+// inserted "If the overlapping is less than or equal to 0.5 m". Vissim does not say what it measures;
+// MULTRA measures length along each path, so a long thin strip (where a motorcycle may still meet
+// traffic, M3.8) is kept. Authored areas are never filtered; one this short gets an advisory.
+inline constexpr double kMinConflictOverlap = 0.5; // m
+inline bool belowConflictMinimum(double firstLength, double secondLength) {
+    return firstLength <= kMinConflictOverlap && secondLength <= kMinConflictOverlap;
+}
 
 // Derived UI groups: one connected place of a pair of road objects. Lane pairs and their
 // reservations remain separate. Mixed authored/passive and crossing/merge/branching members share one selectable group.

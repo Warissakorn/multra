@@ -1,3 +1,5 @@
+#include "route_ties.hpp"
+#include "laps.hpp"
 #include "missed_exit.hpp"
 #include "diffusion.hpp"
 #include "line_stop.hpp"
@@ -16,10 +18,12 @@
 #include "speed_control.hpp"
 #include "speed_decision.hpp"
 #include "speed_area.hpp"
+#include "speed_gain.hpp"
 #include "red_running.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <map>
 #include <set>
 
@@ -210,6 +214,13 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         if (parts.empty()) continue;
         const auto p = "routes[" + std::to_string(r) + "]";
         const auto incidence = zoneIncidence(s, parts);
+        // D831: a lap route's jump (every choice its own route, landing behind) takes every vehicle back a lap,
+        // so nobody reaches a meeting past it, and nobody is removed at the end it would run into.
+        double wall = std::numeric_limits<double>::infinity();
+        for (const auto& d : s.routeDecisions)
+            if (d.fromRouteId == s.routes[r].id && !d.choices.empty() &&
+                std::all_of(d.choices.begin(), d.choices.end(), [&](const auto& c) { return c.routeId == d.fromRouteId && c.toAt && *c.toAt < d.at; }))
+                wall = std::min(wall, d.at);
         for (const auto& m : incidence)
             for (const auto& j : incidence)
                 if (m.role == ZoneRole::minor && j.role == ZoneRole::major &&
@@ -218,7 +229,8 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
             const auto zone = "conflictZones[" + std::to_string(rz.zoneIndex) + "] " + p;
             // The route must run on past the area far enough to carry the longest vehicle's rear
             // out of it, or removal at the route's end would drop a tail still inside (A12).
-            if (start - rz.exitAt < longest) add("CONFLICT_SINK_TOO_CLOSE", zone);
+            if (start - rz.exitAt < longest && (rz.role == ZoneRole::minor ? rz.waitAt : rz.entryAt) < wall)
+                add("CONFLICT_SINK_TOO_CLOSE", zone);
             if (rz.role != ZoneRole::minor) continue;
             // Meeting a minor chain part way, or starting past its line, enters without asking.
             if (rz.joinsInside) add("CONFLICT_ROUTE_JOINS_INSIDE", zone);
@@ -267,7 +279,6 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         const auto& ids = s.routes[i].segmentIds;
         const auto p = "routes[" + std::to_string(i) + "].segmentIds";
         if (ids.empty()) add("EMPTY_ROUTE", p);
-        if (std::set<std::string>(ids.begin(), ids.end()).size() != ids.size()) add("UNSUPPORTED_ROUTE_CYCLE", p);
         double routeLength = 0;
         for (std::size_t j = 0; j < ids.size(); ++j) {
             const auto segment = segments.find(ids[j]);
@@ -297,6 +308,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
             for (auto& issue : lateralParameterIssues(b.lateral, p)) issues.push_back(std::move(issue)); // M3.7
             for (auto& issue : curveParameterIssues(b, p)) issues.push_back(std::move(issue)); // M3.6
             for (auto& issue : kerbParameterIssues(b, p)) issues.push_back(std::move(issue)); // M3.4 (D215)
+            for (auto& issue : speedGainIssues(b, p)) issues.push_back(std::move(issue)); // D815
             for (auto& issue : commitmentParameterIssues(b, p)) issues.push_back(std::move(issue)); // B-2 (D219)
             for (auto& issue : stopDwellIssues(b, p)) issues.push_back(std::move(issue)); // B-8 (D231)
             spreadIssues(b, p, issues); // B-4 (D236)
@@ -340,9 +352,10 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
             number(*b.discretionaryLaneChangeHoldTime, p + ".discretionaryLaneChangeHoldTime");
         if (b.discretionaryLaneChangeThreshold && !b.acceptedDecelerationTrailingVehicle)
             add("INCOMPLETE_DISCRETIONARY_BEHAVIOUR", p + ".acceptedDecelerationTrailingVehicle");
-        if (!b.discretionaryLaneChangeThreshold && b.acceptedDecelerationTrailingVehicle)
+        if (!b.discretionaryLaneChangeThreshold && !b.speedGainEagerness && b.acceptedDecelerationTrailingVehicle)
             add("INCOMPLETE_DISCRETIONARY_BEHAVIOUR", p + ".discretionaryLaneChangeThreshold");
         for (auto& issue : kerbParameterIssues(b, p)) issues.push_back(std::move(issue)); // M3.4 (D215)
+        for (auto& issue : speedGainIssues(b, p)) issues.push_back(std::move(issue)); // OVERTAKING_INCENTIVE §2 (D815)
     }
     for (std::size_t i = 0; i < s.vehicleTypes.size(); ++i) {
         const auto& t = s.vehicleTypes[i];
@@ -444,6 +457,8 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     // M3.2.8b: compiled lateral spans and dead ends, once the routes they name are known good.
     if (routes.size() == s.routes.size())
         for (auto& issue : laneChangeIssues(s)) issues.push_back(std::move(issue));
+    for (auto& issue : routeTieIssues(s)) issues.push_back(std::move(issue)); // D823
+    for (auto& issue : lapRouteIssues(s)) issues.push_back(std::move(issue)); // D824
     for(auto& issue:routingIssues(s))issues.push_back(std::move(issue));
     validateParkingLots(s, issues); // M8.4a
     for (auto& issue : lateralScenarioIssues(s)) issues.push_back(std::move(issue)); // M3.7, D187

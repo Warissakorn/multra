@@ -1,0 +1,107 @@
+[
+ {
+  "name": "overtaking",
+  "project": "data/projects/lane-change-lab.traffic.json",
+  "seed": 42,
+  "zoom": [
+   520,
+   0,
+   3.5
+  ],
+  "warmup": 1200,
+  "frames": 90,
+  "every": 3,
+  "crop": [
+   222,
+   462,
+   1104,
+   592
+  ],
+  "width": 800,
+  "ms": 100
+ },
+ {
+  "name": "lane-drop",
+  "project": "data/projects/lane-change-lab.traffic.json",
+  "seed": 42,
+  "zoom": [
+   300,
+   -120,
+   3.5
+  ],
+  "warmup": 1200,
+  "frames": 90,
+  "every": 3,
+  "crop": [
+   222,
+   462,
+   1104,
+   592
+  ],
+  "width": 800,
+  "ms": 100
+ },
+ {
+  "name": "signal-junction",
+  "project": "data/projects/four-leg-signalised.traffic.json",
+  "seed": 42,
+  "zoom": [
+   0,
+   0,
+   3.4
+  ],
+  "warmup": 600,
+  "frames": 110,
+  "every": 5,
+  "crop": [
+   222,
+   302,
+   1104,
+   752
+  ],
+  "width": 720,
+  "ms": 100
+ },
+ {
+  "name": "motorcycles",
+  "project": "data/projects/motorcycle-lab.traffic.json",
+  "seed": 42,
+  "zoom": [
+   330,
+   0,
+   5
+  ],
+  "warmup": 1200,
+  "frames": 90,
+  "every": 3,
+  "crop": [
+   222,
+   467,
+   1104,
+   587
+  ],
+  "width": 800,
+  "ms": 100
+ },
+ {
+  "name": "priority-junction",
+  "project": "data/projects/t-junction-priority.traffic.json",
+  "seed": 42,
+  "zoom": [
+   0,
+   -15,
+   4.5
+  ],
+  "warmup": 1200,
+  "frames": 100,
+  "every": 3,
+  "crop": [
+   222,
+   417,
+   1104,
+   672
+  ],
+  "width": 800,
+  "ms": 100
+ }
+]

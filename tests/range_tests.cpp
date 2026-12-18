@@ -53,7 +53,7 @@ TEST(ranges, a_route_survives_narrowing_while_a_duplicate_and_a_delete_stay_atom
     CHECK(h.document().definition->routes.size()==1);
     CHECK(h.document().definition->inputs.size()==1);
     CHECK(h.document().definition->routes.front().segmentIds==std::vector<std::string>({"a",id,"b"}));
-    CHECK(routeLaneChains(h.document().network,{"a",id,"b"}).size()==2);
+    CHECK(routeLaneChains(h.document().network,{"a",id,"b"}).size()==3); // D794: two that connect, plus b's third lane vehicles move onto
     // The third lane is free of the Connector now, so the Link can lose it too -- an edit the
     // route used to block. A lane a CONNECTOR still uses is a different question, guarded above.
     h.execute("shrink",[](auto& m){changeLanes(m,"a",{3,4});});

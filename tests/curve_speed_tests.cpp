@@ -35,7 +35,7 @@ Turn turn(std::optional<double> key, Point end = {15, 15}, bool straight = false
     t.connector = addConnector(d, {t.in, lane(t.in)}, {t.out, lane(t.out)});
     const auto route = putRoute(d, {"route", {t.in, t.connector, t.out}}); changeRunSettings(d, 60, .1);
     auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.curveLateralAcceleration = key; }
+    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); b.curveLateralAcceleration = key; }
     putDemandCatalog(d, catalog);
     putInput(d, {"in", route, "car", 600, 0, 60});
     validateDocument(d);

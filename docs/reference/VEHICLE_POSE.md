@@ -76,11 +76,13 @@ route point `Q(toDistance + x - x0)`:
 f = clamp((x - x0) / L, 0, 1)
 w = 10*f^3 - 15*f^4 + 6*f^5
 F(x) = (1-w)*G(x) + w*Q(x)
-L = 3 * max(speedBeforeChange, 5) metres
+L = 6.28 * max(speedBeforeChange, 5) metres
 ```
 
-The three-second nominal duration and 5 m/s floor are display assumptions inherited
-from D102, not calibrated driver parameters. Actual duration varies with travelled
+The nominal duration is 6.28 s (D834, owner's choice): the mean of single lane changes
+in NHTSA DOT HS 809 702 (Lee, Olsen and Wierwille 2004), from the first lateral movement to
+settled, on interstates and highways ([evidence](../evidence/lane-change-time-sources.md)).
+It was 3 s before. The 5 m/s floor stays a display assumption from D102 (owner kept it, D834). Actual duration varies with travelled
 distance: stopped vehicles hold position and heading. Endpoint blend derivatives
 vanish; a second change composes with the ongoing guide, preserving its position and
 initial tangent. An exhausted source route extends along its end tangent for display.

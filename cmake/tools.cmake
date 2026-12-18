@@ -94,6 +94,10 @@ target_precompile_headers(multra-weaving-sweep REUSE_FROM multra-four-leg-fixtur
 add_executable(multra-macro-example tools/macro_example.cpp)
 target_link_libraries(multra-macro-example PRIVATE multra_commands multra_options)
 target_precompile_headers(multra-macro-example REUSE_FROM multra-four-leg-fixture)
+# D784: the study-area example (Results -> Cross-level -> Consistency), regenerated from tools/study_area_example_network.hpp.
+add_executable(multra-study-area-example tools/study_area_example.cpp)
+target_link_libraries(multra-study-area-example PRIVATE multra_commands multra_options)
+target_precompile_headers(multra-study-area-example REUSE_FROM multra-four-leg-fixture)
 # D500: the Node analysis example (LOS and the HCM table), regenerated from tools/node_example_network.hpp.
 add_executable(multra-node-example tools/node_example.cpp)
 target_link_libraries(multra-node-example PRIVATE multra_commands multra_options)
@@ -102,3 +106,7 @@ target_precompile_headers(multra-node-example REUSE_FROM multra-four-leg-fixture
 add_executable(multra-lateral-fixture tools/lateral_lab_fixture.cpp)
 target_link_libraries(multra-lateral-fixture PRIVATE multra_commands multra_options)
 target_precompile_headers(multra-lateral-fixture REUSE_FROM multra-four-leg-fixture)
+# D751: the motorcycle lab, regenerated from tools/motorcycle_lab_network.hpp (it reads data/ for the catalogs).
+add_executable(multra-motorcycle-fixture tools/motorcycle_lab_fixture.cpp)
+target_link_libraries(multra-motorcycle-fixture PRIVATE multra_commands multra_options)
+target_precompile_headers(multra-motorcycle-fixture REUSE_FROM multra-four-leg-fixture)

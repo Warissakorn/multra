@@ -55,21 +55,22 @@ std::vector<RouteZone> zoneIncidence(const Scenario& scenario, const std::vector
         for (const auto role : {ZoneRole::major, ZoneRole::minor}) {
             const auto& zone = scenario.conflictZones[z];
             const auto& chain = sideOf(zone, role).segmentIds;
-            std::size_t p = 0, k = 0;
-            for (; p < parts.size(); ++p) {
+            // D827: every meeting, so a lap route (and a circuit's copies) meets the area on every pass.
+            for (std::size_t p = 0; p < parts.size(); ++p) {
                 const auto at = std::find(chain.begin(), chain.end(), parts[p].segmentId);
-                if (at != chain.end()) { k = static_cast<std::size_t>(at - chain.begin()); break; }
+                if (at == chain.end()) continue;
+                const auto k = static_cast<std::size_t>(at - chain.begin());
+                const auto& side = sideOf(zone, role);
+                RouteZone rz{z, role, k == 0 ? parts[p].start + side.entry : parts[p].start, 0, 0, 0, k > 0};
+                // Follow the chain for as long as the route does; turning off frees the area there.
+                std::size_t q = p, c = k;
+                while (q + 1 < parts.size() && c + 1 < chain.size() && parts[q + 1].segmentId == chain[c + 1]) { ++q; ++c; }
+                rz.exitAt = c + 1 == chain.size() ? parts[q].start + side.exit : parts[q].start + parts[q].length;
+                rz.waitAt = parts[p].start + zone.waitPosition;
+                rz.clearAt = rz.exitAt;
+                result.push_back(rz);
+                p = q;
             }
-            if (p == parts.size()) continue;
-            const auto& side = sideOf(zone, role);
-            RouteZone rz{z, role, k == 0 ? parts[p].start + side.entry : parts[p].start, 0, 0, 0, k > 0};
-            // Follow the chain for as long as the route does; turning off frees the area there.
-            std::size_t q = p, c = k;
-            while (q + 1 < parts.size() && c + 1 < chain.size() && parts[q + 1].segmentId == chain[c + 1]) { ++q; ++c; }
-            rz.exitAt = c + 1 == chain.size() ? parts[q].start + side.exit : parts[q].start + parts[q].length;
-            rz.waitAt = parts[p].start + zone.waitPosition;
-            rz.clearAt = rz.exitAt;
-            result.push_back(rz);
         }
     // Chain the minor zones with nowhere to wait between them, in the order the route meets them.
     const double room = waitingRoom(scenario);

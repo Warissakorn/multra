@@ -78,7 +78,7 @@ TEST(startup, su7_windows_depend_on_the_seed_and_the_vehicle_only) {
 TEST(startup, su1_su2_the_keys_round_trip_at_81_and_are_refused_otherwise) {
     std::ifstream file(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json j0; file >> j0;
     auto d = parseDocument(j0);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     CHECK(documentJson(d)["schemaVersion"] < 81);
     d.definition->behaviours[0].inattentionDuration = 1; d.definition->behaviours[0].inattentionProbability = 0.05;
     d.definition->vehicleTypes[0].accelerationCurve = {{0, std::min(3.5, d.definition->vehicleTypes[0].maxAcceleration)}, {22.2, 1}};

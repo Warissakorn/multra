@@ -39,7 +39,16 @@ inline multra::LoadedScenario demo() {
     // placements use slot 0 as car and the frozen trajectories describe those two types.
     // Tests of the installed catalog loadScenario directly so additions remain covered.
     std::erase_if(loaded.scenario.vehicleTypes, [](const auto& type) { return type.id != "car" && type.id != "heavy-vehicle"; });
+    // Likewise its behaviour keeps no lane change by choice: the shipped default's LC2013 keys (D841) are
+    // cleared, so a fixture states its own incentive. lanelab tests the shipped default as it is.
+    for (auto& b : loaded.scenario.behaviours) { b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); }
     return loaded;
+}
+// A captured catalog as before D841: without the shipped default's LC2013 keys, for fixtures that test what
+// an owned behaviour with no lane change by choice saves as (schema versions, other keys' rows).
+template<class Catalog> Catalog withoutOvertaking(Catalog catalog) {
+    for (auto& b : catalog.behaviours) { b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); }
+    return catalog;
 }
 inline multra::Scenario straight() {
     const auto source = demo().scenario;

@@ -68,6 +68,10 @@ void EditorWindow::recheck() {
         for (const auto& g : conflictGroups(n,automatic))
             if (std::any_of(g.automaticKeys.begin(),g.automaticKeys.end(),[&](const auto& key){ return passive.contains(key); }))
                 diagnostics_.push_back({"UNPROTECTED_CROSSING",g.key,g.firstOwner+" \u00d7 "+g.secondOwner,g.firstOwner,DiagnosticSeverity::advisory});
+        // D791: an authored area shorter than the automatic minimum on both paths is kept, and named.
+        for (const auto& area : n.rightOfWay.conflictAreas)
+            if (area.kind==ConflictKind::crossing && belowConflictMinimum(area.first.exitStation-area.first.entryStation,area.second.exitStation-area.second.entryStation))
+                diagnostics_.push_back({"CONFLICT_BELOW_MINIMUM",area.id,area.name.empty()?area.id:area.name,{},DiagnosticSeverity::advisory});
     } else diagnostics_.clear();
     readiness_.clear();
     for (auto& r : readiness(history_.document(),data_,level,readinessPeriod_->currentData().toString().toStdString(),&sources))

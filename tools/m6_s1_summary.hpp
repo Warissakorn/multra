@@ -114,6 +114,36 @@ inline Ranks byRank(const std::vector<Cycle>& cycles, const std::vector<std::uin
     return result;
 }
 
+// §8, S1-g (D742): per usable cycle H_c = mean of h[4..12] and L_c = h[1] + h[2] + h[3] - 3 H_c; per seed
+// s = 3600 / mean H_c and L = mean L_c; then over seeds.
+struct RankFour {
+    Saturation flow;
+    Figure lostTime;
+};
+inline RankFour rankFour(const std::vector<Cycle>& cycles, const std::vector<std::uint32_t>& seeds) {
+    RankFour result;
+    std::vector<double> flows, losts;
+    for (const auto seed : seeds) {
+        double headway = 0, lost = 0; std::size_t n = 0;
+        for (const auto& c : cycles) {
+            if (c.seed != seed || !usable(c)) continue;
+            const auto h = [&](std::size_t r) { return c.times[r] - (r == 0 ? c.go : c.times[r - 1]); };
+            double sum = 0;
+            for (std::size_t r = 3; r < kRanks; ++r) sum += h(r);
+            const double mean = sum / static_cast<double>(kRanks - 3);
+            headway += mean; lost += h(0) + h(1) + h(2) - 3 * mean; ++n;
+        }
+        result.flow.usableCycles += n;
+        if (n == 0) { result.flow.seedsWithoutCycles.push_back(seed); continue; }
+        result.flow.bySeed[seed] = 3600 / (headway / static_cast<double>(n));
+        flows.push_back(result.flow.bySeed[seed]);
+        losts.push_back(lost / static_cast<double>(n));
+    }
+    result.flow.flow = figure(flows);
+    result.lostTime = figure(losts);
+    return result;
+}
+
 // [AkcBes02] Eq. 7: n_s(t) = (q_n/3600)[(t - t_r) - (1 - e^{-m_q (t - t_r)})/m_q]. Returns the t at
 // which n_s(t) = k, by bisection on [t_r, t_r + 200] to 1e-9 s.
 inline double akcelikTime(double k, double qn = 2086, double mq = .369, double tr = 0) {
@@ -159,6 +189,9 @@ inline Json summaryJson(const std::vector<Cycle>& cycles, const std::vector<std:
     const auto r = byRank(cycles, seeds);
     Json bySeed = Json::object();
     for (const auto& [seed, flow] : s.bySeed) bySeed[std::to_string(seed)] = flow;
+    const auto g = rankFour(cycles, seeds);
+    Json bySeedG = Json::object();
+    for (const auto& [seed, flow] : g.flow.bySeed) bySeedG[std::to_string(seed)] = flow;
     Json ranks = Json::array();
     for (std::size_t k = 0; k < kRanks; ++k) {
         const bool banded = k >= 1 && k <= 8;
@@ -174,6 +207,10 @@ inline Json summaryJson(const std::vector<Cycle>& cycles, const std::vector<std:
                  {"verdict", verdictName(verdict(s.flow.mean, 1900))}, {"zegeer86", 1875}}},
         {"s1f", {{"figure", figureJson(s.flow)}, {"reference", 2083},
                  {"verdict", verdictName(verdict(s.flow.mean, 2083))}}},
-        {"s1d", {{"usableCycles", r.usableCycles}, {"available", r.available}, {"ranks", ranks}}}};
+        {"s1d", {{"usableCycles", r.usableCycles}, {"available", r.available}, {"ranks", ranks}}},
+        {"s1g", {{"figure", figureJson(g.flow.flow)}, {"bySeed", bySeedG}, {"reference", 1773}, {"status", "shown"},
+                 {"verdict", verdictName(verdict(g.flow.flow.mean, 1773))},
+                 {"lostTime", {{"figure", figureJson(g.lostTime)}, {"reference", 1.79}}},
+                 {"source", "AbdelRahim11 Tables 4-5; ranks 4-12, front crossing (M6_S1_RUN 8, D742)"}}}};
 }
 }

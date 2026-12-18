@@ -89,7 +89,7 @@ TEST(lanechange, without_missed_exit_after_or_an_onward_route_the_vehicle_keeps_
 TEST(lanechange, missed_exit_after_round_trips_at_schema_78_and_reaches_the_run) { // D581
     std::ifstream file(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json j0; file >> j0;
     auto d = parseDocument(j0);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     const auto owned = documentJson(d);
     CHECK(owned["schemaVersion"] < 78);
     d.definition->behaviours[0].missedExitAfter = 120;

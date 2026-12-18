@@ -83,7 +83,7 @@ QJsonObject EditorWindow::automationRequest(const QJsonObject& request) {
             throw CommandError("INVALID_PARAMS","includeSelection must be a boolean");
         static const QStringList commands{"capabilities","status","document.get","document.patch","document.schema","document.validate",
             "file.open","file.save","file.new","app.quit","recovery.list","recovery.restore","recovery.discard","map.get","map.set","map.remove","map.status","map.retry","connector.suggest","history.undo","history.redo","simulation.start","simulation.pause",
-            "simulation.step","simulation.reset","simulation.run","simulation.cancel","results.get","results.export","view.fit","view.select","view.screenshot"};
+            "simulation.step","simulation.reset","simulation.run","simulation.cancel","results.get","results.export","view.fit","view.zoom","view.select","view.screenshot"};
         if(!commands.contains(command))throw CommandError("UNKNOWN_COMMAND","Unknown automation command");
         const bool read=command=="capabilities" || command=="status" || command=="document.get" || command=="results.get" || command=="recovery.list" || command=="map.get" || command=="map.status" || command=="connector.suggest" || command=="document.schema" || command=="document.validate";
         if(!read) {
@@ -128,6 +128,7 @@ QJsonObject EditorWindow::automationRequest(const QJsonObject& request) {
                     {"simulation.pause",QJsonObject{{"runId","optional current run ID; pauses/cancels run-until"}}},
                     {"simulation.step",QJsonObject{{"steps",QString("optional integer 1..%1; default 1").arg(maxStepCount)},{"runId","optional current run ID"}}},
                     {"simulation.reset",QJsonObject{{"seed","optional unsigned 32-bit decimal string"}}},
+                    {"view.zoom",QJsonObject{{"x","required network x (m)"},{"y","required network y (m)"},{"pixelsPerMetre","required scale, 0 < s <= 100"}}},
                     {"view.select",QJsonObject{{"ids","required array of selectable object ID strings"}}},
                     {"view.screenshot",QJsonObject{{"path","required PNG destination string"}}},
                     {"results.get",QJsonObject{{"runId","optional current single-run ID; stale IDs are rejected"}}},
@@ -250,6 +251,13 @@ QJsonObject EditorWindow::automationRequest(const QJsonObject& request) {
                 result={{"path",path},{"report","movements"},{"source","single"},{"run",automationRunState()},{"validated",false}};
             } else exportResults(path);
         } else if(command=="view.fit")canvas_->fitNetwork();
+        else if(command=="view.zoom") { // D845: a close-up for a screenshot
+            const auto x=params.value("x"),y=params.value("y"),s=params.value("pixelsPerMetre");
+            if(!x.isDouble()||!y.isDouble()||!s.isDouble()||!std::isfinite(x.toDouble())||!std::isfinite(y.toDouble())
+               ||!(s.toDouble()>0&&s.toDouble()<=100))
+                throw CommandError("INVALID_PARAMS","view.zoom needs finite x and y (m) and 0 < pixelsPerMetre <= 100");
+            canvas_->look({x.toDouble(),y.toDouble()},s.toDouble());
+        }
         else if(command=="view.select") {
             if(!params.value("ids").isArray())throw CommandError("INVALID_PARAMS","ids must be an array of object IDs");
             std::vector<std::string> ids;

@@ -90,7 +90,7 @@ LaneChangePath::LaneChangePath(const Scenario& scenario,const Vehicle& vehicle,
         // its derivative, rather than resetting to the centre of the engine lane.
         for(std::size_t i=0;i<trace_.size() && starts[i]<=travel;++i) {
             const auto& c=trace_[i];
-            const double f=std::clamp((travel-starts[i])/(3*std::max(c.speed,5.)),0.,1.);
+            const double f=std::clamp((travel-starts[i])/(kDisplayLaneChangeSeconds*std::max(c.speed,5.)),0.,1.);
             const double w=f*f*f*(10+f*(-15+6*f)); // quintic, zero first/second endpoint derivatives
             const auto q=pointAt(routes.at(targets[i]),c.toDistance+travel-starts[i],geometry,equations);
             p={p.x+w*(q.x-p.x),p.y+w*(q.y-p.y)};
@@ -114,7 +114,7 @@ LaneChangePath::LaneChangePath(const Scenario& scenario,const Vehicle& vehicle,
     splitRoute(trace_.front().fromRoute,trace_.front().fromDistance);
     for(std::size_t i=0;i<trace_.size();++i) {
         splitRoute(targets[i],trace_[i].toDistance-starts[i]);
-        breaks.push_back(starts[i]);breaks.push_back(starts[i]+3*std::max(trace_[i].speed,5.));
+        breaks.push_back(starts[i]);breaks.push_back(starts[i]+kDisplayLaneChangeSeconds*std::max(trace_[i].speed,5.));
     }
     std::erase_if(breaks,[&](double x){return x<0 || x>end;});
     std::sort(breaks.begin(),breaks.end());

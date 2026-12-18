@@ -1,6 +1,7 @@
 #include "demand_paths.hpp"
 #include "../core/text.hpp"
 #include "document.hpp"
+#include "behaviour_lane_sharing.hpp"
 #include "../core/w74.hpp"
 #include "../core/w99.hpp"
 #include "../core/perception.hpp"
@@ -168,6 +169,7 @@ Json definitionJson(const AuthoringDefinition& d) {
                 }
             for (const auto& key : lateralParameterKeys()) // M3.7 (D187)
                 if (const auto& v = b.lateral.*key.member) item[key.name] = *v;
+            writeLaneSharing(b.lateral.sharing, item); // M3.8 (D748)
             if (b.curveLateralAcceleration) item["curveLateralAcceleration"] = *b.curveLateralAcceleration; // M3.6 (D212)
             if (b.kerbLaneBias) item["kerbLaneBias"] = *b.kerbLaneBias; // M3.4 (D215)
             if (b.commitmentDeceleration) item["commitmentDeceleration"] = *b.commitmentDeceleration; // B-2 (D219)
@@ -180,6 +182,9 @@ Json definitionJson(const AuthoringDefinition& d) {
             if (b.missedExitAfter) item["missedExitAfter"] = *b.missedExitAfter; // D581
             if (b.diffusionTime) item["diffusionTime"] = *b.diffusionTime; // D613
             if (b.lineSetback) item["lineSetback"] = *b.lineSetback; // D670
+            for (const auto& [key, value] : {std::pair{"speedGainEagerness", &b.speedGainEagerness}, {"kerbEagerness", &b.kerbEagerness}, // D815
+                     {"speedGainKerbFactor", &b.speedGainKerbFactor}, {"speedGainRemainTime", &b.speedGainRemainTime}})
+                if (*value) item[key] = **value;
             for (const auto& [key, value] : {std::pair{"yieldTime", &b.yieldTime}, {"yieldTimeDeviation", &b.yieldTimeDeviation}, // D618
                      {"yieldTimeMinimum", &b.yieldTimeMinimum}, {"yieldTimeMaximum", &b.yieldTimeMaximum}, {"impatience", &b.impatience}, {"timeToImpatience", &b.timeToImpatience}})
                 if (*value) item[key] = **value;
@@ -431,7 +436,9 @@ void validateAuthoredDemand(const ProjectDocument& d) {
     auto issues = validateScenario(buildScenario(d.network,walks.sections(),checked));
     // Authoring supports topology beyond M0. Catalog references are checked on Run.
     std::erase_if(issues,[&](const auto& i) {
-        return i.code=="EMPTY_NETWORK" || i.code.rfind("UNSUPPORTED_",0)==0 ||
+        // D791: a compiled conflict zone the core finds out of range is a draft problem the Problems
+        // panel names and Run refuses (M3 contract); it must not refuse every unrelated edit.
+        return i.code=="EMPTY_NETWORK" || i.code.rfind("UNSUPPORTED_",0)==0 || i.path.rfind("conflictZones",0)==0 ||
             (i.code=="UNKNOWN_VEHICLE_TYPE" && d.definition->externalVehicleTypes) ||
             (i.code=="UNKNOWN_BEHAVIOUR" && d.definition->externalBehaviours);
     });

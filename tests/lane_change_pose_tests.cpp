@@ -14,6 +14,8 @@ Scenario scenario() {
 }
 const std::map<std::string,std::vector<Point>> geometry{{"a",{{0,0},{100,0}}},
     {"b",{{0,3.5},{100,3.5}}},{"c",{{0,7},{100,7}}}};
+// The blend of a change at 10 m/s (above the 5 m/s floor).
+const double L=kDisplayLaneChangeSeconds*10;
 Vehicle changer(){Vehicle v;v.routeIndex=1;v.distance=20;v.speed=10;v.laneChangeTrace={{0,1,20,20,10}};return v;}
 AxleVehiclePose at(const LaneChangePath& path,Vehicle v,double distance) {
     v.distance=distance;const auto p=path.pose(v);require(p.has_value(),"Valid journey has no pose");return *p;
@@ -24,8 +26,8 @@ double reference(double travel,double lever) {
     if(!count)return 0;
     const double h=travel/count;
     const auto rate=[&](double x,double t) {
-        const double f=std::clamp(x/30.,0.,1.);
-        const double dy=3.5*30*f*f*(1-f)*(1-f)/30;
+        const double f=std::clamp(x/L,0.,1.);
+        const double dy=3.5*30*f*f*(1-f)*(1-f)/L;
         return (-std::sin(t)+dy*std::cos(t))/lever;
     };
     for(int i=0;i<count;++i) {
@@ -41,19 +43,21 @@ void analyticAndSlip() {
         s.vehicleTypes.front()=type;auto v=changer();const double lever=vehicleAxles(type).wheelbase+vehicleAxles(type).frontOverhang;
         LaneChangePath path(s,v,geometry,{}),fine(s,v,geometry,{},.01);
         near(at(path,v,20).front,{20,0});near(at(path,v,20).heading,{1,0});
-        for(double x:{1.,8.,15.,25.,30.,35.,60.}) {
-            const auto p=at(path,v,20+x);const double f=std::min(x/30.,1.);
+        for(double x:{1.,8.,15.,25.,30.,35.,60.,70.}) {
+            const auto p=at(path,v,20+x);const double f=std::min(x/L,1.);
             near(p.front,{20+x,3.5*f*f*f*(10+f*(-15+6*f))});
             require(std::abs(std::atan2(p.heading.y,p.heading.x)-reference(x,lever))<2e-5,"Heading differs from analytic no-slip guide");
             near(p.heading,at(fine,v,20+x).heading,2e-5);
             require(std::abs(std::hypot(p.frontAxle.x-p.rearAxle.x,p.frontAxle.y-p.rearAxle.y)-vehicleAxles(type).wheelbase)<1e-9,"Wheelbase changed");
             require(std::abs(std::hypot(p.front.x-p.rearBumper.x,p.front.y-p.rearBumper.y)-type.length)<1e-9,"Body length changed");
         }
+        // D834: 6.28 s at 10 m/s is 62.8 m, so the car is halfway across 31.4 m after the change starts.
+        require(std::abs(at(path,v,20+31.4).front.y-1.75)<1e-6,"Drawn lane change is not 6.28 s long");
         const double d=33.037,h=.001;const auto p=at(path,v,d),a=at(path,v,d-h),b=at(path,v,d+h);
         const Point velocity{(b.rearAxle.x-a.rearAxle.x)/(2*h),(b.rearAxle.y-a.rearAxle.y)/(2*h)};
         require(std::abs(-velocity.x*p.heading.y+velocity.y*p.heading.x)<.001,"Rear slips sideways on lane change");
-        require(at(path,v,50).heading.y>.01,"Setup: heading must still settle after the front reaches its lane");
-        near(at(path,v,50-1e-6).heading,at(path,v,50+1e-6).heading,1e-6);
+        require(at(path,v,20+L).heading.y>1e-4,"Setup: heading must still settle after the front reaches its lane");
+        near(at(path,v,20+L-1e-6).heading,at(path,v,20+L+1e-6).heading,1e-6);
         v.speed=0;near(at(path,v,d).rearAxle,p.rearAxle,1e-12); // stopped, speed cannot rotate/slide body
         at(path,v,90);at(path,v,20);near(at(path,v,d).heading,p.heading,1e-12);
     }
@@ -66,7 +70,7 @@ void curvedJoin() {
         near(at(path,v,d).heading,at(fine,v,d).heading,1e-4);
     near(at(path,v,40-1e-6).front,at(path,v,40+1e-6).front,3e-6);
     near(at(path,v,40-1e-6).heading,at(path,v,40+1e-6).heading,1e-6);
-    near(at(path,v,60).front,{40,23.5});
+    near(at(path,v,30+L).front,{40,3.5+(30+L-40)}); // past the blend: on b, 40 m along then up
 }
 void sourceHeadingAndConnectorPaint() {
     auto s=scenario();auto v=changer();auto bent=geometry;
@@ -98,7 +102,7 @@ void overlappingAndMapping() {
     near(at(second,v,5).front,prior.front);near(at(second,v,5).heading,prior.heading,2e-5);
     near(at(second,v,5+1e-6).front,prior.front,2e-6);
     near(at(second,v,5+1e-6).heading,prior.heading,2e-5);
-    near(at(second,v,45).front,{68,7});
+    near(at(second,v,7+L).front,{30+L,7}); // past the second blend: on c, whose start is at x = 23
     require(!first.matches(v),"New change retained old cache key");
     v.laneChangeTrace[1].fromRoute=0;LaneChangePath bad(s,v,mapped,{});
     require(!bad.pose(v),"Inconsistent trace produced a pose");
@@ -120,7 +124,7 @@ void suffixRemapKeepsTheGuide() {
     v.routeIndex = 3; v.distance = 28; v.routeRemapTrace = {{1, 3, 28, 1}};
     LaneChangePath selected(s, v, g, {});
     near(at(selected, v, 28).front, prior.front); near(at(selected, v, 28).heading, prior.heading);
-    near(at(selected, v, 80).front, {60, 23.5});
+    near(at(selected, v, 25 + L).front, {60, 3.5 + (25 + L - 60)}); // past the blend: on the turn
     require(!before.matches(v), "Routing retained a stale guide cache");
     v.laneChangeTrace.push_back({3, 2, 30, 30, 10}); v.routeIndex = 2; v.distance = 30;
     LaneChangePath next(s, v, g, {});

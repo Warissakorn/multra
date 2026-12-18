@@ -5,6 +5,232 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D845)
+
+- **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
+- **Found:** [m6-s1g-run](evidence/m6-s1g-run.md) put S1-g's lost-time gap (0.35 against 1.79 s) mostly on the
+  front-against-rear crossing, citing rank 1's ≈2 s. By rear, rank 1's delay cancels between `h[1]` and `h[2]`, and
+  only rank 3's rear time stays.
+- **Bounded instead** (line speeds from the run, a 4.5 m car):
+  - lost time by rear is 0.72–0.95 s, still 47–60 % below 1.79 s, so the larger part is behaviour;
+  - `s` by rear is 1,876–1,895 veh/h (+5.8 to +6.9 %), so the shown gap can only widen.
+- **Also:**
+  - [m6-rerun](evidence/m6-rerun.md)'s reading of S2's rise near `x` 1 is marked not bisected (the start-up ranks
+    changed too);
+  - the 8.1 km/h is cited to its file.
+- **Unchanged:** no figure, verdict, code or contract.
+- **Owner:** asked how motorcycles behave (as small cars: one per lane, centred, the car's laws), then "เริ่ม M3.8".
+  **D745:** [MOTORCYCLES](reference/MOTORCYCLES.md), docs only:
+  - one rule: a filtering rider sets a lateral target beside a slow leader where its body fits clear by `dLat`, and
+    returns inside its lane when nothing is left to pass;
+  - lane sharing and forming at the line then follow from LATERAL §6–§7;
+  - behaviour keys `filterBelowSpeed` and `filterStartGap`, which need the lateral keys; rows BA288–BA296; no value;
+  - choices (keys on the behaviour, the side order, going ahead of M3.7.1) are OWNER_SITTING item 57.
+  - SIMULATION's stale "motorcycles are not offered" is corrected: the type ships as data (D333).
+- **Owner:** asked whether riders stay in the lane's centre (yes, every vehicle does today) and how SUMO does it
+  (sublane `latAlignment` per type, default centre; no filtering rule). Then "ตามแนะนำ" on item 57 (4). **D746:**
+  `desiredLateralPosition` (`kerb`, `centre`, `offside`, `any`) added to MOTORCYCLES §4–§6, rows BA297–BA299. Item 57
+  (1)–(3) stay open until confirmed.
+- **Owner:** "ตามแนะนำ" (item 57 (1)–(3)) with `/codebase-design`. **D747:** item 57 closed; slice 1's interface in
+  [MOTORCYCLES §11](reference/MOTORCYCLES.md#11-slice-1s-interface-d747): the keys inside `LateralParameters`, a core
+  `lane_sharing` module, a project JSON module, a `Kind::lateralPosition` row. Reading the dialog found it would drop
+  the keys on any edit (`keepShared` resets `lateral`), so the carry-through is in the slice and in BA289.
+- **Owner:** "ทำต่อเลย". **D748:** slice 1 implemented: the three keys at schema 89 (`lane_sharing` in core,
+  `behaviour_lane_sharing` in project, a `Kind::lateralPosition` schema row), the dialog carries them through an edit.
+  BA289 written failing first (6 of 8 on stubs; the dialog case without the carry-through), then 8 of 8 and the dialog
+  case pass; BA288 kept (`multra-cli 42` unchanged). [Evidence](evidence/lane-sharing-codec.md).
+- **Owner:** "ทำต่อเลย". **D749:** slice 2 implemented: §4 in the tick (`laneSharingTargets`), with a target that
+  lasts one tick, so the lane-change readers of `lateralTarget` are unchanged. BA290–BA299 were written failing first
+  (7 of 10 on a stub), then all pass; three mutations are caught. BA288 kept. Off-path Ir +0.0016 %. Switched on, the
+  six-vehicle BA290 scene costs +50 %, over §8's 10 % bar; the decision is open. [Evidence](evidence/lane-sharing-target.md).
+- **Owner:** "ตามแนะนำ". **D750:** the cost is accepted for now (read as option 1, said so) and measured again on
+  slice 3's lab.
+- **D751:** slice 3 implemented, read as the same "ตามแนะนำ":
+  - [MOTORCYCLE_LAB](reference/MOTORCYCLE_LAB.md): a shipped lab of three scenes (a two-lane signal queue, a 4.5 m
+    lane, kerb riding), the one project with §6 keys, all lab placeholders;
+  - the behaviour dialog's three fields, refusing on the validator's issue;
+  - BA300–BA303 failing first, then passing; BA288 names the lab as its one exception.
+- **D752:** the lab's clamps (39 and 31 at seed 42) led to two changes in §4, BA304–BA305:
+  - D208's lane-based test is skipped for a §4 target;
+  - §4's clear test reads the swept band.
+
+  Left: 15–74 and 6–17 clamps per 900 s seed in scenes 1–2. They come from LATERAL §6's speed-widened band, not
+  filtering (0–4 without the keys), and are stated in MOTORCYCLE_LAB §4. No overlap, no removal.
+- **The lab's cost** is +55.9 % (`stepSimulation` Ir), still over the bar, so sharing the bodies is its own slice
+  (D750). OWNER_SITTING item 58 is the Windows look. [Evidence](evidence/motorcycle-lab.md).
+- **D753** (`/codebase-design`, plan approved): one build of the bodies for §4 and `moveLaterally` measured at
+  −0.13 % (a first cut +8.6 %) and not kept, since each pass still scans every vehicle. The seam `moveSideways`
+  ships; event hashes identical.
+- **D754** ("ทำงานถัดไป"): slice 4 started. Minh, Sano and Matsumoto (2005) read in full: rider-with-rider spacing
+  only, no preset. OWNER_SITTING item 59 asks where values come from. [Evidence](evidence/motorcycle-sources.md).
+- **Owner:** "ตามแนะนำ" (item 59 (a)). **D755:** Wong, Lee and Chen (2016) read; the 5th percentiles of riders'
+  lateral spacing, 0.36 m below 20 km/h and 0.60 m at 40–60 km/h, are proposed as LATERAL §6's clearances (item 60).
+  Nothing ships without `maxLateralSpeed` and the filtering keys.
+- **Owner:** "ตามแนะนำ" (item 60 (a)). **D756:** the clearances are taken, flagged uncertain. Agrawal et al. (2026)
+  read for `maxLateralSpeed`: no maximum, so item 61 proposes 0.6 m/s, the upper end of the stream's lateral speeds.
+- **Owner:** "ตามแนะนำ" (item 61 (a)). **D757:** the cited rider preset `rider-lateral-cited.json` (three lateral keys
+  on SUMO's `w74` defaults), not loaded, with a test. The lab with these values: all arrive, no overlap; fewer riders
+  share a lane (−31 % / −12 %) and clamps rise (+25 % / +28 %).
+- **Owner:** "หาต่อ". **D758:** Minh et al. (2007) read: riders' reaction time 0.79 s and a start-to-act distance of
+  about 14 m. The filtering speed's paper (Promraksa et al. 2022) refuses the session's client; item 62.
+- **Owner:** "ตามแนะนำ" (item 62 (a)). **D759:** the rider preset gains `reactionTime` 0.79 s; the owner is to attach
+  Promraksa et al.'s PDF.
+- **Owner:** attached the PDF. **D760:** read in full; item 63 proposes `filterBelowSpeed` 30 km/h (its definition)
+  and `filterStartGap` 14 m. Package #159 built (both jobs passed).
+- **Owner:** "ตามแนะนำ" (item 63 (a)). **D761:** both filtering keys are in the rider preset, so a rider from it filters.
+- **Owner (#159):** "แท็ปนี้เปลี่ยนแท็ปให้ โดยการ scroll mouse ตรวจสอบทุกแท็ปในโปรแกรม". **D762:** the wheel no longer switches tabs anywhere (D708's rule covers tab bars).
+- **Owner (#159):** "E32 ผ่าน"; J1 and item 58 passed; "กลุ่มแผงด้านล่าง (D709–D713) ลากกลุ่มหนึ่งออกมาให้ลอยไม่ได้ ลากออกมาทั้งแถบหลักที่มี 6 แถบ ไม่ได้ หรือปิดก็ไม่ได้". **D763:** a tab drags its group out; dragging all six and closing need a title
+  row (¾ row of Tables) or a merged strip, asked. Hover-edit in tables (OD, signals) still seen: the Excel-style tables, next.
+- **Owner:** proposed Excel-like panels and a split inside a group; "ตกลง". **D764:** one group at a time, small
+  tabs below, a title row on every group, Links beside Lanes in one panel. Next: Excel-style tables, then this.
+- **D765:** every field on a table cell (OD grid, signal tables, about 35 tables) reads as a value until clicked;
+  the pointer changes nothing. One style rule; tests on a fixture, the OD grid and a signal group.
+- **D766:** D764 built: Network alone after Reset, "+" calls a group up stacked, small tabs below, a title row on
+  every group, Links beside Connectors by a tab's menu or a drop. Tables still nine rows.
+- **Package #160** built (`f7fd291`, both jobs passed) for the owner's look at D762–D766.
+- **D767:** signal heads on one stop line share one pole (owner: "แก้เลย"); E32 shows four poles, one per approach. Package #161 (`46c6000`, both jobs passed) for the owner's look at D762–D767.
+- **Owner on #161:** Properties flickered (D768: the summary measures without its scroll bar); bottom tabs a little
+  larger (D769); a click opened a table field, "แบบ Excel (แนะนำ)" (D770: click selects, double click/F2/typing edits). Package #162 (`33d8f98`, both jobs passed).
+- **D771:** on #162 the pointer alone still selected a cell ("แค่เลื่อนเมาส์ผ่าน ไม่ได้กด"): the view focused a cell's field on a mouse move; stopped. Package #163 (`d1dd372`, both jobs passed).
+- **D772:** View → Objects needed two presses ("ต้องการ 2 ครั้ง"); its tick was stale at startup; a press now turns the groups over. **D773:** a group shrinks as far as dragged, page tabs in view. Package #164 (`d46bfef`, both jobs passed). **D774:** a selected cell draws its frame alone (the OD grid's inner box). Package #165 ([run](https://github.com/Warissakorn/multra/actions/runs/47367428383), `717d006`, both jobs passed).
+- **D775–D778 (owner on #165):** the selection outline lives in the viewport, so it can no longer stand a row header's width left of the cell ("เปิดมาแล้วคลิกทันที ไม่ตรง"); one frame on a selected cell; rows 4 px taller; typed lists edit as text, Alt+Down/F4 open a list. Full suite 393/393. Package #166 ([run](https://github.com/Warissakorn/multra/actions/runs/47491440828), `2f8be9e`, both jobs passed). Owner on #166: all four "ผ่าน".
+- **D779 (owner: "ทำเลย"):** a table cell's widgets in one module, `cell_fields` -- one cell lookup, the overtaken focus rule and D683 widening moved in, the cell-field style rules beside them; no behaviour change, suite unchanged.
+- **D780 (owner: "แก้ทั้งหมดเลย"):** the seven code-review findings on D775–D779 fixed (F4 alone opens a list; no n² raise or cell scan in a large grid; typed-list Esc restores the item; a cell click closes the help popup; the outline follows selection mode and viewport; compact-ui row floor). Suite 393/393. Package #168 ([run](https://github.com/Warissakorn/multra/actions/runs/47523384361), `665bde0`, both jobs passed). Owner on #168: "ทดสอบ #168 ผ่านทั้งหมด". D768 on #168: "แถบ Properties (D768) ผ่าน ไม่กระตุกแล้ว".
+- **D781:** the skill `.claude/skills/owner-check-triage` sorts what is asked of the owner (only the owner and work waits / only the owner and nothing waits / a session can observe it) before it reaches the sheet.
+- **D782:** the owner-check skill follows D602: a listed item closes only in a batch the owner approves; an item that gates a milestone is always owner-only. NEXT's owner order brought up to date.
+- **D783:** before item 42, the dialog sweep reaches the six Macro set editors again (0 of 7 panel buttons since D764). Their ID cells are no longer cut (the current-cell frame now fits a fitted column), and L1 keeps Qt's English OK/Cancel out of Thai dialogs. Package #169 (`3f28f0c`, run 48229167375) built with both jobs passing; it carries item 42's five checks. Owner on #169: "item 42 ผ่านทั้ง 5 ข้อ".
+- **D784:** C18 prepared. The Consistency page has no geometry finding in English or Thai at scales 1 and 2. A shipped example, *Study area across levels*, opens with a study area fed from Macro. Its builder now holds the study-area corridor for the tests too. Owner on the batch: "อนุมัติปิด Cancel, stale และ Export ตามที่เสนอ"; three parts of C18 remain (the fit on Windows, the Thai name, no pass/fail colours). Package #170 (`6d08fd6`, run 48257843989) built with both jobs passing. Owner on #170: "C18 ผ่านทั้ง 3 ข้อ".
+- **D785:** M12 closes by the owner's ruling ("ปิด M12"). The gate rows were re-run before recording, 6/6 pass, and the look passed (C18). The not-yet-validated marker stays.
+- **D786:** MA15's capacities c = (2, 4, 3) read from the printed Figure 5.1 in the owner's PDF (p. 130); Tables 5.1 and 5.4 match the evidence. Macro rows 13/13. Item 21's benchmark question stays the owner's.
+- **D787:** M10 closes by the owner's ruling ("ตามแนะนำ"), with item 21. The gate rows were re-run before recording, 46/46 pass. The not-yet-validated marker stays.
+- **D788–D790:** the owner reviewed Route, Conflict areas, Vehicle input and Link connector with screenshots. Route: Ctrl+right-click sets the origin, left clicks add destinations, and no preview shows over a Connector or upstream (D788). The route band now comes from one module, `routeLaneBand`, which draws only the lanes the compiled routes use (D789; owner: "ตาม simulation"). A conflict area starting on a mid-Link section cut compiled out of range and refused every edit; reproduced and fixed (D790). Tiny areas: the vehicle-band filter was not built, because motorcycles ride at lane edges (M3.8); it goes back to the owner. Package #171 (`3b50e45`, run 48482138715) built with both jobs passing.
+- **D791:** asked how Vissim handles tiny areas, the owner took the recommendation ("ตามแนะนำ") after a `/scrutinize`: an overlap 0.5 m or shorter on both paths is not offered automatically nor by Add crossing areas (Vissim 2021 help); authored ones stay with an advisory; the 5 m rule is not adopted. The full suite, junction templates and shipped examples included, is unchanged.
+- **D792:** on #171 the owner found Route still wrong ("ตรวจบน 171 แล้วยังผิดพลาด", four points). Fixed: no band, only the origin bar, until a reachable destination is hovered; a left click that adds nothing is silent; a lane joined on a later Link is tinted only from where the route arrives (the first lane-change span onto it); a chosen route's objects are outlined as one road, so no end edge crosses the band. New `route-band-ui` test on the screenshot's junction; the seam check failed without the fix. Package #172 (`8dc5095`, run 48503804071) built with both jobs passing.
+- **D793:** on #172 the owner passed D791's tiny conflict areas ("CA ชิ้นจิ๋ว ... หายไปแล้ว") and found Route still wrong (five points). Fixed: no green bar before the origin is set; passing over a Connector keeps the last preview; a destination upstream of where the route's Connector arrives on a later Link is refused (the "ย้อนศร" the owner saw). A loop ending on the other direction of a two-way road was not reproduced with separate Links; a loop through one Link twice is refused by design and goes back to the owner.
+- **D794:** the owner chose to fix the simulation: vehicles may change onto every lane of a later Link that leads to the route (joined chains kept beyond D459, with D95 discretionary spans), and the band shows both lanes. Four-leg routes 24→32; no outcome changed, since default behaviours have no discretionary threshold. Package #173 (`06500d2`) built, both jobs passed; K item 3 waits on the owner.
+- **D795–D796:** on #173 the owner found a route could not come back onto a Link it had used and was previewed against travel, and a loop with no routes would not run. Fixed (D795): the route search knows stations, so a Connector behind the vehicle is never offered and a Link may be passed twice over different stretches. The owner chose laps for routeless vehicles like Vissim (D796); that needs core to choose ways out while running, a separate milestone, with Vissim's behaviour not yet cited. Package #174 (`482d04e`) built, both jobs passed; K item 4 waits on the owner.
+- **D797–D800:** on #174 the owner found the route kept one lane where it has two, no preview going back onto a Link already passed, none on a Connector, and a bump in the band at a Connector. Fixed: vehicles may use a lane that ends before the exit and change back, when their behaviour changes lanes by choice (D797; the shipped catalogue does not); a route may end on a Link it passed before, before where it first came in (D798); the band follows the pointer onto a Connector (D799); the band is inset at the Connector mouth (D800). EDITOR_WORKFLOW gains the route pipeline, pointer to run. Package #175 (`6977f7b`) built, both jobs passed; K item 5 waits on the owner.
+- **D801–D802:** on #175 the owner found a seam between the band's lanes, spikes on curved Connectors, and on the triangle a band past the exit with a bare curve. One cause: D800's mitred inset, which also turned the band inside out on that loop. Fixed with overlapping lanes and a round erosion (D801). The lane family was checked on the triangle and is right; lane 2 of the curve back onto a Link already passed stays untinted because vehicles must leave it there (D802). Package #176 (`23192f4`) built, both jobs passed; K item 6 waits on the owner.
+- **D803:** on #176 the owner proposed drawing the route from the objects' centrelines joined along the route, offset from their edges. Reviewed and done: the band is each object's carriageway between where the route enters and leaves it (`routeStretches`), no longer the compiled lanes, so seams, spikes and past-exit tint cannot arise. The owner asked next for the simulation's lane use to match the band (NEXT). Package #177 (run 48736015276, `3cf56b0`) built; K item 7 waits on the owner.
+- **D804:** the owner's design review of D803: band pieces now carry their object id and the canvas drops hidden-level pieces after outlining, so joints see their real neighbours. A probe found 18 of 61 bundled routes whose band covers a lane the simulation does not use, all another movement's turn pocket; the owner chose that vehicles may use it and must leave it before the stop line.
+- **D805:** on a long 3-lane route, a probe shows no overtaking with shipped behaviour (D95 off, D201), none onto a lane that leads elsewhere even with D95 on, and a car that must leave its lane doing so within 13 m, 1.5 km before the exit: there is no lane-change distance (G6). Vissim's (200 m standard), SUMO's and Aimsun's equivalents are cited in [lane-change-distance](evidence/lane-change-distance.md).
+- **D806:** lane-change distance slice 1 ([LANE_CHANGE_DISTANCE](reference/LANE_CHANGE_DISTANCE.md), BA306–BA309): mandatory spans open 200 m before a stub's dead end. Results move a little in seven shipped projects; line-stop-lab locks in seeds 12, 31 and 51 of 1–60 (none before), a car at its dead end beside a lane-2 car that never moves. Waits on the owner.
+- **D807:** the D806 lock fixed: once a car stands at its dead end, a swap partner already beside its target place drives on instead of being held there ([LANE_CHANGE_DISTANCE](reference/LANE_CHANGE_DISTANCE.md) §4, BA310–BA311). line-stop-lab seeds 1–60: 503.2 completed, no overloaded seed; the six other shipped projects unchanged from D806. Package [#178](https://github.com/Warissakorn/multra/actions/runs/49445625583) (`b10ade3`), both jobs passed.
+- **D808:** two route findings on #178 diagnosed on the owner's file: a routing decision dropped because no lane runs from its Link to the end without a change (cars run to a lane's end and leave), and a route needing changes on two successive Links refused in the Route tool.
+- **D809–D810:** both fixed ([ROUTE_JOINED_LANES](reference/ROUTE_JOINED_LANES.md), BA312–BA316): an entry decision uses the route's joined chains, and a route may change lanes on several Links in a row. D811: full ctest 399/399; every shipped project identical against a separate build of the commit before. Package [#179](https://github.com/Warissakorn/multra/actions/runs/49491395101) (`2750138`), both jobs passed.
+- **D812:** the owner's #179 drag refused at connector-38 is fixed: a Link the route passes twice is two places for lane chains and lane-change spans ([ROUTE_JOINED_LANES](reference/ROUTE_JOINED_LANES.md) §5, BA317–BA319). On the owner's file all 256 cars leave by connector-38. D813: full ctest 399/399; every shipped project identical against a separate build of the commit before. Package [#180](https://github.com/Warissakorn/multra/actions/runs/49526981922) (`14f8cc7`): both jobs passed. D814 (from /scrutinize): a routing decision may also follow a route that passes one lane twice (BA320); shipped projects identical. Package [#181](https://github.com/Warissakorn/multra/actions/runs/49691604725) (`3153155`): both jobs passed.
+- **Owner on #181:** "* ข้อ 8 ผ่าน * ข้อ 10 ผ่าน เริ่ม route (i) ได้เลย"; the model: "SUMO LC2013 (แนะนำ)". **D815–D817:** route (i) after LC2013 ([OVERTAKING_INCENTIVE](reference/OVERTAKING_INCENTIVE.md), [evidence](evidence/lc2013-speed-gain.md)): desires that build over time, keep-to-kerb, remain time and `stayOnBest`, four keys at schema 90, off in shipped data. BA321–BA327 pass (BA322–BA327 shown failing first); shipped projects identical against `44a2d4a`. BA328 fails: returns within 10 s are 0.85 % on the lab, 3.90 % on four-leg and 4.03 % on M2.6 (6 clamps), against D95's 4.09 %, 42.22 % and 14.95 %. Package [#182](https://github.com/Warissakorn/multra/actions/runs/49715222596) (`b5e7080`), both jobs passed. D818: the owner, "Keep keys off", then "หาสาเหตุ BA328 (แนะนำ)". D819: the returns are kerb-keeping onto signal queues; two LC2013 mapping errors corrected (BA329–BA330); four-leg 3.71 %, M2.6 3.65 % (11 clamps), lab 0.85 %; shipped projects identical. Package [#183](https://github.com/Warissakorn/multra/actions/runs/49727709985) (`bf00c09`), both jobs passed. D820: asked about A53's cap on signal approaches, the owner, "ช่วยแนะนำ", then "ตามแนะนำ เริ่ม D796 ได้เลย": the cap stays everywhere, the keys off, and D796 starts. D821: the PTV help read for D796 ([evidence](evidence/vissim-routeless.md)): a routeless vehicle "always drive[s] on the next connector with the criterion All", the first one it reaches, not D42's equal share; the rule for laps goes to the owner. The owner: "ตาม Vissim", "เปลี่ยนช่องได้", "แบ่งเท่ากัน (แนะนำ)". D822: slice 1, the free walk takes the first Connector reached (ties equal); shipped projects identical against `75555b6`. D823: slice 2, routeless lane changes by choice ([ROUTELESS_CHANGES](reference/ROUTELESS_CHANGES.md)), built only with a behaviour's change keys; ties drawn on the change; RC1–RC4; shipped identical. Packages [#184](https://github.com/Warissakorn/multra/actions/runs/49744592799) (`8c6ea40`) and [#185](https://github.com/Warissakorn/multra/actions/runs/49750314671) (`7c01ef2`), both jobs passed. **D824:** slice 3's plan held a lap three times in one route, which core refused (`UNSUPPORTED_ROUTE_CYCLE`); owner: "ยกทีละส่วน". Core now runs a lap route nothing on whose sections is read once, and a routing choice may land at another station (`toAt`, laps, [ROUTELESS_CHANGES](reference/ROUTELESS_CHANGES.md) §3); signals, rules, zones and lane changes are lifted one at a time next. Rows `laprouting`; shipped projects identical against `75555b6`. **D825:** signal heads and speed decisions are met on every pass (every lap), shown failing first; shipped projects identical. **D826:** a priority rule's line likewise (full ctest 402/402; shipped identical). **D827:** conflict zones likewise, and the priority-line counter counts each lap (402/402; shipped identical). **D828:** lane changes between full lap routes; stubs, parking, the lateral switch and circuits stay refused on lap routes (402/402; shipped identical). **D829:** the compile builds lap routes for a routeless input that loops, with a draw at every pass (`routelesslap` L4–L7). **D830:** changes by choice inside a loop; a tie on the change draws by tick (L8). Record package [#186](https://github.com/Warissakorn/multra/actions/runs/49969335912) (`e3bec79`) and [#187](https://github.com/Warissakorn/multra/actions/runs/49970508163) (`3b69bd1`), both jobs passed. Owner on #187, K item 12: "รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก ผ่าน", "รถในวงรอ แต่ไม่ได้ตั้ง conflict area มา และเมื่อตั้ง CA แล้วไม่สามารถ run ได้", two lanes "ผ่าน". **D831:** a conflict zone past a lap route's jump needs no room before the route's end (L9). Record package [#188](https://github.com/Warissakorn/multra/actions/runs/49999022481) (`c14846e`), both jobs passed. **D832:** owner on #188, "ผ่าน รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก และรถที่อยู่ในวงรอ"; D796 closes. K item 11 on #188: "* รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก ถูกต้อง * ถ้าข้างหน้าไม่มีรถช้า รถอยู่ช่องริมตามเดิม ถูกต้อง"; then "* รถเร็วที่ตามหลังรถช้า ออกไปแซง แล้วกลับเข้าช่องริมภายในไม่กี่วินาที ผ่าน" and "อยากทบทวนเรื่องความเร็วการเปลี่ยนเลน และองศาการเลี้ยวที่ให้เปลี่ยนเลน", then "หาแหล่งอ้างอิงก่อน". **D833:** sources gathered (NHTSA 2004 single lane change mean 6.28 s; [evidence](evidence/lane-change-time-sources.md)); the choice waits on the owner. Drawn overlaps measured; the owner: "6.28 วิ (NHTSA) (แนะนำ)", floor "คงไว้ (แนะนำ)". **D834:** a drawn lane change lasts 6.28 s. Package [#189](https://github.com/Warissakorn/multra/actions/runs/50034748638) (`13f6988`), both jobs passed. **D835:** owner on #189, "การเปลี่ยนเลนดูสมจริงแล้ว ทดสอบโดยเปิดคีย์การแซงแล้ว"; shipping the keys is asked with BA328 still failing; the owner: "ปิดไว้ก่อน แก้ BA328". **D836:** no cited rule fixes BA328 (SUMO lookahead worse, literature mixed, uncited probes 2.7 % at best); keys off, next step the owner's. **D837:** after review, the faithful lookahead probe gives 6.50 % and 6.77 %; A53's cap is unsourced too. The owner: "หาข้อมูลจริงก่อน". **D838:** NGSIM arterials with signals, 3 s hold: Lankershim 1.02 %, Peachtree 5.36 %; MULTRA's 3.7 % lies between. The owner: "ตั้ง 5 เปอร์เซ็นต์". **D839:** cap 5 % on signal approaches; BA328's returns pass, M2.6's 11 clamps (1 without the keys) do not. The owner: "หาสาเหตุ clamp". **D840:** 9 were cars on a feeding Connector the trailing check did not see; feeders of every lane are now seen (BA331, SUMO), M2.6 1 clamp as without the keys, BA328 passes; shipped identical, 403/403. The owner: "เปิดคีย์การแซง", "เปิดที่ default". **D841:** the shipped default behaviour carries `speedGainEagerness` 1 and the trailing key 1; routeless change routes count under their input's movement; eight shipped projects change (delay down 0.3–2.7 s, no new clamp, movements unchanged), six identical; 403/403. Package [#190](https://github.com/Warissakorn/multra/actions/runs/50226149028) (`88c3f76`), both jobs passed. **D842:** owner on #190, K item 11: "เหมือนที่เห็นใน #189". **D843:** reviewing before the pull request to `main`, the incentive conflict gets its English and Thai message. **D844:** asked to check the licences and put them in the build and the Help menu: Qt's third-party licence texts and the SUMO attribution added, `cmake --install` carries the licence files, and Help → About MULTRA shows the version, LICENSE and the notices. **D845:** the README shows five driving-behaviour GIFs recorded by `tools/readme_gif.py` through the new `view.zoom` command. Package [#191](https://github.com/Warissakorn/multra/actions/runs/50254435026) (`4cdb89b`), both jobs passed.
+
+## 2026-12-02 — The owner's Windows looks at item 50, C16 and C17 pass; M9 closes (D719); S1 and weaving answered (D720); the weaving clamp traced and fixed (D721–D722), reviewed and corrected (D724); extended to W99 (D725); W99's remaining clamps traced (D726); amber keys added (D727); the final millimetres (D728) and its cap (D729); the join clamps traced (D730), RULE_LOOKBACK reopened and built (D731–D732); W74's clamps traced and braked (D733–D734); the coarse steps traced and braked (D735–D736); W74's last clamps a known limit (D737); the leader search by rear (D738); M6 re-run (D739), its figures the verdicts (D740); independent data searched (D741); S1-g shown (D742–D743)
+
+- **Owner:** "item 50 ผ่าน", with pictures of the routing decision dialog's "Each movement enters on the lanes that
+  serve it" checkbox (option A, `entryLanes`, D580) and the behaviour editor's `missedExitAfter` field on Lane changes
+  (option B, unticked, D581). OWNER_SITTING item 50 is closed and leaves the sheet.
+- **Not raised by the owner, noted only:** the behaviour editor shows every key with six decimals and no unit
+  (`missedExitAfter` is in seconds). No change made.
+- **Owner:** "C16 ผ่าน" — Run settings → Random streams (`shared` and `perInput`, a new project's and a shipped
+  project's default, the Compare page's refusal line; D510). C16 leaves the Windows sheet.
+- **Owner, on C17:** "รัน meso ไม่ได้", with the line `MACRO_LINK_TYPE_MISSING: network.links[0].linkType and 11 more`
+  on a 12-Link four-leg. The refusal is by design (MESO_ASSIGNMENT, MACRO_NETWORK §4: no default link type), but the
+  sheet sent the owner to "a project with a routing decision", and no shipped project has link types. The M11.5
+  fixture is now saved as `c17-meso-two-route.traffic.json` and sent in chat; headless, it runs at Micro (8
+  iterations) and at Meso (6). C17's text names the file.
+- **Owner:** "C17 ผ่าน" — the Dynamic assignment page on that file at Micro and Meso (D552, DYNAMIC_ASSIGNMENT §17).
+  C17 leaves the Windows sheet.
+- **Owner:** "ปิด M9". Before recording, the gate rows were re-run: `dynassign`, `dynassignrun`, `dynassignloop`,
+  `mesoassign`, `dynassignplaced` 5/5 pass (Linux, headless). M9 closes (D719); the not-yet-validated marker stays.
+- **Owner:** "เอาตามแนะนำ" to two questions (D720): M6 S1's gate is S1-a alone; weaving's next step is the seed-48
+  clamp at ×1.0, failure-first.
+- **Weaving clamp traced (D721), no code.** Seed 48 no longer clamps; over seeds 42–81 at ×0.6–×1.2, 3 clamps in
+  320 runs remain. Each is a follower in `braking` mode that reaches the standstill gap while still closing on a leader
+  creeping at 0.1–3 m/s; the floor behind a leader acts only when it stands. The fix changes the following law, so it
+  waits for the owner ([evidence](evidence/weaving-moving-leader-clamps.md)).
+- **Owner:** "เอาตามแนะนำ" (option (a)). **D722:** behind a slow-moving vehicle, where the law's own tick would leave a
+  stop beyond the maximum, the follower brakes to the leader's worst-case stop point instead (LINE_APPROACH §10, rows
+  BA278–BA279, forcing first). Weaving clamps 3 → 0 over 320 runs; Ratchada 2 → 1 at seeds 42–51; `multra-cli 42`
+  and 11 of 12 shipped projects byte-identical; `ctest` 261/261 (Linux, headless); `multra-tests` under the sanitizer
+  1864/1864, no sanitizer report.
+- **W99 measured with D722's floor (D723), no code.** The open W99 question said a cap behind a moving leader needs the
+  leader's braking; D722 credits the leader as the hard cap does instead. As a scratch variant: W99 clamps per run
+  8.40 → 5.08 (four-leg) and 33.77 → 18.10 (M2.6), headways unchanged to four decimals. W74 barely moves (10.53 → 10.35),
+  so it is not proposed. Waits for the owner.
+- **Owner:** "ทบทวน D722". **D724:** D722's trigger treated the leader as stopping dead, so on M2.6 it braked 5
+  vehicles at up to 8 m/s² for 19 ticks behind leaders at 3–13 m/s with no clamp to prevent. The summaries stayed
+  identical, which D722 had called byte-identical; a per-tick state hash showed it. Now the floor mirrors the cap one
+  tick at a time (rows BA280, BA281, forcing first): every shipped project and the pin byte-identical, no bind at all
+  in M2.6, the four-leg, the weaving lab or the study at seeds 42–51; Ratchada 2 → 1; weaving 3 → 1 (D722's 3 → 0 came
+  from the early braking). D723's W99 variant re-measured: unchanged in effect. `ctest` 261/261.
+  Also found on the way: a harness of mine compared two builds of the same code once (the "after" was linked before a
+  rebuild); caught when the instrumented build disagreed, and every number above is from rebuilt binaries.
+- **Owner:** "ขยาย D722 ไปใช้กับ W99 ตามแนะนำ". **D725:** §10's moving branch also for W99 under `lineRest`, at CC0
+  (LINE_APPROACH §11, rows BA282–BA283, forcing first). W99 clamps per run 8.40 → 5.08 (four-leg), 33.77 → 18.12 (M2.6),
+  headways unchanged; `line-stop-lab` 85 → 51 at seeds 42–51; every other shipped project and the pin byte-identical;
+  `ctest` 261/261. D724's sanitizer run: 1866/1866, no report; D725's: 1868/1868, no report.
+- **Owner:** "วิเคราะห์ W99 clamp ที่เหลือต่อ". **D726, no code:** 96 % (four-leg) and 93 % (M2.6) of W99's clamps are at an
+  amber line: the W99 fixture has no `amberDeceleration`, so amber is held as red (D147). With the key, clamps per run
+  5.08 → 0.25 and 18.12 → 1.20. `line-stop-lab` too: 50 of 51. What is left: a creeping leader within millimetres of CC0
+  (§10's 0.01 m guard), and joins from another route. Questions for the owner ([evidence](evidence/w99-remaining-clamps.md)).
+- **Owner:** "เอาตามแนะนำ". **D727:** new W99 and W74 discharge fixtures with `amberDeceleration` 3.0 (the pinned files
+  stay), and `line-stop-lab`'s three test behaviours carry it (builder and file; the lab's test checks it). Clamps per run:
+  W99 four-leg 5.08 → 0.25, M2.6 18.12 → 1.20, W74 four-leg 10.53 → 0.33; the lab 51 → 1 in 10 runs. `ctest` 261/261.
+- **D728 (question 3):** when §10 fires and its floor still passes this tick's cap (the 0.01 m guard), the follower lands
+  at the cap within the maximum (LINE_APPROACH §12, row BA284, forcing first). Against D727: every shipped project and the
+  pin byte-identical except `line-stop-lab` 1 → 0 clamps; weaving identical; W99 amber sweeps at dt 0.1: four-leg
+  0.25 → 0.00, M2.6 1.20 → 0.65; headways unchanged; `ctest` 261/261; sanitizer `multra-tests` 1869/1869 with no report (D727–D728).
+- **D729 ("ทำต่อตามแนะนำ"):** the 14 creeping M2.6 cases traced: the landing passed the cap by 1e-18 to 2e-5 m (the
+  mirror's credit and rounding). §12 now lands one nanometre inside the engine's own cap (row BA285, forcing first:
+  55 of 120). Against D728: projects, pin and weaving identical but one `line-stop-lab` mean at the 15th digit; W99 M2.6
+  0.65 / 1.20 / 1.73 → 0.33 / 0.42 / 1.40 per run, four-leg dt 0.5 0.25 → 0.20; headways unchanged; 1870/1870, `ctest` 261/261, sanitizer clean.
+- **D730 ("ทำต่อตามแนะนำ"), no code:** the 12 M2.6 join clamps traced. In 10 the minor crossed with the major inside
+  the rule's 3 s gap, because the rule reads only its 21 m conflict connector. A one-segment look-back (vehicles routed
+  onto the conflict) measured 13 → 1, but `signalised-node-analysis` delay 34.9 → 42.4 s; reverted. Questions for the
+  owner ([evidence](evidence/w99-join-clamps.md)).
+- **Owner:** "เอาตามแนะนำ" (D731). D730 had missed RULE_LOOKBACK (D674–D675, a look-back kept out for +3.3 % cost).
+  Vissim sets no distance and stops at red; D730's node-analysis change was G1's (past red). G1R-1 (one segment, stops at
+  red): W99 M2.6 13 → 1, node analysis byte-identical, Release callgrind +0.91 % / +1.18 %. Contract only (§8); the
+  build waits on the owner, since it reverses D675.
+- **Owner:** "เอาตามแนะนำ". **D732:** G1R-1 built (`src/core/rule_lookback.*`), rows PR18–PR23 forcing first; PR17's
+  front-at-the-start case now holds from the segment before. Output identical to the prototype; the pin, weaving and
+  every project but M2.6 and Ratchada byte-identical; M2.6 clamps W99 13 → 1, W74 141 → 90, project behaviours 10 → 1;
+  callgrind +1.28 % (M2.6), +0.60 % (node analysis); 1875/1875, sanitizer clean, `ctest` 261/261 once D732 was recorded.
+- **D733 ("ทำต่อตามแนะนำ"), no code:** `ctest` 261/261 re-run. W74's 90 M2.6 clamps traced: 66 behind a restarting
+  queue a few millimetres beyond `ax`. §10–§12 for W74 under `lineRest` measured (reverted): four-leg 0.33 → 0.03, M2.6
+  2.25 → 0.23 per run at dt 0.1, headways unchanged, every project byte-identical. Question for the owner
+  ([evidence](evidence/w74-moving-floor.md)).
+- **Owner:** "เอาตามแนะนำ". **D734:** §10–§12 apply to W74 under `lineRest` (row BA286, forcing first; BA283 keeps the
+  `lineRest`-off cases). Every project, the pin and weaving byte-identical; the W74 sweeps identical to D733's
+  prototype (four-leg 0.33 → 0.03, M2.6 2.25 → 0.23 per run at dt 0.1); `ctest` 261/261; sanitizer 1876/1876, clean.
+- **D735 ("ทำต่อตามแนะนำ"), no code:** the dt 0.5 clamps traced. W99 (0.82 per run on M2.6): queue restarts behind a
+  faster leader, outside §10's speed gate; W74 (1.02): joins. §10 without the gate (reverted): W99 M2.6 0.82 → 0.05, four-leg
+  0.20 → 0.03, W74 identical, every project but Ratchada byte-identical. Question for the owner
+  ([evidence](evidence/coarse-dt-clamps.md)).
+- **Owner:** "เอาตามแนะนำ". **D736:** §10's speed gate dropped (row BA287, forcing first). Every project, the pin, weaving
+  and the W99/W74 sweeps identical to D735's prototype (W99 dt 0.5 M2.6 0.82 → 0.05 per run); `ctest` 261/261; sanitizer
+  1877/1877, clean.
+- **Owner:** "ทำต่อ". **D737, no code:** W74's 9 dt 0.1 clamps on M2.6 traced (a stale probe binary first showed pre-D732
+  clamps; rebuilt): 6 J2 late catch-ups after a gap of 3.7–10 s, 1 diverge, 1 creep at a join, 1 cut-in; none within the maximum.
+  A known limit (MERGE_CLAMPS §5).
+- **Owner:** "ทำงานถัดไป". **D738:** NEXT's speed lever. On a tick where a segment holds more than 16 spans, the leader
+  search bisects each bucket by rear; other ticks keep the scan. Callgrind: study −8.95 %, M2.6 +0.42 %, benchmark
+  +0.48 % (D627's bar +0.5 %; variants of the same search swung ±0.3 % by code layout, one to +0.54 %, so the dispatch
+  moved from the inline search to phase 1's call); a threshold of 4 cost the benchmark +6.15 %. Event hashes identical on every project and
+  the study, also with the sorted path on every tick. Three rows compare it with the scan; the rounded-tie row was added
+  after disabling the tie rule passed the first. `ctest` 261/261; sanitizer 1880/1880, clean.
+- **Owner:** "ทำ M6 ต่อ". **D739, no code:** every M6 run re-run unchanged on `e048cf2` (16 runs, seeds 42–81, nothing
+  tuned): S1-a 1,944 → 1,895 veh/h (pass); S2-c 3/3; S2-b 1 → 3 and S2-a 0 → 3 of 4; U-c 0 → 2 of 5, U-a 0 of 5 (follow-up
+  13.7 → 6.5 s: the Stop follower now stands at its line). Asked as OWNER_SITTING item 55 whether these replace the
+  first runs as M6's verdicts ([evidence](evidence/m6-rerun.md)).
+- **Owner:** "เอาตามแนะนำ" on item 55. **D740:** the re-run's figures are M6's verdicts; the first runs stay as
+  history. The gate stays open on U and S2 at `x` 0.85.
+- **Owner:** "หา ข้อมูลอิสระ: ได้หรือไม่", then "ตามแนะนำ". **D741, no code:** NGSIM is open and downloaded, but Peachtree's
+  file is one period without a matching signal time base, so no figure of the session's own; a published one from the same
+  data ([AbdelRahim11], 1,773 veh/h through-only) is OWNER_SITTING item 56; inD needs the owner's application
+  ([evidence](evidence/m6-ngsim-sources.md)).
+- **Owner:** "ตามแนะนำ" on item 56: (a). **D742:** S1-g is [AbdelRahim11], shown; contract M6_S1_RUN §8 and row MS12 first,
+  then the reduction. **D743:** run on `dff706d`: 1,876.4 veh/h against 1,773 (+5.8 %, a miss, shown); lost time 0.35 against
+  1.79 s, mostly the front-against-rear crossing. Every other S1 figure equals D739's ([evidence](evidence/m6-s1g-run.md)).
+  `m6s1` 11/11 (sanitizer clean), `ctest -R m6|doc` 15/15.
+
 ## 2026-12-01 — Each task group of object tables is its own dock (D709)
 
 - **Owner:** "ต้องการแยกแถบนี้แต่ละหัวข้อให้เป็น panel ของตัวเอง เนื่องจากกดเปลี่ยนหัวข้อแล้วขนาด panel เปลี่ยน", with a
@@ -271,46 +497,3 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
     and leaves the file when unticked.
 - **Closed:** F8 and F12, removed from the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md). F12 b, at a red, is
   covered by e. Section F of the sheet is now empty.
-
-## 2026-11-26 — `lineRest` always on, `lineSetback` 1 m by default (D677)
-
-- **Owner:** asked whether to remove `lineRest` and `lineSetback`. The session recommended removing only the switch,
-  because off brings back the standing gap and the 10–14 s crawl (LINE_STOP §1). Then: "ตามแนะนำ
-  ไฟล์ที่บันทึกโดยปิด lineRest เปิดได้โดยไม่สนค่านั้น พร้อมแจ้งเตือน ตั้งค่าเริ่มต้น lineSetback ไว้อย่างเหมาะสม".
-- **Done** ([LINE_SETBACK §9](reference/LINE_SETBACK.md), [LINE_STOP §11](reference/LINE_STOP.md)):
-  - Run settings has no `lineRest` box.
-  - A file's `clampRules.lineRest` is checked and ignored, never written. A file saved with it off opens with
-    `EDIT_LINE_REST_IGNORED` in the message line (Thai and English).
-  - `ClampRules::lineRest` stays engine-only, for rows and the M6 U record.
-- **Default:** an absent `lineSetback` is 1 m (`kDefaultLineSetback`):
-  - the source is SUMO's `jmStoplineGap` at signal stop lines, and the NGSIM look's median is 0.96 m;
-  - at 1 m, the measured options show no red pass and delay within 0.4 %, except W74 on M2.6 (+4–6 %);
-  - the dialog shows 1 with a note when unticked;
-  - an explicit 0 rests at the line.
-- **Rows:**
-  - BA245, BA273 and BA274 amended;
-  - rows that pin the at-the-line law (BA239, BA247, BA262, BA268 and the rest of `linestop`) set `lineSetback` 0;
-  - `signal-ui` checks the missing box, the warning and that Save drops the value.
-- **Verified (Linux only):** `check` passes, `ctest` 378/378; `multra-cli 42` byte-identical before and after. The owner's look is F12 e on the next package (rule 3).
-
-## 2026-11-26 — The owner's F8 and F12 findings: cell editors, unused tables, kept values (D676)
-
-- **Owner, on package #153** (`ae07ab7`), with two pictures of the CC1 table:
-  - "เมื่อสร้างตารางใน Distribution และเพื่อมาใช้ Fixed ควรแสดงตารางด้วยสีที่จางลงเพื่อให้ผู้ใช้มองเห็นว่าตารางไม่ถูกใช้"
-  - "การดับเบิลคลิก เพื่อเติมตัวเลขช่องที่ขึ้นมาให้แก้ไขตัวเลขไม่ตรงกับช่องตารางเดิม ตรวจสอบตารางอื่นๆในโปรแกรม ที่มีข้อผิดพลาดแบบเดียวกัน"
-  - "พฤติกรรมเดิมของ W99 ในการไม่ติ้ก lineRest และ lineSetBack รถก็จอดห้างจากเส้นอยู่แล้ว … การตั้ง 2 ค่าที่จะทำให้การตั้งค่าซ้ำซ้อนหรือไม่"
-  - "เมื่อติ้ก lineSetBack และตั้งค่า เป็น 1 … เอาติ้กออก … กลับมาจะติ้กใหม่พบว่าค่า 1 ที่ตั้งไว้ หายไป โปรแกรมควรคงค่านี้ไว้ … ตรวจสอบช่องอื่นๆทั้งหมดในโปรแกรมด้วย"
-- **Fixed in the shell** (D676; no engine or file change):
-  - Reproduced offscreen: the editor of a 99×23 cell was 91×24 at (4, 2). Every table without a delegate of its own
-    now places it on the whole cell, so the fix reaches every table at once.
-  - A disabled table is muted (grey cells and headers, no current-cell frame).
-  - Seventeen places hid a value behind a tick box or a choice and dropped it on Confirm. Each now keeps it for the
-    session and brings it back when ticked again. It is never written to the file.
-  - The W99 fields show 0.35, not 0.34999999999999998.
-- **Answered, no change:** with `lineRest` off, each model rests at its own standstill gap short of the line. For W99
-  that is CC0, measured at a median of 1.40 m (LINE_STOP §1), which is why it looks like `lineRest` plus 1 m. The two
-  are not the same: the off-mode gap is also the gap between queued cars, it applies at every kind of line, and
-  for the prototype and W74 it comes with a 10–14 s crawl. `lineSetback` acts only under `lineRest`.
-- **Rows** in `behaviour-library-ui`: the editor is on its cell; the CC1 curve is kept beside *Fixed*;
-  `lineSetback` 1 survives untick and re-tick.
-- **Verified (Linux only):** `check` passes, `ctest` 378/378; F8 and F12 stay open for a recheck on the next package (rule 3).

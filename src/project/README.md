@@ -39,6 +39,7 @@ keeps its schema and bytes.
 | `macro_run_definition.*` | Saved named Macro run definitions, apart from the latest result | [MACRO_NETWORK §21](../../docs/reference/MACRO_NETWORK.md) |
 | `meso_settings.*` | `definition.mesoSettings` and a link type's `jamDensity` | [MESO_NETWORK §8](../../docs/reference/MESO_NETWORK.md) |
 | `evaluation_period.*` | The evaluation period and cool-down; `newProjectDocument` | [BATCH](../../docs/reference/BATCH.md) |
+| `behaviour_lane_sharing.*` | The lane-sharing keys' JSON seam: read, write, schema 89 and its floor | [MOTORCYCLES §6, §11](../../docs/reference/MOTORCYCLES.md) |
 | `behaviour_library.*` | The project-owned behaviour library: names and model tags, vehicle classes, link behaviour types, assignment | [DRIVING_BEHAVIOUR §7](../../docs/reference/DRIVING_BEHAVIOUR.md) |
 | `priority_rule_classes.*` | A priority rule's vehicle classes: unknown class ids refused, and the compiled marker rules' type filters | [PRIORITY_RULES](../../docs/reference/PRIORITY_RULES.md) |
 | `clamp_rules.*` | `definition.clampRules`, three booleans true when absent | [MERGE_CLAMPS §3](../../docs/reference/MERGE_CLAMPS.md) |
