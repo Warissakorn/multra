@@ -11,9 +11,11 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #190** ([run](https://github.com/Warissakorn/multra/actions/runs/50226149028),
-`88c3f76`; built 2026-12-18, both jobs passed): #189 plus D836–D841 (the passing keys on in the default behaviour). On it,
-K item 11 (answered on #190, D842).
+**Package for the next sitting: #191** ([run](https://github.com/Warissakorn/multra/actions/runs/50254435026),
+`4cdb89b`; built 2026-12-18, both jobs passed): #190 plus D843–D845 (Help → About MULTRA with the licences, the incentive
+conflict's message, `view.zoom`). No item waits on it: the About dialog is checked by `about-dialog-ui` in both languages.
+**Previous: #190** ([run](https://github.com/Warissakorn/multra/actions/runs/50226149028), `88c3f76`): K item 11
+(answered on #190, D842).
 **Previous: #188** ([run](https://github.com/Warissakorn/multra/actions/runs/49999022481), `c14846e`): K item 12 passed.
 **Before: #187** ([run](https://github.com/Warissakorn/multra/actions/runs/49970508163),
 `3b69bd1` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-17, both jobs passed, artifact `multra-windows-x64`): #185 plus
