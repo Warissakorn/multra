@@ -304,3 +304,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D833](RECORD.md#d833) — Sources for lane-change time and angle gathered; no value adopted
 - [D834](RECORD.md#d834) — A drawn lane change lasts 6.28 s (NHTSA); the 5 m/s floor stays
 - [D835](RECORD.md#d835) — K item 11: the drawn lane change looks realistic (owner, #189)
+- [D836](RECORD.md#d836) — No cited rule fixes BA328; the keys stay off

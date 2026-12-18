@@ -157,3 +157,28 @@ like the earlier ones, none is within 10 s of a change.
 **Conclusion:** with LC2013's rules as written and its defaults, A53's 1 % cap fails on the two signalised projects
 because of kerb-keeping onto signal queues. Whether that cap applies to signal approaches, or the keys stay off,
 is the owner's decision. No value was tuned.
+
+## 6. Looking for a cited fix to BA328, 2026-12-18
+
+The owner, asked whether to ship the keys with BA328 failing: "ปิดไว้ก่อน แก้ BA328".
+
+- **SUMO has no other rule for it.** `MSVehicle::updateBestLanes` (v1_29_0) ranks a vehicle's best lanes by length
+  only; `occupation` enters only LC2013's strategic distances. The keep-right block (LC2013 l. 1742–1786) matches
+  MULTRA's mapping, including the free-driving time to the kerb lane's leader.
+- **`lcSpeedGainLookahead` makes it worse.** LC2013 l. 1963–1980 (default 0; SUMO's SL2015 uses 5 s) averages
+  the anticipated speed toward a slower leader. A temporary probe (not committed) with 5 s, seeds 42–81, `lc1`,
+  3 s hold: four-leg 526 returns = 5.67 % (1 clamp) against 3.71 %; M2.6 2,048 = 5.80 % (13 clamps) against 3.65 %.
+  It lowers the outward lane's speed less than the kerb lane's, so more outward changes follow.
+- **Literature on queue-aware lane choice is mixed and gives no rule.** Akçelik and Besley (2001, §5,
+  [reprint](https://www.sidrasolutions.com/media/130/download)) call "assigns individual vehicles to the shortest
+  queue" a traditional shortcoming and ask for user lane-utilisation rates instead. An FHWA driving-simulator study
+  (FHWA-HRT-19-025) found a shorter queue raised a lane's choice probability to only 0.39; a study of auxiliary
+  through lanes ([ROSA P 35655](https://rosap.ntl.bts.gov/view/dot/35655/dot_35655_DS1.pdf)) found queue length had
+  no effect. Neither gives a rule for when a driver stops keeping to the kerb lane ahead of a queue.
+
+- **Two uncited rules, probed only to size the gap (not committed):** keep-kerb withheld while the kerb lane's
+  leader is halted (< 0.1 m/s, SUMO's halting speed): four-leg 3.35 %, M2.6 3.36 % (11 clamps), lab 0.85 %; withheld
+  while that leader is more than 5 km/h slower than the vehicle (l. 1742's margin): 2.71 %, 2.70 % (10 clamps),
+  0.58 %. Neither reaches 1 %.
+
+No value was tuned, and the code is unchanged.
