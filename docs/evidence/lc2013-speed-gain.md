@@ -194,3 +194,34 @@ The owner, asked whether to ship the keys with BA328 failing: "ปิดไว�
   0.58 %. Neither reaches 1 %.
 
 No value was tuned, and the code is unchanged.
+
+## 7. Returns observed on real signalised arterials (NGSIM), 2026-12-18
+
+The owner, given D837's choices: "หาข้อมูลจริงก่อน". Source: NGSIM vehicle trajectories (FHWA, 10 Hz), dataset
+`8ect-6jqj` on data.transportation.gov, the two arterial sites with signals: Peachtree Street, Atlanta (873,887 rows;
+two through lanes a direction mid-block) and Lankershim Boulevard, Los Angeles (1,607,319 rows; three or four).
+Counted with `tools/ngsim_returns.py`, A53's rule on NGSIM's lanes:
+
+- A change is a move between through lanes 1–4 within one mid-block section (`int_id` 0, `section_id` > 0);
+  moves into turn bays (11, 12, 31) and inside intersections are left out. A track splits at a gap over 1 s.
+- A return is a change back to the lane the previous change left, within 10 s of it.
+- NGSIM's `lane_id` flickers at the line. A lane held under the hold is merged away; MULTRA's runs use a 3 s hold,
+  so 3 s is the like-for-like row. The other rows show how much the answer depends on it.
+- Unlike A53 the count cannot tell a change by choice from one made to reach a turn, so both are in it.
+
+| site | hold | changes | returns | % (95 % Wilson) |
+|---|---|---|---|---|
+| Peachtree | 0 s | 22,817 | 22,264 | 97.58 (flicker) |
+| Peachtree | 1 s | 435 | 90 | 20.69 |
+| Peachtree | 2 s | 322 | 33 | 10.25 (7.39–14.04) |
+| Peachtree | 3 s | 280 | 15 | 5.36 (3.27–8.65) |
+| Lankershim | 0 s | 1,363 | 146 | 10.71 |
+| Lankershim | 1 s | 1,089 | 65 | 5.97 |
+| Lankershim | 2 s | 932 | 25 | 2.68 (1.82–3.93) |
+| Lankershim | 3 s | 781 | 8 | 1.02 (0.52–2.01) |
+
+**Reading.** At the like-for-like 3 s hold the two observed rates are 1.02 % and 5.36 %; MULTRA's four-leg
+3.71 % (3.33–4.13) and M2.6 3.65 % (3.46–3.86) lie between them, above Lankershim's interval and below Peachtree's.
+The samples are small (8 and 15 returns), the result moves strongly with the hold, and NGSIM's lane assignment is
+noisy, so these bound the realistic rate on signal approaches rather than fix it: roughly 1–5 %, not below 1 %.
+Freeway sites (I-80, US-101) were not counted; the lab's 0.85 % is on a road without signals.

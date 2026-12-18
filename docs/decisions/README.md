@@ -306,3 +306,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D835](RECORD.md#d835) — K item 11: the drawn lane change looks realistic (owner, #189)
 - [D836](RECORD.md#d836) — No cited rule fixes BA328; the keys stay off
 - [D837](RECORD.md#d837) — D836's evidence corrected after review
+- [D838](RECORD.md#d838) — Observed returns on signalised arterials: 1.02 % and 5.36 % (NGSIM)
