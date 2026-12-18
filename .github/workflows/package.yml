@@ -28,11 +28,9 @@ jobs:
           QT_QPA_PLATFORM: offscreen
       - name: Stage install tree
         run: |
+          # The install carries README, LICENSE, the notices and licenses/ (D844); add the copyright
+          # files of what is compiled in or shipped (D285).
           cmake --install build/release --prefix dist
-          cp README.md LICENSE THIRD-PARTY-NOTICES.md dist/
-          # Licence texts and the copyright files of what is compiled in or shipped (D285).
-          mkdir -p dist/licenses
-          cp licenses/*.txt dist/licenses/
           cp /usr/share/doc/libproj-dev/copyright dist/licenses/proj-copyright.txt
           cp /usr/share/doc/nlohmann-json3-dev/copyright dist/licenses/nlohmann-json-copyright.txt
           cat > dist/RUN.txt <<'EOF'
@@ -103,14 +101,12 @@ jobs:
       - name: Stage install tree
         run: |
           cmake --install build/native --config Release --prefix dist
-          Copy-Item README.md, LICENSE, THIRD-PARTY-NOTICES.md dist/
           Copy-Item "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/bin/*.dll" dist/bin/
           Copy-Item libthai/thai.dll, libthai/libdatrie-1.dll dist/bin/
           New-Item -ItemType Directory -Force dist/bin/data/libthai, dist/licenses/vcpkg | Out-Null
           Copy-Item libthai/thbrk.tri dist/bin/data/libthai/
-          # Licence texts (LGPL for Qt, libthai, libdatrie) and every vcpkg port's copyright file,
-          # since their DLLs and proj.db ship here (D285).
-          Copy-Item licenses/*.txt dist/licenses/
+          # The install carries the licence texts (LGPL for Qt, libthai, libdatrie; Qt's own third-party
+          # code, D844); add every vcpkg port's copyright file, since their DLLs and proj.db ship here (D285).
           $ports = Get-ChildItem "$env:VCPKG_INSTALLATION_ROOT/installed/x64-windows/share/*/copyright"
           if (-not $ports) { throw "No vcpkg copyright files found" }
           foreach ($file in $ports) { Copy-Item $file.FullName "dist/licenses/vcpkg/$($file.Directory.Name).txt" }

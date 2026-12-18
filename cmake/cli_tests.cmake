@@ -8,6 +8,8 @@ add_test(NAME architecture-negative COMMAND multra-check-architecture --self-tes
 add_test(NAME file-sizes COMMAND multra-check-file-sizes "${PROJECT_SOURCE_DIR}")
 add_test(NAME documentation COMMAND multra-check-docs "${PROJECT_SOURCE_DIR}")
 add_test(NAME documentation-negative COMMAND multra-check-docs --self-test)
+add_test(NAME install-licences COMMAND "${CMAKE_COMMAND}" -DBUILD_DIR=${CMAKE_BINARY_DIR} -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
+         -DPREFIX=${CMAKE_BINARY_DIR}/install-licences-check -DCONFIG=$<CONFIG> -P ${PROJECT_SOURCE_DIR}/cmake/check_install_licences.cmake)
 add_test(NAME cli COMMAND multra-cli 42)
 set_tests_properties(cli PROPERTIES PASS_REGULAR_EXPRESSION "31\\.75870")
 add_test(NAME cli-invalid-seed COMMAND multra-cli 4294967296)

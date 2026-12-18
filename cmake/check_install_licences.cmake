@@ -1,0 +1,23 @@
+# D844: an install of this build carries the licence, the notices and every licence text in licenses/.
+# Run as: cmake -DBUILD_DIR=<build> -DSOURCE_DIR=<source> -DPREFIX=<empty dir> [-DCONFIG=<config>] -P this file
+file(REMOVE_RECURSE "${PREFIX}")
+set(config_args)
+if(CONFIG)
+    set(config_args --config "${CONFIG}")
+endif()
+execute_process(COMMAND "${CMAKE_COMMAND}" --install "${BUILD_DIR}" --prefix "${PREFIX}" ${config_args}
+                RESULT_VARIABLE result OUTPUT_QUIET)
+if(NOT result EQUAL 0)
+    message(FATAL_ERROR "cmake --install failed: ${result}")
+endif()
+file(GLOB_RECURSE texts RELATIVE "${SOURCE_DIR}" "${SOURCE_DIR}/licenses/*")
+list(LENGTH texts count)
+if(count LESS 40)
+    message(FATAL_ERROR "licenses/ holds only ${count} files")
+endif()
+foreach(path LICENSE THIRD-PARTY-NOTICES.md README.md bin/data/fonts/OFL.txt ${texts})
+    if(NOT EXISTS "${PREFIX}/${path}")
+        message(FATAL_ERROR "install tree lacks ${path}")
+    endif()
+endforeach()
+message(STATUS "install tree carries ${count} licence files and the notices")

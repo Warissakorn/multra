@@ -1,4 +1,7 @@
 #pragma once
+// Adapted from Eclipse SUMO v1_29_0, src/microsim/lcmodels/MSLCM_LC2013.cpp: Copyright (C) 2001-2026
+// German Aerospace Center (DLR) and others, EPL-2.0 OR GPL-2.0-or-later; used here under GPL-2.0-or-later
+// as part of MULTRA (GPL-3.0-or-later). See THIRD-PARTY-NOTICES.md.
 #include "following.hpp"
 #include "types.hpp"
 #include <optional>

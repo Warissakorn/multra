@@ -161,6 +161,9 @@ target_include_directories(multra_project PRIVATE ${CMAKE_BINARY_DIR}/generated)
 add_dependencies(multra_project multra-build-info)
 include(cmake/tools.cmake) # D630: the CLI, benchmarks, fixtures and sweeps
 install(DIRECTORY data/ DESTINATION bin/data)
+# Every install carries the licence, the notices and the licence texts (D844), not only the package workflow.
+install(FILES LICENSE THIRD-PARTY-NOTICES.md README.md DESTINATION .)
+install(DIRECTORY licenses/ DESTINATION licenses)
 
 include(cmake/check_target.cmake) # D630: the check tools and the `check` target
 
@@ -190,5 +193,16 @@ if(MULTRA_BUILD_DESKTOP)
         DEPENDS multra-data)
     install(FILES "${MULTRA_PROJ_DATABASE}" DESTINATION bin/data/proj)
     add_subdirectory(src/shell)
+    # D844: Help -> About MULTRA shows the licence and the notices compiled in, so every build carries them.
+    target_sources(multra_shell PRIVATE src/shell/about_dialog.cpp)
+    qt_add_resources(multra_shell "multra_licences" PREFIX "/licences" BASE "${PROJECT_SOURCE_DIR}"
+                     FILES LICENSE THIRD-PARTY-NOTICES.md)
+    if(BUILD_TESTING)
+        add_executable(multra-about-dialog-ui-tests tests/about_dialog_ui_tests.cpp)
+        target_link_libraries(multra-about-dialog-ui-tests PRIVATE multra_shell multra_options)
+        add_test(NAME about-dialog-ui COMMAND multra-about-dialog-ui-tests "${PROJECT_SOURCE_DIR}/data")
+        set_tests_properties(about-dialog-ui PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen" TIMEOUT 60)
+        add_dependencies(check multra-about-dialog-ui-tests)
+    endif()
 endif()
 include(cmake/check_builds_all.cmake)

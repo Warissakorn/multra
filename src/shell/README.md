@@ -36,6 +36,7 @@ The other headers:
 | File | Holds | Contract |
 |---|---|---|
 | `editor_window.*` | `EditorWindow` (sources above) | [NETWORK_EDITOR](../../docs/reference/NETWORK_EDITOR.md) |
+| `about_dialog.*` | Help → About MULTRA: version and build, the GPL licence and the third-party notices, compiled in as Qt resources (D844) | [THIRD-PARTY-NOTICES](../../THIRD-PARTY-NOTICES.md) |
 | `editor_batch_state.hpp` | `BatchSession`: the batch and comparison widgets, held by `EditorWindow` (D514; the worker and results moved to `SeedBatches`, D717) | [BATCH](../../docs/reference/BATCH.md) |
 | `seed_batches.hpp` | `SeedBatches`, no Qt: the batch and comparison jobs on one worker thread, the generation that drops a cancelled or replaced job's posts, both results, their export markings and CSV (D717) | [BATCH](../../docs/reference/BATCH.md) |
 | `editor_run_state.hpp` | `RunSession`: the window's side of the single run (identity, playback timer and clock, credit) and the `SingleRun` it holds, held by `EditorWindow` (D517, D716) |
