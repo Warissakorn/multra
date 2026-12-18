@@ -95,6 +95,7 @@ inline MotorcycleLab motorcycleLab(const std::filesystem::path& data) {
     rider.lateral.lateralMinDistanceStanding = 0.2; rider.lateral.lateralMinDistanceAt50 = 0.5; // a rider's own, smaller
     rider.lateral.sharing = labLaneSharing();
     rider.discretionaryLaneChangeThreshold = 0.5; rider.acceptedDecelerationTrailingVehicle = 1;
+    rider.speedGainEagerness.reset(); // D841: D95's pair in place of the default's LC2013 incentive
     for (auto& type : catalog.vehicleTypes) if (type.id == "motorcycle") type.behaviourId = kRiderBehaviour;
     catalog.behaviours.push_back(rider);
     putDemandCatalog(d, std::move(catalog));

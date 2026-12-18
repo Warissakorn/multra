@@ -68,4 +68,6 @@ InputLanePolicy inputLanePolicy(const Network&,const AuthoringDefinition&,const 
 std::vector<ValidationIssue> demandAdvisories(const Network&,const AuthoringDefinition&);
 // The runtime route id for path k of n from a Link.
 std::string routelessRouteId(const std::string& linkId, std::size_t k, std::size_t n);
+// D841: the entry Link of a routeless route (`link:<id>...`, its changes and laps included), else empty.
+std::string routelessEntryLink(const std::string& routeId);
 }

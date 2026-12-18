@@ -34,6 +34,7 @@ no per-country branch anywhere in code.
 | Cooperative braking | `maxDecelerationCooperativeBraking` (D90) | behaviour key | yes |
 | Discretionary changes | `discretionaryLaneChangeThreshold`, `acceptedDecelerationTrailingVehicle`, `discretionaryLaneChangeHoldTime` (D95/D101, off in shipped data) | behaviour keys | yes |
 | Kerb-lane bias | `kerbLaneBias` (D215; needs the D95 pair) | behaviour key | yes |
+| Overtaking incentive (LC2013) | `speedGainEagerness`, `kerbEagerness`, `speedGainKerbFactor`, `speedGainRemainTime` with D95's trailing key ([OVERTAKING_INCENTIVE](OVERTAKING_INCENTIVE.md); the shipped default carries `speedGainEagerness` 1 and the trailing key 1, D841) | behaviour keys | yes |
 | Amber | `amberDeceleration` (D147) | behaviour key | yes |
 | Mandatory lane changes | `mandatoryDecelerationOwn`, `mandatoryDecelerationTrailingVehicle` (D221; the trailing one is the changer's) | behaviour keys | yes |
 | Give-way commitment | `commitmentDeceleration` (D219; the lower of it and the type's `maxDeceleration`, give-way lines only) | behaviour key | yes |

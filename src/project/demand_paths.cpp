@@ -55,6 +55,10 @@ std::vector<ValidationIssue> demandAdvisories(const Network& n,const AuthoringDe
 std::string routelessRouteId(const std::string& linkId, std::size_t k, std::size_t n) {
     return n == 1 ? "link:" + linkId : "link:" + linkId + "/path-" + std::to_string(k + 1);
 }
+std::string routelessEntryLink(const std::string& routeId) {
+    if (routeId.rfind("link:", 0) != 0) return {};
+    return routeId.substr(5, routeId.find('/', 5) == std::string::npos ? std::string::npos : routeId.find('/', 5) - 5);
+}
 namespace {
 // D140: a destination's reachable chains, by (decision Link, destination), for one walk over one unchanged Network.
 using ChainMemo = std::map<std::pair<std::string, std::string>, std::vector<std::vector<std::string>>>;

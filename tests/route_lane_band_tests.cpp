@@ -155,7 +155,7 @@ TEST(editor, vehicles_may_use_a_lane_that_ends_before_the_exit_and_change_back) 
     CHECK(onto);CHECK(back);
     CHECK(covers(d.network,route,pointAlong(laneGeometry(d.network.links[2],lb[1].id,d.network.drivingSide),100))); // D803: lane 2 of B
     CHECK(validateScenario(s).empty());
-    for(auto& behaviour:s.behaviours){behaviour.discretionaryLaneChangeThreshold=0.5;behaviour.acceptedDecelerationTrailingVehicle=1;}
+    for(auto& behaviour:s.behaviours){behaviour.discretionaryLaneChangeThreshold=0.5;behaviour.acceptedDecelerationTrailingVehicle=1;behaviour.speedGainEagerness.reset();}
     s.duration=300;
     std::set<std::uint64_t> used,left;
     const auto end=runSimulation(s,11,[&](const SimEvent& e){

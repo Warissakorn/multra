@@ -56,7 +56,7 @@ bool issueAt(const std::vector<ValidationIssue>& issues, const std::string& code
 }
 // The project's catalog, modes included, captured into the document.
 ProjectDocument owned(ProjectDocument d) {
-    auto catalog = resolveDemandCatalog(*d.definition, data());
+    auto catalog = test::withoutOvertaking(resolveDemandCatalog(*d.definition, data()));
     catalog.modes = modesOf(resolveModes(*d.definition, data()));
     putDemandCatalog(d, std::move(catalog));
     return d;

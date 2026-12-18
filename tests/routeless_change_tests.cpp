@@ -30,6 +30,7 @@ ProjectDocument road(bool keys, int kerbConnectors = 1) {
     auto catalog = resolveDemandCatalog(AuthoringDefinition{}, data());
     for (auto& behaviour : catalog.behaviours) {
         behaviour.amberDeceleration.reset();
+        behaviour.speedGainEagerness.reset(); behaviour.acceptedDecelerationTrailingVehicle.reset(); // D841: off unless asked
         if (!keys || behaviour.w74 || behaviour.w99) continue;
         behaviour.acceptedDecelerationTrailingVehicle = 1; behaviour.speedGainEagerness = 1; behaviour.kerbEagerness = 1;
     }

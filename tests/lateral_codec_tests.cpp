@@ -45,7 +45,7 @@ Fixture owned(DrivingSide side = DrivingSide::left) {
     f.connector = addConnector(d, {f.a, laneOf(f.a)}, {f.b, laneOf(f.b)});
     const auto route = putRoute(d, {"route", {f.a}}); changeRunSettings(d, 60, .1);
     auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-    for (auto& b : catalog.behaviours) b.amberDeceleration.reset();
+    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); }
     putDemandCatalog(d, catalog);
     putInput(d, {"in", route, "car", 600, 0, 60});
     validateDocument(d);

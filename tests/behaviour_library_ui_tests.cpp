@@ -70,6 +70,9 @@ void buildLibrary(QDialog& d) {
         item<QDoubleSpinBox>(e, "discretionaryLaneChangeThreshold")->setValue(0.5);
         item<QDoubleSpinBox>(e, "acceptedDecelerationTrailingVehicle")->setValue(1);
         item<QDoubleSpinBox>(e, "kerbLaneBias")->setValue(1.5);
+        // D841: the shipped default carries LC2013's incentive; D95's pair replaces it (CONFLICTING otherwise).
+        require(item<QCheckBox>(e, "speedGainEagernessSet")->isChecked(), "Default's LC2013 key not shown");
+        item<QCheckBox>(e, "speedGainEagernessSet")->setChecked(false);
         // D217: the keys for either model are rows too, off until ticked; lateral is one group.
         for (const char* key : {"lookAheadDistance", "observedVehiclesAhead", "lookBackDistance", "rearTimeToCollision",
                                 "reactionTime", "lateral", "curveLateralAcceleration", "commitmentDeceleration",
@@ -202,6 +205,8 @@ int main(int argc, char** argv) {
         require(documentJson(w.history().document()) == saved, "Library save/reopen failed");
         // D139: a w74 behaviour is edited in the dialog -- its 18 keys, its model, inline range checks.
         auto withW74 = w.history().document();
+        for (auto& b : withW74.definition->behaviours) // D841: without the default's LC2013 keys (90) the schemas below show
+            if (b.speedGainEagerness) { b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); }
         DriverBehaviour w74{"w74-set"};
         w74.w74 = W74Parameters{2, 2, 1, 2, .5, 16, 4, .5, .5, 20, 1, 1, 3, .25, .5, -1, .5, .25};
         w74.curveLateralAcceleration = 2.5; w74.perception.reactionTime = .4; // shown and edited for either model (D217)

@@ -129,7 +129,7 @@ TEST(speeddist, ba115_the_curve_round_trips_at_schema_40_and_each_fault_is_named
     Json original;
     auto d = fourLeg(&original);
     CHECK(documentJson(d) == original); // no curve: same schema, same bytes
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     const auto owned = documentJson(d);
     CHECK(owned["schemaVersion"] < 40);
     auto car = std::find_if(d.definition->vehicleTypes.begin(), d.definition->vehicleTypes.end(), [](const auto& t) { return t.id == "car"; });

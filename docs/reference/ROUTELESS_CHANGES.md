@@ -27,8 +27,8 @@ own lane's Connector no longer applies. Nothing makes it return to a lane with a
 change is mandatory and no routeless path has a dead end.
 
 - **Where changes are built.** Only when some behaviour makes changes by choice: D95's threshold or LC2013's
-  `speedGainEagerness` ([OVERTAKING_INCENTIVE](OVERTAKING_INCENTIVE.md)). Both are off in shipped data
-  (D818, D820). Without them the compiled scenario is the same.
+  `speedGainEagerness` ([OVERTAKING_INCENTIVE](OVERTAKING_INCENTIVE.md)). D95 is off in shipped data;
+  the shipped default behaviour carries LC2013's keys (D841). Without either the compiled scenario is the same.
 - **Which paths change.** Only free-walk paths: no placed decision's family, not a stub, not joined.
   Changes between a decision's paths stay D95's ([M3_8_CONTRACT](M3_8_CONTRACT.md) §Discretionary,
   item 1).

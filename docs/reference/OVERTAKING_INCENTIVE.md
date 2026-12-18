@@ -127,4 +127,9 @@ change by choice.
 
 ## 5. What is not decided here
 
-Whether shipped behaviours carry these keys is the owner's decision, made after BA327–BA328 are measured.
+Whether shipped behaviours carry these keys was the owner's decision, made after BA327–BA328 were measured.
+D841: the owner, "เปิดคีย์การแซง" then "เปิดที่ default"; `data/driver-behaviour/default.json` carries
+`speedGainEagerness` 1 and `acceptedDecelerationTrailingVehicle` 1, no hold. The trailing value 1 m/s² is the one
+every measurement used (§4, [evidence](../evidence/lc2013-speed-gain.md)); no source for it was found. The other
+keys keep LC2013's defaults. A project that sets D95's threshold or bias on a copy of the default must clear
+`speedGainEagerness` (`CONFLICTING_DISCRETIONARY_INCENTIVE`); W74 and W99 behaviours carry neither.

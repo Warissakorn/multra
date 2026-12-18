@@ -309,3 +309,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D838](RECORD.md#d838) — Observed returns on signalised arterials: 1.02 % and 5.36 % (NGSIM)
 - [D839](RECORD.md#d839) — A53's cap on roads with signal approaches is 5 % (owner); M2.6 clamps still fail BA328
 - [D840](RECORD.md#d840) — A change sees a car still on any Connector feeding its target lane; BA328 passes
+- [D841](RECORD.md#d841) — The shipped default behaviour carries LC2013's overtaking incentive

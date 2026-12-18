@@ -40,7 +40,7 @@ ProjectDocument project() {
     ProjectDocument d;
     const auto minor = addLink(d, {{0, -60}, {0, -10}}, 1, 3.5), majorLink = addLink(d, {{-100, 0}, {100, 0}}, 1, 3.5);
     const auto route = putRoute(d, {"route", {minor}}); changeRunSettings(d, 60, .1);
-    auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
+    auto catalog = test::withoutOvertaking(resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data"));
     putDemandCatalog(d, catalog);
     putInput(d, {"in", route, "car", 600, 0, 60});
     putVehicleClass(d, {"cars", "Cars", {"car"}}); putVehicleClass(d, {"heavy", "Heavy", {"heavy-vehicle"}});

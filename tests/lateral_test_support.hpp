@@ -26,7 +26,7 @@ Scenario road(int lanes, double width, const LateralParameters& p, std::vector<P
     const auto link = addLink(d, geometry, lanes, width);
     const auto route = putRoute(d, {"route", {link}}); changeRunSettings(d, 60, .1);
     auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.lateral = p; }
+    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); b.lateral = p; }
     putDemandCatalog(d, catalog);
     putInput(d, {"in", route, "car", 600, 0, 60});
     validateDocument(d);

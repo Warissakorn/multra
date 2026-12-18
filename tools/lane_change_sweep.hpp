@@ -25,6 +25,7 @@ inline LaneChangeRun runLaneChanges(const ProjectDocument& document, RunSnapshot
     else if (threshold)
         for (auto& b : snapshot.scenario.behaviours) {
             b.discretionaryLaneChangeThreshold = threshold;
+            b.speedGainEagerness = std::nullopt; // D841: D95 in place of the default's LC2013
             b.acceptedDecelerationTrailingVehicle = accepted;
             b.discretionaryLaneChangeHoldTime = hold; // D101; absent, no hold
         }

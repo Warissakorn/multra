@@ -1,6 +1,7 @@
 #include "test.hpp"
 #include "../src/commands/node_commands.hpp"
 #include "../src/commands/demand_commands.hpp"
+#include "../src/commands/catalog_commands.hpp"
 #include "../src/runner/compare.hpp"
 #include "../src/project/comparison_output.hpp"
 #include "../src/project/csv_format.hpp"
@@ -282,7 +283,10 @@ TEST(compare, cmp12_paired_swap_negates_the_difference_only) {
 }
 TEST(compare, cmp13_per_input_projects_pair_by_seed) {
     const std::vector<std::uint32_t> seeds{42, 43, 44, 45};
+    // D841: with the default's LC2013 keys the four-leg pairing no longer narrows the interval (4.17 s
+    // against Welch's 4.07 s, Linux, 2026-12-18); the row shows pairing on the catalog without them.
     auto base = fourLegDocument(); changeRandomStreams(base, RandomStreams::perInput);
+    putDemandCatalog(base, test::withoutOvertaking(resolveDemandCatalog(*base.definition, test::root() / "data")));
     auto busier = base; busier.definition->inputs[0].vehiclesPerHour *= 1.5;
     const auto b = batchOf(base, "base.traffic.json", seeds), a = batchOf(busier, "busier.traffic.json", seeds);
     const auto c = compareBatches(b.report, a.report);

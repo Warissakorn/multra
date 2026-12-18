@@ -34,7 +34,7 @@ ProjectDocument owned(const std::optional<LateralParameters>& p) {
     const auto a = addLink(d, {{0, 0}, {300, 0}}, 2, 3.5);
     const auto route = putRoute(d, {"route", {a}}); changeRunSettings(d, 60, .1);
     auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-    for (auto& b : catalog.behaviours) b.amberDeceleration.reset();
+    for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); }
     putDemandCatalog(d, catalog);
     putInput(d, {"in", route, "car", 600, 0, 60});
     if (p) d.definition->behaviours[0].lateral = *p;
@@ -149,8 +149,9 @@ TEST(lanesharingcodec, ba288_no_shipped_project_carries_a_key_and_the_four_leg_c
         if (entry.path().extension() != ".json") continue;
         if (entry.path().filename() == "motorcycle-lab.traffic.json") continue; // D751: the one lab that carries them (BA300)
         std::ifstream file(entry.path()); Json project; file >> project;
-        CHECK(project.value("schemaVersion", 0) < 89);
         const auto text = project.dump();
+        // D841: an owned copy of the default carries LC2013's keys (90); the lane-sharing keys are checked below.
+        CHECK(project.value("schemaVersion", 0) < 89 || text.find("speedGainEagerness") != std::string::npos);
         for (const auto* key : {"filterBelowSpeed", "filterStartGap", "desiredLateralPosition"})
             CHECK(text.find(key) == std::string::npos);
     }

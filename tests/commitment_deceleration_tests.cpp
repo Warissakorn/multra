@@ -144,7 +144,7 @@ TEST(commitdecel, ba78_the_key_round_trips_at_schema_36_and_is_refused_before) {
         const auto link = addLink(d, {{0, 0}, {300, 0}}, 1, 3.5);
         const auto route = putRoute(d, {"route", {link}}); changeRunSettings(d, 60, .1);
         auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-        for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.commitmentDeceleration = key; }
+        for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); b.commitmentDeceleration = key; }
         putDemandCatalog(d, catalog);
         putInput(d, {"in", route, "car", 600, 0, 60});
         validateDocument(d);

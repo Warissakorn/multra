@@ -171,7 +171,7 @@ TEST(mergedecel, ba85_the_keys_round_trip_at_schema_37_and_are_refused_before) {
         const auto link = addLink(d, {{0, 0}, {300, 0}}, 1, 3.5);
         const auto route = putRoute(d, {"route", {link}}); changeRunSettings(d, 60, .1);
         auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
-        for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.mandatoryDecelerationOwn = k.first; b.mandatoryDecelerationTrailingVehicle = k.second; }
+        for (auto& b : catalog.behaviours) { b.amberDeceleration.reset(); b.speedGainEagerness.reset(); b.acceptedDecelerationTrailingVehicle.reset(); b.mandatoryDecelerationOwn = k.first; b.mandatoryDecelerationTrailingVehicle = k.second; }
         putDemandCatalog(d, catalog);
         putInput(d, {"in", route, "car", 600, 0, 60});
         validateDocument(d);

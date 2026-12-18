@@ -121,6 +121,7 @@ inline LateralLab lateralLab(const std::filesystem::path& data) {
     auto keep = base;
     keep.id = kKeepLeftBehaviour;
     keep.discretionaryLaneChangeThreshold = 0.5; keep.acceptedDecelerationTrailingVehicle = 1; keep.kerbLaneBias = 1;
+    keep.speedGainEagerness.reset(); // D841: D95's pair in place of the default's LC2013 incentive
     putBehaviour(d, keep, "Lateral lab keep-left");
     putLinkBehaviourType(d, {kKeepLeftType, "Keep-left", kKeepLeftBehaviour, {}});
     assignBehaviourType(d, t.keepLeft, kKeepLeftType);

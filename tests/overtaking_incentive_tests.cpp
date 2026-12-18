@@ -148,7 +148,7 @@ TEST(overtakingincentive, ba322_the_keys_round_trip_at_schema_90_and_are_refused
         ProjectDocument d;
         const auto link = addLink(d, {{0, 0}, {300, 0}}, 2, 3.5);
         const auto route = putRoute(d, {"route", {link}}); changeRunSettings(d, 60, .1);
-        auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
+        auto catalog = test::withoutOvertaking(resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data"));
         for (auto& b : catalog.behaviours) {
             b.amberDeceleration.reset();
             if (!keys || b.w74 || b.w99) continue;

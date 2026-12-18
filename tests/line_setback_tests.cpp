@@ -137,7 +137,7 @@ namespace {
 Json fourLegJson() { // the four-leg with its catalogs owned, so its behaviours are written in the file
     std::ifstream file(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json j; file >> j;
     auto d = parseDocument(j);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     return documentJson(d);
 }
 bool refused(const Json& doc, const std::string& code, const std::string& path) {

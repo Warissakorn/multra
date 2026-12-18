@@ -90,19 +90,21 @@ TEST(lanelab, every_scene_compiles_to_its_lane_change_situation) {
     CHECK(!chosen.empty());
     for (const auto& span : chosen) CHECK(c.last.at(span.fromRouteId) == c.lab.exitB && c.last.at(span.toRouteId) == c.lab.exitB);
 }
-TEST(lanelab, the_catalog_makes_no_discretionary_change_and_a_threshold_does) {
+TEST(lanelab, the_catalog_changes_by_choice_and_a_threshold_does_too) {
+    // D841: the shipped default carries OVERTAKING_INCENTIVE's LC2013 keys (was A51: no change by choice).
     const auto data = test::root() / "data";
     const auto lab = fixture::laneChangeLab();
     auto snapshot = compileDocument(lab.document, data);
     // 300 s of the 900 s run keeps the test quick; inputs may not outlast the run.
     snapshot.scenario.duration = 300;
     for (auto& input : snapshot.scenario.inputs) input.endTime = std::min(input.endTime, 300.0);
-    // The forcing: the catalog behaviour carries neither D95 field.
-    for (const auto& b : snapshot.scenario.behaviours) CHECK(!b.discretionaryLaneChangeThreshold && !b.acceptedDecelerationTrailingVehicle);
-    const auto absent = sweep::runLaneChanges(lab.document, snapshot, data, 42, std::nullopt);
-    CHECK(absent.movements.completed > 0);
-    for (const auto& r : absent.changes.rows) CHECK(r.discretionaryChanges == 0); // A51 on the lab
-    const auto set = sweep::runLaneChanges(lab.document, snapshot, data, 42, 0.5);
+    for (const auto& b : snapshot.scenario.behaviours)
+        CHECK(b.speedGainEagerness && b.acceptedDecelerationTrailingVehicle && !b.discretionaryLaneChangeThreshold);
+    const auto catalog = sweep::runLaneChanges(lab.document, snapshot, data, 42, std::nullopt);
+    CHECK(catalog.movements.completed > 0);
+    CHECK(row(catalog.changes, "Overtaking → Overtaking").discretionaryChanges > 0);
+    CHECK(row(catalog.changes, "Three lanes → Three lanes").discretionaryChanges > 0);
+    const auto set = sweep::runLaneChanges(lab.document, snapshot, data, 42, 0.5); // D95 in place of LC2013
     CHECK(row(set.changes, "Overtaking → Overtaking").discretionaryChanges > 0);
     CHECK(row(set.changes, "Three lanes → Three lanes").discretionaryChanges > 0);
     CHECK(row(set.changes, "Lane drop upstream → Lane drop downstream").discretionaryChanges > 0); // D794: past the drop, by choice

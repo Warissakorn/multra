@@ -132,7 +132,7 @@ int main(int argc,char** argv){
         curved(true);
         require(carRange()==SpeedRange{10,16,{{10,0},{12,.8},{16,1}}},"Curve not written with its ends");
         require(w.history().document().revision==plainRevision+1,"Curve edit is not one step");
-        require(documentJson(w.history().document())["schemaVersion"]==40,"Curve not saved at schema 40");
+        require(documentJson(w.history().document())["schemaVersion"]==90,"Curve not saved at schema 90"); // D841: the owned default's LC2013 keys (90) are above the curve's 40
         item<QAction>(w,"editorUndo")->trigger();require(carRange().curve.empty(),"Undo kept the curve");
         item<QAction>(w,"editorRedo")->trigger();require(!carRange().curve.empty(),"Redo lost the curve");
         curved(false);require(carRange().curve.empty() && carRange().min==10,"Unticking did not remove the curve");
@@ -169,7 +169,7 @@ int main(int argc,char** argv){
         kerbed(true);
         require(carKerb()==2,"Kerb lanes not written");
         require(w.history().document().revision==kerbRevision+1,"Kerb edit is not one step");
-        require(documentJson(w.history().document())["schemaVersion"]==42,"Kerb lanes not saved at schema 42");
+        require(documentJson(w.history().document())["schemaVersion"]==90,"Kerb lanes not saved at schema 90"); // D841: above kerb lanes' 42
         item<QAction>(w,"editorUndo")->trigger();require(!carKerb(),"Undo kept kerb lanes");
         item<QAction>(w,"editorRedo")->trigger();kerbed(false);require(!carKerb(),"Unticking did not remove kerb lanes");
         std::cout<<"catalog UI tests passed\n";

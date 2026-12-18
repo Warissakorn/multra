@@ -85,7 +85,7 @@ TEST(amber, am5_a_w74_driver_decides_the_same_way) {
 }
 TEST(amber, am6_owned_behaviours_carry_it_at_schema_28) {
     // The catalog decides at amber with ITE's 3.0 m/s^2.
-    const auto catalog = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
+    const auto catalog = test::withoutOvertaking(resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data"));
     CHECK(catalog.behaviours.size() == 1);
     CHECK(catalog.behaviours[0].amberDeceleration); test::near(*catalog.behaviours[0].amberDeceleration, 3);
     // A catalog project writes no behaviour and keeps its schema.
@@ -132,7 +132,7 @@ TEST(amber, am7_an_m0_scenario_keeps_amber_as_red) {
 TEST(amber, owned_catalogs_reopen_at_every_schema_from_21) {
     // Regression (D147): an owned catalog without a library, in a file at schema 21 or later for
     // another reason, was written without each behaviour's model and could not be reopened.
-    auto without = resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data");
+    auto without = test::withoutOvertaking(resolveDemandCatalog(AuthoringDefinition{}, test::root() / "data"));
     without.behaviours[0].amberDeceleration.reset();
     auto d = routed(); putDemandCatalog(d, without); changeEvaluationPeriod(d, 10, std::nullopt);
     validateDocument(d);

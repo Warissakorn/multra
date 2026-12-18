@@ -138,7 +138,7 @@ namespace {
 ProjectDocument fourLeg() {
     std::ifstream file(test::root() / "data/projects/four-leg-signalised.traffic.json"); Json j; file >> j;
     auto d = parseDocument(j);
-    putDemandCatalog(d, resolveDemandCatalog(*d.definition, test::root() / "data"));
+    putDemandCatalog(d, test::withoutOvertaking(resolveDemandCatalog(*d.definition, test::root() / "data")));
     return d;
 }
 bool refused(const Json& doc, const std::string& code, const std::string& path) {

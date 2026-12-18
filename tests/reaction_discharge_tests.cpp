@@ -33,7 +33,7 @@ TEST(reactiondischarge, variants_preserve_every_non_reaction_setting_within_each
             for (const auto& b : snapshot.scenario.behaviours) CHECK(b.perception.reactionTime == tau);
             CHECK(parseDocument(documentJson(d)) == d);
             auto restored = documentJson(d);
-            CHECK(restored["schemaVersion"] == 32);
+            CHECK(restored["schemaVersion"] == std::max(32, plain["schemaVersion"].get<int>())); // D841: the default's LC2013 keys are 90
             for (auto& b : restored["definition"]["behaviours"]) {
                 CHECK(b["reactionTime"] == tau); b.erase("reactionTime");
             }
