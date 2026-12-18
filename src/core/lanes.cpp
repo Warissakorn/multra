@@ -6,6 +6,7 @@
 #include "speed_gain.hpp"
 #include "route_ties.hpp"
 #include <algorithm>
+#include <map>
 #include <cmath>
 #include <limits>
 #include <map>
@@ -298,16 +299,18 @@ void indexLaneChanges(const Scenario& s, ScenarioIndex& index) {
         if (const auto r = slotOf(s, dead.routeId); r < s.routes.size()) index.deadEndOfRoute[r] = dead.at;
     index.discretionaryOfRoute.assign(s.routes.size(), {});
     indexRouteTies(s, index); // D823
-    // D459: a joined route (leadIn > 0) starts on a lane others feed; the segments leading into its
-    // first one lie behind it, so a change onto it sees a vehicle still arriving there.
+    // D459, D840: segments the route does not use may feed any of its lanes; a change onto one sees a vehicle
+    // still arriving (SUMO MSLane::getFollowersOnConsecutive). D459 did a joined route's first lane only.
     index.feedersOfRoute.assign(s.routes.size(), {});
-    for (std::size_t r = 0; r < s.routes.size(); ++r) {
-        if (!(s.routes[r].leadIn > 0) || index.parts[r].empty()) continue;
-        const auto& first = index.parts[r].front().segmentId;
-        for (std::size_t g = 0; g < s.segments.size(); ++g)
-            if (std::find(s.segments[g].next.begin(), s.segments[g].next.end(), first) != s.segments[g].next.end())
-                index.feedersOfRoute[r].push_back({s.segments[g].id, g, -s.segments[g].length, s.segments[g].length});
-    }
+    std::map<std::string, std::vector<std::size_t>> feeding; // segment id -> the segments leading into it
+    for (std::size_t g = 0; g < s.segments.size(); ++g)
+        for (const auto& next : s.segments[g].next) feeding[next].push_back(g);
+    for (std::size_t r = 0; r < s.routes.size(); ++r)
+        for (const auto& part : index.parts[r])
+            if (const auto it = feeding.find(part.segmentId); it != feeding.end())
+                for (const auto g : it->second)
+                    if (std::none_of(index.parts[r].begin(), index.parts[r].end(), [&](const RoutePart& p) { return p.segmentIndex == g; }))
+                        index.feedersOfRoute[r].push_back({s.segments[g].id, g, part.start - s.segments[g].length, s.segments[g].length});
     bool anyDiscretionary = false;
     for (const auto& span : s.laneChanges) {
         const auto from = slotOf(s, span.fromRouteId), to = slotOf(s, span.toRouteId);

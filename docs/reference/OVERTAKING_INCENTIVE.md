@@ -120,6 +120,7 @@ Left out of LC2013, and why (evidence §3):
 | BA328 | four-leg-signalised and M2.6, seeds 42–81, LC2013 defaults on their behaviours (sweep tool) | Returns within 10 s ≤ 5 % (the owner's cap on signal approaches, D839; was 1 %); no clamps. A measurement in evidence, not a ctest |
 | BA329 | `anticipatedSpeed` behind a stopped and a moving leader, with no leader on a short and a long lane, and with an accelerating leader (D819) | The safe speed −b·τ + √((b·τ)² + 2·b·G) with rule 1's G, capped at v_d; the one-second speed when a leader accelerates |
 | BA330 | `stepSpeedGain` with keep-kerb past its threshold, the kerb lane 15 m/s slower, then as fast (D819) | No kerb candidate onto the slower lane; a kerb candidate onto the free one |
+| BA331 | A change by choice onto a lane a few metres past its start, with a car on a Connector feeding that lane behind; the lane first on its route, then part way along it at a merge (D840) | No change while the car is on the feeder; the same change with the feeder empty (control). Shown failing first on both: before D840 and with feeders for the first lane only |
 
 BA324–BA327 must be shown to fail before the code exists: with the keys unknown, the fixtures make no
 change by choice.

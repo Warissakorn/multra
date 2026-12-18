@@ -203,3 +203,36 @@ TEST(overtakingincentive, ba330_no_keep_kerb_change_onto_a_much_slower_lane) { /
     CHECK(!stepSpeedGain(built, b, 3, 20, 20, std::nullopt, slowKerb, 0.1).kerb);
     CHECK(stepSpeedGain(built, b, 3, 20, 20, std::nullopt, freeKerb, 0.1).kerb); // the forcing
 }
+
+TEST(overtakingincentive, ba331_a_change_at_a_lanes_start_sees_a_vehicle_still_on_its_feeder) { // BA331 (D840)
+    // M2.6 (D840): a change by choice a few metres into a Link landed just ahead of a car still on the Connector
+    // feeding that lane, and the car was clamped. D459 looked onto feeders only for joined routes; SUMO looks for
+    // the target lane's follower on every lane leading into it (MSLane::getFollowersOnConsecutive).
+    auto s = road(300, 300);
+    s.segments.push_back({"c", 20, {"l1"}});
+    s.routes.push_back({"C", {"c", "l1"}});
+    auto state = test::withVehicles(std::move(s), {on(2, "L2", 5, 14), on(3, "C", 18, 14)});
+    for (auto& v : state.vehicles) {
+        v.desiredSpeed = 14;
+        if (v.id == 2) v.speedGain.keep = -10; // keep-kerb far past its threshold: it wants L1 now
+    }
+    auto alone = state; // the control: with the feeder empty the same change is taken
+    alone.vehicles.erase(std::remove_if(alone.vehicles.begin(), alone.vehicles.end(), [](const auto& v) { return v.id == 3; }),
+                         alone.vehicles.end());
+    CHECK(!run(alone, 0.15).empty());
+    CHECK(run(state, 0.15).empty());
+    // As on M2.6: the target lane lies part way along its route (after u), where a Connector from elsewhere joins.
+    auto merge = road(300, 300);
+    merge.segments.push_back({"u", 50, {"l1"}});
+    merge.segments.push_back({"c", 20, {"l1"}});
+    merge.routes[0].segmentIds = {"u", "l1"};
+    merge.routes.push_back({"C", {"c", "l1"}});
+    merge.laneChanges = {{"L2", "L1", 0, 300, 50, 350, true}};
+    merge.priorityRules = {{"m", "c", 19.9, "u", 49.9, 0, 0}}; // c gives way to u, which makes the merge runnable
+    auto joined = test::withVehicles(std::move(merge), {on(2, "L2", 5, 14), on(3, "C", 18, 14)});
+    for (auto& v : joined.vehicles) {
+        v.desiredSpeed = 14;
+        if (v.id == 2) v.speedGain.keep = -10;
+    }
+    CHECK(run(joined, 0.15).empty());
+}

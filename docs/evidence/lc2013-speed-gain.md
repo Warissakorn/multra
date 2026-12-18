@@ -225,3 +225,24 @@ Counted with `tools/ngsim_returns.py`, A53's rule on NGSIM's lanes:
 The samples are small (8 and 15 returns), the result moves strongly with the hold, and NGSIM's lane assignment is
 noisy, so these bound the realistic rate on signal approaches rather than fix it: roughly 1–5 %, not below 1 %.
 Freeway sites (I-80, US-101) were not counted; the lab's 0.85 % is on a road without signals.
+
+## 8. M2.6's clamps traced and fixed (D840), 2026-12-18
+
+The owner, after D839: "หาสาเหตุ clamp". A temporary print at each clamp (not committed), seeds 42–81, `lc1`, 3 s hold:
+
+- **9 of the 11 clamps had one cause.** The clamped car was following at 12–16 m/s about 1 m behind a car that
+  had changed lanes that same tick, by choice, about 5 m past where the target lane begins (`lane-33` 4.9 m in,
+  `lane-45` 4.8 m in). The clamped car was still on the Connector feeding that lane (`connector-53`,
+  `connector-50`), on another route. The target route reached the lane by its own Connector (`connector-58`), so the
+  lane was part way along it, where two streams merge.
+- **Why the change was admitted.** The trailing-vehicle check (`around`, `lanes.cpp`) looks behind along the target
+  route's own segments, plus (D459) the segments feeding a joined route's first lane. A car on another stream's
+  Connector into a lane part way along the route was never seen, so the change landed ~1 m in front of it.
+- **The other 2** (seeds 80, 81) were ordinary following at 2–3 m/s, the same kind as the one clamp without the keys.
+
+**Fix (D840).** Every lane on a route now has its feeders outside the route indexed, so the follower check sees a
+car still on any of them, as SUMO looks for the target lane's follower on every lane leading into it
+(`MSLane::getFollowersOnConsecutive`). BA331 was shown failing first on both shapes.
+
+**After:** M2.6 `lc1` 1 clamp (1 without the keys), returns 1,207 = 3.66 %; four-leg 316 = 3.71 %, 0 clamps; lab
+unchanged (0.85 %, 0). All 14 shipped projects are identical (keys off), and ctest 403/403.
