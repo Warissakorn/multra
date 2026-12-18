@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <map>
 #include <cmath>
+#include <fstream>
 #include "../src/core/speed_gain.hpp"
 using namespace multra;
 // Route (i), docs/reference/OVERTAKING_INCENTIVE.md (D815): rows BA322-BA327, SUMO LC2013's speed-gain
@@ -141,6 +142,12 @@ TEST(overtakingincentive, ba323_the_keys_need_the_incentive_and_their_ranges) { 
                    "CONFLICTING_DISCRETIONARY_INCENTIVE", "behaviours[0].discretionaryLaneChangeThreshold"));
     CHECK(hasIssue(issues([](auto& b) { b.discretionaryLaneChangeThreshold = 0.5; b.kerbLaneBias = 1; }),
                    "CONFLICTING_DISCRETIONARY_INCENTIVE", "behaviours[0].kerbLaneBias"));
+    // D843: since D841 a copy of the default meets this conflict in the editor; both locales word it.
+    for (const auto* language : {"en", "th"}) {
+        std::ifstream file(test::root() / "data/locales" / (std::string(language) + ".json"));
+        Json locale; file >> locale;
+        CHECK(locale.contains("CONFLICTING_DISCRETIONARY_INCENTIVE") && locale["CONFLICTING_DISCRETIONARY_INCENTIVE"].is_string());
+    }
 }
 
 TEST(overtakingincentive, ba322_the_keys_round_trip_at_schema_90_and_are_refused_before) { // BA322

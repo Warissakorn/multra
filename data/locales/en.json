@@ -237,6 +237,7 @@
   "INVALID_RANGE": "The lower bound of this range must not exceed the upper bound.",
   "INVALID_VEHICLE_AXLES": "Wheelbase plus front and rear overhang must equal vehicle length.",
   "INCOMPLETE_DISCRETIONARY_BEHAVIOUR": "discretionaryLaneChangeThreshold and acceptedDecelerationTrailingVehicle go together. Set both, or neither.",
+  "CONFLICTING_DISCRETIONARY_INCENTIVE": "speedGainEagerness (the overtaking incentive) cannot be combined with discretionaryLaneChangeThreshold or kerbLaneBias. Untick speedGainEagerness to use the threshold, or untick the threshold and bias.",
   "INVALID_INTERVAL": "The interval ends before it starts. Check startTime and endTime.",
   "TIMESTEP_TOO_LARGE": "timeStep must be 0.5 s or less for car-following to remain stable.",
   "OFF_TIME_GRID": "This time is not a whole multiple of timeStep.",

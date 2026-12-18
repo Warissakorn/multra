@@ -237,6 +237,7 @@
   "INVALID_RANGE": "ขอบล่างของช่วงต้องไม่มากกว่าขอบบน",
   "INVALID_VEHICLE_AXLES": "ฐานล้อรวมกับระยะยื่นหน้าและหลังต้องเท่ากับความยาวรถ",
   "INCOMPLETE_DISCRETIONARY_BEHAVIOUR": "discretionaryLaneChangeThreshold และ acceptedDecelerationTrailingVehicle ต้องกำหนดคู่กัน กรุณากำหนดทั้งสองค่า หรือไม่กำหนดเลย",
+  "CONFLICTING_DISCRETIONARY_INCENTIVE": "speedGainEagerness (แรงจูงใจในการแซง) ใช้ร่วมกับ discretionaryLaneChangeThreshold หรือ kerbLaneBias ไม่ได้ ยกเลิก speedGainEagerness เพื่อใช้ threshold หรือยกเลิก threshold และ bias",
   "INVALID_INTERVAL": "ช่วงเวลาสิ้นสุดก่อนเริ่ม กรุณาตรวจสอบ startTime และ endTime",
   "TIMESTEP_TOO_LARGE": "timeStep ต้องไม่เกิน 0.5 วินาที เพื่อให้แบบจำลองการตามรถยังเสถียร",
   "OFF_TIME_GRID": "เวลานี้ไม่ได้เป็นจำนวนเท่าที่ลงตัวของ timeStep",
