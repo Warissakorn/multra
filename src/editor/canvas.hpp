@@ -60,6 +60,7 @@ public:
     bool canSelect(const std::string& id) const { return objectLevel(id).has_value(); }
     void toggle(const std::string& id);                   // Shift-click selection semantics
     void frame(const std::string& id);                    // centre it, zooming only if it does not fit
+    void look(QPointF centre, double pixelsPerMetre);     // D845: centre a network point at this scale
     const std::vector<std::string>& selection() const { return selection_; }
     std::string selected() const { return selection_.empty() ? std::string{} : selection_.back(); }
     bool isSelected(const std::string& id) const;

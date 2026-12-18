@@ -312,3 +312,5 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D841](RECORD.md#d841) — The shipped default behaviour carries LC2013's overtaking incentive
 - [D842](RECORD.md#d842) — K item 11 on #190: passing with the shipped default matches #189
 - [D843](RECORD.md#d843) — The incentive conflict has a message in both locales
+- [D844](RECORD.md#d844) — Licences in every build and under Help → About MULTRA
+- [D845](RECORD.md#d845) — README driving-behaviour GIFs and the `view.zoom` automation command

@@ -118,6 +118,7 @@ and inspect again. `simulation.reset` stores its seed as the canonical decimal (
 | `simulation.step` | `steps`: integer 1–200 | Pause and advance a bounded number of fixed simulation steps |
 | `simulation.reset` | Optional `seed`: unsigned 32-bit decimal string | Reset the visible run, optionally selecting a seed |
 | `view.fit` | None | Fit the network in the canvas |
+| `view.zoom` | `x`, `y` (network metres), `pixelsPerMetre` (0–100] | Centre that point at that scale, for a close-up screenshot (D845) |
 | `view.select` | `ids`: object-ID array | Select objects in the visible canvas |
 | `view.screenshot` | `path` | Save a PNG image of the editor window |
 | `results.get` | None | Read available single-run results with validation marking |

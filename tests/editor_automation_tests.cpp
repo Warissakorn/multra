@@ -1,5 +1,7 @@
 #include "../src/shell/editor_window.hpp"
 #include "ui_test_storage.hpp"
+#include "../src/editor/canvas.hpp"
+#include <cmath>
 #include <nlohmann/json.hpp>
 #include <QAction>
 #include <QApplication>
@@ -219,6 +221,14 @@ void workflow(const std::filesystem::path& data) {
 
     const auto screenshot = temporary.filePath(QString::fromUtf8("ภาพ preview.png"));
     success(call(window, "view.fit"), "Fit network failed");
+    // D845: view.zoom centres a network point at a given scale, for a close-up screenshot.
+    success(call(window, "view.zoom", {{"x", 10.0}, {"y", 0.0}, {"pixelsPerMetre", 6.0}}), "Zoom failed");
+    const auto* canvas = window.canvas();
+    require(std::abs(canvas->viewScale() - 6.0) < 1e-9, "Zoom did not set the scale");
+    const auto middle = canvas->mapToScene(canvas->viewport()->rect().center());
+    require(std::abs(middle.x() - 10.0) < 1 && std::abs(middle.y()) < 1, "Zoom did not centre the point");
+    require(!call(window, "view.zoom", {{"x", 0.0}, {"y", 0.0}, {"pixelsPerMetre", 0.0}}).value("ok").toBool(),
+            "A zero scale was accepted");
     success(call(window, "view.screenshot", {{"path", screenshot}}), "Screenshot failed");
     const QImage image(screenshot);
     require(!image.isNull() && image.width() > 100 && image.height() > 100,

@@ -19,6 +19,20 @@ project files keep `"format": "TrafficSim"` so that every saved file still opens
   LOS, multi-seed batches with 95 % confidence intervals and scenario comparison, exportable as CSV.
 - A Behaviour Lab window for tuning driving behaviour on a test circuit.
 
+## Driving behaviour on road sections
+
+Every frame below is the editor's own Run view, recorded from the shipped example projects with
+`tools/readme_gif.py` ([scenes](docs/media/readme-scenes.json), seed 42). Results are not yet
+validated (see the marker below).
+
+| | |
+|---|---|
+| ![Fast cars overtake slow trucks and return to the kerb lane](docs/media/overtaking.gif) | **Overtaking** (`lane-change-lab`, two-lane Link). Trucks hold the kerb lane; faster cars catching up change out, pass and move back to the kerb lane, after SUMO's LC2013 model ([OVERTAKING_INCENTIVE](docs/reference/OVERTAKING_INCENTIVE.md)). Three times real time; 20 m ≈ 70 px. |
+| ![Vehicles in the ending lane merge before the lane drop](docs/media/lane-drop.gif) | **Lane drop** (`lane-change-lab`). Vehicles in the lane that ends change into the continuing lane ahead of the drop, with the cooperative braking of a mandatory lane change. Three times real time. |
+| ![Queues form at red and discharge at green at a four-leg junction](docs/media/signal-junction.gif) | **Signalised junction** (`four-leg-signalised`). Fixed-time signals with amber: queues build at red, discharge at green with start-up delay, and turning traffic uses the right-turn pockets. Five times real time. |
+| ![Motorcycles filter between queued cars to the stop line](docs/media/motorcycles.gif) | **Motorcycles in a signal queue** (`motorcycle-lab`). Riders share lanes and filter between stopped cars to the stop line, then pull away first ([MOTORCYCLES](docs/reference/MOTORCYCLES.md)). Three times real time. |
+| ![A minor-road vehicle waits for a gap in the major stream](docs/media/priority-junction.gif) | **Priority T-junction** (`t-junction-priority`). The minor road gives way: its vehicles wait at the line and enter a gap in the major stream. Three times real time. |
+
 The controls are in English and Thai, with a bundled Noto Sans Thai font. Milestone status and
 gates are in [`docs/ROADMAP.md`](docs/ROADMAP.md); what is next is in [`docs/NEXT.md`](docs/NEXT.md).
 
@@ -161,5 +175,8 @@ WARRANTY; see the License for details. The licence covers the program, not the r
 produces with it.
 
 Commits up to `2053141` (2026-10-20) were published under the MIT License and stay available
-under it. Qt, PROJ, nlohmann/json, libthai and the bundled Noto Sans Thai font keep their own
-licences; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (D285).
+under it. Qt (with the third-party code inside it), PROJ, nlohmann/json, libthai, the code adapted
+from SUMO and the bundled Noto Sans Thai font keep their own licences; see
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) (D285, D844). Every build installs the licence, the
+notices and the texts in [`licenses/`](licenses/), and the program shows them under
+**Help → About MULTRA**.
