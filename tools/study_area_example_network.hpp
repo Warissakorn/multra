@@ -16,6 +16,7 @@
 #include "../src/commands/zone_commands.hpp"
 #include "../src/project/demand_catalog.hpp"
 #include "../src/project/json.hpp"
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
