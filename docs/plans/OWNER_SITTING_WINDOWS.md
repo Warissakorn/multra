@@ -13,7 +13,7 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 **Package for the next sitting: #190** ([run](https://github.com/Warissakorn/multra/actions/runs/50226149028),
 `88c3f76`; built 2026-12-18, both jobs passed): #189 plus D836–D841 (the passing keys on in the default behaviour). On it,
-K item 11 (open: passing with no key set by hand).
+K item 11 (answered on #190, D842).
 **Previous: #188** ([run](https://github.com/Warissakorn/multra/actions/runs/49999022481), `c14846e`): K item 12 passed.
 **Before: #187** ([run](https://github.com/Warissakorn/multra/actions/runs/49970508163),
 `3b69bd1` on `claude/vibrant-cerf-8nf4pu`; built 2026-12-17, both jobs passed, artifact `multra-windows-x64`): #185 plus
@@ -337,7 +337,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    รถอยู่ช่องริมตามเดิม ถูกต้อง". The first line repeats item 12's question; the passing question (move out,
    pass, come back) and the realism verdict are not yet answered (re-asked). Answered the same day: "* รถเร็วที่ตามหลังรถช้า
    ออกไปแซง แล้วกลับเข้าช่องริมภายในไม่กี่วินาที ผ่าน"; on realism: "อยากทบทวนเรื่องความเร็วการเปลี่ยนเลน และองศาการเลี้ยว
-   ที่ให้เปลี่ยนเลน" (lane-change duration and steering angle to be reviewed; keys stay off meanwhile). Reviewed: sources (D833), drawn overlaps measured, the owner chose "6.28 วิ (NHTSA) (แนะนำ)" and kept the 5 m/s floor ("คงไว้ (แนะนำ)"); D834 draws every lane change over 6.28 s. On the next package: does the slower, gentler lane change look realistic, and should the keys ship on? On #189 (2026-12-18): "การเปลี่ยนเลนดูสมจริงแล้ว ทดสอบโดยเปิดคีย์การแซงแล้ว" (D835); shipping the keys asked separately. Then "เปิดคีย์การแซง", "เปิดที่ default": D841 ships the keys in the default behaviour. On the next package, with no key set by hand: do fast cars pass slow ones and return to the kerb lane, as on #189?
+   ที่ให้เปลี่ยนเลน" (lane-change duration and steering angle to be reviewed; keys stay off meanwhile). Reviewed: sources (D833), drawn overlaps measured, the owner chose "6.28 วิ (NHTSA) (แนะนำ)" and kept the 5 m/s floor ("คงไว้ (แนะนำ)"); D834 draws every lane change over 6.28 s. On the next package: does the slower, gentler lane change look realistic, and should the keys ship on? On #189 (2026-12-18): "การเปลี่ยนเลนดูสมจริงแล้ว ทดสอบโดยเปิดคีย์การแซงแล้ว" (D835); shipping the keys asked separately. Then "เปิดคีย์การแซง", "เปิดที่ default": D841 ships the keys in the default behaviour. On the next package, with no key set by hand: do fast cars pass slow ones and return to the kerb lane, as on #189? On #190 (2026-12-18): "เหมือนที่เห็นใน #189" (D842).
 12. **Vehicles with no route round a loop (D829–D830)** (listed 2026-12-17; package #187). Draw an entry Link
    (one lane) onto a ring of two Links joined both ways by Connectors. From the end of the ring's second Link,
    draw one more Connector to an exit Link, so it leaves together with the one going round. Put a vehicle
