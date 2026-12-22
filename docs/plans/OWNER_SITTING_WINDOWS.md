@@ -12,7 +12,8 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 **Package for the next sitting: #192** ([run](https://github.com/Warissakorn/multra/actions/runs/51074071499),
-`7ad46b85` on `claude/funny-sagan-9gvs2d`; started 2026-12-22, **result not recorded yet**): #191 plus D846–D856. In order:
+`7ad46b85` on `claude/funny-sagan-9gvs2d`; built 2026-12-22, both jobs passed;
+artifact `multra-windows-x64`, kept until 2027-01-05): #191 plus D846–D856. In order:
 [L1](#l--detectors-and-actuated-signals-m41-d853d856) (B1 builds on it) → I.5 → B48 → F15.
 **Previous: #191** ([run](https://github.com/Warissakorn/multra/actions/runs/50254435026),
 `4cdb89b`; built 2026-12-18, both jobs passed): #190 plus D843–D845 (Help → About MULTRA with the licences, the incentive

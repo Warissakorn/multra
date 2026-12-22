@@ -51,7 +51,8 @@ B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #17
   in the engine, the project (schema 91), the editor and the outputs per phase.
 - **Next: slice B1,** two rings with a barrier and the M4 gate's eight-phase plan. It starts with its own contract and
   owner choices; the engine, the schema and the controller dialog all serve one phase at a time today.
-- No Windows package holds D846–D856 yet; the owner has seen A3 only as a mockup and Linux pictures.
+- Windows package #192 (built 2026-12-22, passed) holds D846–D856 and waits for the owner's look: item L1 first, in
+  [the Windows sheet](plans/OWNER_SITTING_WINDOWS.md). The owner has seen A3 only as a mockup and Linux pictures.
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).
 - The M4 gate needs a real timing sheet from the owner (B4 too).
 
