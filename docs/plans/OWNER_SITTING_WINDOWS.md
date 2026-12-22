@@ -11,9 +11,12 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #191** ([run](https://github.com/Warissakorn/multra/actions/runs/50254435026),
+**Package for the next sitting: #192** ([run](https://github.com/Warissakorn/multra/actions/runs/51074071499),
+`7ad46b85` on `claude/funny-sagan-9gvs2d`; started 2026-12-22, **result not recorded yet**): #191 plus D846–D856. In order:
+[L1](#l--detectors-and-actuated-signals-m41-d853d856) (B1 builds on it) → I.5 → B48 → F15.
+**Previous: #191** ([run](https://github.com/Warissakorn/multra/actions/runs/50254435026),
 `4cdb89b`; built 2026-12-18, both jobs passed): #190 plus D843–D845 (Help → About MULTRA with the licences, the incentive
-conflict's message, `view.zoom`). No item waits on it: the About dialog is checked by `about-dialog-ui` in both languages.
+conflict's message, `view.zoom`). No item waited on it: the About dialog is checked by `about-dialog-ui` in both languages.
 **Previous: #190** ([run](https://github.com/Warissakorn/multra/actions/runs/50226149028), `88c3f76`): K item 11
 (answered on #190, D842).
 **Previous: #188** ([run](https://github.com/Warissakorn/multra/actions/runs/49999022481), `c14846e`): K item 12 passed.
@@ -158,7 +161,7 @@ F7–F12 passed on 2026-11-26 and 2026-11-27 (words in [PROGRESS](../PROGRESS.md
     always visible in the footer, and does the steps table no longer overlap the Feedback box? At 100 % on a wide
     screen, does it show whole, as before? *Owner:*
 
-15. **Paste from Excel** (listed 2026-12-22, D852; on the next package). With real Excel: copy an OD matrix with its zone
+15. **Paste from Excel** (listed 2026-12-22, D852; package #192). With real Excel: copy an OD matrix with its zone
     names and paste it into the grid of an OD matrix; copy a speed curve of more points than the dialog has and paste it on
     the first point; then paste a value that cannot fit. Do the values land as in Excel, and is the message beside the cell
     seen and clear? Nothing waits on it. *Session note (Linux, no verdict):* `table-paste-ui` covers the rules with
@@ -365,3 +368,20 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    area มา และเมื่อตั้ง CA แล้วไม่สามารถ run ได้" (`CONFLICT_SINK_TOO_CLOSE`, fixed by D831, package #188); two
    lanes, "ผ่าน". On #188 with `k12-loop-one-lane-ca` (2026-12-17): "ผ่าน รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก
    และรถที่อยู่ในวงรอ". Item 12 passed; D796 closed (D832).
+
+## L — Detectors and actuated signals (M4.1, D853–D856)
+
+1. **From a fixed plan to an actuated one** (listed 2026-12-22, D855, D856; package #192). *File → Open example →
+   Four-leg signalised junction*, saved under a new name. B1 (two rings) extends this tool and this dialog, so what you want
+   changed is cheapest to say now.
+   - **Detector tool (`D`):** Ctrl+right-click each approach just before its stop line, once with *every lane*. Is the right
+     phase already ticked? With the Select tool, drag a zone and one of its ends: easy to grab with your mouse?
+   - **Signal controllers → the controller → Operation: Actuated by detectors.** Enter a minimum green and a passage time
+     of your own for each phase (the program suggests none). Are the names, the order of the columns and the messages
+     what a signal engineer expects?
+   - **Run.** Do the status above Properties, the filled zones and the phase names at the stop lines let you follow why
+     each green ends?
+   - **Results → Micro → Signal phases,** then *Run seeds*. Are these the figures you would report, and is one missing?
+
+   *Session note (Linux, no verdict):* `detector-ui` places, drags, switches, runs, undoes and reads the figures; the
+   values equal the engine's. How it feels, and whether the words and figures are right, only you can say. *Owner:*
