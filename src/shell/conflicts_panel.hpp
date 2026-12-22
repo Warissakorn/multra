@@ -25,7 +25,6 @@ public:
     void translate();
     void refresh();
     void invalidate() { ObjectTabPanel::invalidate(); automaticRevision_ = UINT64_MAX; } // rows and areas
-    std::string selected() const;
     // Selects the row of the area, rule, control or waiting line `id` names; false when none.
     bool select(const std::string& id);
     void cyclePriority(const std::string& id);
@@ -37,7 +36,7 @@ private:
     // D617 (PRIORITY_RULES slice 3, conflicts_panel_rules.cpp): marker-form rules as rows after the areas.
     bool isRule(const std::string& id) const;
     std::size_t ruleCount() const;
-    void fillRuleRows(int first, const std::string& keep);
+    std::vector<TableRow> ruleRows() const;
     void editRule(const std::string& id);
     ConflictsHooks hooks_;
     std::vector<AutomaticConflict> automatic_;

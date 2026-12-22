@@ -16,13 +16,11 @@ namespace multra {
 // selection and the cell formats; the panel keeps its toolbar, actions and dialogs.
 class ObjectTable final : public QWidget {
 public:
-    ObjectTable(QWidget* parent, ObjectTabContext, ObjectTableModel, const QString& objectName, bool severalRows = false);
+    ObjectTable(QWidget* parent, ObjectTabContext, ObjectTableModel, const QString& objectName);
     QTableWidget* table() const { return table_; }
     void translate();  // headers; the rows follow on the next refresh
     void refresh();    // rebuilds when the revision moved or the row count differs
     void invalidate() { revision_ = UINT64_MAX; }
-    std::string selected() const;              // the current row's id when a row is selected
-    std::vector<std::string> selectedIds() const;
     bool selectRow(const std::string& id);     // false when no row has it
     void clearSelection();
     // In-place edit (D525): whether a column's cells take an edit; a double-click elsewhere is the panel's.

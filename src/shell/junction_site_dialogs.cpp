@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "row_table.hpp"
 #include "junction_recipe_dialog.hpp"
 #include "dialog_fit.hpp"
 #include <QCheckBox>
@@ -46,7 +47,7 @@ std::optional<JunctionLeg> editJunctionLeg(QWidget* parent,JunctionLeg value,Dri
         }return out;
     };
     validate=[&] {lanes.body->setEnabled(override->isChecked());try {NodeJunction r;r.templateId="draft";r.legs["leg"]=read();const auto errors=junctionRecipeIssues(r,"junction");issues->setText(junctionIssueText(errors,text));buttons->button(QDialogButtonBox::Ok)->setEnabled(errors.empty());}catch(const std::exception&){issues->setText(text("EDIT_NODE_INVALID"));buttons->button(QDialogButtonBox::Ok)->setEnabled(false);}};
-    QObject::connect(override,&QCheckBox::toggled,&dialog,[&]{validate();});QObject::connect(plus,&QPushButton::clicked,&dialog,[&]{add({},{});validate();});QObject::connect(minus,&QPushButton::clicked,&dialog,[&]{if(lengthsTable->currentRow()>=0)lengthsTable->removeRow(lengthsTable->currentRow());validate();});
+    QObject::connect(override,&QCheckBox::toggled,&dialog,[&]{validate();});QObject::connect(plus,&QPushButton::clicked,&dialog,[&]{add({},{});validate();});removeRowsOn(minus,lengthsTable,[&]{validate();});
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     validate();dialog.resize(740,570);if(dialog.exec()!=QDialog::Accepted)return std::nullopt;
     if(!override->isChecked()&&value.lanes)unticked[memoryKey]=*value.lanes;
@@ -68,7 +69,7 @@ std::optional<JunctionSignal> editJunctionTiming(QWidget* parent,JunctionSignal 
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);addFooter(dialog,buttons);buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     const auto read=[&] {JunctionSignal out;out.cycle=junctionNumberValue(cycle);for(int r=0;r<phases->rowCount();++r)out.phases.push_back({qobject_cast<QComboBox*>(phases->cellWidget(r,0))->currentData().toInt(),junctionNumberValue(qobject_cast<QLineEdit*>(phases->cellWidget(r,1))),junctionNumberValue(qobject_cast<QLineEdit*>(phases->cellWidget(r,2)),true),junctionNumberValue(qobject_cast<QLineEdit*>(phases->cellWidget(r,3)),true)});return out;};
     validate=[&] {try {NodeJunction r;r.templateId="draft";r.signal=read();const auto errors=junctionRecipeIssues(r,"junction");issues->setText(junctionIssueText(errors,text));buttons->button(QDialogButtonBox::Ok)->setEnabled(errors.empty());}catch(const std::exception&){issues->setText(text("EDIT_NODE_INVALID"));buttons->button(QDialogButtonBox::Ok)->setEnabled(false);}};
-    QObject::connect(cycle,&QLineEdit::textChanged,&dialog,[&]{validate();});QObject::connect(plus,&QPushButton::clicked,&dialog,[&]{add({});validate();});QObject::connect(minus,&QPushButton::clicked,&dialog,[&]{if(phases->currentRow()>=0)phases->removeRow(phases->currentRow());validate();});
+    QObject::connect(cycle,&QLineEdit::textChanged,&dialog,[&]{validate();});QObject::connect(plus,&QPushButton::clicked,&dialog,[&]{add({});validate();});removeRowsOn(minus,phases,[&]{validate();});
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);validate();dialog.resize(720,490);if(dialog.exec()!=QDialog::Accepted)return std::nullopt;return read();
 }
 }

@@ -1,6 +1,6 @@
 #include "controllers_panel.hpp"
+#include "row_table.hpp"
 #include "form_values.hpp"
-#include "table_layout.hpp"
 #include "../commands/demand_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
@@ -25,29 +25,22 @@ QDoubleSpinBox* number(QDialog& dialog,double min,double max,double value,const 
     field->setRange(min,max);setFormNumber(field,value);return field;
 }
 }
-ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context, std::function<void(const std::string&)> remove)
-    : ObjectTabPanel(parent, std::move(context)), remove_(std::move(remove)) {
+ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context) : ObjectTabPanel(parent, std::move(context)) {
     followCanvasClear(); // as before: a cleared canvas selection clears the controller row
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 3, this); tab_.table->setObjectName("editorProgramTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorProgramTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar->addAction(action("editorAddController", [this] { edit({}); }));
-    bar->addAction(action("editorEditController", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteController", [this] { const auto id = selected(); if (!id.empty()) remove_(id); }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { edit(selected()); });
+    bar->addAction(editAction("editorEditController", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEachAsked("editorDeleteController", [](auto& d, const auto& id) { // the rows hold legacy programs too
+        const auto& controllers = demand(d).signalControllers;
+        if (std::any_of(controllers.begin(), controllers.end(), [&](const auto& c) { return c.id == id; })) deleteSignalController(d, id);
+        else deleteProgram(d, id);
+    }));
 }
 void ControllersPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorControllerTiming")});
-}
-std::string ControllersPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
 }
 void ControllersPanel::edit(const std::string& id) {
     const auto& def = context_.document().definition;
@@ -56,29 +49,18 @@ void ControllersPanel::edit(const std::string& id) {
     else editController(id);
 }
 void ControllersPanel::refresh() {
-    const QSignalBlocker block(tab_.table);
-    const auto keep = selected();
-    tab_.table->setRowCount(0);
-    const auto put = [this](const QStringList& values, const std::string& id) {
-        const int n = tab_.table->rowCount(); tab_.table->insertRow(n);
-        for (int c = 0; c < values.size(); ++c) {
-            auto* cell = new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole, QString::fromStdString(id));
-            if (c == 0 || c == 2) editorDesign::setNumericText(cell, c == 2);
-            tab_.table->setItem(n, c, cell);
-        }
-    };
+    std::vector<TableRow> shown;
     if (const auto& def = context_.document().definition) {
         for (const auto& c : def->signalControllers)
-            put({QString::fromStdString(c.id), QString::fromStdString(c.name),
-                 text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}, c.id);
+            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name),
+                 text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}});
         for (const auto& p : def->signalPrograms) {
             double cycle = 0; for (const auto& f : p.phases) cycle += f.duration;
-            put({QString::fromStdString(p.id), text("editorLegacyProgram").arg(QString::fromStdString(p.id)),
-                 text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)}, p.id);
+            shown.push_back({p.id, {QString::fromStdString(p.id), text("editorLegacyProgram").arg(QString::fromStdString(p.id)),
+                 text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)}});
         }
     }
-    selectRow(keep);
-    fitTableColumns(tab_.table);
+    showRows(shown);
 }
 void ControllersPanel::editProgram(const std::string& id) {
     SignalProgram value{id,0,{{30,SignalColor::red},{30,SignalColor::green},{3,SignalColor::amber}}};
@@ -100,8 +82,8 @@ void ControllersPanel::editProgram(const std::string& id) {
     for(const auto& phase:value.phases)append(phase);
     auto* add=new QPushButton(text("editorAddPhase"),&dialog);layout->addWidget(add);
     connect(add,&QPushButton::clicked,&dialog,[&]{append({10,SignalColor::red});});
-    auto* remove=new QPushButton(text("editorRemoveLast"),&dialog);layout->addWidget(remove);
-    connect(remove,&QPushButton::clicked,&dialog,[&]{if(phases->rowCount())phases->removeRow(phases->rowCount()-1);});
+    auto* remove=new QPushButton(text("editorJunctionRemovePhase"),&dialog);layout->addWidget(remove);
+    removeRowsOn(remove,phases);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     std::string created;

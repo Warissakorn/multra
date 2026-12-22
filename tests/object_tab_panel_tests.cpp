@@ -235,13 +235,13 @@ void networkTables(const std::filesystem::path& data) {
     require(tables.links()->horizontalHeaderItem(4)->text() == "editorColumnHeads", "Headers are not the context's text");
     require(tables.links()->item(0, 1)->text() == "West approach", "A Link row does not show its name");
     require(tables.heads()->item(0, 4)->text() == QString::fromUtf8("Four-leg · 1 West"), "A head row does not show its group");
-    require(selected.empty() && tables.selectedHead().empty(), "Building the rows selected something");
+    require(selected.empty() && selectedRowId(tables.heads()).empty(), "Building the rows selected something");
 
     // A chosen row selects its object on the canvas.
     tables.links()->selectRow(0);
     require(selected.size() == 1 && selected.back() == std::vector<std::string>{"link-1"}, "Choosing a Link row did not select it on the canvas");
     tables.heads()->selectRow(0);
-    require(tables.selectedHead() == "head-62" && selected.back() == std::vector<std::string>{"head-62"}, "The head row is not the selected head");
+    require(selectedRowId(tables.heads()) == "head-62" && selected.back() == std::vector<std::string>{"head-62"}, "The head row is not the selected head");
 
     // The canvas selection is followed back, and following it selects nothing on the canvas again.
     const auto before = selected.size();
@@ -249,7 +249,7 @@ void networkTables(const std::filesystem::path& data) {
     require(selected.size() == before && !tables.syncing(), "Following the canvas echoed back to it");
     const auto rows = selectedTableRows(tables.connectors());
     require(rows.size() == 1 && tables.connectors()->item(rows.front(), 0)->text() == "connector-11", "The Connector row does not follow the canvas");
-    require(selectedTableRows(tables.links()).empty() && tables.selectedHead().empty(), "Rows the canvas left are still selected");
+    require(selectedTableRows(tables.links()).empty() && selectedRowId(tables.heads()).empty(), "Rows the canvas left are still selected");
 
     // A commit rebuilds the rows.
     fake.context().execute("rename", [](auto& d) { d.network.links.front().name = "Renamed"; });

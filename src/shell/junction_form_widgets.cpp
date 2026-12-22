@@ -1,4 +1,5 @@
 #include "junction_form_widgets.hpp"
+#include "row_table.hpp"
 #include "table_layout.hpp"
 #include <QCheckBox>
 #include <QComboBox>
@@ -14,7 +15,7 @@
 namespace multra {
 JunctionLaneWidgets junctionLaneWidgets(QWidget* parent,const std::vector<JunctionLane>& lanes,DrivingSide side,const QString& name,const CatalogText& text,const std::function<void()>& changed) {
     auto* body=new QWidget(parent);auto* layout=new QVBoxLayout(body);layout->setContentsMargins(0,0,0,0);
-    auto* table=new QTableWidget(0,3,body);table->setObjectName(name);table->setSelectionBehavior(QAbstractItemView::SelectRows);
+    auto* table=new QTableWidget(0,3,body);table->setObjectName(name);
     table->setHorizontalHeaderLabels({text("editorJunctionMovements"),text("editorJunctionPocket"),text("editorJunctionPocketSide")});fitHeaderWidths(table); // D707
     table->horizontalHeader()->setStretchLastSection(true);table->setMinimumHeight(140);layout->addWidget(table);
     const auto add=[=](const JunctionLane& lane) {
@@ -34,7 +35,7 @@ JunctionLaneWidgets junctionLaneWidgets(QWidget* parent,const std::vector<Juncti
     };
     for(const auto& lane:lanes)add(lane);
     auto* buttons=new QHBoxLayout;layout->addLayout(buttons);auto* plus=new QPushButton(text("editorJunctionAddLane"),body);plus->setObjectName(name+"Add");auto* minus=new QPushButton(text("editorJunctionRemoveLane"),body);minus->setObjectName(name+"Remove");buttons->addWidget(plus);buttons->addWidget(minus);buttons->addStretch();
-    QObject::connect(plus,&QPushButton::clicked,body,[=]{add({});changed();});QObject::connect(minus,&QPushButton::clicked,body,[=]{if(table->currentRow()>=0)table->removeRow(table->currentRow());changed();});
+    QObject::connect(plus,&QPushButton::clicked,body,[=]{add({});changed();});removeRowsOn(minus,table,changed);
     return {body,table};
 }
 std::vector<JunctionLane> junctionLaneValues(const JunctionLaneWidgets& w) {

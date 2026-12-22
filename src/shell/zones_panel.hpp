@@ -22,7 +22,6 @@ public:
     void editConnector(const std::string& id);
     void addConnector(bool origin); // to the one Link selected on the canvas
     bool commitTool(std::vector<Point> polygon);
-    std::string selected() const;
     std::string selectedConnector() const;
 private:
     ZonesHooks hooks_;

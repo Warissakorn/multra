@@ -1,9 +1,11 @@
 #include "junction_catalog_dialog.hpp"
+#include "row_table.hpp"
 #include "dialog_fit.hpp"
 #include "../project/junction_template_codec.hpp"
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QHeaderView>
 #include <QFormLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
@@ -61,7 +63,7 @@ std::optional<JunctionTemplate> editJunctionTemplate(QWidget* parent,JunctionTem
 std::optional<std::vector<JunctionTemplate>> editJunctionCatalog(QWidget* parent,std::vector<JunctionTemplate> values,DrivingSide side,const CatalogText& text) {
     QDialog dialog(parent);dialog.setObjectName("editorJunctionCatalogDialog");dialog.setWindowTitle(text("editorJunctionTemplates"));
     auto* body=scrollingBody(dialog);auto* layout=new QVBoxLayout(body);auto* note=new QLabel(text("editorJunctionCatalogCopy"),body);note->setWordWrap(true);layout->addWidget(note);
-    auto* table=new QTableWidget(0,4,body);table->setObjectName("editorJunctionCatalogTable");table->setSelectionBehavior(QAbstractItemView::SelectRows);table->setSelectionMode(QAbstractItemView::SingleSelection);table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorJunctionKind"),text("editorJunctionLegCount")});layout->addWidget(table);
+    auto* table=makeRowTable(body,"editorJunctionCatalogTable",4);table->horizontalHeader()->setStretchLastSection(false);table->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorJunctionKind"),text("editorJunctionLegCount")});layout->addWidget(table);
     auto* bar=new QHBoxLayout;layout->addLayout(bar);auto* add=new QPushButton(text("editorJunctionCatalogAdd"),body);add->setObjectName("editorJunctionCatalogAdd");auto* edit=new QPushButton(text("editorJunctionCatalogEdit"),body);edit->setObjectName("editorJunctionCatalogEdit");bar->addWidget(add);bar->addWidget(edit);bar->addStretch();
     auto* errors=new QLabel(body);errors->setWordWrap(true);layout->addWidget(errors);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);addFooter(dialog,buttons);buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
@@ -69,19 +71,19 @@ std::optional<std::vector<JunctionTemplate>> editJunctionCatalog(QWidget* parent
         const int current=table->currentRow();table->setRowCount(static_cast<int>(values.size()));
         for(int r=0;r<table->rowCount();++r) {const auto& t=values[static_cast<std::size_t>(r)];const QStringList fields{QString::fromStdString(t.id),QString::fromStdString(t.name),QString::fromStdString(t.kind),QString::number(t.legs)};
             for(int c=0;c<4;++c){auto* cell=new QTableWidgetItem(fields[c]);cell->setData(Qt::UserRole,QString::fromStdString(t.id));table->setItem(r,c,cell);}}
-        if(!values.empty())table->selectRow(std::clamp(current,0,table->rowCount()-1));
+        if(!values.empty())selectOneRow(table, std::clamp(current,0,table->rowCount()-1));
         table->resizeColumnsToContents();
         try {AuthoringDefinition d;d.externalJunctionTemplates=false;d.junctionTemplates=values;(void)resolveJunctionTemplates(d,{});errors->clear();buttons->button(QDialogButtonBox::Ok)->setEnabled(true);}
         catch(const ValidationError& e){errors->setText(junctionIssueText(e.issues,text));buttons->button(QDialogButtonBox::Ok)->setEnabled(false);}
     };
     const auto change=[&](bool adding) {
-        const int row=table->currentRow();JunctionTemplate value;if(row>=0)value=values[static_cast<std::size_t>(row)];else if(!adding)return;
+        const int row=selectedRow(table);JunctionTemplate value;if(row>=0)value=values[static_cast<std::size_t>(row)];else if(!adding)return;
         if(adding){value.id.clear();value.name.clear();}
         const auto result=editJunctionTemplate(&dialog,value,side,text);if(!result)return;
         if(adding)values.push_back(*result);else values[static_cast<std::size_t>(row)]=*result;refresh();
     };
     QObject::connect(add,&QPushButton::clicked,&dialog,[&]{change(true);});QObject::connect(edit,&QPushButton::clicked,&dialog,[&]{change(false);});
-    QObject::connect(table,&QTableWidget::cellDoubleClicked,&dialog,[&]{change(false);});QObject::connect(table,&QTableWidget::itemSelectionChanged,&dialog,[&]{edit->setEnabled(table->currentRow()>=0);});
+    openRowOn(table,&dialog,[&]{change(false);});followRows(table,{edit},{});
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     refresh();dialog.resize(820,540);if(dialog.exec()!=QDialog::Accepted)return std::nullopt;return values;
 }

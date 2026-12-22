@@ -1,4 +1,5 @@
 #include "mode_choice_nests_dialog.hpp"
+#include "row_table.hpp"
 #include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../project/mode_choice_codec.hpp"
@@ -34,8 +35,6 @@ std::optional<Json> editModeChoiceNests(QWidget* parent, const Json& set, const 
     auto* table = new QTableWidget(0, 4, &dialog); table->setObjectName("editorModeChoiceNestsTable");
     table->setHorizontalHeaderLabels({text("editorTripPurpose"), text("editorColumnId"), text("editorModeChoiceNestPhi"),
                                       text("editorModeChoiceNestMembers")});
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table->horizontalHeader()->setStretchLastSection(true);
     table->setMinimumSize(520, 180); layout->addWidget(table, 1);
@@ -70,9 +69,9 @@ std::optional<Json> editModeChoiceNests(QWidget* parent, const Json& set, const 
     }
     auto* error = new QLabel(&dialog); error->setObjectName("editorModeChoiceNestsError"); error->setWordWrap(true); layout->addWidget(error);
     QObject::connect(add, &QPushButton::clicked, &dialog, [&] {
-        addRow(qs(set.at("purposes")[0].at("id")), "", "1", ""); table->selectRow(table->rowCount() - 1);
+        addRow(qs(set.at("purposes")[0].at("id")), "", "1", ""); selectOneRow(table, table->rowCount() - 1);
     });
-    QObject::connect(remove, &QPushButton::clicked, &dialog, [&] { if (table->currentRow() >= 0) table->removeRow(table->currentRow()); });
+    removeRowsOn(remove, table);
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); layout->addWidget(box);
     box->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
     box->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));

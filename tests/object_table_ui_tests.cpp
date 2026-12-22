@@ -11,6 +11,7 @@
 #include <QMenu>
 #include "../src/shell/table_grid.hpp"
 #include "../src/shell/object_table.hpp"
+#include "../src/shell/row_table.hpp"
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
@@ -104,7 +105,7 @@ int main(int argc, char** argv) {
         auto* periodsAction = w.findChild<QAction*>("editorEditPeriod"); require(periodsAction && !periodsAction->isEnabled(), "Edit stayed enabled with no row");
         auto* objects = dynamic_cast<ObjectTable*>(table->parentWidget()); require(objects, "The table is not an ObjectTable");
         require(objects->selectRow("am") && filter->text().isEmpty() && !table->isRowHidden(0), "Selecting a filtered-out row did not clear the filter");
-        require(objects->selected() == "am", "The selected row is not the one asked for");
+        require(selectedRowId(objects->table()) == "am", "The selected row is not the one asked for");
         filter->setText("x"); settle();
         filter->setText(""); settle();
         require(!table->isRowHidden(0) && !table->isRowHidden(1) && table->item(0, 0)->text() == "am", "Clearing the filter did not show every row in order");

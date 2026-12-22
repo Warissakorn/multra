@@ -1,5 +1,6 @@
 #include "network_tables.hpp"
 #include "signal_head_editor.hpp"
+#include "row_table.hpp"
 #include "table_grid.hpp"
 #include "table_layout.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -15,15 +16,6 @@
 // behaviour is unchanged.
 namespace multra {
 namespace {
-QTableWidget* table(QWidget* parent, const char* name, int columns) {
-    auto* view=new QTableWidget(0,columns,parent); view->setObjectName(name);
-    view->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    view->setSelectionBehavior(QAbstractItemView::SelectRows);
-    view->setSelectionMode(QAbstractItemView::ExtendedSelection);
-    view->verticalHeader()->setVisible(false);
-    view->horizontalHeader()->setStretchLastSection(true);
-    return view;
-}
 void fill(QTableWidget* view,int row,const QStringList& values,const QString& id) {
     for (int column=0; column<values.size(); ++column) {
         auto* cell=new QTableWidgetItem(values[column]);
@@ -37,9 +29,9 @@ QString metres(double value) { return editorDesign::formatValue(value,2); }
 }
 NetworkTables::NetworkTables(QWidget* parent,ObjectTabContext context,std::function<void(const std::vector<std::string>&)> select)
     : QObject(parent),context_(std::move(context)),select_(std::move(select)) {
-    links_=table(parent,"editorLinkTable",5);
-    connectors_=table(parent,"editorConnectorTable",5);
-    heads_=table(parent,"editorSignalTable",5);
+    links_=makeRowTable(parent,"editorLinkTable",5);
+    connectors_=makeRowTable(parent,"editorConnectorTable",5);
+    heads_=makeRowTable(parent,"editorSignalTable",5);
     // Selection flows one way at a time: the sync flag keeps the two views from echoing.
     for (auto* view : {links_,connectors_,heads_})
         connect(view,&QTableWidget::itemSelectionChanged,this,[this,view]{
@@ -71,10 +63,6 @@ void NetworkTables::translate() {
         for (int i=0;i<view->columnCount();++i) labels<<context_.text(columns[i]);
         view->setHorizontalHeaderLabels(labels);
     }
-}
-std::string NetworkTables::selectedHead() const {
-    const auto* cell=heads_->item(heads_->currentRow(),0);
-    return cell && !heads_->selectedItems().isEmpty()?cell->data(Qt::UserRole).toString().toStdString():std::string{};
 }
 void NetworkTables::refresh(bool modelChanged) {
     const QSignalBlocker blockLinks(links_), blockConnectors(connectors_), blockSignals(heads_);

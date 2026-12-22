@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "conflicts_panel.hpp"
 #include "gap_reduction_fields.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -48,13 +47,13 @@ std::size_t ConflictsPanel::ruleCount() const {
     const auto& rules = context_.document().network.rightOfWay.priorityRules;
     return static_cast<std::size_t>(std::count_if(rules.begin(), rules.end(), [](const auto& r) { return r.markerForm(); }));
 }
-void ConflictsPanel::fillRuleRows(int first, const std::string& keep) {
+std::vector<TableRow> ConflictsPanel::ruleRows() const {
     const auto& n = context_.document().network;
     const auto& row = n.rightOfWay;
     // The rule's status: the first runtime issue against it (a lost line or marker), else a marker no
     // route reaches (advisory), else Runs.
     const auto issues = resolvePriorityMarkers(n, runtimeSections(n)).issues;
-    int r = first;
+    std::vector<TableRow> rows;
     for (std::size_t i = 0; i < row.priorityRules.size(); ++i) {
         const auto& rule = row.priorityRules[i];
         if (!rule.markerForm()) continue;
@@ -69,19 +68,13 @@ void ConflictsPanel::fillRuleRows(int first, const std::string& keep) {
         QString line = QString::fromStdString(rule.waitingLineId);
         for (const auto& w : row.waitingLines) if (w.id == rule.waitingLineId && !w.name.empty()) line = QString::fromStdString(w.name);
         const auto control = lineControl(row, rule.waitingLineId);
-        const QStringList values{QString::fromStdString(rule.id), QString::fromStdString(rule.name),
+        rows.push_back({rule.id, {QString::fromStdString(rule.id), QString::fromStdString(rule.name),
             text("editorPriorityRuleKind").arg(rule.markers.size()), text("editorPriorityRuleWaits").arg(line),
             rule.markers.empty() ? QString() : same([](const PriorityMarker& m) { return m.gapTime; }),
             rule.markers.empty() ? QString() : same([](const PriorityMarker& m) { return m.headway; }),
-            status, !control ? QString() : text(*control == StopMode::stop ? "editorControlStop" : "editorControlYield"), line};
-        for (int c = 0; c < values.size(); ++c) {
-            auto* cell = new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole, QString::fromStdString(rule.id));
-            if (c == 0 || c == 4 || c == 5) editorDesign::setNumericText(cell, c > 0);
-            tab_.table->setItem(r, c, cell);
-        }
-        if (keep == rule.id) tab_.table->selectRow(r);
-        ++r;
+            status, !control ? QString() : text(*control == StopMode::stop ? "editorControlStop" : "editorControlYield"), line}});
     }
+    return rows;
 }
 void ConflictsPanel::editRule(const std::string& id) {
     const auto& n = context_.document().network;

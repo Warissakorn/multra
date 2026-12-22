@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "row_table.hpp"
 #include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "demand_catalog_dialog.hpp"
@@ -71,7 +72,7 @@ bool editCatalogType(QWidget* parent,VehicleType& type,std::string& name,const s
         const int at=std::clamp(curve->currentRow(),0,std::max(0,last-1)),next=std::min(at+1,last);
         addPoint(at+1,(cell(at,0)+cell(next,0))/2,(cell(at,1)+cell(next,1))/2);curve->setCurrentCell(at+1,0);
     });
-    QObject::connect(removeRow,&QPushButton::clicked,&dialog,[curve]{if(curve->currentRow()>=0)curve->removeRow(curve->currentRow());});
+    removeRowsOn(removeRow,curve);
     // START_UP §2 (D608): the acceleration limit by speed when ticked; points from speed 0, rising.
     auto* accelOn=new QCheckBox(text("catalogAccelerationCurve"),&dialog);accelOn->setObjectName("editorCatalogAccelerationCurveOn");
     accelOn->setChecked(!type.accelerationCurve.empty());form->addRow(accelOn);
@@ -87,7 +88,7 @@ bool editCatalogType(QWidget* parent,VehicleType& type,std::string& name,const s
     QObject::connect(accelAdd,&QPushButton::clicked,&dialog,[accel,addAccel]{ // a point past the last, which the author edits
         const auto cell=[accel](int r,int c){return accel->item(r,c)?accel->item(r,c)->text().toDouble():0.;};
         const int last=accel->rowCount()-1;addAccel(last<0?0:cell(last,0)+5,last<0?1:cell(last,1));});
-    QObject::connect(accelRemove,&QPushButton::clicked,&dialog,[accel]{if(accel->currentRow()>=0)accel->removeRow(accel->currentRow());});
+    removeRowsOn(accelRemove,accel);
     auto* behaviour=new QComboBox(&dialog);behaviour->setObjectName("editorCatalogBehaviour");
     for(const auto& b:behaviours)behaviour->addItem(QString::fromStdString(b.id));
     behaviour->setCurrentIndex(behaviour->findText(QString::fromStdString(staged.behaviourId)));form->addRow(text("catalogBehaviour"),behaviour);
@@ -118,8 +119,8 @@ bool editCatalogType(QWidget* parent,VehicleType& type,std::string& name,const s
         kerb->setEnabled(kerbOn->isChecked());pcu->setEnabled(pcuOn->isChecked());pcuSource->setEnabled(pcuOn->isChecked());
         for(auto* f:{wheelbase,front,rear})f->setEnabled(axles->isChecked());
         for(const auto& f:fields)if(f.destination==&staged.desiredSpeed.min || f.destination==&staged.desiredSpeed.max)f.spin->setEnabled(!curveOn->isChecked());
-        for(QWidget* w:std::initializer_list<QWidget*>{curve,addRow,removeRow})w->setEnabled(curveOn->isChecked());
-        for(QWidget* w:std::initializer_list<QWidget*>{accel,accelAdd,accelRemove})w->setEnabled(accelOn->isChecked());
+        for(QWidget* w:std::initializer_list<QWidget*>{curve,addRow})w->setEnabled(curveOn->isChecked());
+        for(QWidget* w:std::initializer_list<QWidget*>{accel,accelAdd})w->setEnabled(accelOn->isChecked());
     };
     QObject::connect(axles,&QCheckBox::toggled,&dialog,sync);QObject::connect(curveOn,&QCheckBox::toggled,&dialog,sync);
     QObject::connect(kerbOn,&QCheckBox::toggled,&dialog,sync);QObject::connect(accelOn,&QCheckBox::toggled,&dialog,sync);QObject::connect(pcuOn,&QCheckBox::toggled,&dialog,sync);sync();buttons(dialog,dialog.layout(),text);

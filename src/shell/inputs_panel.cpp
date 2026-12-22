@@ -1,5 +1,5 @@
 #include "inputs_panel.hpp"
-#include "table_layout.hpp"
+#include "../commands/demand_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../model/network/network.hpp"
 #include <QAction>
@@ -19,29 +19,17 @@ InputsPanel::InputsPanel(QWidget* parent, ObjectTabContext context, InputsPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     bar_ = new QToolBar(this); layout->addWidget(bar_);
-    tab_.table = new QTableWidget(0, 3, this); tab_.table->setObjectName("editorInputTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorInputTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar_->addAction(action("editorAddInput", [this] { edit({}); }));
-    bar_->addAction(action("editorEditInput", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar_->addAction(action("editorDeleteInput", [this] { const auto id = selected(); if (!id.empty()) hooks_.remove(id); }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { edit(selected()); });
-    connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { hooks_.rowChanged(!selected().empty()); });
+    bar_->addAction(editAction("editorEditInput", [this](const auto& id) { edit(id); }));
+    bar_->addAction(deleteEachAsked("editorDeleteInput", deleteInput));
+    connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { hooks_.rowChanged(!selectedIds().empty()); });
 }
 void InputsPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorInputRoute"), text("editorInputVolume")});
 }
-std::string InputsPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void InputsPanel::refresh() {
-    const QSignalBlocker block(tab_.table);
-    const auto keep = selected();
-    tab_.table->setRowCount(0);
+    std::vector<TableRow> shown;
     const auto& document = context_.document();
     const auto& network = document.network;
     if (document.definition) {
@@ -82,16 +70,9 @@ void InputsPanel::refresh() {
             auto period = " [" + QString::number(i.startTime) + ", " + QString::number(i.endTime) + "]";
             if (!i.intervals.empty()) period += " · " + text("editorInputIntervalCount").arg(static_cast<int>(i.intervals.size()));
             if (i.volumeFromCounts) period += " · " + text("editorInputFromCountsTag"); // D142
-            const QStringList values{QString::fromStdString(i.id), target, volume + period};
-            const int n = tab_.table->rowCount(); tab_.table->insertRow(n);
-            for (int c = 0; c < values.size(); ++c) {
-                auto* cell = new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole, QString::fromStdString(i.id));
-                if (c == 0 || c == 2) editorDesign::setNumericText(cell, c == 2);
-                tab_.table->setItem(n, c, cell);
-            }
+            shown.push_back({i.id, {QString::fromStdString(i.id), target, volume + period}});
         }
     }
-    selectRow(keep);
-    fitTableColumns(tab_.table);
+    showRows(shown);
 }
 }

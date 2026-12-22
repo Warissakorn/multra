@@ -1,4 +1,6 @@
 #include "editor_interaction.hpp"
+#include "row_table.hpp"
+#include "table_grid.hpp"
 #include "editor_window.hpp"
 #include "demand_catalog_dialog.hpp"
 #include "../commands/catalog_commands.hpp"
@@ -49,7 +51,7 @@ void EditorWindow::editDemandCatalog() {
         for(const auto& c:staged.compositions)append(compositionTable,c.id,c.name);
     };
     const auto typeEdit=[&](bool create){
-        const int row=typeTable->currentRow();if(!create && row<0)return;
+        const int row=selectedRow(typeTable);if(!create && row<0)return;
         VehicleType value=create?(staged.vehicleTypes.empty()?VehicleType{}:*preferredVehicleType(staged.vehicleTypes)):staged.vehicleTypes[row];
         std::string name;
         if(!create)if(const auto at=staged.vehicleTypeNames.find(value.id);at!=staged.vehicleTypeNames.end())name=at->second;
@@ -59,13 +61,14 @@ void EditorWindow::editDemandCatalog() {
         if(create)staged.vehicleTypes.push_back(value);else staged.vehicleTypes[row]=value;refresh();
     };
     const auto compositionEdit=[&](bool create){
-        const int row=compositionTable->currentRow();if(!create && row<0)return;
+        const int row=selectedRow(compositionTable);if(!create && row<0)return;
         Composition value=create?Composition{nextCatalogId(staged.compositions,"composition-"),{}}:staged.compositions[row];
         if(!editCatalogComposition(&dialog,value,staged.vehicleTypes,tr))return;
         if(create)staged.compositions.push_back(value);else staged.compositions[row]=value;refresh();
     };
-    const auto removeType=[&]{
-        const int row=typeTable->currentRow();if(row<0)return;const auto id=staged.vehicleTypes[row].id;
+    // Each of a table's selected rows, last first; a refusal leaves its row and the ones before it.
+    const auto removeType=[&](int row){
+        const auto id=staged.vehicleTypes[row].id;
         bool referenced=false;
         if(history_.document().definition)for(const auto& i:history_.document().definition->inputs)referenced|=i.vehicleTypeId==id;
         for(const auto& c:staged.compositions) {
@@ -74,27 +77,32 @@ void EditorWindow::editDemandCatalog() {
         }
         if(history_.document().definition)for(const auto& x:history_.document().definition->routingDecisions)
             for(const auto& rule:x.typeRules)referenced|=rule.vehicleTypeId==id;
-        if(referenced){error->setText(text("EDIT_REFERENCED_VEHICLE_TYPE"));return;}
-        staged.vehicleTypes.erase(staged.vehicleTypes.begin()+row);staged.vehicleTypeNames.erase(id);error->clear();refresh();
+        if(referenced){error->setText(text("EDIT_REFERENCED_VEHICLE_TYPE"));return false;}
+        staged.vehicleTypes.erase(staged.vehicleTypes.begin()+row);staged.vehicleTypeNames.erase(id);error->clear();return true;
     };
-    const auto removeComposition=[&]{
-        const int row=compositionTable->currentRow();if(row<0)return;const auto id=staged.compositions[row].id;
+    const auto removeComposition=[&](int row){
+        const auto id=staged.compositions[row].id;
         if(history_.document().definition)for(const auto& i:history_.document().definition->inputs)if(i.compositionId==id){
-            error->setText(text("EDIT_REFERENCED_COMPOSITION"));return;}
-        staged.compositions.erase(staged.compositions.begin()+row);error->clear();refresh();
+            error->setText(text("EDIT_REFERENCED_COMPOSITION"));return false;}
+        staged.compositions.erase(staged.compositions.begin()+row);error->clear();return true;
     };
     const auto page=[&](QTableWidget*& table,const char* key,const char* object,const std::function<void(bool)>& edit,
-                        const std::function<void()>& remove){
-        auto* body=new QWidget(tabs);auto* box=new QVBoxLayout(body);table=new QTableWidget(0,2,body);table->setObjectName(object);
+                        const std::function<bool(int)>& remove){
+        auto* body=new QWidget(tabs);auto* box=new QVBoxLayout(body);table=makeRowTable(body,object,2);
         table->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName")});
-        table->setEditTriggers(QAbstractItemView::NoEditTriggers);table->setSelectionBehavior(QAbstractItemView::SelectRows);
-        table->setSelectionMode(QAbstractItemView::SingleSelection);table->horizontalHeader()->setStretchLastSection(true);box->addWidget(table);
+        box->addWidget(table);
+        const auto removeRows=[&,table,remove]{
+            const auto rows=selectedTableRows(table);
+            for(auto row=rows.rbegin();row!=rows.rend();++row)if(!remove(*row))break;
+            refresh();
+        };
+        std::vector<QAbstractButton*> made;
         for(const auto& pair:std::vector<std::pair<const char*,std::function<void()>>>{{"catalogAdd",[edit]{edit(true);}},
-            {"catalogEdit",[edit]{edit(false);}},{"catalogDelete",remove}}){
+            {"catalogEdit",[edit]{edit(false);}},{"catalogDelete",removeRows}}){
             auto* button=new QPushButton(text(pair.first),body);button->setObjectName(QString(object)+pair.first);box->addWidget(button);
-            connect(button,&QPushButton::clicked,&dialog,pair.second);
+            connect(button,&QPushButton::clicked,&dialog,pair.second);made.push_back(button);
         }
-        connect(table,&QTableWidget::cellDoubleClicked,&dialog,[edit](int,int){edit(false);});tabs->addTab(body,text(key));
+        followRows(table,{made[1]},{made[2]});openRowOn(table,&dialog,[edit]{edit(false);});tabs->addTab(body,text(key));
     };
     page(typeTable,"editorCatalogType","editorCatalogTypes",typeEdit,removeType);
     page(compositionTable,"editorCatalogComposition","editorCatalogCompositions",compositionEdit,removeComposition);refresh();layout->addWidget(error);

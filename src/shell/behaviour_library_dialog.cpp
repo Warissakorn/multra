@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "row_table.hpp"
 #include "behaviour_library_dialog.hpp"
 #include "behaviour_editor.hpp"
 #include "../commands/behaviour_commands.hpp"
@@ -144,24 +145,24 @@ bool editBehaviourLibrary(QWidget* parent, ProjectDocument& staged, const Catalo
         refresh();
     };
     const auto selected = [](QTableWidget* table) {
-        const int row = table->currentRow();
-        return row < 0 || !table->item(row, 0) ? std::string{} : table->item(row, 0)->text().toStdString();
+        const auto* cell = table->item(selectedRow(table), 0);
+        return cell ? cell->text().toStdString() : std::string{};
     };
     struct Actions { std::function<void()> add, duplicate, edit, remove; };
     const auto page = [&](const char* key, const char* object, Page rows, const std::function<Actions(QTableWidget*)>& actions) {
         auto* body = new QWidget(tabs); auto* box = new QVBoxLayout(body);
-        rows.table = new QTableWidget(0, 2, body); rows.table->setObjectName(object);
+        rows.table = makeRowTable(body, object, 2);
         rows.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName")});
-        rows.table->setEditTriggers(QAbstractItemView::NoEditTriggers); rows.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-        rows.table->setSelectionMode(QAbstractItemView::SingleSelection); rows.table->horizontalHeader()->setStretchLastSection(true);
         box->addWidget(rows.table);
         const auto a = actions(rows.table);
+        std::vector<QAbstractButton*> one; // Delete too: each asks what replaces the object deleted
         for (const auto& [name, run] : std::vector<std::pair<const char*, std::function<void()>>>{
                  {"catalogAdd", a.add}, {"editorBehaviourDuplicate", a.duplicate}, {"catalogEdit", a.edit}, {"catalogDelete", a.remove}}) {
             auto* button = new QPushButton(text(name), body); button->setObjectName(QString(object) + name); box->addWidget(button);
             QObject::connect(button, &QPushButton::clicked, &dialog, run);
+            if (QString(name) != "catalogAdd") one.push_back(button);
         }
-        QObject::connect(rows.table, &QTableWidget::cellDoubleClicked, &dialog, [edit = a.edit](int, int) { edit(); });
+        followRows(rows.table, one, {}); openRowOn(rows.table, &dialog, a.edit);
         tabs->addTab(body, text(key)); pages.push_back(rows);
     };
     page("editorBehaviourTabBehaviours", "editorBehaviours", {nullptr, [&] {

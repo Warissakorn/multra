@@ -13,6 +13,5 @@ public:
     void refresh();
     void edit(const std::string& id);
     void add(std::vector<MeasurementLine> lines); // the tool's draft, or the selected heads
-    std::string selected() const;
 };
 }

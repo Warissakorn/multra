@@ -1,4 +1,5 @@
 #include "period_factors_dialog.hpp"
+#include "row_table.hpp"
 #include "editor_interaction.hpp"
 #include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -25,8 +26,6 @@ std::optional<std::vector<PeriodFactor>> editPeriodFactors(QWidget* parent, cons
     auto* note = new QLabel(text("editorPeriodFactorsNote"), &dialog); note->setWordWrap(true); layout->addWidget(note);
     auto* table = new QTableWidget(0, 4, &dialog); table->setObjectName("editorPeriodFactorsTable");
     table->setHorizontalHeaderLabels({text("editorTripPurpose"), text("editorPeriodColumn"), text("editorPeriodFactorPA"), text("editorPeriodFactorAP")});
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table->horizontalHeader()->setStretchLastSection(true);
     table->setMinimumSize(520, 200); layout->addWidget(table, 1);
@@ -50,9 +49,9 @@ std::optional<std::vector<PeriodFactor>> editPeriodFactors(QWidget* parent, cons
     buttons->addWidget(add); buttons->addWidget(remove); buttons->addStretch(); layout->addLayout(buttons);
     auto* error = new QLabel(&dialog); error->setObjectName("editorPeriodFactorsError"); reserveMessageLines(error); layout->addWidget(error); // D708
     QObject::connect(add, &QPushButton::clicked, &dialog, [&] {
-        addRow({"", d.zones.studyPeriods.front().id, 0, 0}); table->selectRow(table->rowCount() - 1);
+        addRow({"", d.zones.studyPeriods.front().id, 0, 0}); selectOneRow(table, table->rowCount() - 1);
     });
-    QObject::connect(remove, &QPushButton::clicked, &dialog, [&] { if (table->currentRow() >= 0) table->removeRow(table->currentRow()); });
+    removeRowsOn(remove, table);
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); addFooter(dialog, box);
     box->button(QDialogButtonBox::Ok)->setText(text("editorConfirm")); box->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     std::vector<PeriodFactor> result;
@@ -71,7 +70,7 @@ std::optional<std::vector<PeriodFactor>> editPeriodFactors(QWidget* parent, cons
             f.periodId = static_cast<QComboBox*>(table->cellWidget(r, 1))->currentData().toString().toStdString();
             if (f.purposeId.empty() || !share(2, f.productionToAttraction) || !share(3, f.attractionToProduction) ||
                 f.productionToAttraction + f.attractionToProduction > 1) {
-                error->setText(text("PERIOD_FACTOR_INVALID") + " (" + at + ")"); table->selectRow(r); return;
+                error->setText(text("PERIOD_FACTOR_INVALID") + " (" + at + ")"); selectOneRow(table, r); return;
             }
             rows.push_back(std::move(f));
         }

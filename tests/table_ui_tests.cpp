@@ -1,4 +1,5 @@
 #include "tab_page_helpers.hpp"
+#include "../src/shell/row_table.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/shell/editor_window.hpp"
 #include "ui_gestures.hpp"
@@ -94,7 +95,7 @@ int main(int argc,char** argv) {
 
         // --- a table row selects and frames its object ----------------------------------
         const int row=rowFor(links,QString::fromStdString(drawn[2].id));
-        links->selectRow(row);QApplication::processEvents();
+        selectOneRow(links,row);QApplication::processEvents();
         require(c->selected()==drawn[2].id,"Table row did not select the object");
         require(c->selection().size()==1,"Table row selected more than its object");
         require(pixel(c,midpoint(drawn[2].geometry)).x()>0,"Framed object is outside the viewport");
@@ -154,7 +155,7 @@ int main(int argc,char** argv) {
         require(problem>=0,"Problem row does not name the offending lane");
         require(!problems->item(problem,0)->text().isEmpty(),"Severity column empty");
         require(!problems->item(problem,1)->text().isEmpty(),"Problem column empty");
-        c->select("");problems->selectRow(problem);QApplication::processEvents();
+        c->select("");selectOneRow(problems,problem);QApplication::processEvents();
         require(c->selected()==drawn[0].id,"Jump-to-object did not select the link");
         // A committed edit clears the rejection; the list is about the document, not the past.
         item<QLineEdit>(w,"editorLaneWidths")->setText("3, 3");action(w,"editorApplyLanes");
@@ -182,7 +183,7 @@ int main(int argc,char** argv) {
             if (problems->item(i,3) && problems->item(i,3)->text().startsWith("connectors[")) unsupported=i;
         require(unsupported>=0,"The merge was not listed");
         require(!problems->item(unsupported,2)->text().isEmpty(),"Merge row names no object");
-        problems->selectRow(unsupported);QApplication::processEvents();
+        selectOneRow(problems,unsupported);QApplication::processEvents();
         require(!c->selected().empty(),"Jump from a runtime row selected nothing");
         // Authoring still works after the check: a runnability finding is not a rejection.
         c->select(merged[0].id);
@@ -207,7 +208,7 @@ int main(int argc,char** argv) {
         w.openFile(QString::fromUtf8(argv[1])+"/scenarios/crossing.json");
         require(heads->rowCount()==2,"Signal head table did not load");
         const int head=rowFor(heads,"west-head");require(head>=0,"Signal head missing from table");
-        heads->selectRow(head);QApplication::processEvents();
+        selectOneRow(heads,head);QApplication::processEvents();
         require(c->selected()=="west-head","Signal head row did not select its object");
         const auto beforeHeadCopy=w.history().document();
         const auto originalHead=beforeHeadCopy.network.signalHeads.front();

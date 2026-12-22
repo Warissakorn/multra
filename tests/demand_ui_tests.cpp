@@ -4,8 +4,12 @@
 #pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
 #endif
 #include "../src/shell/editor_window.hpp"
+#include "../src/shell/row_table.hpp"
 #include "ui_test_storage.hpp"
 #include <nlohmann/json.hpp>
+#include <QPushButton>
+#include <QMessageBox>
+#include <QMenu>
 #include <QApplication>
 #include <QStandardPaths>
 #include <QAction>
@@ -223,11 +227,28 @@ int main(int argc,char** argv) {
 
         // M1.26.1: reopening the input on its two-lane route shows one weight field per lane,
         // defaulted to equal (1 each) because nothing has set laneShares yet.
+        // D851: the canvas menu's Delete is the input's tab's own: it asks, and is one step of that name.
+        {
+            const auto marker=w.canvas()->mapFromScene(centre);bool asked=false;
+            QTimer::singleShot(0,[&]{
+                auto* menu=qobject_cast<QMenu*>(QApplication::activePopupWidget());require(menu,"The demand menu did not open");
+                QTimer::singleShot(100,[&]{ // the box opens once the menu has closed
+                    if(auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())){asked=true;box->button(QMessageBox::Yes)->click();}
+                });
+                menu->setActiveAction(menu->findChild<QAction*>("editorDemandMenuDelete"));QTest::keyClick(menu,Qt::Key_Return);
+            });
+            w.canvas()->hooks.contextMenuRequested(marker);
+            QTest::qWait(150);
+            require(asked && w.history().document().definition->inputs.empty() && w.history().undoName()=="editorDeleteInput",
+                "The menu's Delete did not remove the input as one step");
+            action(w,"editorUndo");
+            require(w.history().document().definition->inputs.size()==1,"Undo did not bring the input back");
+        }
         auto* inputTable=item<QTableWidget>(w,"editorInputTable");
         // The row says what each lane receives: here the equal split of the Link total.
         require(inputTable->item(0,2)->text().contains(QString::fromUtf8("1800 = 2 × 900.0")),
             "Unweighted input row does not show the equal split");
-        inputTable->selectRow(0);QApplication::processEvents();
+        selectOneRow(inputTable,0);QApplication::processEvents();
         QTimer::singleShot(0,[&]{
             auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
             require(dialog,"Input dialog did not reopen");
@@ -345,7 +366,7 @@ int main(int argc,char** argv) {
         const auto decisionId=w.history().document().definition->routingDecisions.front().id;
         require(w.history().document().definition->routingDecisions.front().routes==
                 std::vector<DecisionRoute>({{routeId,3}}),"The decision's flow was not stored");
-        item<QTableWidget>(w,"editorInputTable")->selectRow(0);QApplication::processEvents();
+        selectOneRow(item<QTableWidget>(w,"editorInputTable"),0);QApplication::processEvents();
         const auto chooseRoute=[&](const QString& data){
             QTimer::singleShot(0,[&,data]{
                 auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
@@ -373,7 +394,7 @@ int main(int argc,char** argv) {
         require(drawn(w,"input-marker"),"Reopened input drew no marker");
 
         // Selecting the input row draws the route it feeds.
-        item<QTableWidget>(w,"editorInputTable")->selectRow(0);QApplication::processEvents();
+        selectOneRow(item<QTableWidget>(w,"editorInputTable"),0);QApplication::processEvents();
         require(w.canvas()->highlightedRoute()==routeId,"Input row did not draw its route");
 
         auto* language=item<QComboBox>(w,"editorLanguage");
@@ -432,7 +453,7 @@ int main(int argc,char** argv) {
             require(stored.intervals==std::vector<DecisionInterval>({{0,900},{900,1800}}) &&
                     stored.routes==std::vector<DecisionRoute>({{routeId,40,"",{30,10}}}),"Counts were not stored per interval");
         }
-        item<QTableWidget>(w,"editorDecisionTable")->selectRow(1);QApplication::processEvents();
+        selectOneRow(item<QTableWidget>(w,"editorDecisionTable"),1);QApplication::processEvents();
         QTimer::singleShot(0,[&]{
             auto* dialog=qobject_cast<QDialog*>(QApplication::activeModalWidget());
             require(dialog,"Decision dialog did not reopen");

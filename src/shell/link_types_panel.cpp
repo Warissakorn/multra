@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "link_types_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -41,21 +40,11 @@ LinkTypesPanel::LinkTypesPanel(QWidget* parent, ObjectTabContext context) : Obje
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 9, body); tab_.table->setObjectName("editorLinkTypeTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorLinkTypeTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number, CellKind::text, CellKind::text, CellKind::text, CellKind::text, CellKind::number}));
+    rowsEditable_ = [this] { return ownsLinkTypes(context_.document()); };
     bar->addAction(action("editorAddLinkType", [this] { edit({}); }));
-    bar->addAction(action("editorEditLinkType", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteLinkType", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteLinkType", [&](auto& d) { deleteLinkType(d, id); });
-    }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) {
-        const auto id = selected(); if (!id.empty() && ownsLinkTypes(context_.document())) edit(id);
-    });
+    bar->addAction(editAction("editorEditLinkType", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteLinkType", [](auto& d, const auto& id) { deleteLinkType(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void LinkTypesPanel::translate() {
@@ -64,35 +53,19 @@ void LinkTypesPanel::translate() {
         text("editorLinkTypeRank")});
     tab_.invalidate();
 }
-std::string LinkTypesPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void LinkTypesPanel::refresh() {
-    if (tab_.revision != context_.revision()) {
+    if (stale()) {
         const auto rows = linkTypeRowsOf(context_.document(), context_.data);
-        const auto keep = selected();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(rows.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& t = rows[static_cast<std::size_t>(r)];
-            const QStringList values{QString::fromStdString(t.id), QString::fromStdString(t.name), editorDesign::formatValue(t.capacityPerLane, 0),
+        std::vector<TableRow> shown;
+        for (const auto& t : rows) {
+            shown.push_back({t.id, {QString::fromStdString(t.id), QString::fromStdString(t.name), editorDesign::formatValue(t.capacityPerLane, 0),
                                      editorDesign::formatValue(t.freeSpeed * 3.6, 1), QString::fromStdString(t.vdfId),
                                      t.modes.empty() ? text("editorLinkTypeAllModes") : joined(t.modes), QString::fromStdString(t.source),
                                      text(t.capacityBasis == "ultimate" ? "editorCapacityBasisUltimate" : "editorCapacityBasisPractical"),
-                                     t.rank ? QString::number(*t.rank) : QString()};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(t.id));
-                if (col == 2 || col == 3 || col == 8) editorDesign::setNumericText(cell, true);
-                tab_.table->setItem(r, col, cell);
-            }
-            if (t.id == keep) tab_.table->selectRow(r);
+                                     t.rank ? QString::number(*t.rank) : QString()}});
         }
-        fitTableColumns(tab_.table);
-        tab_.revision = context_.revision();
+        showRows(shown);
     }
-    const bool chosen = !selected().empty() && ownsLinkTypes(context_.document());
-    for (const auto* key : {"editorEditLinkType", "editorDeleteLinkType"}) actions_.at(key)->setEnabled(chosen);
 }
 void LinkTypesPanel::edit(const std::string& id) {
     const auto& d = context_.document();
@@ -145,8 +118,7 @@ void LinkTypesPanel::edit(const std::string& id) {
     std::string created;
     if (context_.execute(id.empty() ? "editorAddLinkType" : "editorEditLinkType", [&](auto& doc) { created = putLinkType(doc, value, installed); })) {
         context_.show(this);
-        for (int r = 0; r < tab_.table->rowCount(); ++r)
-            if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == created) tab_.table->selectRow(r);
+        selectRow(created);
     }
 }
 }

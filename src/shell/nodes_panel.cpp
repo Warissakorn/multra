@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "table_grid.hpp"
 #include "nodes_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -46,21 +45,14 @@ NodesPanel::NodesPanel(QWidget* parent, ObjectTabContext context, NodesHooks hoo
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 9, body); tab_.table->setObjectName("editorNodeTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::ExtendedSelection); // S3.5: Merge nodes takes several
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorNodeTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::text,
+        CellKind::number, CellKind::number, CellKind::text, CellKind::text, CellKind::number}));
     hooks_.extend(layout); // S4.4
     followCanvasClear(); // D522
-    bar->addAction(action("editorRenameNode", [this] { rename(); }));
+    bar->addAction(editAction("editorRenameNode", [this](const auto&) { rename(); }));
     // UTDF U2b: every unnumbered Node takes the next free number, in one Undo step.
     bar->addAction(action("editorNumberNodes", [this] { context_.execute("editorNumberNodes", [](auto& d) { numberNodes(d); }); }));
-    bar->addAction(action("editorDeleteNode", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteNode", [&](auto& d) { deleteNode(d, id); });
-    }));
+    bar->addAction(deleteEach("editorDeleteNode", [](auto& d, const auto& id) { deleteNode(d, id); }));
     // S3.6b (D311): the coarse values of a Node without detail.
     bar->addAction(action("editorEditCoarse", [this] { const auto id = selected(); if (!id.empty()) hooks_.editCoarse(id); }));
     bar->addAction(action("editorNodeAnalysis", [this] {
@@ -98,11 +90,9 @@ NodesPanel::NodesPanel(QWidget* parent, ObjectTabContext context, NodesHooks hoo
     }));
     // S3.5 (D309): the selected rows become one Node, the hull of theirs, in one Undo step.
     bar->addAction(action("editorMergeNodes", [this] {
-        std::vector<std::string> ids;
-        for (const int row : selectedTableRows(tab_.table))
-            ids.push_back(tab_.table->item(row, 0)->data(Qt::UserRole).toString().toStdString());
+        auto ids = selectedIds();
         if (ids.size() < 2) return;
-        const auto current = selected();
+        const auto current = rowId(tab_.table, tab_.table->currentRow()); // the Node that keeps its id
         if (const auto first = std::find(ids.begin(), ids.end(), current); first != ids.end()) std::iter_swap(ids.begin(), first);
         context_.execute("editorMergeNodes", [&](auto& d) { mergeNodes(d, ids); });
     }));
@@ -143,7 +133,6 @@ NodesPanel::NodesPanel(QWidget* parent, ObjectTabContext context, NodesHooks hoo
         if (context_.execute("editorSuggestNodes", [&](auto& d) { added = suggestNodes(d).size(); }))
             hooks_.status(text("editorSuggestNodesDone").arg(added), 5000);
     }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { rename(); });
     // S5.2a (D327): the Study area column; a tick or an untick is one Undo step.
     connect(tab_.table, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* cell) {
         if (cell->column() != 7) return;
@@ -162,19 +151,12 @@ void NodesPanel::translate() {
     tab_.invalidate();
     hooks_.translateExtension();
 }
-std::string NodesPanel::selected() const {
-    const auto* cell = tab_.table ? tab_.table->item(tab_.table->currentRow(), 0) : nullptr;
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void NodesPanel::refresh() {
     if (!tab_.table) return;
     const auto& nodes = context_.document().network.nodes;
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(nodes.size())) {
-        const auto keep = selected();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(nodes.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& n = nodes[static_cast<std::size_t>(r)];
+    if (stale(nodes.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& n : nodes) {
             // S0.2 (NODES §3, D263): what the polygon holds, derived again on every refresh.
             const auto m = nodeMembership(context_.document().network, n);
             QStringList issues;
@@ -186,29 +168,22 @@ void NodesPanel::refresh() {
                 control = text("editorCoarseShown").arg(text(c == CoarseControl::signalised ? "editorSectionSignalised"
                     : c == CoarseControl::allWayStop ? "editorCoarseAllWayStop" : "editorCoarsePriority"));
             }
-            const QStringList values{QString::fromStdString(n.id), QString::fromStdString(n.name), QString::number(n.polygon.size()), control,
-                QStringLiteral("%1 / %2").arg(m.inLegs.size()).arg(m.outLegs.size()), QString::number(m.turns.size()), issues.join(", ")};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(n.id));
-                if (col == 0 || col == 2 || col == 4 || col == 5) editorDesign::setNumericText(cell, col != 0);
-                tab_.table->setItem(r, col, cell);
-            }
-            const auto& area = context_.document().zones.studyArea.nodes;
-            auto* inArea = new QTableWidgetItem; inArea->setData(Qt::UserRole, QString::fromStdString(n.id));
-            inArea->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
-            inArea->setCheckState(std::find(area.begin(), area.end(), n.id) != area.end() ? Qt::Checked : Qt::Unchecked);
-            tab_.table->setItem(r, 7, inArea);
-            auto* number = new QTableWidgetItem(n.number ? QString::number(*n.number) : QStringLiteral("\u2014"));
-            number->setData(Qt::UserRole, QString::fromStdString(n.id)); editorDesign::setNumericText(number, true);
-            tab_.table->setItem(r, 8, number);
-            if (n.id == keep) tab_.table->selectRow(r);
+            shown.push_back({n.id, {QString::fromStdString(n.id), QString::fromStdString(n.name), QString::number(n.polygon.size()), control,
+                QStringLiteral("%1 / %2").arg(m.inLegs.size()).arg(m.outLegs.size()), QString::number(m.turns.size()), issues.join(", "),
+                QString(), n.number ? QString::number(*n.number) : QStringLiteral("\u2014")}});
         }
-        fitTableColumns(tab_.table);
-        tab_.revision = context_.revision();
+        showRows(shown);
+        const QSignalBlocker block(tab_.table); // the tick is not an edit
+        const auto& area = context_.document().zones.studyArea.nodes;
+        for (int r = 0; r < tab_.table->rowCount(); ++r) {
+            auto* inArea = tab_.table->item(r, 7);
+            inArea->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+            inArea->setCheckState(std::find(area.begin(), area.end(), rowId(tab_.table, r)) != area.end() ? Qt::Checked : Qt::Unchecked);
+        }
     }
     hooks_.highlight(selected()); // S0.7: a deleted or undone Node is no longer lit
     const bool chosen = !selected().empty();
-    for (const auto* key : {"editorRenameNode", "editorDeleteNode", "editorNodeJunction", "editorNodeAnalysis"}) actions_.at(key)->setEnabled(chosen);
+    for (const auto* key : {"editorNodeJunction", "editorNodeAnalysis"}) actions_.at(key)->setEnabled(chosen);
     const auto current = std::find_if(nodes.begin(), nodes.end(), [&](const auto& x) { return x.id == selected(); });
     actions_.at("editorEditCoarse")->setEnabled(chosen && current != nodes.end() && !nodeHasDetail(context_.document().network, *current));
     actions_.at("editorGateFlows")->setEnabled(gateFlowsEditable(context_.document()));

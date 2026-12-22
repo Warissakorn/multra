@@ -1,6 +1,5 @@
 #include "od_panel.hpp"
 #include "object_tab_panel.hpp"
-#include "table_layout.hpp"
 #include "../project/od_demand.hpp"
 #include "../project/mode_codec.hpp"
 #include "../commands/catalog_commands.hpp"
@@ -20,24 +19,14 @@
 // M8.6b (D162, docs/reference/ZONES_AND_PARKING.md §9): the OD matrices tab, its own panel since D521.
 namespace multra {
 OdPanel::OdPanel(QWidget* parent, ObjectTabContext context, OdChoices choices)
-    : QWidget(parent), context_(std::move(context)), choices_(std::move(choices)) {
+    : ObjectTabPanel(parent, std::move(context)), choices_(std::move(choices)) {
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 5, body); tab_.table->setObjectName("editorOdTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
-    bar->addAction(add_ = context_.action("editorAddOdMatrix", [this] { edit({}); }));
-    bar->addAction(edit_ = context_.action("editorEditOdMatrix", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(delete_ = context_.action("editorDeleteOdMatrix", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteOdMatrix", [&](auto& d) { deleteOdMatrix(d, id); });
-    }));
-    const auto open = [this] { const auto id = selected(); if (!id.empty()) edit(id); };
-    openRowOn(tab_.table, this, open); // D587
+    layout->addWidget(rowTable("editorOdTable", {CellKind::id, CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
+    bar->addAction(action("editorAddOdMatrix", [this] { edit({}); }));
+    bar->addAction(editAction("editorEditOdMatrix", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteOdMatrix", [](auto& d, const auto& id) { deleteOdMatrix(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void OdPanel::translate() {
@@ -46,20 +35,12 @@ void OdPanel::translate() {
                                          text("editorZoneTable"), text("editorOdTotal")});
     tab_.invalidate();
 }
-std::string OdPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void OdPanel::refresh() {
     const auto& layer = context_.document().zones;
-    const auto keep = selected();
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(layer.odMatrices.size())) {
-        tab_.revision = context_.revision();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(layer.odMatrices.size()));
+    if (stale(layer.odMatrices.size())) {
+        std::vector<TableRow> shown;
         const auto modes = namesMode(layer) ? choices_.modes() : std::vector<std::pair<std::string, QString>>{};
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& m = layer.odMatrices[static_cast<std::size_t>(r)];
+        for (const auto& m : layer.odMatrices) {
             double total = 0;
             for (const auto& row : m.cells) total = std::accumulate(row.begin(), row.end(), total);
             // S1.1: a matrix placed by a study period shows the period's name.
@@ -68,21 +49,13 @@ void OdPanel::refresh() {
             // S1.2: a matrix drawing from a mode shows the mode's name.
             QString types = QString::fromStdString(m.modeId.empty() ? m.compositionId : m.modeId);
             if (!m.modeId.empty()) for (const auto& [mid, label] : modes) if (mid == m.modeId) types = label;
-            const QStringList values{QString::fromStdString(m.id), period,
+            shown.push_back({m.id, {QString::fromStdString(m.id), period,
                                      types, QString::number(m.zoneIds.size()),
-                                     editorDesign::formatValue(total, 0)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(m.id));
-                if (col != 2) editorDesign::setNumericText(cell, col >= 3);
-                tab_.table->setItem(r, col, cell);
-            }
-            if (m.id == keep) tab_.table->selectRow(r);
+                                     editorDesign::formatValue(total, 0)}});
         }
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
-    add_->setEnabled(!layer.zones.empty());
-    const bool chosen = !selected().empty();
-    edit_->setEnabled(chosen); delete_->setEnabled(chosen);
+    actions_.at("editorAddOdMatrix")->setEnabled(!layer.zones.empty());
 }
 void OdPanel::edit(const std::string& id) {
     const auto& text = context_.text;
@@ -111,8 +84,7 @@ void OdPanel::edit(const std::string& id) {
             ownModesWhenNamed(doc, installed); // S1.2 (D269): one step with the matrix
         })) {
         context_.show(this);
-        for (int r = 0; r < tab_.table->rowCount(); ++r)
-            if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == created) tab_.table->selectRow(r);
+        selectRow(created);
     }
 }
 }

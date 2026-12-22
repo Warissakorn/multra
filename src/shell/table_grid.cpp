@@ -139,8 +139,7 @@ void syncOutline(QTableView* table) {
     // By name: the outline has no meta-object of its own, so a cast would take any widget on a cell.
     QWidget* outline=table->viewport()->findChild<QWidget*>(QStringLiteral("editorTableSelectionOutline"),Qt::FindDirectChildrenOnly);
     if(blocks&&!outline) {
-        // A block of cells only where several things may be selected. A single-selection table picks
-        // one object by its row, and Qt's selectRow() is a no-op there in cell mode.
+        // A block of cells only where several things may be selected; every table of the program is (D849).
         table->setSelectionBehavior(QAbstractItemView::SelectItems);
         outline=new SelectionOutline(table);
     }

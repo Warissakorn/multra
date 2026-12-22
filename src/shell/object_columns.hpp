@@ -1,4 +1,5 @@
 #pragma once
+#include "row_table.hpp"
 #include "../project/document.hpp"
 #include <QString>
 #include <QStringList>
@@ -10,7 +11,6 @@
 namespace multra {
 // D525 (docs/plans/OBJECT_TABLE.md): an object type's columns, which one ObjectTable shows for every
 // type, as Vissim's lists and SUMO's inspect frame do.
-enum class CellKind { id, text, number }; // id, number: tabular digits; number right-aligned
 template <class T> struct ObjectColumn {
     std::string key;    // stable attribute name ("name", "start"); the column's identity
     std::string header; // locale key of the header
@@ -27,15 +27,13 @@ template <class T> struct ObjectTableSpec {
     std::vector<ObjectColumn<T>> columns;
 };
 
-// The untyped form ObjectTable works on: a column's identity, header, kind and edit; one row's id
-// and cell texts.
+// The untyped form ObjectTable works on: a column's identity, header, kind and edit; its rows are TableRows.
 struct TableColumn {
     std::string key, header;
     CellKind kind{CellKind::text};
     std::function<void(ProjectDocument&, const std::string& id, const QString&)> edit{};
     std::string undo{};
 };
-struct TableRow { std::string id; QStringList cells; };
 struct ObjectTableModel {
     std::vector<TableColumn> columns;
     std::function<std::size_t(const ProjectDocument&)> count; // cheap: read on every refresh

@@ -1,5 +1,4 @@
 #include "field_memory.hpp"
-#include "table_layout.hpp"
 #include "speed_decisions_panel.hpp"
 #include "dialog_fit.hpp"
 #include "form_values.hpp"
@@ -43,24 +42,13 @@ SpeedDecisionsPanel::SpeedDecisionsPanel(QWidget* parent, ObjectTabContext conte
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 4, body); tab_.table->setObjectName("editorSpeedDecisionTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorSpeedDecisionTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
     bar->addAction(action("editorAddSpeedDecision", [this] {
         const auto& selection = context_.selection();
         if (selection.size() == 1 && findLink(context_.document().network, selection.front())) edit({}, selection.front());
     }));
-    bar->addAction(action("editorEditSpeedDecision", [this] {
-        const auto id = selected(); if (!id.empty()) edit(id, {}); }));
-    bar->addAction(action("editorDeleteSpeedDecision", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteSpeedDecision", [&](auto& d) { deleteSpeedDecision(d, id); });
-    }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) {
-        const auto id = selected(); if (!id.empty()) edit(id, {}); });
+    bar->addAction(editAction("editorEditSpeedDecision", [this](const auto& id) { edit(id, {}); }));
+    bar->addAction(deleteEach("editorDeleteSpeedDecision", [](auto& d, const auto& id) { deleteSpeedDecision(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void SpeedDecisionsPanel::translate() {
@@ -68,38 +56,22 @@ void SpeedDecisionsPanel::translate() {
                                                     text("editorSpeedDecisionLink"), text("editorSpeedDecisionSpeeds")});
     tab_.invalidate();
 }
-std::string SpeedDecisionsPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void SpeedDecisionsPanel::refresh() {
     const auto& d = context_.document();
     static const std::vector<SpeedDecisionSpec> none;
     const auto& decisions = d.definition ? d.definition->speedDecisions : none;
-    const auto keep = selected();
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(decisions.size())) {
-        tab_.revision = context_.revision();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(decisions.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& s = decisions[static_cast<std::size_t>(r)];
+    if (stale(decisions.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& s : decisions) {
             const auto* link = findLink(d.network, s.linkId);
             const auto linkName = !link || link->name.empty() ? s.linkId : link->name;
-            const QStringList values{QString::fromStdString(s.id), QString::fromStdString(s.name),
-                                     QString("%1 @ %2 m").arg(QString::fromStdString(linkName)).arg(s.station, 0, 'f', 1), speeds(s)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(s.id));
-                if (col == 0 || col >= 2) editorDesign::setNumericText(cell, col >= 2);
-                tab_.table->setItem(r, col, cell);
-            }
-            if (s.id == keep) tab_.table->selectRow(r);
+            shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name),
+                                     QString("%1 @ %2 m").arg(QString::fromStdString(linkName)).arg(s.station, 0, 'f', 1), speeds(s)}});
         }
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
     const auto& selection = context_.selection();
     actions_.at("editorAddSpeedDecision")->setEnabled(selection.size() == 1 && findLink(d.network, selection.front()));
-    const bool chosen = !selected().empty();
-    for (const auto* key : {"editorEditSpeedDecision", "editorDeleteSpeedDecision"}) actions_.at(key)->setEnabled(chosen);
 }
 void SpeedDecisionsPanel::edit(const std::string& id, const std::string& linkId) {
     const auto& document = context_.document();
@@ -164,7 +136,6 @@ void SpeedDecisionsPanel::edit(const std::string& id, const std::string& linkId)
     if(dialog.exec()!=QDialog::Accepted)return;
     context_.show(this);
     refresh();
-    for (int r = 0; r < tab_.table->rowCount(); ++r)
-        if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == made) tab_.table->selectRow(r);
+    selectRow(made);
 }
 }

@@ -1,4 +1,5 @@
 #include "connector_panel.hpp"
+#include "confirm.hpp"
 #include "editor_interaction.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/connector_commands.hpp"
@@ -9,7 +10,6 @@
 #include <QFormLayout>
 #include <QLabel>
 #include <QLineEdit>
-#include <QMessageBox>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -161,9 +161,7 @@ ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,Properti
     button("editorDeleteConnector",[this]{
         const auto* c=shown();if(!c)return;
         const auto id=c->id;
-        QMessageBox box(QMessageBox::Question,context_.text("editorDeleteConnector"),context_.text("editorDeleteConnectorWarning"),QMessageBox::Yes|QMessageBox::No,this);
-        box.button(QMessageBox::Yes)->setText(context_.text("editorConfirm"));box.button(QMessageBox::No)->setText(context_.text("editorCancel"));box.setDefaultButton(QMessageBox::No);
-        if (box.exec()==QMessageBox::Yes) context_.execute("editorDeleteConnector",[&](auto& d){deleteConnector(d,id);});
+        if(confirm(this,context_.text,"editorDeleteConnector",context_.text("editorDeleteConnectorWarning"))) context_.execute("editorDeleteConnector",[&](auto& d){deleteConnector(d,id);});
     });
     hint_=new ReflowLabel(page);hint_->setObjectName("editorConnectorHint");hint_->setWordWrap(true);form->addRow(hint_);
     auto* help=new ReflowLabel(page);help->setWordWrap(true);hooks_.translated(help,"editorConnectorHelp");form->addRow(help);

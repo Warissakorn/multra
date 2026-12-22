@@ -9,7 +9,6 @@ namespace multra {
 // the other demand tabs (deleteDemand), and what a change of row means outside the tab -- the window
 // clears the Routes row and highlights the route the input feeds.
 struct InputsPanelHooks {
-    std::function<void(const std::string& id)> remove;
     std::function<void(bool chosen)> rowChanged;
 };
 // D697 (EDITOR_WORKFLOW, M2.2): the Inputs object tab -- its table (id, the route, decision or Link it
@@ -24,7 +23,6 @@ public:
     // The dialog (inputs_panel_dialog.cpp): a new input when `id` is empty, opened on `route` or, with no
     // route, on following the network from `link`. Its input is selected and shown when committed.
     void edit(const std::string& id, const std::string& route = {}, const std::string& link = {});
-    std::string selected() const;
     // The tab's toolbar, where the window adds Preview, Catalog and the behaviour library.
     QToolBar* toolbar() const { return bar_; }
 private:
