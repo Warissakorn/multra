@@ -25,13 +25,25 @@ Every frame below is the editor's own Run view, recorded from the shipped exampl
 `tools/readme_gif.py` ([scenes](docs/media/readme-scenes.json), seed 42). Results are not yet
 validated (see the marker below).
 
-| | |
-|---|---|
-| ![Fast cars overtake slow trucks and return to the kerb lane](docs/media/overtaking.gif) | **Overtaking** (`lane-change-lab`, two-lane Link). Trucks hold the kerb lane; faster cars catching up change out, pass and move back to the kerb lane, after SUMO's LC2013 model ([OVERTAKING_INCENTIVE](docs/reference/OVERTAKING_INCENTIVE.md)). Three times real time; 20 m ≈ 70 px. |
-| ![Vehicles in the ending lane merge before the lane drop](docs/media/lane-drop.gif) | **Lane drop** (`lane-change-lab`). Vehicles in the lane that ends change into the continuing lane ahead of the drop, with the cooperative braking of a mandatory lane change. Three times real time. |
-| ![Queues form at red and discharge at green at a four-leg junction](docs/media/signal-junction.gif) | **Signalised junction** (`four-leg-signalised`). Fixed-time signals with amber: queues build at red, discharge at green with start-up delay, and turning traffic uses the right-turn pockets. Five times real time. |
-| ![Motorcycles filter between queued cars to the stop line](docs/media/motorcycles.gif) | **Motorcycles in a signal queue** (`motorcycle-lab`). Riders share lanes and filter between stopped cars to the stop line, then pull away first ([MOTORCYCLES](docs/reference/MOTORCYCLES.md)). Three times real time. |
-| ![A minor-road vehicle waits for a gap in the major stream](docs/media/priority-junction.gif) | **Priority T-junction** (`t-junction-priority`). The minor road gives way: its vehicles wait at the line and enter a gap in the major stream. Three times real time. |
+**Overtaking** (`lane-change-lab`, two-lane Link). Trucks hold the kerb lane; faster cars catching up change out, pass and move back to the kerb lane, after SUMO's LC2013 model ([OVERTAKING_INCENTIVE](docs/reference/OVERTAKING_INCENTIVE.md)). Three times real time; 20 m ≈ 70 px.
+
+<img src="docs/media/overtaking.gif" alt="Fast cars overtake slow trucks and return to the kerb lane" width="100%">
+
+**Lane drop** (`lane-change-lab`). Vehicles in the lane that ends change into the continuing lane ahead of the drop, with the cooperative braking of a mandatory lane change. Three times real time.
+
+<img src="docs/media/lane-drop.gif" alt="Vehicles in the ending lane merge before the lane drop" width="100%">
+
+**Signalised junction** (`four-leg-signalised`). Fixed-time signals with amber: queues build at red, discharge at green with start-up delay, and turning traffic uses the right-turn pockets. Five times real time.
+
+<img src="docs/media/signal-junction.gif" alt="Queues form at red and discharge at green at a four-leg junction" width="100%">
+
+**Motorcycles in a signal queue** (`motorcycle-lab`). Riders share lanes and filter between stopped cars to the stop line, then pull away first ([MOTORCYCLES](docs/reference/MOTORCYCLES.md)). Three times real time.
+
+<img src="docs/media/motorcycles.gif" alt="Motorcycles filter between queued cars to the stop line" width="100%">
+
+**Priority T-junction** (`t-junction-priority`). The minor road gives way: its vehicles wait at the line and enter a gap in the major stream. Three times real time.
+
+<img src="docs/media/priority-junction.gif" alt="A minor-road vehicle waits for a gap in the major stream" width="100%">
 
 The controls are in English and Thai, with a bundled Noto Sans Thai font. Milestone status and
 gates are in [`docs/ROADMAP.md`](docs/ROADMAP.md); what is next is in [`docs/NEXT.md`](docs/NEXT.md).
