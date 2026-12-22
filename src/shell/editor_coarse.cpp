@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_grid.hpp"
 #include "dialog_fit.hpp"
@@ -94,7 +95,7 @@ void EditorWindow::editCoarse(const std::string& id) {
     stageLayout->addWidget(add); stageLayout->addWidget(remove);
     form->addRow(text("editorCoarseStages"), stageRow);
     connect(add, &QPushButton::clicked, &dialog, [=] { addStage(30, {}); headers(); });
-    followRows(stages, {}, {remove});
+    followRows(stages, {}, {remove}); pasteAddsRows(stages, add);
     connect(remove, &QPushButton::clicked, &dialog, [=] {
         const auto rows = selectedTableRows(stages); // each stage's row and its column of turns
         for (auto s = rows.rbegin(); s != rows.rend(); ++s) { stages->removeRow(*s); table->removeColumn(2 + *s); }

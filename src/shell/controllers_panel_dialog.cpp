@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_layout.hpp"
 #include "controllers_panel.hpp"
@@ -138,7 +139,7 @@ std::string ControllersPanel::editController(const std::string& id) {
         for(const auto& g:c.groups){next=std::max(next,g.number+1);from=std::fmod(g.greenEnd+g.amber+2,c.cycle);}
         append({next,label(next),from,std::fmod(from+10,c.cycle),3});update();
     });
-    removeRowsOn(remove,groups,[&]{update();});
+    removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
     dialog.resize(640,480);
     std::string created;

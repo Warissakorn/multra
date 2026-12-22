@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_layout.hpp"
 #include "od_lot_dialogs.hpp"
@@ -177,6 +178,7 @@ std::optional<std::optional<ParkingLot>> editParkingLot(QWidget* parent, const s
         append(last + 10, 1);
     });
     removeRowsOn(remove, dwell);
+    pasteAddsRows(dwell, add);
     body->setEnabled(enabled->isChecked());
     QObject::connect(enabled, &QCheckBox::toggled, body, &QWidget::setEnabled);
     std::optional<std::optional<ParkingLot>> result;

@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "demand_period_editor.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -45,6 +46,7 @@ std::optional<std::vector<std::vector<double>>> editDemandPeriods(QWidget* paren
         std::vector<double> row(columns.size(),0);row[0]=from;row[1]=from+60;append(row);
     });
     removeRowsOn(remove,table);
+    pasteAddsRows(table, add);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     std::vector<std::vector<double>> result;

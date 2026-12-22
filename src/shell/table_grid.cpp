@@ -1,4 +1,5 @@
 #include "table_grid.hpp"
+#include "table_paste.hpp"
 #include <QAbstractSpinBox>
 #include <QApplication>
 #include <QCheckBox>
@@ -26,22 +27,6 @@ QString field(QString value) {
     value.replace(QLatin1String("\""),QLatin1String("\"\""));
     return QLatin1Char('"')+value+QLatin1Char('"');
 }
-// What the cell shows: an editor placed in the cell first, else the item's text, else its tick.
-QString cellText(const QTableView* table,const QModelIndex& index) {
-    if(auto* widget=table->indexWidget(index)) {
-        if(auto* combo=qobject_cast<QComboBox*>(widget))return combo->currentText();
-        if(auto* spin=qobject_cast<QAbstractSpinBox*>(widget))return spin->text();
-        if(auto* line=qobject_cast<QLineEdit*>(widget))return line->text();
-        if(auto* box=qobject_cast<QCheckBox*>(widget))return box->isChecked()?QStringLiteral("TRUE"):QStringLiteral("FALSE");
-        if(auto* inner=widget->findChild<QComboBox*>())return inner->currentText();
-        if(auto* inner=widget->findChild<QAbstractSpinBox*>())return inner->text();
-        if(auto* inner=widget->findChild<QLineEdit*>())return inner->text();
-    }
-    const auto text=index.data(Qt::DisplayRole).toString();
-    const auto check=index.data(Qt::CheckStateRole);
-    if(text.isEmpty()&&check.isValid())return check.toInt()==Qt::Checked?QStringLiteral("TRUE"):QStringLiteral("FALSE");
-    return text;
-}
 bool selectsBlocks(const QTableView* table);
 void syncOutline(QTableView* table);
 class SpreadsheetKeys final : public QObject {
@@ -63,14 +48,15 @@ bool SpreadsheetKeys::eventFilter(QObject* object,QEvent* event) {
     }
     if(!table||(event->type()!=QEvent::ShortcutOverride&&event->type()!=QEvent::KeyPress))return false;
     auto* key=static_cast<QKeyEvent*>(event);
-    const bool copy=key->matches(QKeySequence::Copy);
+    const bool copy=key->matches(QKeySequence::Copy),paste=key->matches(QKeySequence::Paste);
     // Select all only means something when more than one cell can be selected.
     const bool all=key->matches(QKeySequence::SelectAll)&&selectsBlocks(table);
-    if(!copy&&!all)return false;
+    if(!copy&&!paste&&!all)return false;
     // Taking the override keeps a window shortcut on the same keys (Ctrl+A) from firing
     // while the table has focus; the key press then reaches the table.
     if(event->type()==QEvent::ShortcutOverride){event->accept();return true;}
-    if(copy){QApplication::clipboard()->setText(tableSelectionText(table));return true;}
+    if(copy){QApplication::clipboard()->setMimeData(tableSelectionData(table));return true;}
+    if(paste){pasteIntoTable(table,QApplication::clipboard()->mimeData());return true;}
     return false; // the view's own handler selects all
 }
 // D605: drawn over the cells (above the view's own paint), never taking a click.
@@ -177,19 +163,34 @@ void makeSpreadsheetTable(QTableView* table) {
     static auto* keys=new SpreadsheetKeys(qApp);
     table->installEventFilter(keys);table->viewport()->installEventFilter(keys);
 }
+QString tableCellText(const QTableView* table,const QModelIndex& index) {
+    if(auto* widget=table->indexWidget(index)) {
+        if(auto* combo=qobject_cast<QComboBox*>(widget))return combo->currentText();
+        if(auto* spin=qobject_cast<QAbstractSpinBox*>(widget))return spin->text();
+        if(auto* line=qobject_cast<QLineEdit*>(widget))return line->text();
+        if(auto* box=qobject_cast<QCheckBox*>(widget))return box->isChecked()?QStringLiteral("TRUE"):QStringLiteral("FALSE");
+        if(auto* inner=widget->findChild<QComboBox*>())return inner->currentText();
+        if(auto* inner=widget->findChild<QAbstractSpinBox*>())return inner->text();
+        if(auto* inner=widget->findChild<QLineEdit*>())return inner->text();
+    }
+    const auto text=index.data(Qt::DisplayRole).toString();
+    const auto check=index.data(Qt::CheckStateRole);
+    if(text.isEmpty()&&check.isValid())return check.toInt()==Qt::Checked?QStringLiteral("TRUE"):QStringLiteral("FALSE");
+    return text;
+}
 std::vector<int> selectedTableRows(const QAbstractItemView* view) {
     std::set<int> rows;
     if(auto* selection=view->selectionModel())for(const auto& index:selection->selectedIndexes())rows.insert(index.row());
     return {rows.begin(),rows.end()};
 }
-QString tableSelectionText(const QTableView* table) {
+QString tableSelectionText(const QTableView* table, bool headers) {
     auto* model=table->model();auto* selection=table->selectionModel();
     if(!model||!selection)return {};
     auto indexes=selection->selectedIndexes();
     if(indexes.isEmpty()&&table->currentIndex().isValid())indexes={table->currentIndex()};
     indexes.removeIf([&](const QModelIndex& index){return table->isRowHidden(index.row())||table->isColumnHidden(index.column());});
     if(indexes.isEmpty())return {};
-    if(indexes.size()==1)return field(cellText(table,indexes.front()));
+    if(indexes.size()==1)return field(tableCellText(table,indexes.front()));
     int top=model->rowCount(),bottom=-1,left=model->columnCount(),right=-1;
     std::set<std::pair<int,int>> chosen;
     for(const auto& index:indexes) {
@@ -206,11 +207,11 @@ QString tableSelectionText(const QTableView* table) {
     QStringList lines,header;
     if(named)header<<QString();
     for(int column:columns)header<<field(model->headerData(column,Qt::Horizontal).toString());
-    lines<<header.join(QLatin1Char('\t'));
+    if(headers)lines<<header.join(QLatin1Char('\t'));
     for(int row:rows) {
         QStringList cells;
-        if(named)cells<<field(model->headerData(row,Qt::Vertical).toString());
-        for(int column:columns)cells<<(chosen.count({row,column})?field(cellText(table,model->index(row,column))):QString());
+        if(named&&headers)cells<<field(model->headerData(row,Qt::Vertical).toString());
+        for(int column:columns)cells<<(chosen.count({row,column})?field(tableCellText(table,model->index(row,column))):QString());
         lines<<cells.join(QLatin1Char('\t'));
     }
     return lines.join(QLatin1Char('\n'))+QLatin1Char('\n');

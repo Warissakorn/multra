@@ -1,4 +1,5 @@
 #include "controllers_panel.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "form_values.hpp"
 #include "../commands/demand_commands.hpp"
@@ -83,7 +84,7 @@ void ControllersPanel::editProgram(const std::string& id) {
     auto* add=new QPushButton(text("editorAddPhase"),&dialog);layout->addWidget(add);
     connect(add,&QPushButton::clicked,&dialog,[&]{append({10,SignalColor::red});});
     auto* remove=new QPushButton(text("editorJunctionRemovePhase"),&dialog);layout->addWidget(remove);
-    removeRowsOn(remove,phases);
+    removeRowsOn(remove,phases);pasteAddsRows(phases,add);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     std::string created;

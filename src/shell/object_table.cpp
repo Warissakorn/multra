@@ -1,4 +1,5 @@
 #include "object_table.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_grid.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -11,6 +12,7 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <exception>
 
 // D525 (docs/plans/OBJECT_TABLE.md): the metadata-driven object table.
 namespace multra {
@@ -39,6 +41,24 @@ ObjectTable::ObjectTable(QWidget* parent, ObjectTabContext context, ObjectTableM
     connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* cell) {
         const auto id = cell->data(Qt::UserRole).toString().toStdString(); const int column = cell->column(); const auto text = cell->text();
         QMetaObject::invokeMethod(this, [this, id, column, text] { commit(id, column, text); }, Qt::QueuedConnection);
+    });
+    // A paste is one Undo step; a value one cell refuses leaves them all (D852).
+    pasteCommits(table_, [this](const std::vector<PastedCell>& cells) {
+        std::vector<PastedCell> changed;
+        for (const auto& cell : cells)
+            if (editable(cell.column) && !cell.text.isEmpty() && table_->item(cell.row, cell.column)->text() != cell.text) changed.push_back(cell);
+        if (changed.empty()) return;
+        context_.execute(model_.columns[static_cast<std::size_t>(changed.front().column)].undo, [&](ProjectDocument& d) {
+            // A cell may wait for another of its row: a start past the old end, until the new end is in.
+            for (auto left = changed; !left.empty();) {
+                std::vector<PastedCell> waiting; std::exception_ptr why;
+                for (const auto& cell : left)
+                    try { model_.columns[static_cast<std::size_t>(cell.column)].edit(d, shown_[static_cast<std::size_t>(cell.row)].id, cell.text); }
+                    catch (...) { waiting.push_back(cell); if (!why) why = std::current_exception(); }
+                if (waiting.size() == left.size()) std::rethrow_exception(why);
+                left = std::move(waiting);
+            }
+        });
     });
 }
 void ObjectTable::setColumnShown(const std::string& key, bool shown) {

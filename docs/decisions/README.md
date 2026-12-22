@@ -320,3 +320,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D849](RECORD.md#d849) — One set of rules for every table: select, open, delete, remove
 - [D850](RECORD.md#d850) — One function shows every object table's rows
 - [D851](RECORD.md#d851) — One question before a cascading delete; each demand tab deletes its own
+- [D852](RECORD.md#d852) — Ctrl+V from Excel into tables whose cells are edited, all or nothing

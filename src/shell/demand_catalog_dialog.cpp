@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_layout.hpp"
 #include "editor_interaction.hpp"
@@ -73,6 +74,7 @@ bool editCatalogType(QWidget* parent,VehicleType& type,std::string& name,const s
         addPoint(at+1,(cell(at,0)+cell(next,0))/2,(cell(at,1)+cell(next,1))/2);curve->setCurrentCell(at+1,0);
     });
     removeRowsOn(removeRow,curve);
+    pasteAddsRows(curve, addRow);
     // START_UP §2 (D608): the acceleration limit by speed when ticked; points from speed 0, rising.
     auto* accelOn=new QCheckBox(text("catalogAccelerationCurve"),&dialog);accelOn->setObjectName("editorCatalogAccelerationCurveOn");
     accelOn->setChecked(!type.accelerationCurve.empty());form->addRow(accelOn);
@@ -89,6 +91,7 @@ bool editCatalogType(QWidget* parent,VehicleType& type,std::string& name,const s
         const auto cell=[accel](int r,int c){return accel->item(r,c)?accel->item(r,c)->text().toDouble():0.;};
         const int last=accel->rowCount()-1;addAccel(last<0?0:cell(last,0)+5,last<0?1:cell(last,1));});
     removeRowsOn(accelRemove,accel);
+    pasteAddsRows(accel, accelAdd);
     auto* behaviour=new QComboBox(&dialog);behaviour->setObjectName("editorCatalogBehaviour");
     for(const auto& b:behaviours)behaviour->addItem(QString::fromStdString(b.id));
     behaviour->setCurrentIndex(behaviour->findText(QString::fromStdString(staged.behaviourId)));form->addRow(text("catalogBehaviour"),behaviour);
