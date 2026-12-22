@@ -3,6 +3,7 @@
 #include "los_output.hpp"
 #include "node_output.hpp"
 #include "random_streams_codec.hpp"
+#include "signal_output.hpp"
 #include <nlohmann/json.hpp>
 #include <algorithm>
 
@@ -84,6 +85,7 @@ Json batchJson(const BatchReport& r, const std::vector<SeedRun>& runs) {
                      {"measure", "simulated lot occupancy, flows and gate wait; mean over seeds, 95% CI of the mean"},
                      {"rows", rows}};
     }
+    addBatchSignalPhasesJson(j, r); // M4.1 A4: only with an actuated controller
     j["perSeed"] = Json::array();
     for (const auto& run : bySeed(runs)) {
         Json row{{"seed", run.seed}, {"generated", run.generated}, {"completed", run.report.completed},
@@ -94,6 +96,7 @@ Json batchJson(const BatchReport& r, const std::vector<SeedRun>& runs) {
         if (run.report.redRunning) row["redRunning"] = *run.report.redRunning; // B-9 (D238)
         if (run.report.diverted) row["diverted"] = *run.report.diverted; // D581
         if (run.report.removed) row["removed"] = *run.report.removed; // D613
+        if (!run.report.signalPhases.empty()) row["signalPhases"] = signalPhaseRowsJson(run.report.signalPhases); // M4.1 A4
         j["perSeed"].push_back(std::move(row));
     }
     return j;
@@ -147,6 +150,7 @@ std::string batchCsv(const BatchReport& r, const std::vector<SeedRun>& runs) {
                 << csvNumber(l.gateWaitMean.mean) << ',' << csvNumber(l.gateWaitMean.halfWidth95) << ','
                 << csvNumber(l.gateWaitMax.mean) << ',' << csvNumber(l.waitedOverTick.mean) << '\n';
     }
+    writeBatchSignalPhasesCsv(out, r, bySeed(runs)); // M4.1 A4
     out << "\nseed,generated,completed,active,pending,safetyClamps,overloaded,meanDelay_s" << (r.redRunning ? ",redRunning" : "") << (r.diverted ? ",diverted" : "") << (r.removed ? ",removed\n" : "\n");
     for (const auto& run : bySeed(runs)) {
         out << run.seed << ',' << run.generated << ',' << run.report.completed << ',' << run.report.active << ','

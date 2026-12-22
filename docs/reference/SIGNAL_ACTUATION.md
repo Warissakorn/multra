@@ -119,7 +119,8 @@ A scenario without actuated control must stay byte-identical (M0's `multra-cli 4
 ## 7. Out of this slice
 
 Dual rings, barriers and simultaneous gap-out; pedestrian calls; overlaps; volume-density (added initial, gap
-reduction); coordination and force-off; adaptive logic; external controllers; detector data as an output.
+reduction); coordination and force-off; adaptive logic; external controllers; detector data as an output (§12 reports
+phases, not detectors).
 
 ## 8. Slices
 
@@ -128,7 +129,7 @@ reduction); coordination and force-off; adaptive logic; external controllers; de
 | A1 | The engine: §2–§6 | **Implemented** (D853, [evidence](../evidence/signal-actuation.md)) |
 | A2 | The authored objects: §10 | **Implemented** (D854, [evidence](../evidence/signal-actuation.md)) |
 | A3 | The editor: §11 | **Implemented** (D855, [evidence](../evidence/signal-actuation.md)) |
-| A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed | Next |
+| A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed: §12 | **Implemented** (D856, [evidence](../evidence/signal-actuation.md)) |
 | B1 | Two rings with a barrier, NEMA numbering as [JUNCTION_SIGNALS](JUNCTION_SIGNALS.md); the M4 gate's eight-phase plan | Its own contract |
 
 ## 9. Owner choices, answered 2026-12-22
@@ -290,3 +291,54 @@ ACT30–ACT34 are in `actuatedproject`, ACT35–ACT39 in ctest `detector-ui`.
 | ACT37 | The tool | Preview; a plain right-click authors nothing; Ctrl + right-click places from the pointer |
 | ACT38 | Drag an end, drag the zone, Undo; row and canvas selection | One step each; one selection |
 | ACT39 | A run | Timers, next phase and occupancy equal the state; hidden for fixed time |
+
+## 12. Outputs (A4)
+
+### 12.1 What is counted
+
+One row a phase of each actuated controller in the run, from `SignalPhaseAccumulator` (`src/eval/signal_phases.*`).
+
+| Figure | Definition |
+|---|---|
+| Greens | Greens that **ended** in the evaluation period `[warmup, end]`, each at its whole length, also when it began before the period |
+| Mean, shortest, longest green | Of those greens, in seconds. Empty without one |
+| Gap-outs, max-outs | How each of them ended (§4). Both at once is a gap-out. Under maximum recall every end is a max-out. The two sum to the greens |
+| Skipped | Times the phase was passed over, having no call, when another phase's green ended in the period |
+| Green share | Time the phase was green inside the period, divided by the period so far. A green still running **is** in it |
+
+A phase that rests in green may end no green at all: its greens are 0 and its share is high. Read the two together.
+With a cool-down the period still closes at `end`; a green that ends in the cool-down is not counted.
+
+The accumulator reads states only. The engine adds one thing for it: `ActuatedState::maxedOut`, how the last green
+ended, because without amber and all-red the next green starts in the same tick and the timers are gone. Nothing in the
+engine reads it. It is in the checkpoint.
+
+These are simulated greens, not HCM 7 Ch. 31's estimate of an average green, and they are not validated (rule 4).
+
+### 12.2 Files
+
+| Output | Where |
+|---|---|
+| Single run | JSON `signalPhases.rows`; a CSV block `controller,phase,greens,...,green_percent` |
+| Seeds ([BATCH](BATCH.md)) | JSON `signalPhases.rows`, each figure as `{n, mean, sd, halfWidth95}`, and each seed's rows in `perSeed`; two CSV blocks, over the seeds and `seed,controller,phase,...` |
+
+The mean green over seeds is the mean of the seeds' means, as every batch figure is; `n` leaves out a seed where the
+phase ended no green. A scenario comparison does not compare phases. Without an actuated controller nothing is
+written and every file keeps its bytes.
+
+### 12.3 The editor
+
+*Results → Micro → Signal phases* shows the rows of the single run, also while it runs, or of the batch. The tab is
+there only when the project has an actuated controller.
+
+### 12.4 Acceptance rows
+
+ACT40–ACT42 are in `signalactuation`, ACT43 in `actuatedproject`, ACT44 in ctest `detector-ui`.
+
+| Row | Case | Asserts |
+|---|---|---|
+| ACT40 | Three phases, one never called, one held to its maximum, over 60 s | Every figure worked by hand from §4 |
+| ACT41 | A period that opens and closes inside greens; one in which none ends; one not yet begun | Whole lengths by end; shares cut to the period; empty means |
+| ACT42 | No amber or all-red; maximum recall | The right reason for each end |
+| ACT43 | A project's run and three seeds | Equal to the greens read from the heads' colour events; JSON, CSV and per-seed rows; none of it on fixed time |
+| ACT44 | The Results tab in a run, a batch and a fixed-time project | The rows; no tab |

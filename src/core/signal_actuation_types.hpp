@@ -37,6 +37,7 @@ struct ActuatedState {
     std::optional<std::uint64_t> conflictSince;          // the running maximum-green timer
     std::vector<char> calls;                             // per phase
     std::vector<std::optional<std::uint64_t>> redSince;  // per phase; empty: red since before the run
+    bool maxedOut{};                                     // how the last green to end did: at its maximum, or gapped out
     bool operator==(const ActuatedState&) const = default;
 };
 // Index rows: the phase a head shows (controller SIZE_MAX: a signal program), and a detector zone in

@@ -1,4 +1,4 @@
-# Actuated signal control, slices A1 to A3 (D853–D855) — 2026-12-22
+# Actuated signal control, slices A1 to A4 (D853–D856) — 2026-12-22
 
 Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC. Slice A1 is measured against
 `432b613`; slice A2 is at the end.
@@ -68,3 +68,17 @@ The cost with actuated control on, and any behaviour against observed data. `che
 - **Not checked:** Windows, a screen other than 1440 × 900 at 100 %, and the owner's own use of it.
 - The engine is unchanged: `occupiedDetectors` reads a state with the function the step already used.
 - `ctest` 410/410 (Linux, Debug, with the desktop). Windows is CI's.
+
+## Slice A4: the outputs (D856)
+
+- **Rows.** ACT40–ACT44 pass, written with the code. ACT40–ACT42 are worked by hand from the contract's rules. ACT43
+  counts the same greens a second way, from the colour events at the heads.
+- **Mutations.** Five, each caught in the end: a green cut to the evaluation period; skips counted to the wrong phase; a
+  running green left out of the share; a max-out that sticks to later greens; shortest and longest swapped in the batch.
+  The last **survived** at first; ACT43 now checks both over the seeds.
+- **Unchanged projects.** `multra-cli 42`, and the 14 shipped projects at seed 42, give the same JSON (without the build
+  commit) and CSV as D855. One of them, `macro-four-step`, has no Micro run and is refused by both.
+- **One look.** `four-leg-signalised` made actuated with invented times (minimum 5 s, passage 2 s), seeds 42–45: West has
+  a mean green of 15.3 ± 1.7 s, 14.5 greens a run and no max-out. It shows the output, not a finding about the junction.
+  The Results tab at seed 42 agrees with the command line.
+- **Not checked:** Windows, and the figures against a real controller's log.

@@ -115,6 +115,7 @@ void advanceActuated(const ActuatedController& c, double timeStep, const std::ve
             // Maxed out with vehicles still extending it: they keep their call for the next cycle.
             if (!gapOut && phase.lockCalls && phase.recall != PhaseRecall::maximum) s.calls[s.phase] = 1;
             s.next = next;
+            s.maxedOut = !gapOut;
             s.interval = PhaseInterval::amber;
         } else if (s.interval == PhaseInterval::amber) {
             if (elapsed < ticks(phase.amber)) return;

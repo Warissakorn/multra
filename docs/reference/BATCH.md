@@ -68,7 +68,8 @@ block's columns plus `controlType,los` and, with a control type, the LOS block
 ([LOS](LOS.md) §4); and
 `seed,generated,completed,active,pending,safetyClamps,overloaded,meanDelay_s`. Cells use the
 single-run CSV's formats (`csv_format.hpp`): quoted names, C-locale numbers with two decimals,
-an empty cell for no value.
+an empty cell for no value. With an actuated controller, both files add its phases
+([SIGNAL_ACTUATION §12.2](SIGNAL_ACTUATION.md)).
 
 `--seeds` cannot be combined with a single seed, `--discharge` or the single-run diagnostic flags.
 ## 5. Evaluation period, cool-down and unfinished trips (M5.3 D132, M5.9 D146)

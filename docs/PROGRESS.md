@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-22 — M4.1 starts: detectors and actuated signal control, engine, project objects and editor (D853–D855)
+## 2026-12-22 — M4.1 starts: detectors and actuated signal control, engine to outputs (D853–D856)
 
 - **Owner:** asked what to develop next. The session recommended M4.1 and the owner said "เริ่ม M4.1".
 - **Contract first:** [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md), one ring, with the terms from the owner's
@@ -26,6 +26,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 - **Slice A3, the editor (D855).** Mockup first; the owner accepted it: "ตามแนะนำ เขียนโค้ด A3 เลย". Detector tool, tab and
   grips; fixed time or actuated in the controller dialog; phase, timers and occupied zones during a run.
   - Minimum green and passage time stay blank until entered: the fixed plan does not say them.
+- **Slice A4, the outputs (D856).** Greens, gap-outs, max-outs, skips and green share per phase, by run and by seed.
 - **`types.hpp` split** as NEXT asked of the first slice that edits `SimState`: the run's state is `state_types.hpp`
   (498 → 385 lines). `types.hpp` includes it, so rebuild time is not improved and was not measured.
 - **Corrected:** NEXT and ROADMAP still listed M11.5's S1 as open. It and placed decisions are in since D550–D551

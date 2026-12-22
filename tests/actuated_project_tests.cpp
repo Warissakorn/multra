@@ -1,6 +1,6 @@
 // M4.1 A2 (docs/reference/SIGNAL_ACTUATION.md §10.7, D854): authored detectors and actuated Signal
-// Controllers, rows ACT16-ACT28, and what the editor
-// builds on (§11, D855), ACT30-ACT34.
+// Controllers, rows ACT16-ACT28; what the editor
+// builds on (§11, D855), ACT30-ACT34; and the outputs (§12, D856), ACT43.
 #include "test.hpp"
 #include "../src/commands/appearance_commands.hpp"
 #include "../src/commands/coarse_commands.hpp"
@@ -12,7 +12,9 @@
 #include "../src/model/demand/node_analysis_compile.hpp"
 #include "../src/model/demand/signal_control.hpp"
 #include "../src/model/network/detectors.hpp"
+#include "../src/project/batch_output.hpp"
 #include "../src/project/diagnostics.hpp"
+#include "../src/project/evaluation.hpp"
 #include "../src/project/document_schema.hpp"
 #include "../src/project/meso_input.hpp"
 #include "../src/project/run.hpp"
@@ -409,4 +411,45 @@ TEST(actuatedproject, act34_a_shown_state_names_the_occupied_detectors) { // ACT
     for (const auto& p : ring) { left = std::min(left, p.x); right = std::max(right, p.x); low = std::min(low, p.y); high = std::max(high, p.y); }
     test::near(left, 80); test::near(right, 90); test::near(high - low, 3.2);
     CHECK(zoneOutline(*detectorSlot(c.d.network, x), 250, 260).empty());
+}
+TEST(actuatedproject, act43_a_run_and_a_batch_report_each_phase) { // ACT43
+    auto c = crossing(); c.d.definition->inputs[0].vehiclesPerHour = 600; c.d.definition->inputs[1].vehiclesPerHour = 300;
+    c.d.definition->signalControllers[0].groups[1].name = "Side";
+    const auto snapshot = compileDocument(c.d, test::root() / "data"); const auto spec = evaluationSpec(c.d, snapshot, test::root() / "data");
+    const auto run = runSeed(snapshot.scenario, spec, 42);
+    const auto& rows = run.report.signalPhases;
+    CHECK(rows.size() == 2 && rows[0].controller == "Actuated" && rows[0].phase == "1" && rows[1].phase == "2 Side");
+    // The same greens, read from the colour changes the engine reports at each head.
+    std::vector<double> since{0, -1}, longest{0, 0}; std::vector<std::uint64_t> greens{0, 0};
+    auto s = createSimulation(snapshot.scenario, 42);
+    while (s.tick < totalTicks(snapshot.scenario)) {
+        s = stepSimulation(std::move(s));
+        for (const auto& e : s.events) if (const auto* change = std::get_if<SignalEvent>(&e)) {
+            const std::size_t p = change->signalId == snapshot.scenario.signalHeads[0].id ? 0 : 1;
+            if (change->color == SignalColor::green) since[p] = change->time;
+            if (change->color == SignalColor::amber) { ++greens[p]; longest[p] = std::max(longest[p], change->time - since[p]); }
+        }
+    }
+    CHECK(greens[0] > 1 && greens[1] > 1); // forcing
+    for (std::size_t p : {0u, 1u}) {
+        CHECK(rows[p].greens == greens[p] && rows[p].gapOuts + rows[p].maxOuts == greens[p]); test::near(*rows[p].greenMax, longest[p]);
+    }
+    const auto json = movementJson(run.report); CHECK(json.at("signalPhases").at("rows").size() == 2 && json["signalPhases"]["validated"] == false);
+    CHECK(movementCsv(run.report).find("\ncontroller,phase,greens,") != std::string::npos);
+    // Over seeds: each seed's own figures, in the JSON and the CSV.
+    const auto runs = runSeeds(snapshot.scenario, spec, {44, 42, 43}); const auto batch = aggregate(runs);
+    CHECK(batch.signalPhases.size() == 2 && batch.signalPhases[0].greenMean.n == 3);
+    double sum = 0; for (const auto& r : runs) sum += *r.report.signalPhases[1].greenMean;
+    test::near(*batch.signalPhases[1].greenMean.mean, sum / 3);
+    double least = 0, most = 0; for (const auto& r : runs) { least += *r.report.signalPhases[1].greenMin / 3; most += *r.report.signalPhases[1].greenMax / 3; }
+    CHECK(least < most); test::near(*batch.signalPhases[1].greenMin.mean, least); test::near(*batch.signalPhases[1].greenMax.mean, most);
+    const auto out = batchJson(batch, runs); CHECK(out.at("signalPhases").at("rows").size() == 2);
+    CHECK(out["perSeed"][0]["seed"] == 42 && out["perSeed"][0]["signalPhases"][1]["greens"] == rows[1].greens);
+    const auto csv = batchCsv(batch, runs); CHECK(csv.find("\n42,\"Actuated\",") != std::string::npos || csv.find("\n42,Actuated,") != std::string::npos);
+    // Nothing of it on a fixed-time controller.
+    c.d.definition->signalControllers[0].actuated = false; c.d.definition->signalControllers[0].groups[0].greenEnd = 30;
+    c.d.definition->signalControllers[0].groups[1].greenStart = 40; c.d.definition->signalControllers[0].groups[1].greenEnd = 60;
+    const auto fixed = compileDocument(c.d, test::root() / "data"); const auto plain = runSeed(fixed.scenario, evaluationSpec(c.d, fixed, test::root() / "data"), 42);
+    CHECK(plain.report.signalPhases.empty() && !movementJson(plain.report).contains("signalPhases"));
+    CHECK(movementCsv(plain.report).find("controller,phase") == std::string::npos && !batchJson(aggregate(std::vector{plain}), std::vector{plain}).contains("signalPhases"));
 }

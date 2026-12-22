@@ -12,6 +12,7 @@ target_sources(multra_shell PRIVATE trip_generation_panel.cpp trip_rate_dialog.c
 target_sources(multra_shell PRIVATE editor_street_segments.cpp street_segments_panel.cpp cross_sections_panel.cpp editor_crossings.cpp) # S3.3b (D307), S3.5 (D309)
 target_sources(multra_shell PRIVATE meso_panel.cpp editor_side_files.cpp) # M11.4 (D300), S5.5a (D331)
 target_sources(multra_shell PRIVATE editor_results_nodes.cpp) # S0.6 (D278)
+target_sources(multra_shell PRIVATE editor_results_signals.cpp) # M4.1 A4 (D856)
 target_sources(multra_shell PRIVATE legacy_storage.cpp) # D286
 target_sources(multra_shell PRIVATE editor_map.cpp ../editor/map_provider.cpp ../editor/map_tile_client.cpp ../editor/map_http_cache.cpp ../editor/map_layer.cpp ../editor/map_mesh.cpp ../editor/canvas_map.cpp ../editor/canvas_hud.cpp ../editor/run_vehicle_item.cpp)
 target_sources(multra_shell PRIVATE ../editor/map_locations.cpp map_location_picker.cpp map_settings_dialog.cpp)

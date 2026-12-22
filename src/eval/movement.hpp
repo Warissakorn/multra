@@ -4,6 +4,7 @@
 #include "los.hpp"
 #include "lots.hpp"
 #include "nodes.hpp"
+#include "signal_phases.hpp"
 #include <map>
 
 namespace multra {
@@ -36,6 +37,7 @@ struct EvaluationSpec {
     std::vector<LotSpec> lots; // M8.5 (D160): one row per lot; each gate also has a counter above
     // S0.3 (D264): measured as sections and counters after the authored ones; reported only as nodes.
     std::vector<NodeSpec> nodes;
+    std::vector<SignalPhaseSpec> signalPhases; // M4.1 A4 (D856): one per actuated controller of the run
 };
 struct MovementRow {
     std::string name; std::uint64_t vehicles{};
@@ -70,6 +72,7 @@ struct MovementReport {
     std::size_t parked{};     // M8.5: in a lot, not yet released (released ones are pending)
     std::vector<NodeRow> nodes; // S0.3: one per Node; empty without any
     RandomStreams randomStreams{}; // INPUT_STREAMS §5 (IS8): the run's mapping, so output can state it
+    std::vector<SignalPhaseRow> signalPhases; // M4.1 A4 (D856): one per phase; empty without an actuated controller
     bool operator==(const MovementReport&) const = default;
 };
 // Delay a completed trip contributes: the same term as the run summary, so movements add up.
@@ -110,5 +113,6 @@ private:
     std::vector<std::uint32_t> routeStart_, routeFill_, routeItems_, picked_;
     SectionAccumulator sections_;
     LotAccumulator lots_;
+    SignalPhaseAccumulator signalPhases_;
 };
 }

@@ -2,6 +2,8 @@
 #include "../src/core/signal_actuation.hpp"
 #include "../src/core/red_running.hpp"
 #include "../src/eval/arrival_phases.hpp"
+#include "../src/eval/signal_phases.hpp"
+#include "../src/runner/batch.hpp"
 #include <cstdio>
 #include <map>
 
@@ -215,4 +217,56 @@ TEST(signalactuation, act15_faults_are_refused_at_their_path) { // ACT15
     CHECK(has(with([](auto& s) { s.signalPrograms = {{"b", 0, {{60, SignalColor::red}}}}; }), "DUPLICATE_ID", p + ".id"));
     CHECK(has(with([](auto& s) { s.actuatedControllers[0].phases.clear(); }), "EMPTY_SIGNAL_CONTROLLER", "actuatedControllers[0].phases"));
     CHECK(has(with([](auto& s) { s.signalHeads[0].programId = "x"; }), "UNKNOWN_SIGNAL_PROGRAM", "signalHeads[0].programId"));
+}
+namespace {
+// The accumulator's rows for one controller under a scripted presence, tick by tick from 0 to `run`.
+std::vector<SignalPhaseRow> phaseRows(const ActuatedController& c, double run, const Presence& at, double warmup = 0,
+                                      std::optional<double> end = {}) {
+    auto scenario = crossing(); scenario.actuatedControllers = {c};
+    SimState s; s.scenario = std::make_shared<const Scenario>(scenario); s.actuated = {startActuated(c)};
+    SignalPhaseSpec spec{"c", "Junction", {}};
+    for (const auto& p : c.phases) spec.phases.push_back("name " + p.id);
+    SignalPhaseAccumulator rows({spec}, warmup, end);
+    rows.observe(s);
+    while (s.tick < static_cast<std::uint64_t>(std::llround(run / 0.1))) {
+        ++s.tick; s.time = static_cast<double>(s.tick) * 0.1;
+        std::vector<char> present;
+        for (std::size_t p = 0; p < c.phases.size(); ++p) present.push_back(at(p, s.time));
+        advanceActuated(c, 0.1, present, s.tick, s.actuated[0]);
+        rows.observe(s);
+    }
+    return rows.report(s);
+}
+// By hand (§4): a is green 0-5 and gaps out to c, b having no call; c is green from 9, a calls at 9.1 while c is
+// still extended, so c maxes out at 29.1; a is green 33.1-38.1; c is green from 42.1 and rests.
+ActuatedController three() { return {"c", {phase("a", 5, 20, 2), phase("b", 5, 20, 2), phase("c", 5, 20, 2)}}; }
+bool script(std::size_t p, double t) { return p == 2 || (p == 0 && within(t, 9, 12)); }
+}
+TEST(signalactuation, act40_greens_their_ends_and_skips_worked_by_hand) { // ACT40
+    const auto r = phaseRows(three(), 60, script);
+    CHECK(r.size() == 3 && r[0].controller == "Junction" && r[1].phase == "name b");
+    CHECK(r[0].greens == 2 && r[0].gapOuts == 2 && r[0].maxOuts == 0 && r[0].skipped == 0);
+    test::near(*r[0].greenMean, 5); test::near(*r[0].greenShare, 10. / 60);
+    CHECK(r[1].greens == 0 && r[1].skipped == 2 && !r[1].greenMean && !r[1].greenMin && !r[1].greenMax); test::near(*r[1].greenShare, 0);
+    CHECK(r[2].greens == 1 && r[2].maxOuts == 1 && r[2].gapOuts == 0 && r[2].skipped == 0); // the running one is in no count
+    test::near(*r[2].greenMean, 20.1); test::near(*r[2].greenShare, (20.1 + 17.9) / 60);
+}
+TEST(signalactuation, act41_a_green_belongs_to_the_period_it_ends_in) { // ACT41
+    const auto r = phaseRows(three(), 60, script, 28, 40);
+    CHECK(r[0].greens == 1 && r[1].skipped == 1 && r[2].greens == 1); // c's 9-29.1 whole; the skip at 5 is before
+    test::near(*r[2].greenMean, 20.1); test::near(*r[2].greenShare, 1.1 / 12); test::near(*r[0].greenShare, 5. / 12);
+    const auto late = phaseRows(three(), 60, script, 30, 38); // no green ends in it
+    CHECK(late[0].greens == 0 && late[2].greens == 0 && !late[0].greenMean); test::near(*late[0].greenShare, 4.9 / 8);
+    CHECK(!phaseRows(three(), 20, script, 30)[0].greenShare); // the period has not begun
+}
+TEST(signalactuation, act42_the_way_a_green_ended_survives_a_change_within_the_tick) { // ACT42
+    auto c = two(); for (auto& p : c.phases) p.amber = p.allRed = 0;
+    // b calls once at 1.0: a, extended throughout, maxes out at 21; b, empty, gaps out to a's kept call at 26.
+    const auto r = phaseRows(c, 30, [](std::size_t p, double t) { return p == 0 ? t < 21.5 : within(t, 0.9, 1); });
+    CHECK(r[0].greens == 1 && r[0].maxOuts == 1); test::near(*r[0].greenMax, 21);
+    CHECK(r[1].greens == 1 && r[1].gapOuts == 1); test::near(*r[1].greenMin, 5); test::near(*r[1].greenShare, 5. / 30);
+    // Under maximum recall every end is a maximum.
+    c = two(); for (auto& p : c.phases) { p.recall = PhaseRecall::maximum; p.maxGreen = 10; }
+    const auto all = phaseRows(c, 60, [](std::size_t, double) { return false; });
+    CHECK(all[0].greens > 0 && all[0].gapOuts == 0 && all[0].maxOuts == all[0].greens); test::near(*all[0].greenMean, 10);
 }

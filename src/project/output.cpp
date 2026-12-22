@@ -130,7 +130,8 @@ Json checkpointJson(const SimState& state) {
             for (const auto& since : a.redSince) redSince.push_back(ticks(since));
             controllers.push_back({{"id", scenario.actuatedControllers[i].id}, {"phase", a.phase}, {"next", a.next},
                 {"interval", intervals[static_cast<int>(a.interval)]}, {"since", a.since}, {"lastPresence", a.lastPresence},
-                {"conflictSince", ticks(a.conflictSince)}, {"calls", calls}, {"redSince", redSince}});
+                {"conflictSince", ticks(a.conflictSince)}, {"calls", calls}, {"redSince", redSince},
+                {"maxedOut", a.maxedOut}});
         }
         result["actuated"] = std::move(controllers);
     }

@@ -61,11 +61,11 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         {"editorSpeedDecisionTable","editorSpeedDecisionTable"},{"editorReducedSpeedAreaTable","editorReducedSpeedAreaTable"}}; // B-6 (D223, D225)
     const Page results[]={{"editorMovementTable","editorResultsTabMovements"},
         {"editorDischargeTable","editorResultsTabDischarge"},{"editorClampTable","editorResultsTabClamps"},
-        {"editorLotTable","editorResultsTabLots"},{"editorNodeResultTable","editorResultsTabNodes"},{"editorMacroTable","editorResultsTabMacro"},
+        {"editorLotTable","editorResultsTabLots"},{"editorSignalPhaseTable","editorResultsTabSignals"},{"editorNodeResultTable","editorResultsTabNodes"},{"editorMacroTable","editorResultsTabMacro"},
         {"editorMesoTable","editorResultsTabMeso"},{"editorNodeAnalysisPanel","editorResultsTabNodeAnalysis"},
         {"editorTripGenerationPanel","editorResultsTabTripGeneration"}}; // J7/D418; M10.2 G2 (D471)
     int pageCount=0;for(auto* strip:strips)pageCount+=strip->count();
-    require(pageCount==23 && inner->count()==14,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
+    require(pageCount==23 && inner->count()==15,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
     std::vector<QList<QWidget*>> original(strips.size());QList<QWidget*> originalInner;
     for(std::size_t s=0;s<strips.size();++s)for(int i=0;i<strips[s]->count();++i)original[s]<<strips[s]->widget(i);
     for(int i=0;i<inner->count();++i)originalInner<<inner->widget(i);

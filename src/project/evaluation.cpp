@@ -4,6 +4,7 @@
 #include "input_manifest.hpp"
 #include "los_output.hpp"
 #include "node_output.hpp"
+#include "signal_output.hpp"
 #include "json.hpp"
 #include "demand_paths.hpp"
 #include "../model/network/right_of_way.hpp"
@@ -167,6 +168,13 @@ EvaluationSpec evaluationSpec(const ProjectDocument& document, const RunSnapshot
         }
         if (!gate.lines.empty()) spec.counters.push_back(std::move(gate));
     }
+    // M4.1 A4 (D856): the actuated controllers of this run, phases named as the editor names them.
+    if (document.definition) for (const auto& compiled : snapshot.scenario.actuatedControllers)
+        for (const auto& c : document.definition->signalControllers) if (c.id == compiled.id) {
+            SignalPhaseSpec s{c.id, c.name.empty() ? c.id : c.name, {}};
+            for (const auto& g : c.groups) s.phases.push_back(std::to_string(g.number) + (g.name.empty() ? "" : " " + g.name));
+            spec.signalPhases.push_back(std::move(s));
+        }
     // M5.4 (D133): every authored section is a row, even one whose lines no longer resolve.
     for (const auto& section : network.travelTimeSections) {
         SectionSpec s{section.name.empty() ? section.id : section.name, {}, {}, {}, linkLabel(document.network, section.start.linkId)};
@@ -240,6 +248,7 @@ Json movementJson(const MovementReport& r) {
                      {"rows", rows}};
         j["parked"] = r.parked;
     }
+    addSignalPhasesJson(j, r); // M4.1 A4: only with an actuated controller
     return j;
 }
 Json laneChangeJson(const LaneChangeReport& r) {
@@ -383,6 +392,7 @@ std::string movementCsv(const MovementReport& r) {
                 << csvNumber(l.gateWaitMax) << ',' << l.waitedOverTick << ',' << l.endParked << ',' << l.endAtGate << ','
                 << l.endInExitQueue << '\n';
     }
+    writeSignalPhasesCsv(out, r); // M4.1 A4
     out << "\ncompleted," << r.completed << "\nnotInMovement," << r.unassigned << "\npending," << r.pending
         << "\nactive," << r.active << "\nsafetyClamps," << r.safetyClamps << "\nlaneChanges," << r.laneChanges
         << "\nevaluationPeriod_s," << csvNumber(r.warmup) << ',' << csvNumber(r.evaluationEnd) << '\n';

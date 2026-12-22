@@ -1,5 +1,5 @@
 // M4.1 A3 (docs/reference/SIGNAL_ACTUATION.md §11, D855): detectors and actuated controllers in the editor,
-// rows ACT35-ACT39. The dialogs over the fake context, then the tool, the grips and a run in the real window.
+// rows ACT35-ACT39, and Results (§12), ACT44. The dialogs over the fake context, then the tool, the grips and a run in the real window.
 #include "panel_test_support.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/commands/demand_commands.hpp"
@@ -12,11 +12,13 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QGraphicsItem>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <algorithm>
@@ -236,8 +238,22 @@ void running(const std::filesystem::path& data) { // ACT39
         served = served || (now.phase == 1 && now.interval == PhaseInterval::green && phase->text().startsWith("2 Side"));
     }
     require(waited && occupied && served, "The run never called, saw or served the side street"); // forcing
+    // ACT44: Results -> Signal phases shows the run's rows; a batch shows its own; without a controller it has no tab.
+    auto* results = field<QTableWidget>(&w, "editorSignalPhaseTable"); auto* tabs = field<QTabWidget>(&w, "editorResultsTabs");
+    const auto tab = [&] { for (int i = 0; i < tabs->count(); ++i) if (tabs->widget(i)->isAncestorOf(results)) return i; return -1; };
+    const auto open = [&] { for (QWidget* p = tabs; p; p = p->parentWidget()) if (auto* dock = qobject_cast<QDockWidget*>(p)) { dock->show(); dock->raise(); }
+        for (QWidget *p = tabs->parentWidget(), *child = tabs; p; child = p, p = p->parentWidget()) if (auto* outer = qobject_cast<QTabWidget*>(p)) for (int i = 0; i < outer->count(); ++i) if (outer->widget(i)->isAncestorOf(child) || outer->widget(i) == child) outer->setCurrentIndex(i);
+        settle(); tabs->setCurrentIndex(tab()); settle(); };
+    open(); step->trigger(); settle();
+    require(tabs->isTabVisible(tab()) && results->isVisible() && results->rowCount() == 2 && results->item(1, 1)->text() == "2 Side", "Results does not show the phases");
+    require(results->item(0, 2)->text().toInt() >= 1 && results->item(0, 2)->text().toInt() == results->item(0, 6)->text().toInt() + results->item(0, 7)->text().toInt(), "Greens are not gap-outs and max-outs");
+    field<QLineEdit>(&w, "editorSeeds")->setText("1-2"); field<QAction>(&w, "editorRunSeeds")->trigger();
+    for (int i = 0; i < 600; ++i) { settle(20); if (i % 10 == 9) open(); if (results->rowCount() == 2 && results->item(0, 2)->text() == "2") break; }
+    open(); require(results->rowCount() == 2 && results->item(0, 2)->text() == "2" && !results->item(0, 4)->text().isEmpty(), "A batch does not show its phases");
+    tabs->setCurrentIndex(0);
     // The rows and the tags are read from the state: showing them changes nothing. Another project hides them.
     auto still = crossing(); w.openFile(write(still.d, "fixed.traffic.json")); settle(); require(status->isHidden(), "The status outlived its run");
+    require(!tabs->isTabVisible(tab()), "A project without an actuated controller has the tab");
     step->trigger(); require(status->isHidden() && items(canvas, "run-phase") == 0, "A fixed-time run shows an actuated status");
 }
 }
