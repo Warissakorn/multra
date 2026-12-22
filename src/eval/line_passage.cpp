@@ -13,6 +13,14 @@ std::optional<double> LinePlaces::ahead(std::size_t route, double front) const {
     for (const double at : at_[route]) if (!pastLine(front, at)) return at;
     return std::nullopt;
 }
+double LinePlaces::beforeLanding(const RouteFront& before, const RouteFront& landed) const {
+    for (const double p : at_[before.route])
+        if (std::abs(p - before.distance) <= 1e-9)
+            for (const double q : at_[landed.route])
+                if (std::abs(q - landed.distance) <= 1e-9)
+                    return landed.distance == q ? p : std::nextafter(p, landed.distance > q ? p + 1 : p - 1);
+    return before.distance;
+}
 bool sameWayToLine(const ScenarioIndex& index, const LinePlaces& line, const RouteFront& a, const RouteFront& b) {
     const auto p = line.ahead(a.route, a.distance), q = line.ahead(b.route, b.distance);
     if (!p || !q || std::abs((*p - a.distance) - (*q - b.distance)) > 1e-9) return false;

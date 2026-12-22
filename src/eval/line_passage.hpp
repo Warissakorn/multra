@@ -13,6 +13,8 @@ namespace multra {
 inline bool pastLine(double front, double line) { return front > line || (line == 0 && front >= 0); }
 // One lane's place of a measured line.
 struct CounterLine { std::string segmentId; double position{}; bool operator==(const CounterLine&) const = default; };
+// A front as a route holds it.
+struct RouteFront { std::size_t route{}; double distance{}; };
 // A line's route distances: per route slot, one per meeting, ascending; empty where the route misses it.
 class LinePlaces {
 public:
@@ -21,11 +23,12 @@ public:
     const std::vector<double>& on(std::size_t route) const { return at_[route]; }
     // The first meeting the front has not passed; none past the last one.
     std::optional<double> ahead(std::size_t route, double front) const;
+    // The front a drive ended with before landing, on the side of a line at the jump's own station that the
+    // landed front is on: rounding the shift must not pass that line twice or never.
+    double beforeLanding(const RouteFront& before, const RouteFront& landed) const;
 private:
     std::vector<std::vector<double>> at_;
 };
-// A front as a route holds it.
-struct RouteFront { std::size_t route{}; double distance{}; };
 // Whether both fronts have the line ahead over the same segments at the same distance: one physical queue.
 bool sameWayToLine(const ScenarioIndex&, const LinePlaces&, const RouteFront&, const RouteFront&);
 // D824: the metres a routing event moved the front's route distance by, without driving them (a lap back, or

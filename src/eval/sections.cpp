@@ -28,21 +28,14 @@ void SectionAccumulator::bind(const SimState& state) {
     routeLength_.assign(s.routes.size(), 0);
     for (std::size_t r = 0; r < s.routes.size(); ++r)
         if (!parts[r].empty()) routeLength_[r] = parts[r].back().start + parts[r].back().length;
-    start_.clear(); finish_.clear(); reversed_.clear();
+    start_.clear(); finish_.clear();
     for (const auto& section : sections_) {
         start_.emplace_back(*state.index, section.start); finish_.emplace_back(*state.index, section.end);
-        std::vector<char> reversed;
-        for (std::size_t r = 0; r < s.routes.size(); ++r) {
-            const auto &a = start_.back().on(r), &b = finish_.back().on(r);
-            // A provisional route may contain the start and choose its end only later.
-            reversed.push_back(!a.empty() && !b.empty() && a.front() >= b.back());
-        }
-        reversed_.push_back(std::move(reversed));
     }
     sectionsOfRoute_.assign(s.routes.size(), {});
     for (std::size_t r = 0; r < s.routes.size(); ++r)
         for (std::size_t k = 0; k < sections_.size(); ++k)
-            if (!reversed_[k][r] && !(start_[k].on(r).empty() && finish_[k].on(r).empty())) sectionsOfRoute_[r].push_back(k);
+            if (!(start_[k].on(r).empty() && finish_[k].on(r).empty())) sectionsOfRoute_[r].push_back(k);
 }
 bool SectionAccumulator::inPeriod(double time) const {
     constexpr double slack = 1e-9; // the period's bounds, as MovementAccumulator applies them
@@ -90,7 +83,8 @@ void SectionAccumulator::observe(const SimState& state) {
     };
     const auto byId = [](const Track& t, std::uint64_t id) { return t.id < id; };
     // A vehicle's step, from its last observed state (or its entry) to now, for every section.
-    const auto advance = [&](Track& t, std::uint32_t route, double distance, double time, bool entry) {
+    const auto advance = [&](Track& t, std::uint32_t route, double distance, double time, bool entry,
+                             const RouteFront* landed = nullptr) {
         double from = entry ? 0 : t.distance;
         auto fromRoute = t.route;
         if (const auto c = changes.find(t.id); c != changes.end()) for (const auto& change : c->second) {
@@ -106,7 +100,8 @@ void SectionAccumulator::observe(const SimState& state) {
             const auto passage = [&](const LinePlaces& line, std::size_t n) {
                 const double at = line.on(route)[n];
                 const auto& priors = line.on(fromRoute);
-                return crossing(from, n < priors.size() ? priors[n] : at, distance, at, t.time, time, entry);
+                const double to = landed ? line.beforeLanding({route, distance}, *landed) : distance;
+                return crossing(from, n < priors.size() ? priors[n] : at, to, at, t.time, time, entry);
             };
             const auto travelledAt = [&](double at) {
                 const double fraction = time > t.time ? std::clamp((at - t.time) / (time - t.time), 0.0, 1.0) : 0;
@@ -141,8 +136,9 @@ void SectionAccumulator::observe(const SimState& state) {
         Track& t = known ? *it : added_.back();
         t.type = v.typeIndex;
         const auto l = landed.find(v.id); // D846: the tick's drive ends where the front landed from
+        const RouteFront now{v.routeIndex, v.distance};
         if (l == landed.end()) advance(t, v.routeIndex, v.distance, state.time, !known);
-        else advance(t, static_cast<std::uint32_t>(l->second.route), l->second.distance, state.time, !known);
+        else advance(t, static_cast<std::uint32_t>(l->second.route), l->second.distance, state.time, !known, &now);
         if (piecewise_) t.desiredSpeed = v.areaSpeed > 0 && v.areaSpeed < v.desiredSpeed ? v.areaSpeed : v.desiredSpeed; // in force (§4, §7.3)
         t.route = v.routeIndex; t.distance = v.distance; t.speed = v.speed; t.time = state.time;
     }
@@ -183,7 +179,7 @@ std::vector<SectionRow> SectionAccumulator::report() const {
             row.meanDelay = delay_[k] / static_cast<double>(count_[k]);
         }
         for (const auto& t : tracks_)
-            if (!std::isnan(t.open[k]) && !reversed_[k][t.route] && !finish_[k].on(t.route).empty() && finish_[k].on(t.route).back() > t.distance &&
+            if (!std::isnan(t.open[k]) && !finish_[k].on(t.route).empty() && finish_[k].on(t.route).back() > t.distance &&
                 (!byRelease_ || inPeriod(t.scheduledTime))) ++row.unfinished;
         rows.push_back(std::move(row));
     }

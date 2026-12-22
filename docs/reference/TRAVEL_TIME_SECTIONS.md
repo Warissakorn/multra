@@ -41,8 +41,8 @@ its end) contributes nothing. For each runtime route the line has a **route dist
 any of those segments (part start plus the position), as for queue-counter lines; only a lap route
 ([ROUTELESS_CHANGES §3](ROUTELESS_CHANGES.md)) has more than one, and it is measured at each (D846). Start and end bind
 independently: a provisional route can cross a start before its
-positioned decision selects a suffix containing the end. If both lines lie on one route and no end follows
-a start, both bindings are disabled. A completed section needs an ordered start and end on the
+positioned decision selects a suffix containing the end. A route whose every end lies before its
+starts completes no trip of its own, but its end closes one opened before the vehicle landed on it (D847). A completed section needs an ordered start and end on the
 vehicle's actual journey. Rows follow authored order, one per section, with 0 vehicles when nothing applies.
 
 ## 3. Measurement

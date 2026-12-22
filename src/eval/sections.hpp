@@ -52,7 +52,6 @@ private:
     bool piecewise_{}; // the bound scenario has speed decisions
     // Per section: where each route meets its lines, once per pass (D846).
     std::vector<LinePlaces> start_, finish_;
-    std::vector<std::vector<char>> reversed_; // per section, per route slot: no end after any start; neither counts
     // Per route slot: the sections, ascending, with a start or end line on it. A section with
     // neither cannot open or close for a vehicle on that route, so observe() skips it (D279).
     std::vector<std::vector<std::size_t>> sectionsOfRoute_;

@@ -62,7 +62,7 @@ void StopLineAccumulator::observe(const SimState& state) {
     }
     for (const auto& event : state.events) if (const auto* r = std::get_if<RoutingEvent>(&event)) {
         auto p = before.find(r->vehicleId);
-        if (p == before.end() || r->time != state.time - dt || p->second.route != slot(r->fromRouteId)) continue;
+        if (p == before.end() || std::abs(r->time - (state.time - dt)) > 1e-9 || p->second.route != slot(r->fromRouteId)) continue;
         const double shift = landingShift(*state.scenario, *r); // D846: a landing at the tick's start is no drive
         if (p->second.distance != 0 && shift == 0) continue;
         p->second.route = slot(r->toRouteId); p->second.distance += shift;
@@ -108,8 +108,9 @@ void StopLineAccumulator::observe(const SimState& state) {
     std::map<std::pair<std::uint64_t, std::size_t>, Tally> now;
     for (const auto& v : state.vehicles) {
         const auto l = landed.find(v.id);
-        const auto end = l == landed.end() ? RouteFront{v.routeIndex, v.distance} : l->second;
         for (std::size_t h = 0; h < heads_.size(); ++h) {
+            RouteFront end{v.routeIndex, v.distance};
+            if (l != landed.end()) end = {l->second.route, heads_[h].line.beforeLanding(l->second, end)};
             for (int n = passes(v.id, h, end); n > 0; --n) count(v.id, h);
             if (!heads_[h].line.ahead(v.routeIndex, v.distance)) continue;
             const auto key = std::pair{v.id, h};

@@ -67,8 +67,8 @@ Core carries it on a **lap route**: the lead-in, then the lap several times, as 
   ([PRIORITY_LINES](PRIORITY_LINES.md)), so every lap counts.
 - Stop lines, travel-time sections, queue counters (so Nodes too) and discharge measure a line at every pass
   (D846, `src/eval/line_passage.*`). A jump is a change of coordinates: the tick's drive ends where the front
-  landed from, and the next starts where it landed. One car twice over a head in one green stays
-  `repeated_head_passage` ([DISCHARGE](DISCHARGE.md)).
+  landed from, and the next starts where it landed. One car twice over a head in one green whose ranks are open
+  stays `repeated_head_passage` ([DISCHARGE](DISCHARGE.md)).
 - Lane-change spans between full routes are read by distance, so a lap route takes and gives changes by
   choice on every lap (D828). A jump clears the display traces; the editor then places the car plainly.
 - A routing choice may carry `toAt`: the vehicle lands at `toAt` on the target, at `distance − at + toAt`.
