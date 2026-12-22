@@ -16,6 +16,10 @@ std::vector<ValidationIssue> cutReferenceIssues(const ProjectDocument& d,const s
             const auto world=pointAlong(laneGeometry(l,h.lane.laneId,d.network.drivingSide),h.position);
             if(affected(stationOfClosestPoint(l.geometry,world)))edited(h.id);
         }
+        for(const auto& x:d.network.detectors)if(x.connectorId.empty()&&x.lane.linkId==cut.linkId) {
+            const auto& l=link(d,cut.linkId);
+            if(affected(matchedStation(laneGeometry(l,x.lane.laneId,d.network.drivingSide),l.geometry,x.position+x.length)))edited(x.id);
+        }
         for(const auto& w:d.network.rightOfWay.waitingLines)if(point(w.point))edited(w.id);
         for(const auto& a:d.network.rightOfWay.conflictAreas)for(const auto* side:{&a.first,&a.second})
             if(side->path.connectorId.empty()&&side->path.linkId==cut.linkId&&affected(side->exitStation))edited(a.id);

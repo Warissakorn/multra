@@ -1,4 +1,5 @@
 #include "network_fields.hpp"
+#include "actuation_codec.hpp"
 #include "node_codec.hpp"
 #include <nlohmann/json.hpp>
 #include <stdexcept>
@@ -9,21 +10,23 @@ std::vector<SignalController> parseSignalControllers(const Json& definition) {
     using namespace networkCodec;
     std::vector<SignalController> result;
     // The standalone reader has always accepted generated flags; parseDocument applies
-    // its pre-54 guard before reading the definition. Controllers/groups are always strict.
+    // its pre-54 and pre-91 guards before reading the definition. Controllers/groups are always strict.
     const auto& rows=value(definition,Object::definition,"signalControllers");
     for(const auto& x:rows) {
         const auto path="signalControllers["+std::to_string(result.size())+"]";
-        knownFields(x,Object::signalController,path,generatedVersion);
+        knownFields(x,Object::signalController,path,actuationVersion);
         const auto cfield=[&](const char* key)->const Json& {return value(x,Object::signalController,key);};
         SignalController c{cfield("id").get<std::string>(),present(x,"name")?cfield("name").get<std::string>():"",
             cfield("cycle").get<double>(),cfield("offset").get<double>(),{}};
         for(const auto& g:cfield("groups")) {
-            knownFields(g,Object::signalGroup,path+".groups",generatedVersion);
+            knownFields(g,Object::signalGroup,path+".groups",actuationVersion);
             const auto gfield=[&](const char* key)->const Json& {return value(g,Object::signalGroup,key);};
             c.groups.push_back({static_cast<int>(gfield("number").get<double>()),
                 present(g,"name")?gfield("name").get<std::string>():"",gfield("greenStart").get<double>(),
                 gfield("greenEnd").get<double>(),gfield("amber").get<double>()});
+            if(g.contains("actuation"))c.groups.back().actuation=readPhaseActuation(gfield("actuation"),path+".groups["+std::to_string(c.groups.size()-1)+"].actuation");
         }
+        if(x.contains("actuated"))c.actuated=cfield("actuated").get<bool>();
         c.generated=generatedFlag(x,path,generatedVersion);result.push_back(std::move(c));
     }
     return result;

@@ -125,6 +125,11 @@ struct NetworkSignalHead {
     bool generated{}; // S4.5c (D325), schema 54: F4 drew it; cleared by the first edit of it
     bool operator==(const NetworkSignalHead&) const = default;
 };
+// M4.1 (SIGNAL_ACTUATION §10, D854): a presence zone [position, position + length] on a lane, or on the path `connectorId`.
+struct NetworkDetector {
+    std::string id, name; LaneReference lane; std::string connectorId; double position{}, length{};
+    bool operator==(const NetworkDetector&) const = default;
+};
 // S3.3 (STREET_SEGMENTS §3, D305): a StreetSegment is a centreline with a cross-section template. *Apply template*
 // generates its directed Links (forward first), which stay ordinary Links carrying `streetSegmentId`.
 struct StreetSegmentOverrides {
@@ -154,6 +159,7 @@ struct Network {
     std::vector<StreetSegment> streetSegments; // S3.3 (STREET_SEGMENTS §3, D305), schema 53
     // S3.5 (STREET_SEGMENTS §5, D309): StreetSegment pairs confirmed as an overpass, each sorted, so Find crossings asks once.
     std::vector<std::pair<std::string, std::string>> overpasses;
+    std::vector<NetworkDetector> detectors; // schema 91
     bool operator==(const Network&) const = default;
 };
 // A place a Signal head can stand -- a Link lane or a Connector path -- with its polyline and

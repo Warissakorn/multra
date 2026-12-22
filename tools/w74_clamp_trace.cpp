@@ -232,6 +232,7 @@ int main(int argc, char** argv) {
             for (const double dt : {0.1, 0.25, 0.5}) {
                 const auto d = w74fixture::arm(base, model == "w74" ? &w74 : nullptr, dt);
                 const auto snap = compileDocument(d, data);
+                if (!snap.scenario.actuatedControllers.empty()) throw std::invalid_argument("this trace reads fixed-time programs only");
                 for (std::uint32_t seed = 42; seed <= 81; ++seed) {
                     auto s = createSimulation(snap.scenario, seed);
                     while (s.tick < totalTicks(snap.scenario)) {

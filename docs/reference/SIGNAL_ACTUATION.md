@@ -4,9 +4,10 @@ Written 2026-12-22. Until M4.1 every Signal Controller is fixed-time (M2.7b, D48
 fixed seconds of it. An actuated controller ends or extends a green from the vehicles on its detectors, and
 skips a phase nobody waits for.
 
-This contract covers **one ring**: one phase at a time. Slice A1, the engine, is implemented (§8). It has no
-editor and no file format yet, so no project can use it. Rule 4 applies: the rules follow published
-definitions, and no result of them is validated.
+This contract covers **one ring**: one phase at a time. The engine (A1) and the authored objects (A2, schema 91)
+are implemented (§8): a project file can hold an actuated controller, and the CLI and the editor run it. The
+editor cannot create or change one yet. Rule 4 applies: the rules follow published definitions, and no result
+of them is validated.
 
 ## 1. Sources and terms
 
@@ -125,19 +126,103 @@ reduction); coordination and force-off; adaptive logic; external controllers; de
 | Slice | Content | State |
 |---|---|---|
 | A1 | The engine: §2–§6 | **Implemented** (D853, [evidence](../evidence/signal-actuation.md)) |
-| A2 | The authored objects: detectors on Links and Connectors, actuated timing on a Signal Controller, schema step, commands (delete, split, reverse, lane edits), compile, CLI run | Waits on §9 |
-| A3 | The editor: a Detector tool and tab, the controller dialog, canvas marks, run view | After A2 |
-| A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed | After A2 |
+| A2 | The authored objects: §10 | **Implemented** (D854, [evidence](../evidence/signal-actuation.md)) |
+| A3 | The editor: a Detector tool and tab, the controller dialog, canvas marks, run view | Next |
+| A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed | After A3 |
 | B1 | Two rings with a barrier, NEMA numbering as [JUNCTION_SIGNALS](JUNCTION_SIGNALS.md); the M4 gate's eight-phase plan | Its own contract |
 
-A2 must also settle every reader of `signalPrograms`: Macro and Meso green shares, the HCM Node analysis and UTDF
-export each need a fixed green. Until the HCM's actuated phase duration (Ch. 31 §2) is implemented, they refuse an
-actuated controller rather than guess one.
+## 9. Owner choices, answered 2026-12-22
 
-## 9. Owner choices before A2
+The owner took the recommendation on all three ("ตามแนะนำ เริ่ม A2"):
 
-1. **Where a detector lies.** (a) One lane, as a signal head does; a tool click can place one on every lane of the
-   approach (recommended: the engine and lane-by-lane timing sheets both need the lane). (b) Across a whole Link.
-2. **How a controller becomes actuated.** (a) A choice on the existing Signal Controller, whose signal groups are
-   the phases, so heads keep their assignment (recommended). (b) A separate object.
-3. **`lockCalls` on a new phase.** (a) On (recommended: no vehicle is left without a call). (b) Off.
+1. A detector lies on **one lane**, as a signal head does. A tool click can later place one on every lane (A3).
+2. Being actuated is **a choice on the existing Signal Controller**. Its signal groups are the phases, so heads keep
+   their assignment.
+3. `lockCalls` is **on** for a new phase.
+
+## 10. The authored objects (A2, schema 91)
+
+### 10.1 What is stored
+
+**A detector** is `NetworkDetector` in `network.detectors`: `id`, `name`, `position`, `length`, and either `lane`
+(a Link's lane) or `connectorId` (a Connector's lane path, as a head names one). `position` is the upstream edge, in
+metres along that lane or path; the zone ends at `position + length`. `length` is above 0 and the zone lies on the
+lane, with 1 µm allowed for rounding.
+
+**An actuated controller** is a `SignalController` with `actuated: true`. Each of its groups then needs an
+`actuation` object: `minGreen`, `maxGreen`, `passage`, `allRed`, `recall` (`none`, `minimum`, `maximum`),
+`lockCalls` and `detectorIds`. The group's own `amber` is the phase's amber, and the order of `groups` is the order
+of service. `recall` and `lockCalls` may be absent: `none` and `true`.
+
+The fixed plan (`cycle`, `offset`, `greenStart`, `greenEnd`) stays in the file and is neither used nor checked while
+the controller is actuated. Likewise a fixed-time controller keeps an `actuation` it does not use. Switching either
+way loses nothing; the plan switched to is checked then.
+
+A file with a detector, an actuated controller or an `actuation` is written at schema 91. Any of the three in an
+older file is refused at its path, even null (`EDIT_UNSUPPORTED_FIELD`). Other files keep their version and bytes.
+
+### 10.2 Compiling
+
+Each phase becomes an `ActuatedPhase` with the program id its heads already name (`controller#number`); the
+controller gives no `SignalProgram`. A Link lane is cut into runtime sections where Connectors join or leave its
+body, so a zone across a cut becomes one engine detector per section: the first keeps the id, the rest are
+`id/part-2`, and so on. Every phase that names the detector names all of its parts.
+
+### 10.3 What is checked, and when
+
+| Fault | Code | Refuses |
+|---|---|---|
+| Blank or repeated detector id; unknown lane or path; zone off the lane | As for a signal head | The edit |
+| No `actuation` on a group; a time off the grid, `minGreen` under one step, `maxGreen` under `minGreen` | `INVALID_SIGNAL_TIMING` | The edit |
+| A phase naming an unknown detector, or one twice | `UNKNOWN_DETECTOR`, `DUPLICATE_ID` | The edit |
+| A phase with no detector and no recall | `UNCALLED_SIGNAL_PHASE` | Run; Problems names it |
+
+The last one must not refuse an edit: deleting a Link takes its detectors along.
+
+### 10.4 What each edit does to a detector
+
+| Edit | Detector |
+|---|---|
+| Delete it, its Link or its Connector | Goes, and leaves every phase that named it; one Undo returns all |
+| Remove its lane; change its Connector's lane counts; reverse its Link | Refused, as for a head |
+| Split the Link, add a turn pocket | A zone wholly on one side stays on its own ground; one that meets the replaced span refuses the edit (`EDIT_SPLIT_CONTROL`) |
+| Duplicate the Link or Connector | Copied with a new id. No phase names the copy: signal control is not copied |
+| Fill, restore or replace a junction template | Refused where it would move or delete the detector, as for a counter |
+| Run a study area | Kept when its Link or Connector is; otherwise it leaves its phases. An actuated controller no kept head shows is left out |
+
+### 10.5 Readers that need a fixed green
+
+An actuated green has no fixed length. HCM 7 Ch. 31 §2 estimates an average one; until that is implemented, each
+reader **refuses** rather than guesses:
+
+| Reader | Result |
+|---|---|
+| Meso network | Refused, `MESO_ACTUATED_SIGNAL`, when a head shows the controller |
+| HCM Node analysis | Each such movement is not analysed, `NODE_ANALYSIS_ACTUATED` |
+| NEMA check, and so UTDF export | `NEMA_ACTUATED`; the Node is left out or, when chosen, written unsignalised, as for any controller that fails the check |
+| Coarse Node from its detail | No stages are derived, as for signals without a common cycle |
+| Macro | Reads no signal; unchanged |
+
+### 10.6 The editor until A3
+
+The Signal controllers tab names such a controller as actuated. *Edit* on it says that it cannot be edited yet: the
+fixed-time dialog would show a plan that does not run.
+
+### 10.7 Acceptance rows (`actuatedproject`)
+
+| Row | Case | Asserts |
+|---|---|---|
+| ACT16 | Save and reopen, on a lane and on a Connector | Equal document at schema 91; a project without one keeps its version |
+| ACT17 | Each of the three keys in a schema 90 file, also null | Refused at its path |
+| ACT18 | Each fault of §10.3 | Its code at its path |
+| ACT19 | Compile | One controller, phases in group order with the group's numbers, no program for them; the heads name them |
+| ACT20 | A zone across a section cut | Two adjoining parts of the same total length, both named; compiling again changes nothing |
+| ACT21 | Delete the detector, its Link, its Connector | §10.4; Run then refuses a phase left uncalled; one Undo restores the document |
+| ACT22 | Remove the lane, change the Connector's range, reverse the Link | Refused |
+| ACT23 | Split upstream of, downstream of and across a zone, on a curve | Same place on the ground; refused across |
+| ACT24 | Duplicate a Link | A copy at the same station that no phase names |
+| ACT25 | Study area without the detector; without the controller's heads | It leaves its phase; the controller is left out. Heads on kept Connectors stay |
+| ACT26 | Meso, Node analysis, NEMA, coarse | §10.5 |
+| ACT27 | An actuated project run from its file | A side-street vehicle is served, then the main phase returns and rests |
+| ACT28 | Switch to fixed-time and back; *Edit* in the Signal controllers tab (ctest `demand-panel`) | The controller is equal to the first; the fixed-time dialog keeps the unused timing and does not open on an actuated controller |
+| ACT29 | Fill a Node whose cut would pass or move a detector; reapply over one on a generated Connector (`junctionfill`, `junctioneditor`) | Refused with `JUNCTION_EDITED`; a zone ahead of an in-leg's cut is no obstacle |

@@ -1,5 +1,6 @@
 #include "appearance_commands.hpp"
 #include "detail.hpp"
+#include "detector_commands.hpp"
 #include "connector_commands.hpp"
 #include "network_commands.hpp"
 #include "../model/network/rotation.hpp"
@@ -17,6 +18,7 @@ void renameObject(ProjectDocument& d,const std::string& id,const std::string& na
     for(auto& l:d.network.links)if(l.id==id){l.name=name;return;}
     for(auto& c:d.network.connectors)if(c.id==id){c.name=name;return;}
     for(auto& h:d.network.signalHeads)if(h.id==id){h.name=name;return;}
+    for(auto& x:d.network.detectors)if(x.id==id){x.name=name;return;}
     throw std::invalid_argument("EDIT_UNKNOWN_OBJECT");
 }
 void changeAppearance(ProjectDocument& d,const std::string& id,int level,const std::string& type) {
@@ -152,6 +154,7 @@ std::vector<std::string> duplicateObjects(ProjectDocument& d,const std::vector<s
         } else continue;
         h.id=allocateId(d,"head");h.generated=false;if(selected)created.push_back(h.id);d.network.signalHeads.push_back(std::move(h));
     }
+    detail::copyDetectors(d,source,links,lanes,paths);
     detail::copyControls(d,source,links,lanes,connectors); // M3.2.2b: controls travel with their owners
     return created; // Demand is deliberately not copied; it would double vehicle arrivals.
 }

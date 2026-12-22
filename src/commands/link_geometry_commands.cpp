@@ -48,6 +48,8 @@ void reverseLink(ProjectDocument& d,const std::string& id) {
         if(c.from.linkId==id || c.to.linkId==id)throw std::invalid_argument("EDIT_REFERENCED_LINK");
     for(const auto& head:d.network.signalHeads)
         if(head.lane.linkId==id)throw std::invalid_argument("EDIT_REFERENCED_LINK");
+    for(const auto& x:d.network.detectors)
+        if(x.lane.linkId==id)throw std::invalid_argument("EDIT_REFERENCED_LINK");
     if(detail::controlsNameLink(d.network,id))throw std::invalid_argument("EDIT_REFERENCED_LINK");
     if(d.definition)for(const auto& speed:d.definition->speedDecisions) // B-6: it holds a station
         if(speed.linkId==id)throw std::invalid_argument("EDIT_REFERENCED_LINK");

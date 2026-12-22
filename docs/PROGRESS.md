@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-22 — M4.1 starts: detectors and actuated signal control in the engine (D853)
+## 2026-12-22 — M4.1 starts: detectors and actuated signal control, engine and project objects (D853–D854)
 
 - **Owner:** asked what to develop next. The session recommended M4.1 and the owner said "เริ่ม M4.1".
 - **Contract first:** [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md), one ring, with the terms from the owner's
@@ -14,13 +14,20 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   time, recall and locked calls. Rows ACT1–ACT15 were written failing first (13 of 15 on a stub).
   - ACT8 found a real fault: with a recall from time 0 the first maximum ran one tick long.
   - Two of four mutations survived at first; ACT4 and ACT6 each gained a case and now catch them.
-- **Not usable from a project yet:** no file format and no editor. Slice A2 waits on three choices
-  (SIGNAL_ACTUATION §9).
+- **Slice A2, the authored objects (D854).** The owner took all three recommendations: "ตามแนะนำ เริ่ม A2".
+  - Schema 91: `network.detectors`, and `actuated` with each group's `actuation` on a Signal Controller. The fixed
+    plan stays beside it, so switching either way loses nothing.
+  - Deleting, splitting, reversing, copying and lane edits follow the rules of SIGNAL_ACTUATION §10.4. A phase left
+    without a detector stops Run, not the edit.
+  - Meso, Node analysis, NEMA and UTDF refuse an actuated controller: none guesses a green.
+  - **An older fault found and fixed:** a study-area run dropped every signal head standing on a Connector, so
+    junctions built from a template ran without signals. Earlier study-area results over such a Node need a rerun.
+  - The editor runs such a project but cannot make one yet; that is slice A3.
 - **`types.hpp` split** as NEXT asked of the first slice that edits `SimState`: the run's state is `state_types.hpp`
   (498 → 385 lines). `types.hpp` includes it, so rebuild time is not improved and was not measured.
 - **Corrected:** NEXT and ROADMAP still listed M11.5's S1 as open. It and placed decisions are in since D550–D551
   (MESO_ASSIGNMENT §9, §11); M11 waits only on its benchmark.
-- `ctest` 408/408 on Linux; shipped projects unchanged; +0.24 % step cost. [Evidence](evidence/signal-actuation.md).
+- `ctest` 409/409 on Linux; shipped projects unchanged; +0.24 % step cost (A1). [Evidence](evidence/signal-actuation.md).
 
 ## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D852)
 

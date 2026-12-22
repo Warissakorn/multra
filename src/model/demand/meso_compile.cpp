@@ -273,7 +273,7 @@ MesoCompile compileMesoNetwork(const Network& network, const std::vector<LinkTyp
 std::map<std::string, double> mesoGreenShares(const std::vector<SignalController>& controllers, const std::vector<SignalProgram>& programs) {
     std::map<std::string, double> shares;
     for (const auto& c : controllers) {
-        if (!(c.cycle > 0)) continue;
+        if (c.actuated || !(c.cycle > 0)) continue; // actuated: no fixed share; mesoNetwork refuses it
         for (const auto& grp : c.groups) {
             double green = grp.greenEnd - grp.greenStart;
             if (green < 0) green += c.cycle;

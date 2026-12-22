@@ -2,6 +2,7 @@
 #include "study_area_macro.hpp"
 #include "study_area_meso.hpp"
 #include "side_files.hpp"
+#include "../model/demand/signal_control.hpp"
 #include "../model/network/study_area.hpp"
 #include "../core/validate.hpp"
 #include <algorithm>
@@ -47,6 +48,11 @@ ProjectDocument studyAreaDocument(const ProjectDocument& d, std::vector<Validati
         ignored(advisories, "routingDecisions", def.routingDecisions.size());
         if (advisories) for (const auto& [route, _] : def.routeDestinations) advisories->push_back({"MICRO_AREA_INPUT_IGNORED", "routeDestinations." + route});
         def.inputs.clear(); def.routes.clear(); def.routingDecisions.clear(); def.routeDestinations.clear();
+        // SIGNAL_ACTUATION §10.4: an actuated controller whose heads are all outside would be refused for its detectors.
+        std::erase_if(def.signalControllers, [&](const auto& c) {
+            return c.actuated && std::none_of(copy.network.signalHeads.begin(), copy.network.signalHeads.end(),
+                                              [&](const auto& h) { return h.controllerId == c.id; }); });
+        pruneDetectorReferences(def.signalControllers, copy.network);
         std::erase_if(def.speedDecisions, [&](const auto& s) { return !links.contains(s.linkId); });
         std::erase_if(def.reducedSpeedAreas, [&](const auto& s) { return !links.contains(s.linkId); });
     }

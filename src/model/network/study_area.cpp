@@ -1,4 +1,5 @@
 #include "study_area.hpp"
+#include "detectors.hpp"
 #include "coarse_nodes.hpp"
 #include "priority_markers.hpp"
 #include "node_membership.hpp"
@@ -83,7 +84,8 @@ Network cutNetwork(const Network& n, const StudyAreaCut& cut, const std::vector<
             for (int i = 0; i < std::max(c.fromLaneCount, c.toLaneCount); ++i) paths.insert(connectorPathId(c, i));
         }
     for (const auto& h : n.signalHeads)
-        if (links.contains(h.lane.linkId) && (h.connectorId.empty() || paths.contains(h.connectorId))) out.signalHeads.push_back(h);
+        if (h.connectorId.empty() ? links.contains(h.lane.linkId) : paths.contains(h.connectorId)) out.signalHeads.push_back(h);
+    for (const auto& x : n.detectors) if (detectorOn(x, links, paths)) out.detectors.push_back(x);
     const auto& row = n.rightOfWay;
     Ids lines, areas;
     for (const auto& w : row.waitingLines)

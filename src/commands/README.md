@@ -26,6 +26,7 @@ Qt-free, and never includes the editor, shell, lab or geo. Reads `src/model/`, `
 | `priority_marker_commands.*` | A priority rule's conflict markers from the Stop line tool: add (starting the rule), move, remove (the rule with its last marker) | [PRIORITY_RULES](../../docs/reference/PRIORITY_RULES.md) |
 | `appearance_commands.*` | Names on Links, Connectors and signal heads: free text, never a key | [NETWORK_EDITOR](../../docs/reference/NETWORK_EDITOR.md) |
 | `demand_commands.*` | Routes, inputs, compositions, routing decisions, desired-speed decisions, Signal Controllers; empty id allocates, same id replaces | [DEMAND_CATALOGS](../../docs/reference/DEMAND_CATALOGS.md), [SPEED_DECISIONS §6](../../docs/reference/SPEED_DECISIONS.md) |
+| `detector_commands.*` | Put, delete and move a detector, and what a deletion, split or copy of its road does to it (D854) | [SIGNAL_ACTUATION §10.4](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `catalog_commands.*` | One atomic capture of installed catalog entries into the project | [DEMAND_CATALOGS](../../docs/reference/DEMAND_CATALOGS.md), [STUDY_PERIODS](../../docs/reference/STUDY_PERIODS.md) |
 | `behaviour_commands.*` | The behaviour library: put, duplicate, road assignment, user lists, delete with replacement | [DRIVING_BEHAVIOUR §1](../../docs/reference/DRIVING_BEHAVIOUR.md) |
 | `zone_commands.*` | Zones, zone connectors, OD matrices and parking lots; a Zone a matrix names cannot be deleted; Link deletion and splitting carry zone connectors | [ZONES_AND_PARKING](../../docs/reference/ZONES_AND_PARKING.md) |

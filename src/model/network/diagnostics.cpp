@@ -45,6 +45,7 @@ std::string objectIdForPath(const Network& network, const std::string& path) {
     }
     if (name == "connectors") return index < network.connectors.size() ? network.connectors[index].id : std::string{};
     if (name == "signalHeads") return index < network.signalHeads.size() ? network.signalHeads[index].id : std::string{};
+    if (name == "detectors") return index < network.detectors.size() ? network.detectors[index].id : std::string{};
     const auto& row = network.rightOfWay; // M3.2.2: not canvas-selectable yet, but named
     const auto pick = [&](const auto& items) { return index < items.size() ? items[index].id : std::string{}; };
     if (name == "rightOfWay.waitingLines") return pick(row.waitingLines);
@@ -63,6 +64,8 @@ std::string selectableFor(const Network& network, const std::string& objectId) {
         for(int i=0;i<std::max(connector.fromLaneCount,connector.toLaneCount);++i)
             if(connectorPathId(connector,i)==objectId)return connector.id;
     for(const auto& head:network.signalHeads)if(head.id==objectId)return head.id;
+    for(const auto& d:network.detectors)if(d.id==objectId) // its road, until A3 draws it
+        return d.connectorId.empty()?d.lane.linkId:selectableFor(network,d.connectorId);
     return {};
 }
 namespace {
@@ -79,6 +82,7 @@ std::string definitionId(const ScenarioDefinition& definition, const std::string
     if (name == "vehicleTypes") return pick(definition.vehicleTypes);
     if (name == "behaviours") return pick(definition.behaviours);
     if (name == "signalPrograms") return pick(definition.signalPrograms);
+    if (name == "actuatedControllers") return pick(definition.actuatedControllers); // an uncalled phase (D854)
     return {};
 }
 Diagnostic resolve(const Network& network, const ValidationIssue& issue, DiagnosticSeverity severity) {

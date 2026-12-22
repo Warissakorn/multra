@@ -7,6 +7,7 @@
 #include "../core/perception.hpp"
 #include "../core/lateral.hpp"
 #include "demand_catalog.hpp"
+#include "actuation_codec.hpp"
 #include "demand_time_types.hpp"
 #include "counted_volumes.hpp"
 #include "speed_decisions.hpp"
@@ -130,9 +131,11 @@ Json definitionJson(const AuthoringDefinition& d) {
             for (const auto& g : c.groups) {
                 groups.push_back({{"number",g.number},{"greenStart",g.greenStart},{"greenEnd",g.greenEnd},{"amber",g.amber}});
                 if (!g.name.empty()) groups.back()["name"] = g.name;
+                if (g.actuation) groups.back()["actuation"] = phaseActuationJson(*g.actuation); // D854, schema 91
             }
             Json controller = {{"id",c.id},{"cycle",c.cycle},{"offset",c.offset},{"groups",groups}};
             if (!c.name.empty()) controller["name"] = c.name;
+            if (c.actuated) controller["actuated"] = true;
             if (c.generated) controller["generated"] = true; // S4.5c (D325), schema 54
             j["signalControllers"].push_back(std::move(controller));
         }
@@ -439,6 +442,7 @@ void validateAuthoredDemand(const ProjectDocument& d) {
         // D791: a compiled conflict zone the core finds out of range is a draft problem the Problems
         // panel names and Run refuses (M3 contract); it must not refuse every unrelated edit.
         return i.code=="EMPTY_NETWORK" || i.code.rfind("UNSUPPORTED_",0)==0 || i.path.rfind("conflictZones",0)==0 ||
+            i.code=="UNCALLED_SIGNAL_PHASE" || // D854: likewise; deleting a Link may leave one
             (i.code=="UNKNOWN_VEHICLE_TYPE" && d.definition->externalVehicleTypes) ||
             (i.code=="UNKNOWN_BEHAVIOUR" && d.definition->externalBehaviours);
     });

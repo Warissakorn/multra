@@ -291,3 +291,17 @@ catalogs and runs are unchanged.
 | PRS2 | Root false below 73; closed rows and required keys; the kind dispatch and the assignment row's exclusive `unless`; feedback false below 75, its method enum, bounds and the constantWeight/msa weight condition; no blank/unique-id, reference or step-order rule |
 | PRS3 | Labelled structural refusals fail parseDocument; ctest `schema-labels` agrees on all 138,710 labels (procedure cases included) and 20 projects (including `macro-four-step`), zero disagreements. By hand with jsonschema 4.26.0 (temporary test, deleted): writer output at 73 (every kind, both assignment forms, active false, optional keys absent) and 75 (MSA and constantWeight at the bounds) accepted; 20 probes: 5 both accept, 2 codec-only refusals, 13 both refuse; schema-refused/codec-accepted is zero. The emitted schema is unchanged outside `procedures` |
 
+## Detectors and actuated control (D854)
+
+Three keys start at schema 91 ([SIGNAL_ACTUATION §10.1](SIGNAL_ACTUATION.md), `actuation_codec.cpp`): `network.detectors`,
+a Signal Controller's `actuated` and a signal group's `actuation`. Each is false below 91, even null, and
+`rejectActuationBefore91` refuses it at its path before the network is read, because schemas below 7 leave unknown
+network keys open.
+
+- A detector is a closed row: text `id`, optional nullable `name`, numeric `position` and `length`, and exactly one of
+  `lane` (an attachment reference) and text `connectorId` (D566's `unless`, both ways).
+- `actuated` is a boolean. `actuation` is a closed row: numeric `minGreen`, `maxGreen`, `passage`, `allRed` and a text
+  array `detectorIds` are required; `recall` (`none`, `minimum`, `maximum`) and boolean `lockCalls` are optional.
+- Ranges, the time grid, lane and detector references stay with validation. `parseSignalControllers` still has no file
+  version and accepts the new keys.
+- `tests/detector_schema_cases.hpp` labels the cases; ctest `schema-labels` compares them with the emitted schema.

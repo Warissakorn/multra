@@ -1,6 +1,7 @@
 #include "network_commands.hpp"
 #include "pocket_commands.hpp"
 #include "detail.hpp"
+#include "detector_commands.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
@@ -40,6 +41,7 @@ std::string splitSpan(ProjectDocument& d, const std::string& id, double near, do
         if (area.linkId == id && area.from < far && area.to > near)
             throw std::invalid_argument("EDIT_SPLIT_CONTROL");
     detail::checkSplitControls(d.network, id, near, far); // M3.2.2b: refuse before changing anything
+    detail::checkSplitDetectors(d.network, original, near, far); // SIGNAL_ACTUATION §10.4
     auto downstream = original;
     downstream.generated = false; // A manual split is refined; J3b marks its own generated pieces.
     downstream.id = allocateId(d, "link");
@@ -95,6 +97,7 @@ std::string splitSpan(ProjectDocument& d, const std::string& id, double near, do
     }
     // Existing lane footprints are unchanged, so their external attachments still fit.
     changeGeometry(d, id, editableLink(d, id).geometry);
+    detail::splitDetectors(d.network, original, downstream.id, far, laneMap);
     std::map<std::string, ConnectorPath> bridges;
     for (const auto& lane : original.lanes) {
         const auto& [connector, nextLane] = replacements.at(lane.id);

@@ -1,6 +1,7 @@
 #include "network_commands.hpp"
 #include "connector_commands.hpp"
 #include "detail.hpp"
+#include "detector_commands.hpp"
 #include "../core/validate.hpp"
 #include <algorithm>
 #include <cmath>
@@ -47,6 +48,8 @@ void checkRemovedLanes(const ProjectDocument& d,const std::set<std::string>& rem
     }
     for (const auto& h : d.network.signalHeads)
         if (removed.contains(h.lane.laneId)) throw std::invalid_argument("EDIT_REFERENCED_LANE");
+    for (const auto& x : d.network.detectors)
+        if (removed.contains(x.lane.laneId)) throw std::invalid_argument("EDIT_REFERENCED_LANE");
     if (d.definition) for (const auto& area : d.definition->reducedSpeedAreas) // B-6 §7: a lane an area names
         for (const auto& lane : area.laneIds) if (removed.contains(lane)) throw std::invalid_argument("EDIT_REFERENCED_LANE");
     for (const auto& c : d.network.queueCounters) // M3.2.6b: a measurement point holds its lane as a head does
@@ -96,6 +99,7 @@ void deleteLink(ProjectDocument& d, const std::string& id) {
     detail::removeControlsOn(d, {id}, attached); // M3.2.2b: controls cascade like heads
     std::erase_if(d.network.connectors, [&](const auto& c) { return removed.contains(c.id); });
     std::erase_if(d.network.signalHeads, [&](const auto& h) { return h.lane.linkId == id || removed.contains(h.connectorId); });
+    detail::removeDetectorsOn(d, {id}, removed);
     detail::pruneQueueCounters(d); // M3.2.6b: a counter measuring at a removed head loses that line
     std::erase_if(d.network.links, [&](const auto& link) { return link.id == id; });
     detail::detachFromStreetSegment(d, id); // S3.3: its StreetSegment no longer lists it

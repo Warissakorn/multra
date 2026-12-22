@@ -241,8 +241,9 @@ ScenarioDefinition RoutelessDemand::expand(ScenarioDefinition resolved, RouteFam
     const auto& network = shared.network;
     const auto& authored = shared.definition;
     // M2.7b: every signal group becomes an ordinary core program here, the one compile step
-    // every Run, diagnostic and validation already goes through, so core never sees a controller.
-    for (auto& program : signalGroupPrograms(authored.signalControllers)) resolved.signalPrograms.push_back(std::move(program));
+    // every Run, diagnostic and validation already goes through, so core never sees a fixed-time controller.
+    // M4.1: an actuated controller becomes the engine's own.
+    appendSignalControl(authored.signalControllers, resolved);
     if (std::none_of(resolved.inputs.begin(), resolved.inputs.end(), [](const auto& i) { return !i.linkId.empty(); }))
         return resolved; // nothing to do, and nothing to compute: every existing project
     const bool typed=hasTypeRouting(authored);

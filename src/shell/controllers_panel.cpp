@@ -53,8 +53,9 @@ void ControllersPanel::refresh() {
     std::vector<TableRow> shown;
     if (const auto& def = context_.document().definition) {
         for (const auto& c : def->signalControllers)
-            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name),
-                 text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}});
+            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name), c.actuated
+                 ? text("editorControllerActuated").arg(static_cast<int>(c.groups.size()))
+                 : text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}});
         for (const auto& p : def->signalPrograms) {
             double cycle = 0; for (const auto& f : p.phases) cycle += f.duration;
             shown.push_back({p.id, {QString::fromStdString(p.id), text("editorLegacyProgram").arg(QString::fromStdString(p.id)),

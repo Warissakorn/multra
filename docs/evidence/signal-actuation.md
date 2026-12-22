@@ -1,6 +1,7 @@
-# Actuated signal control, slice A1 (D853) — 2026-12-22
+# Actuated signal control, slices A1 and A2 (D853, D854) — 2026-12-22
 
-Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC, against `432b613`.
+Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC. Slice A1 is measured against
+`432b613`; slice A2 is at the end.
 
 ## Rows
 
@@ -28,5 +29,26 @@ Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC, agai
 
 ## Not measured
 
-The cost with actuated control on, and any behaviour against observed data. Both need a drawn junction, which slice A2
-brings. `check` passes, `ctest` 408/408 (Linux, Debug, with the desktop). Windows is CI's.
+The cost with actuated control on, and any behaviour against observed data. `check` passes, `ctest` 408/408 (Linux, Debug, with the desktop). Windows is CI's.
+
+## Slice A2: the project objects (D854)
+
+- **Rows.** ACT16–ACT29 pass (`actuatedproject`; ACT28's dialog in ctest `demand-panel`, ACT29 in
+  the junction groups). They were written after the
+  code, not failing first, so six mutations test them, each caught: a split measured by subtraction at a bend (ACT23);
+  a split that checks only the zone's start (ACT23); only the first part of a cut zone named (ACT20); no pruning of
+  deleted detectors (ACT21, ACT25); a refusal without looking at heads (ACT26); the key let through in an old file
+  (ACT17).
+- **An older fault, found by ACT25 and fixed.** Running a study area dropped every signal head that stands on a
+  Connector: the cut kept a head by its Link, and such a head has none. Every head a junction template places stands
+  there, so those junctions ran **without signals** in a study-area run. A row on the fixed-time
+  `signalised-node-analysis` project failed before the fix. Results of earlier study-area runs over a template-built
+  signalised Node need a rerun.
+- **From a file.** `four-leg-signalised` with its controller made actuated (minimum 5 s, maximum 30 s, passage 3 s,
+  all-red 2 s, a 10 m zone ahead of every line) runs in `multra-cli` at seed 42: all 494 trips complete. Its mean
+  delay is 34.6 s against 47.1 s fixed-time. One seed and invented timing: it shows that the path works, not a benefit.
+  The same file marked schema 90 is refused at `network.detectors`.
+- **Unchanged projects.** `multra-cli 42` and the 13 shipped projects that have Micro input, at seed 42 with `--stop-lines
+  --segment-times --lane-changes`, give the same bytes as slice A1 (Debug against a Release base). Summaries, not a
+  per-tick hash.
+- `check` passes, `ctest` 409/409 (Linux, Debug, with the desktop). Windows is CI's.

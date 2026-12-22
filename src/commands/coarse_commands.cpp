@@ -29,7 +29,7 @@ std::set<std::string> streetSegmentLegs(const Network& n, const Node& node) {
 struct Greens { double cycle{}; std::vector<std::pair<double, double>> spans; };
 std::optional<Greens> greensOf(const AuthoringDefinition& def, const std::string& program) {
     for (const auto& c : def.signalControllers)
-        for (const auto& g : c.groups)
+        if (!c.actuated) for (const auto& g : c.groups) // an actuated green has no fixed length
             if (signalGroupProgramId(c.id, g.number) == program && c.cycle > 0) {
                 const double from = std::fmod(std::fmod(g.greenStart + c.offset, c.cycle) + c.cycle, c.cycle);
                 double length = g.greenEnd - g.greenStart;

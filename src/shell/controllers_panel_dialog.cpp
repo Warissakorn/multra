@@ -23,6 +23,8 @@
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <cmath>
+#include <optional>
+#include <stdexcept>
 
 namespace multra {
 // M2.7b. A signal controller the way a timing sheet reads: a cycle, an offset, and per signal
@@ -46,6 +48,10 @@ std::string ControllersPanel::editController(const std::string& id) {
     SignalController value=fromTemplate(2,25,label);
     bool existing=false;
     if(def)for(const auto& c:def->signalControllers)if(c.id==id){value=c;existing=true;}
+    if(value.actuated) { // SIGNAL_ACTUATION §10.6: this dialog shows a fixed plan, which does not run
+        context_.execute("editorEditController",[](ProjectDocument&){throw std::invalid_argument("EDIT_ACTUATED_CONTROLLER");});
+        return {};
+    }
     FormDialog dialog(this);dialog.setObjectName("editorControllerDialog");
     dialog.setWindowTitle(text(existing?"editorEditController":"editorAddController"));
     auto* layout=new QVBoxLayout(&dialog);layout->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);layout->setSpacing(editorDesign::space2);
@@ -83,12 +89,14 @@ std::string ControllersPanel::editController(const std::string& id) {
     // What the table says, read back into a controller. The dialog never keeps a second copy.
     const auto read=[&]{
         auto c=value;c.name=title->text().toStdString();c.cycle=formNumber(cycle);c.offset=formNumber(offset);c.groups.clear();
+        const auto kept=[&](int number){for(const auto& g:value.groups)if(g.number==number)return g.actuation;return std::optional<PhaseActuation>{};};
         for(int r=0;r<groups->rowCount();++r)c.groups.push_back({
             qobject_cast<QSpinBox*>(groups->cellWidget(r,number))->value(),
             qobject_cast<QLineEdit*>(groups->cellWidget(r,name))->text().toStdString(),
             formNumber(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,start))),
             formNumber(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,end))),
-            formNumber(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,amber)))});
+            formNumber(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,amber))),
+            kept(qobject_cast<QSpinBox*>(groups->cellWidget(r,number))->value())}); // the unused actuated timing stays
         return c;
     };
     std::function<void()> update;

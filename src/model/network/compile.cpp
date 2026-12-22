@@ -1,6 +1,7 @@
 #include "network.hpp"
 #include "network_internal.hpp"
 #include "connector_surface.hpp"
+#include "detectors.hpp"
 #include "right_of_way.hpp"
 #include "priority_markers.hpp"
 #include "../../core/validate.hpp"
@@ -221,6 +222,7 @@ Scenario buildScenario(const Network& network, const RuntimeSections& table, con
     scenario.routes = std::move(routes);
     scenario.inputs = std::move(inputs);
     for (const auto& head : network.signalHeads) scenario.signalHeads.push_back(rebaseHead(table, head));
+    appendDetectors(network, table, scenario); // M4.1 (SIGNAL_ACTUATION §10.2)
     // Appended, not assigned: a C++-supplied rule keeps its own two numbers. Then the resolver's
     // rules: each derived merge nobody overrode, in path order, and the authored ones (M3.2.2).
     // With no authored control this is exactly derivedPriorityRules, rule for rule.

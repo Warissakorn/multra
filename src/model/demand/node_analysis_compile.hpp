@@ -14,6 +14,7 @@ namespace multra {
 // - NODE_ANALYSIS_UNSIGNALISED: a turn whose vehicles pass no head (reported, not analysed);
 // - NODE_ANALYSIS_SIGNAL: a turn under more than one program, a program with more than one green
 //   interval per cycle, or two programs on one Node with different cycles;
+// - NODE_ANALYSIS_ACTUATED: a turn under an actuated controller, whose green has no fixed length (D854);
 // - NODE_ANALYSIS_LANE_LAYOUT: an approach with a shared lane whose lanes are not one of Exhibit 31-6's
 //   layouts (PDF p. 2952): at most one lane group of each kind, at most one sl, sr or lr lane, lr
 //   without sl, t or sr, and `all` only as an approach's one lane;

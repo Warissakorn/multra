@@ -6,6 +6,7 @@
 #include "nodes.hpp"
 #include "street_segments.hpp"
 #include "coarse_nodes.hpp"
+#include "detectors.hpp"
 #include "../../core/validate.hpp"
 #include <algorithm>
 #include <cmath>
@@ -114,26 +115,40 @@ std::vector<ValidationIssue> validateNetwork(const Network& network) {
         };
         check(from, c.from, true); check(to, c.to, false);
     }
+    // The length of the lane or Connector path a head or detector stands on; -1 when it cannot be told.
+    const auto placeLength = [&](const LaneReference& lane, const std::string& connectorId, const std::string& p) {
+        double length=-1;
+        if (connectorId.empty()) {
+            const auto* link = resolve(lane, p + ".lane");
+            if(link && validSide) length=polylineLength(laneGeometry(*link,lane.laneId,network.drivingSide));
+        } else {
+            for(const auto& c:network.connectors)try {
+                for(const auto& path:connectorPaths(network,c))if(path.id==connectorId)length=connectorPathLength(path);
+            }catch(const std::exception&){ /* Range errors are already reported above. */ }
+            if(length<0) add("UNKNOWN_SEGMENT",p+".connectorId");
+            if(!lane.linkId.empty() || !lane.laneId.empty())add("EDIT_HEAD_REFERENCE",p+".lane");
+        }
+        return length;
+    };
     for (std::size_t i = 0; i < network.signalHeads.size(); ++i) {
         const auto& head = network.signalHeads[i];
         const auto p = "signalHeads[" + std::to_string(i) + "]";
         id(head.id, p + ".id");
-        double length=-1;
-        if (head.connectorId.empty()) {
-            const auto* link = resolve(head.lane, p + ".lane");
-            if(link && validSide) length=polylineLength(laneGeometry(*link,head.lane.laneId,network.drivingSide));
-        } else {
-            for(const auto& c:network.connectors)try {
-                for(const auto& path:connectorPaths(network,c))if(path.id==head.connectorId)length=connectorPathLength(path);
-            }catch(const std::exception&){ /* Range errors are already reported above. */ }
-            if(length<0) add("UNKNOWN_SEGMENT",p+".connectorId");
-            if(!head.lane.linkId.empty() || !head.lane.laneId.empty())add("EDIT_HEAD_REFERENCE",p+".lane");
-        }
+        const double length=placeLength(head.lane,head.connectorId,p);
         // A head shows a legacy program or a signal group (M2.7b), exactly one of them.
         if (!head.controllerId.empty()) { if (!head.programId.empty()) add("EDIT_HEAD_REFERENCE", p + ".programId"); }
         else if (isBlank(head.programId)) add("INVALID_ID", p + ".programId");
         if (!std::isfinite(head.position) || head.position < 0 || (length>=0 && head.position > length))
             add("INVALID_POSITION", p + ".position");
+    }
+    for (std::size_t i = 0; i < network.detectors.size(); ++i) { // SIGNAL_ACTUATION §10.3
+        const auto& d = network.detectors[i];
+        const auto p = "detectors[" + std::to_string(i) + "]";
+        id(d.id, p + ".id");
+        const double length=placeLength(d.lane,d.connectorId,p);
+        if (!std::isfinite(d.position) || d.position < 0) add("INVALID_POSITION", p + ".position");
+        else if (!std::isfinite(d.length) || d.length <= 0 || (length>=0 && d.position + d.length > length + detectorTolerance))
+            add("INVALID_POSITION", p + ".length");
     }
     // M3.2.2: authored controls. Structural only; what cannot run yet is a runtime issue.
     for (auto& issue : rightOfWayStructuralIssues(network)) issues.push_back(std::move(issue));

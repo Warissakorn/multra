@@ -21,7 +21,8 @@ constexpr Field networkFields[]={
     {"travelTimeSections",Kind::travelTimeSections,false,23,0,true},{"nodes",Kind::unchecked,false,48},
     {"roads",Kind::unchecked,false,streetSegmentVersion,streetSegmentVersion,false,streetSegmentKeyVersion},
     {"streetSegments",Kind::unchecked,false,streetSegmentKeyVersion,streetSegmentKeyVersion},
-    {"overpasses",Kind::unchecked,false,streetSegmentVersion,streetSegmentVersion}};
+    {"overpasses",Kind::unchecked,false,streetSegmentVersion,streetSegmentVersion},
+    {"detectors",Kind::detectors,false,actuationVersion,actuationVersion}}; // D854
 constexpr Field linkFields[]={
     {"id",Kind::text,true},{"geometry",Kind::geometry,true},{"lanes",Kind::lanes,true},
     {"level",Kind::level},{"displayType",Kind::text},{"laneOffset",Kind::number},
@@ -64,10 +65,17 @@ constexpr Field definitionFields[]={
 constexpr Field controllerFields[]={
     {"id",Kind::text,true},{"name",Kind::text,false,0,0,true},
     {"cycle",Kind::number,true},{"offset",Kind::number,true},{"groups",Kind::groups,true},
-    {"generated",Kind::generated,false,0,generatedVersion}};
+    {"generated",Kind::generated,false,0,generatedVersion},{"actuated",Kind::boolean,false,0,actuationVersion}};
 constexpr Field groupFields[]={
     {"number",Kind::group,true},{"name",Kind::text,false,0,0,true},
-    {"greenStart",Kind::number,true},{"greenEnd",Kind::number,true},{"amber",Kind::number,true}};
+    {"greenStart",Kind::number,true},{"greenEnd",Kind::number,true},{"amber",Kind::number,true},
+    {"actuation",Kind::phaseActuation,false,0,actuationVersion}};
+constexpr Field phaseActuationFields[]={
+    {"minGreen",Kind::number,true},{"maxGreen",Kind::number,true},{"passage",Kind::number,true},{"allRed",Kind::number,true},
+    {"recall",Kind::phaseRecall},{"lockCalls",Kind::boolean},{"detectorIds",Kind::texts,true}};
+constexpr Field detectorFields[]={
+    {"id",Kind::text,true},{"name",Kind::text,false,0,0,true},{.name="lane",.kind=Kind::reference,.required=true,.unless="connectorId"},
+    {.name="connectorId",.kind=Kind::text,.required=true,.unless="lane"},{"position",Kind::number,true},{"length",Kind::number,true}};
 constexpr Field programFields[]={
     {"id",Kind::text,true},{"offset",Kind::number,true},{"phases",Kind::phases,true}};
 constexpr Field phaseFields[]={{"duration",Kind::number,true},{"color",Kind::color,true}};
@@ -263,6 +271,8 @@ std::span<const Field> fields(Object object) {
     case Object::definition:return definitionFields;
     case Object::signalController:return controllerFields;
     case Object::signalGroup:return groupFields;
+    case Object::phaseActuation:return phaseActuationFields;
+    case Object::detector:return detectorFields;
     case Object::signalProgram:return programFields;
     case Object::signalPhase:return phaseFields;
     case Object::rightOfWay:return rightOfWayFields;
@@ -331,7 +341,8 @@ bool behaviourKey(std::string_view key) {
     return std::any_of(row.begin(),row.end(),[&](const auto& f){return key==f.name;});
 }
 bool allowsAdditionalFields(Object object,int version) {
-    if(object==Object::signalController || object==Object::signalGroup || object==Object::routingDecision ||
+    if(object==Object::signalController || object==Object::signalGroup || object==Object::phaseActuation ||
+       object==Object::detector || object==Object::routingDecision ||
        object==Object::routingRoute || object==Object::routingTypeRule || object==Object::composition ||
        object==Object::compositionShare || object==Object::compositionInterval || object==Object::mode ||
        object==Object::axles || object==Object::pcu || object==Object::vehicleClass ||
@@ -399,7 +410,7 @@ const Json& value(const Json& j,Object object,const char* name) {
     if(found==list.end())throw std::logic_error("Unknown network codec field");
     const char* expected=nullptr;
     switch(found->kind) {
-    case Kind::text:case Kind::behaviourModel:case Kind::w74Model:case Kind::w99Model:case Kind::side:case Kind::color:case Kind::conflictKind:case Kind::conflictPriority:case Kind::stopMode:case Kind::lateralPosition:case Kind::sectionControl:if(!v.is_string())expected="Expected text: ";break;
+    case Kind::text:case Kind::behaviourModel:case Kind::w74Model:case Kind::w99Model:case Kind::side:case Kind::color:case Kind::conflictKind:case Kind::conflictPriority:case Kind::stopMode:case Kind::lateralPosition:case Kind::sectionControl:case Kind::phaseRecall:if(!v.is_string())expected="Expected text: ";break;
     case Kind::boolean:if(!v.is_boolean())expected="Expected true or false: ";break;
     case Kind::number:if(!v.is_number())expected="Expected number: ";break;
     case Kind::level:
@@ -410,7 +421,7 @@ const Json& value(const Json& j,Object object,const char* name) {
         if(const auto n=v.get<double>();!std::isfinite(n) || n<groupMinimum || n>groupMaximum || n!=std::trunc(n))
             throw std::invalid_argument("DUPLICATE_SIGNAL_GROUP");
         break;
-    case Kind::array:case Kind::links:case Kind::lanes:case Kind::geometry:case Kind::markings:case Kind::connectors:case Kind::numbers:case Kind::signalHeads:case Kind::groups:case Kind::phases:case Kind::controllers:case Kind::programs:
+    case Kind::array:case Kind::links:case Kind::lanes:case Kind::geometry:case Kind::markings:case Kind::connectors:case Kind::numbers:case Kind::signalHeads:case Kind::groups:case Kind::phases:case Kind::controllers:case Kind::programs:case Kind::detectors:
     case Kind::waitingLines:case Kind::conflictAreas:case Kind::priorityRules:case Kind::priorityMarkers:case Kind::stopControls:case Kind::texts:
     case Kind::queueCounters:case Kind::measurementLines:case Kind::travelTimeSections:
     case Kind::routes:case Kind::inputs:case Kind::volumeIntervals:
@@ -420,7 +431,7 @@ const Json& value(const Json& j,Object object,const char* name) {
     case Kind::vehicleClasses:case Kind::linkBehaviourTypes:case Kind::behaviourOverrides:
         if(!v.is_array())expected="Expected array: ";
         break;
-    case Kind::unchecked:case Kind::reference:case Kind::generated:
+    case Kind::unchecked:case Kind::reference:case Kind::generated:case Kind::phaseActuation:
     case Kind::speedRange:case Kind::axles:case Kind::kerbLanes:case Kind::pcu:case Kind::integerToken:
     case Kind::rightOfWay:case Kind::controlPoint:case Kind::controlPath:case Kind::conflictSide:case Kind::sectionLine:
     // D566: zone_codec.cpp keeps its own EDIT_ZONE_INVALID refusal for these.

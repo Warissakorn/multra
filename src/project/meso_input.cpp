@@ -10,6 +10,7 @@
 #include "run.hpp"
 #include "zone_codec.hpp"
 #include "../model/demand/meso_paths.hpp"
+#include "../model/demand/signal_control.hpp"
 #include <algorithm>
 #include <map>
 #include <set>
@@ -23,6 +24,8 @@ MesoCompile mesoNetwork(const ProjectDocument& d, const std::filesystem::path& d
     for (const auto& r : resolved) { types.push_back(r.type); paths.push_back(r.path); }
     auto out = compileMesoNetwork(d.network, types, paths, mesoSettingsOf(d), mesoGreenShares(def.signalControllers, def.signalPrograms),
                                   linkLessStreetSegmentTemplates(d, data, manifest));
+    for (const auto i : shownActuatedControllers(d.network, def.signalControllers)) // SIGNAL_ACTUATION §10.5
+        out.issues.push_back({"MESO_ACTUATED_SIGNAL", "definition.signalControllers[" + std::to_string(i) + "]"});
     std::vector<std::string> modeIds;
     for (const auto& m : resolveModes(def, data, manifest)) modeIds.push_back(m.mode.id);
     const auto issues = linkTypeIssues(resolved, &modeIds);

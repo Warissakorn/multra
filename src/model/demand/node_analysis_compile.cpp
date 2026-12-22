@@ -125,6 +125,8 @@ NodeAnalysisCompile compileNodeAnalysis(const Network& n, std::size_t index, con
     auto all = programs;
     for (auto p : signalGroupPrograms(controllers)) all.push_back(std::move(p));
     for (const auto& p : all) greens[p.id] = greenOf(p);
+    std::set<std::string> actuated;
+    for (const auto& c : controllers) if (c.actuated) for (const auto& g : c.groups) actuated.insert(signalGroupProgramId(c.id, g.number));
     const double kerb = n.drivingSide == DrivingSide::left ? 1. : -1.; // as nodeTurnConnectors
     const auto& turns = m.turns;
     // Each turn's lanes on its in-leg, and each in-leg lane's turns.
@@ -155,6 +157,9 @@ NodeAnalysisCompile compileNodeAnalysis(const Network& n, std::size_t index, con
     for (std::size_t t = 0; t < turns.size(); ++t) {
         const auto ids = turnSignalPrograms(n, m, turns[t]);
         if (ids.empty()) { code[t] = "NODE_ANALYSIS_UNSIGNALISED"; continue; }
+        if (std::any_of(ids.begin(), ids.end(), [&](const auto& id) { return actuated.contains(id); })) {
+            code[t] = "NODE_ANALYSIS_ACTUATED"; continue; // its green has no fixed length (SIGNAL_ACTUATION §10.5)
+        }
         const auto g = greens.find(*ids.begin());
         if (ids.size() != 1 || g == greens.end() || g->second.runs.empty() || g->second.runs.size() > 2 ||
             (cycle && std::abs(*cycle - g->second.cycle) > 1e-9)) {

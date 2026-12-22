@@ -110,6 +110,7 @@ std::vector<ValidationIssue> rightOfWayStructuralIssues(const Network& n) {
         for (int i = 0; i < std::max(c.fromLaneCount, c.toLaneCount); ++i) ids.insert(connectorPathId(c, i));
     }
     for (const auto& h : n.signalHeads) ids.insert(h.id);
+    for (const auto& d : n.detectors) ids.insert(d.id);
     const auto id = [&](const std::string& value, const std::string& path) {
         if (value.find_first_not_of(" \t\n\r") == std::string::npos) add("INVALID_ID", path + ".id");
         else if (!ids.insert(value).second) add("DUPLICATE_ID", path + ".id");

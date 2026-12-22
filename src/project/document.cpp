@@ -1,6 +1,7 @@
 #include "document.hpp"
 #include "document_schema.hpp"
 #include "document_envelope.hpp"
+#include "actuation_codec.hpp"
 #include "network_fields.hpp"
 #include <algorithm>
 #include "zone_codec.hpp"
@@ -138,7 +139,7 @@ int documentSchemaVersion(const ProjectDocument& d) {
     const bool markers=std::any_of(row.priorityRules.begin(),row.priorityRules.end(),[](const auto& r){return r.markerForm();}); // D606
     const bool gapReductions=std::any_of(row.priorityRules.begin(),row.priorityRules.end(),[](const auto& r){
         return r.gapReduction || std::any_of(r.markers.begin(),r.markers.end(),[](const auto& m){return m.gapReduction.has_value();});}); // D618
-    return ownsOvertakingIncentive(d) ? networkCodec::overtakingIncentiveVersion : ownsLaneSharing(d) ? networkCodec::laneSharingVersion : ownsLineSetback(d) ? networkCodec::lineSetbackVersion : ownsW99Cc1Curve(d) ? networkCodec::w99Cc1CurveVersion : ownsW99Behaviour(d) ? networkCodec::w99ModelVersion : gapReductions || ownsYield(d) ? networkCodec::yieldVersion : markers ? networkCodec::priorityMarkerVersion : ownsDiffusion(d) ? networkCodec::diffusionVersion : ownsStartUp(d) ? networkCodec::startUpVersion : visibility ? networkCodec::visibilityVersion : derivedLines ? networkCodec::derivedLineVersion : ownsMissedExit(d) ? networkCodec::missedExitVersion : entryLanes ? networkCodec::entryLanesVersion : logsum ? networkCodec::logsumVersion : std::any_of(d.procedures.begin(),d.procedures.end(),[](const auto& p){return p.feedback.has_value();}) ? networkCodec::feedbackVersion : ownsRandomStreams(d) ? 74 : !d.procedures.empty() ? networkCodec::procedureVersion : toDestinations ? networkCodec::destinationConstraintVersion : nested ? networkCodec::modeNestVersion : !d.modeChoiceSets.empty() || generated ? networkCodec::modeChoiceVersion : !d.periodFactors.empty() ? networkCodec::periodFactorVersion : constrained ? networkCodec::constraintVersion : !d.deterrenceSets.empty() || !d.costMatrices.empty() ? networkCodec::distributionVersion : !d.tripRateSets.empty() ? networkCodec::tripRateVersion : usesNodeNumbers(d) ? 65 : usesNodeAnalysisSource(d) ? 64 : usesTransitionFields(d) ? 63 :
+    return usesActuation(d) ? networkCodec::actuationVersion : ownsOvertakingIncentive(d) ? networkCodec::overtakingIncentiveVersion : ownsLaneSharing(d) ? networkCodec::laneSharingVersion : ownsLineSetback(d) ? networkCodec::lineSetbackVersion : ownsW99Cc1Curve(d) ? networkCodec::w99Cc1CurveVersion : ownsW99Behaviour(d) ? networkCodec::w99ModelVersion : gapReductions || ownsYield(d) ? networkCodec::yieldVersion : markers ? networkCodec::priorityMarkerVersion : ownsDiffusion(d) ? networkCodec::diffusionVersion : ownsStartUp(d) ? networkCodec::startUpVersion : visibility ? networkCodec::visibilityVersion : derivedLines ? networkCodec::derivedLineVersion : ownsMissedExit(d) ? networkCodec::missedExitVersion : entryLanes ? networkCodec::entryLanesVersion : logsum ? networkCodec::logsumVersion : std::any_of(d.procedures.begin(),d.procedures.end(),[](const auto& p){return p.feedback.has_value();}) ? networkCodec::feedbackVersion : ownsRandomStreams(d) ? 74 : !d.procedures.empty() ? networkCodec::procedureVersion : toDestinations ? networkCodec::destinationConstraintVersion : nested ? networkCodec::modeNestVersion : !d.modeChoiceSets.empty() || generated ? networkCodec::modeChoiceVersion : !d.periodFactors.empty() ? networkCodec::periodFactorVersion : constrained ? networkCodec::constraintVersion : !d.deterrenceSets.empty() || !d.costMatrices.empty() ? networkCodec::distributionVersion : !d.tripRateSets.empty() ? networkCodec::tripRateVersion : usesNodeNumbers(d) ? 65 : usesNodeAnalysisSource(d) ? 64 : usesTransitionFields(d) ? 63 :
         std::any_of(d.network.links.begin(),d.network.links.end(),[](const auto& l){return l.generated;}) ? 62 :
         usesJunctionFields(d) ? 61 :
         usesLinkSpeedLimits(d) ? 60 :
@@ -242,6 +243,7 @@ Json documentJson(const ProjectDocument& d) {
         }
         network["travelTimeSections"] = sections;
     }
+    addDetectorsJson(d.network, network); // D854, schema 91
     addNodesJson(d.network, network); // S0.1, schema 48
     addStreetSegmentsJson(d.network, network); // S3.3, schema 53
     const auto& b = d.background;
@@ -316,6 +318,7 @@ ProjectDocument parseDocument(const Json& j) {
     if (version < networkCodec::streetSegmentVersion) rejectStreetSegmentFieldsBefore53(j); // S3.3
     rejectOtherStreetSegmentKeys(j, version); // D389
     rejectLinkSpeedFields(j, version); // J1 (D390)
+    if (version < networkCodec::actuationVersion) rejectActuationBefore91(j); // D854
     if (version < 54) rejectGeneratedControllersBefore54(j); // S4.5c
     if (version < networkCodec::studyAreaVersion) rejectStudyAreaBefore55(j); // S5.2a
     if (version < networkCodec::macroRunVersion && j.contains("macroRuns")) throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", "macroRuns"}});
@@ -441,7 +444,7 @@ bool anyDocumentId(const ProjectDocument& d, bool includeMacroRuns, const Match&
     for (const auto& connector : d.network.connectors)
         for (int i = 0; i < std::max(connector.fromLaneCount, connector.toLaneCount); ++i)
             if (match(connectorPathId(connector, i))) return true;
-    if (anyObjectId(d.network.signalHeads, match) || anyObjectId(d.network.rightOfWay.waitingLines, match) ||
+    if (anyObjectId(d.network.signalHeads, match) || anyObjectId(d.network.detectors, match) || anyObjectId(d.network.rightOfWay.waitingLines, match) ||
         anyObjectId(d.network.rightOfWay.conflictAreas, match) || anyObjectId(d.network.rightOfWay.priorityRules, match) ||
         anyObjectId(d.network.rightOfWay.stopControls, match) || anyObjectId(d.network.queueCounters, match) ||
         anyObjectId(d.network.travelTimeSections, match) || anyObjectId(d.network.nodes, match) ||

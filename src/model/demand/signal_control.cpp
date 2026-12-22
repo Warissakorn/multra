@@ -1,5 +1,6 @@
 #include "signal_control.hpp"
 #include "../../core/text.hpp"
+#include <algorithm>
 #include <cmath>
 #include <set>
 
@@ -16,6 +17,33 @@ bool onGrid(double value, double step) {
     const double k = value / step;
     return std::abs(k - std::round(k)) < 1e-6;
 }
+// SIGNAL_ACTUATION §10.3. A phase nothing calls is left to Run: deleting a Link takes its detectors along.
+void actuationIssues(const SignalController& c, const std::string& p, const Network& network, double step,
+                     std::vector<ValidationIssue>& issues) {
+    const auto add = [&](const char* code, std::string path) { issues.push_back({code, std::move(path)}); };
+    if (c.groups.empty()) add("EMPTY_SIGNAL_CONTROLLER", p + ".groups");
+    std::set<int> numbers;
+    for (std::size_t j = 0; j < c.groups.size(); ++j) {
+        const auto& g = c.groups[j];
+        const auto q = p + ".groups[" + std::to_string(j) + "]";
+        if (g.number <= 0 || !numbers.insert(g.number).second) add("DUPLICATE_SIGNAL_GROUP", q + ".number");
+        const auto seconds = [&](double v, double least, const std::string& path) {
+            if (!std::isfinite(v) || v < least || !onGrid(v, step)) add("INVALID_SIGNAL_TIMING", path);
+        };
+        seconds(g.amber, 0, q + ".amber");
+        const auto r = q + ".actuation";
+        if (!g.actuation) { add("INVALID_SIGNAL_TIMING", r); continue; }
+        const auto& a = *g.actuation;
+        seconds(a.minGreen, step, r + ".minGreen"); seconds(a.maxGreen, a.minGreen, r + ".maxGreen");
+        seconds(a.passage, 0, r + ".passage"); seconds(a.allRed, 0, r + ".allRed");
+        std::set<std::string> own;
+        for (const auto& id : a.detectorIds) {
+            if (std::none_of(network.detectors.begin(), network.detectors.end(), [&](const auto& x) { return x.id == id; }))
+                add("UNKNOWN_DETECTOR", r + ".detectorIds");
+            if (!own.insert(id).second) add("DUPLICATE_ID", r + ".detectorIds");
+        }
+    }
+}
 }
 double signalGroupGreen(const SignalController& c, const SignalGroup& g) {
     return wrap(g.greenEnd - g.greenStart, c.cycle);
@@ -31,8 +59,35 @@ SignalProgram signalGroupProgram(const SignalController& c, const SignalGroup& g
 }
 std::vector<SignalProgram> signalGroupPrograms(const std::vector<SignalController>& controllers) {
     std::vector<SignalProgram> programs;
-    for (const auto& c : controllers) for (const auto& g : c.groups) programs.push_back(signalGroupProgram(c, g));
+    for (const auto& c : controllers) if (!c.actuated) for (const auto& g : c.groups) programs.push_back(signalGroupProgram(c, g));
     return programs;
+}
+ActuatedController actuatedController(const SignalController& c) {
+    ActuatedController out{c.id, {}};
+    for (const auto& g : c.groups) {
+        const auto a = g.actuation.value_or(PhaseActuation{}); // a missing one is refused by signalControlIssues
+        out.phases.push_back({signalGroupProgramId(c.id, g.number), a.minGreen, a.maxGreen, a.passage, g.amber, a.allRed,
+                              a.recall, a.detectorIds, a.lockCalls});
+    }
+    return out;
+}
+void appendSignalControl(const std::vector<SignalController>& controllers, ScenarioDefinition& definition) {
+    for (auto& program : signalGroupPrograms(controllers)) definition.signalPrograms.push_back(std::move(program));
+    for (const auto& c : controllers) if (c.actuated) definition.actuatedControllers.push_back(actuatedController(c));
+}
+void pruneDetectorReferences(std::vector<SignalController>& controllers, const Network& network) {
+    std::set<std::string> known;
+    for (const auto& d : network.detectors) known.insert(d.id);
+    for (auto& c : controllers) for (auto& g : c.groups)
+        if (g.actuation) std::erase_if(g.actuation->detectorIds, [&](const auto& id) { return !known.contains(id); });
+}
+std::vector<std::size_t> shownActuatedControllers(const Network& network, const std::vector<SignalController>& controllers) {
+    std::vector<std::size_t> shown;
+    for (std::size_t i = 0; i < controllers.size(); ++i)
+        if (controllers[i].actuated && std::any_of(network.signalHeads.begin(), network.signalHeads.end(),
+                                                   [&](const auto& h) { return h.controllerId == controllers[i].id; }))
+            shown.push_back(i);
+    return shown;
 }
 SignalColor signalGroupColorAt(const SignalController& c, const SignalGroup& g, double t) {
     const double since = wrap(wrap(t + c.offset, c.cycle) - g.greenStart, c.cycle);
@@ -49,6 +104,7 @@ std::vector<ValidationIssue> signalControlIssues(const Network& network, const A
         const auto& c = d.signalControllers[i];
         const auto p = "signalControllers[" + std::to_string(i) + "]";
         if (isBlank(c.id) || !ids.insert(c.id).second) add("INVALID_ID", p + ".id");
+        if (c.actuated) { actuationIssues(c, p, network, d.timeStep, issues); continue; }
         const bool cycleOk = std::isfinite(c.cycle) && c.cycle > 0 && onGrid(c.cycle, d.timeStep);
         if (!cycleOk) { add("INVALID_SIGNAL_TIMING", p + ".cycle"); continue; }
         if (!std::isfinite(c.offset) || c.offset < 0 || c.offset >= c.cycle || !onGrid(c.offset, d.timeStep))

@@ -129,13 +129,23 @@ inline std::vector<double> decisionBreakpoints(const std::vector<const RoutingDe
 // for the rest. A controller's cycle second at simulation time t is (t + offset) mod cycle, the
 // same convention a core SignalProgram uses. Expanded at compile time into one core
 // SignalProgram per group (signal_control.hpp), so core never sees a controller.
+// M4.1 (SIGNAL_ACTUATION §10, D854, schema 91): the group's timing as a phase of an actuated controller, in
+// seconds; its amber is the group's own. Kept, unused, while the controller is fixed-time.
+struct PhaseActuation {
+    double minGreen{}, maxGreen{}, passage{}, allRed{}; PhaseRecall recall{PhaseRecall::none};
+    bool lockCalls{true}; std::vector<std::string> detectorIds;
+    bool operator==(const PhaseActuation&) const = default;
+};
 struct SignalGroup {
     int number{}; std::string name; double greenStart{}, greenEnd{}, amber{3};
+    std::optional<PhaseActuation> actuation{};
     bool operator==(const SignalGroup&) const = default;
 };
 struct SignalController {
     std::string id, name; double cycle{90}, offset{}; std::vector<SignalGroup> groups;
     bool generated{}; // S4.5c (D325), schema 54: F4 drew it; cleared by the first edit of it
+    // M4.1: the groups are the phases of one ring, in order; the fixed plan is kept but not used.
+    bool actuated{};
     bool operator==(const SignalController&) const = default;
 };
 // M3.3.2a (D126, DRIVING_BEHAVIOUR.md §1). Authoring only: nothing here reaches the engine until

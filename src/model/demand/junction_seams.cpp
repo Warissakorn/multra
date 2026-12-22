@@ -50,7 +50,7 @@ bool differs(const Network& n,const Node& node,const JunctionTemplate& type,cons
         const auto expected=nemaTiming(type.phasing,recipe.signal.value_or(JunctionSignal{}),timeStep,"junction.signal",phases.numbers);
         if(!expected.issues.empty())return true;
         const auto& actual=*std::find_if(controllers.begin(),controllers.end(),[&](const auto& c){return c.id==*signalIds.begin();});
-        if(actual.cycle!=expected.controller.cycle||actual.offset!=expected.controller.offset||actual.groups.size()!=expected.controller.groups.size())return true;
+        if(actual.actuated||actual.cycle!=expected.controller.cycle||actual.offset!=expected.controller.offset||actual.groups.size()!=expected.controller.groups.size())return true;
         for(const auto& g:expected.controller.groups) {
             const auto a=std::find_if(actual.groups.begin(),actual.groups.end(),[&](const auto& a){return a.number==g.number;});
             if(a==actual.groups.end()||a->greenStart!=g.greenStart||a->greenEnd!=g.greenEnd||a->amber!=g.amber)return true;

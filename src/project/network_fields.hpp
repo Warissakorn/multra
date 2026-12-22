@@ -7,7 +7,7 @@
 #include <optional>
 
 namespace multra::networkCodec {
-enum class Object { network,link,lane,point,connector,reference,signalHead,signalController,signalGroup,signalProgram,signalPhase,definition,
+enum class Object { network,link,lane,point,connector,reference,signalHead,signalController,signalGroup,phaseActuation,detector,signalProgram,signalPhase,definition,
     rightOfWay,waitingLine,controlPoint,controlPath,conflictArea,conflictSide,priorityRule,priorityMarker,stopControl,queueCounter,measurementLine,travelTimeSection,sectionLine,route,vehicleInput,volumeInterval,
     routingDecision,routingRoute,routingInterval,routingTypeRule,composition,compositionShare,compositionInterval,mode,
     vehicleType,speedRange,speedPoint,accelerationPoint,axles,pcu,behaviour,w74Behaviour,vehicleClass,linkBehaviourType,behaviourOverride,
@@ -15,7 +15,7 @@ enum class Object { network,link,lane,point,connector,reference,signalHead,signa
     tripRateSet,citedSource,tripRatePurpose,tripRateCrossSide,tripRateRegressionSide,tripRateCategory,tripRateTerm,deterrenceSet,deterrencePurpose,costMatrix,costMatrixSource,periodFactor,
     modeChoiceSet,modeChoicePurpose,modeChoiceAlternative,modeChoiceNest,
     procedure,generationStep,distributionStep,modeChoiceStep,assignmentStep,procedureFeedback };
-enum class Kind { text,number,level,side,array,links,lanes,geometry,markings,unchecked,connectors,reference,numbers,generated,signalHeads,group,groups,phases,color,controllers,programs,
+enum class Kind { text,number,level,side,array,links,lanes,geometry,markings,unchecked,connectors,reference,numbers,generated,signalHeads,group,groups,phases,color,controllers,programs,detectors,phaseActuation,phaseRecall,
     rightOfWay,waitingLines,controlPoint,controlPath,conflictAreas,conflictSide,priorityRules,priorityMarkers,stopControls,
     conflictKind,conflictPriority,stopMode,texts,queueCounters,measurementLines,travelTimeSections,sectionLine,sectionControl,boolean,routes,inputs,volumeIntervals,
     routingDecisions,routingRoutes,routingIntervals,routingTypeRules,numberMatrix,
@@ -90,7 +90,8 @@ inline constexpr int modeChoiceVersion=70,modeNestVersion=71,logsumVersion=76,en
     lineRestVersion=87, // D652 (LINE_STOP §5): definition.clampRules.lineRest written as false
     lineSetbackVersion=88, // D670 (LINE_SETBACK §2): a behaviour's lineSetback
     laneSharingVersion=89, // D748 (MOTORCYCLES §6): a behaviour's lane-sharing keys
-    overtakingIncentiveVersion=90; // D815 (OVERTAKING_INCENTIVE §2): a behaviour's LC2013 speed-gain keys
+    overtakingIncentiveVersion=90, // D815 (OVERTAKING_INCENTIVE §2): a behaviour's LC2013 speed-gain keys
+    actuationVersion=91; // D854 (SIGNAL_ACTUATION §10.1): detectors, a controller's `actuated`, a group's `actuation`
 // D636: the root procedures (D484) is refused below 73, even null; a procedure's feedback (D547) below 75,
 // checked after parsing (document.cpp).
 inline constexpr int procedureVersion=73,feedbackVersion=75;
