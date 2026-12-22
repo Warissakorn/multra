@@ -1,3 +1,4 @@
+#include "table_grid.hpp"
 #include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "conflicts_panel.hpp"
@@ -47,12 +48,7 @@ ConflictsPanel::ConflictsPanel(QWidget* parent, ObjectTabContext context, Confli
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 9, body); tab_.table->setObjectName("editorConflictTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorConflictTable", 9));
     followCanvasClear(); // D522
     bar->addAction(action("editorAddCrossing", [this] { addCrossings(); }));
     bar->addAction(action("editorTakeOverMerge", [this] {
@@ -60,7 +56,7 @@ ConflictsPanel::ConflictsPanel(QWidget* parent, ObjectTabContext context, Confli
         if (context_.execute("editorTakeOverMerge", [&](auto& d) { takeOverMergesOf(d, id, defaults); }))
             context_.show(this);
     }));
-    bar->addAction(action("editorEditConflict", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
+    bar->addAction(editAction("editorEditConflict", [this](const auto& id) { edit(id); }));
     // P cycles the selected area's priority from the keyboard, as a second click does on the canvas.
     auto* cycle = action("editorCyclePriority", [this] { cyclePriority(selected()); });
     cycle->setShortcut(QKeySequence(Qt::Key_P)); cycle_ = cycle;
@@ -74,12 +70,14 @@ ConflictsPanel::ConflictsPanel(QWidget* parent, ObjectTabContext context, Confli
     // at their default lines. One Undo step.
     bar->addAction(action("editorDeriveStopLines", [this] {
         context_.execute("editorDeriveStopLines", [&](auto& d) { deriveStopLines(d); }); }));
-    bar->addAction(action("editorDeleteConflict", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        if (isRule(id)) { context_.execute("editorDeletePriorityRule", [&](auto& d) { removePriorityRule(d, id); }); return; } // D617
-        context_.execute("editorDeleteConflict", [&](auto& d) { removeConflictGroup(d, id); });
+    bar->addAction(deleteAction("editorDeleteConflict", [this](const auto& ids) { // D617: areas and rules share the table
+        std::vector<std::string> rules, areas; // told apart before the change removes any
+        for (const auto& id : ids) (isRule(id) ? rules : areas).push_back(id);
+        context_.execute(areas.empty() ? "editorDeletePriorityRule" : "editorDeleteConflict", [&](auto& d) {
+            for (const auto& id : rules) removePriorityRule(d, id);
+            for (const auto& id : areas) removeConflictGroup(d, id);
+        });
     }));
-    openRowOn(tab_.table, this, [this] { const auto id = selected(); if (!id.empty()) edit(id); }); // D587: double-click or Enter, once
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] {
         hooks_.highlight(selected()); context_.selectionChanged(); });
 }
@@ -89,15 +87,12 @@ void ConflictsPanel::translate() {
         text("editorConflictControl"), text("editorConflictWaitsAt")});
     tab_.invalidate(); // translated cells are rebuilt on the next refresh
 }
-std::string ConflictsPanel::selected() const {
-    const auto* cell = tab_.table ? tab_.table->item(tab_.table->currentRow(), 0) : nullptr;
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void ConflictsPanel::refresh() {
     if (!tab_.table) return;
     const auto& n = context_.document().network;
     const auto& row = n.rightOfWay;
-    const auto keep = selected();
+    const auto keep = selectedIds(); auto kept = keep;
+    const auto places = selectedTableRows(tab_.table);
     // The automatic areas: derived from the drawing, so recomputed when it changes -- and only
     // while something shows them. Hidden, they are forgotten rather than left stale.
     const bool shown = hooks_.automaticShown();
@@ -108,6 +103,7 @@ void ConflictsPanel::refresh() {
     const int rows = static_cast<int>(groups.size() + ruleCount());
     if (tab_.revision != context_.revision() || tab_.table->rowCount() != rows) {
         tab_.revision = context_.revision();
+        const bool sameRows = tab_.table->rowCount() == rows;
         const QSignalBlocker block(tab_.table);
         tab_.table->setRowCount(rows);
         const auto verdict = row.conflictAreas.empty() ? RightOfWayResolution{} : resolveRightOfWay(n, runtimeSections(n), {1, 1});
@@ -171,9 +167,16 @@ void ConflictsPanel::refresh() {
                 if(c==0||c==4||c==5)editorDesign::setNumericText(cell,c>0);
                 tab_.table->setItem(r,c,cell);
             }
-            if(conflictGroupContains(g,keep))tab_.table->selectRow(r);
+            // An edit can rename a group; its row stays selected by any member it kept.
+            if(std::any_of(keep.begin(),keep.end(),[&](const auto& id){return conflictGroupContains(g,id);}))kept.push_back(g.key);
         }
-        fillRuleRows(static_cast<int>(groups.size()), keep); // D617
+        fillRuleRows(static_cast<int>(groups.size())); // D617
+        selectRowIds(tab_.table, kept);
+        // Undo names a group anew, with no member in common: with as many rows as before, it keeps its place.
+        if (sameRows && selectedIds().empty()) {
+            std::vector<std::string> there; for (const int r : places) there.push_back(rowId(tab_.table, r));
+            selectRowIds(tab_.table, there);
+        }
         fitTableColumns(tab_.table);
     }
     hooks_.highlight(selected());
@@ -193,7 +196,8 @@ void ConflictsPanel::refresh() {
     actions_.at("editorEditConflict")->setEnabled(!chosen.empty() && !branching);
     actions_.at("editorCyclePriority")->setEnabled(!chosen.empty() && !branching && !rule);
     actions_.at("editorRestorePriority")->setEnabled(!chosen.empty() && !automatic && !rule);
-    actions_.at("editorDeleteConflict")->setEnabled(!chosen.empty() && !automatic);
+    const auto all = selectedIds();
+    actions_.at("editorDeleteConflict")->setEnabled(!all.empty() && std::none_of(all.begin(), all.end(), isAutomaticKey));
     actions_.at("editorDeriveStopLines")->setEnabled(!row.waitingLines.empty());
 }
 void ConflictsPanel::authorConflict(const std::string& key) {
@@ -223,7 +227,7 @@ bool ConflictsPanel::select(const std::string& id) {
         if(conflictGroupContains(g,area)){area=g.key;break;}
     for (int r = 0; r < tab_.table->rowCount(); ++r)
         if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == area) {
-            hooks_.reveal(); tab_.table->selectRow(r); return true;
+            hooks_.reveal(); selectOneRow(tab_.table, r); return true;
         }
     return false;
 }

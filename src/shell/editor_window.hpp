@@ -151,7 +151,7 @@ private:
     QString signalLabel(const std::string& controllerId, int groupNumber, const std::string& programId) const;
     // `placed` is the canvas click: the dialog opens on that lane and station.
     void editRunSettings();
-    void deleteDemand(const std::string& kind, const std::string& id);
+    void deleteDemand(const std::string& kind, const std::vector<std::string>& ids); // one question, one Undo step
     void selectDemand(const std::string& id);
     // Pointer authoring (M1.25): the canvas draws and gestures, the window commits. Both go
     // through the same putRoute/putInput commands the dialogs use.

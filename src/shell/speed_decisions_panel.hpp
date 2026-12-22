@@ -11,6 +11,5 @@ public:
     void translate();
     void refresh();
     void edit(const std::string& id, const std::string& linkId); // new on linkId when id is empty
-    std::string selected() const;
 };
 }

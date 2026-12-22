@@ -1,4 +1,5 @@
 #include "procedures_dialog.hpp"
+#include "row_table.hpp"
 #include "editor_interaction.hpp"
 #include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -56,7 +57,6 @@ std::optional<std::vector<Procedure>> editProcedures(QWidget* parent, const Proj
     auto* table = new QTableWidget(0, 5, &dialog); table->setObjectName("editorProcedureSteps");
     table->setHorizontalHeaderLabels({text("editorProcedureActive"), text("editorProcedureKind"), text("editorProcedureInput"),
                                       text("editorProcedureOptions"), text("editorProcedureCostMatrix")});
-    table->setSelectionBehavior(QAbstractItemView::SelectRows); table->setSelectionMode(QAbstractItemView::SingleSelection);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table->horizontalHeader()->setStretchLastSection(true);
     table->setMinimumSize(520, 200); right->addWidget(table, 1);
@@ -158,7 +158,7 @@ std::optional<std::vector<Procedure>> editProcedures(QWidget* parent, const Proj
         current = row;
         table->setRowCount(0);
         const bool any = row >= 0 && row < static_cast<int>(items.size());
-        for (auto* w : std::initializer_list<QWidget*>{id, name, table, addStep, removeStep, up, down, feedback}) w->setEnabled(any);
+        for (auto* w : std::initializer_list<QWidget*>{id, name, table, addStep, feedback}) w->setEnabled(any);
         id->setText(any ? qs(items[row].id) : QString()); name->setText(any ? qs(items[row].name) : QString());
         const auto* f = any && items[row].feedback ? &*items[row].feedback : nullptr;
         feedback->setChecked(f != nullptr);
@@ -185,16 +185,16 @@ std::optional<std::vector<Procedure>> editProcedures(QWidget* parent, const Proj
     QObject::connect(addStep, &QPushButton::clicked, &dialog, [&] {
         ProcedureStep s; s.kind = ProcedureStepKind::tripGeneration;
         const int row = table->currentRow() < 0 ? table->rowCount() : table->currentRow() + 1;
-        addRow(row, s); table->selectRow(row);
+        addRow(row, s); selectOneRow(table, row);
     });
-    QObject::connect(removeStep, &QPushButton::clicked, &dialog, [&] { if (table->currentRow() >= 0) table->removeRow(table->currentRow()); });
+    removeRowsOn(removeStep, table); followRows(table, {up, down}, {});
     const auto move = [&](int by) {
-        const int row = table->currentRow(), to = row + by;
+        const int row = selectedRow(table), to = row + by;
         if (row < 0 || to < 0 || to >= table->rowCount()) return;
         auto a = readRow(row), b = readRow(to);
         table->removeRow(std::max(row, to)); table->removeRow(std::min(row, to));
         addRow(std::min(row, to), by > 0 ? b : a); addRow(std::max(row, to), by > 0 ? a : b);
-        table->selectRow(to);
+        selectOneRow(table, to);
     };
     QObject::connect(up, &QPushButton::clicked, &dialog, [&] { move(-1); });
     QObject::connect(down, &QPushButton::clicked, &dialog, [&] { move(1); });

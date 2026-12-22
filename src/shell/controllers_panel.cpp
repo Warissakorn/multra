@@ -1,4 +1,5 @@
 #include "controllers_panel.hpp"
+#include "row_table.hpp"
 #include "form_values.hpp"
 #include "table_layout.hpp"
 #include "../commands/demand_commands.hpp"
@@ -25,29 +26,19 @@ QDoubleSpinBox* number(QDialog& dialog,double min,double max,double value,const 
     field->setRange(min,max);setFormNumber(field,value);return field;
 }
 }
-ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context, std::function<void(const std::string&)> remove)
+ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context, std::function<void(const std::vector<std::string>&)> remove)
     : ObjectTabPanel(parent, std::move(context)), remove_(std::move(remove)) {
     followCanvasClear(); // as before: a cleared canvas selection clears the controller row
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 3, this); tab_.table->setObjectName("editorProgramTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorProgramTable", 3));
     bar->addAction(action("editorAddController", [this] { edit({}); }));
-    bar->addAction(action("editorEditController", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteController", [this] { const auto id = selected(); if (!id.empty()) remove_(id); }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { edit(selected()); });
+    bar->addAction(editAction("editorEditController", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteAction("editorDeleteController", [this](const auto& ids) { remove_(ids); }));
 }
 void ControllersPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorControllerTiming")});
-}
-std::string ControllersPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
 }
 void ControllersPanel::edit(const std::string& id) {
     const auto& def = context_.document().definition;
@@ -57,7 +48,7 @@ void ControllersPanel::edit(const std::string& id) {
 }
 void ControllersPanel::refresh() {
     const QSignalBlocker block(tab_.table);
-    const auto keep = selected();
+    const auto keep = selectedIds();
     tab_.table->setRowCount(0);
     const auto put = [this](const QStringList& values, const std::string& id) {
         const int n = tab_.table->rowCount(); tab_.table->insertRow(n);
@@ -77,8 +68,9 @@ void ControllersPanel::refresh() {
                  text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)}, p.id);
         }
     }
-    selectRow(keep);
+    selectRowIds(tab_.table, keep);
     fitTableColumns(tab_.table);
+    updateRowActions();
 }
 void ControllersPanel::editProgram(const std::string& id) {
     SignalProgram value{id,0,{{30,SignalColor::red},{30,SignalColor::green},{3,SignalColor::amber}}};
@@ -100,8 +92,8 @@ void ControllersPanel::editProgram(const std::string& id) {
     for(const auto& phase:value.phases)append(phase);
     auto* add=new QPushButton(text("editorAddPhase"),&dialog);layout->addWidget(add);
     connect(add,&QPushButton::clicked,&dialog,[&]{append({10,SignalColor::red});});
-    auto* remove=new QPushButton(text("editorRemoveLast"),&dialog);layout->addWidget(remove);
-    connect(remove,&QPushButton::clicked,&dialog,[&]{if(phases->rowCount())phases->removeRow(phases->rowCount()-1);});
+    auto* remove=new QPushButton(text("editorJunctionRemovePhase"),&dialog);layout->addWidget(remove);
+    removeRowsOn(remove,phases);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     std::string created;

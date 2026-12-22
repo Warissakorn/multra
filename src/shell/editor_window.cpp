@@ -333,6 +333,9 @@ void EditorWindow::refresh(bool modelChanged) {
     backgroundPanel_->refresh(); // D691
     actions_.at("editorDeleteSelected")->setEnabled(!canvas_->selection().empty());
     actions_.at("editorRotate")->setEnabled(canvas_->rotationPivot().has_value());
-    networkTables_->refresh(modelChanged);if(modelChanged)refreshDemand();conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
+    networkTables_->refresh(modelChanged);
+    actions_.at("editorEditHead")->setEnabled(selectedRow(networkTables_->heads())>=0);actions_.at("editorDeleteHead")->setEnabled(!selectedRowIds(networkTables_->heads()).empty());
+    if(modelChanged)refreshDemand();
+    conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
 }
 }

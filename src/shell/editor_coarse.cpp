@@ -1,4 +1,6 @@
 #include "editor_window.hpp"
+#include "row_table.hpp"
+#include "table_grid.hpp"
 #include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/coarse_commands.hpp"
@@ -92,13 +94,15 @@ void EditorWindow::editCoarse(const std::string& id) {
     stageLayout->addWidget(add); stageLayout->addWidget(remove);
     form->addRow(text("editorCoarseStages"), stageRow);
     connect(add, &QPushButton::clicked, &dialog, [=] { addStage(30, {}); headers(); });
+    followRows(stages, {}, {remove});
     connect(remove, &QPushButton::clicked, &dialog, [=] {
-        if (stages->rowCount() == 0) return;
-        stages->removeRow(stages->rowCount() - 1); table->removeColumn(table->columnCount() - 1); headers();
+        const auto rows = selectedTableRows(stages); // each stage's row and its column of turns
+        for (auto s = rows.rbegin(); s != rows.rend(); ++s) { stages->removeRow(*s); table->removeColumn(2 + *s); }
+        headers();
     });
     const auto signalised = [=] {
         const bool on = control->currentData().toInt() == 1;
-        cycle->setEnabled(on); stages->setEnabled(on); add->setEnabled(on); remove->setEnabled(on);
+        cycle->setEnabled(on); stages->setEnabled(on); add->setEnabled(on);
         for (int s = 2; s < table->columnCount(); ++s) table->setColumnHidden(s, !on);
         major->setEnabled(control->currentData().toInt() == 0);
     };

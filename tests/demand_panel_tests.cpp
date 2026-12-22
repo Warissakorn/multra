@@ -33,7 +33,7 @@ void routes(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto routes = [&]() -> const std::vector<Route>& { return fake.history.document().definition->routes; };
     std::vector<std::string> removed, lastCanvas; int changes = 0; bool lastChosen = false;
-    RoutesPanel panel(nullptr, fake.context(), {[&](const std::string& id) { removed.push_back(id); },
+    RoutesPanel panel(nullptr, fake.context(), {[&](const std::vector<std::string>& ids) { removed = ids; },
         [&](const std::vector<std::string>& canvas, bool chosen) { ++changes; lastCanvas = canvas; lastChosen = chosen; }});
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
@@ -94,7 +94,7 @@ void inputs(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto inputs = [&]() -> const std::vector<VehicleInput>& { return fake.history.document().definition->inputs; };
     std::vector<std::string> removed; std::vector<bool> changes;
-    InputsPanel panel(nullptr, fake.context(), {[&](const std::string& id) { removed.push_back(id); },
+    InputsPanel panel(nullptr, fake.context(), {[&](const std::vector<std::string>& ids) { removed = ids; },
         [&](bool chosen) { changes.push_back(chosen); }});
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
@@ -162,7 +162,7 @@ void decisions(const std::filesystem::path& data) {
     const auto decisions = [&]() -> const std::vector<RoutingDecision>& { return fake.history.document().definition->routingDecisions; };
     require(decisions().empty(), "The fixture already has a decision");
     std::vector<std::string> removed;
-    DecisionsPanel panel(nullptr, fake.context(), [&](const std::string& id) { removed.push_back(id); });
+    DecisionsPanel panel(nullptr, fake.context(), [&](const std::vector<std::string>& ids) { removed = ids; });
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
     auto* table = panel.table();
@@ -217,7 +217,7 @@ void controllers(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto controllers = [&]() -> const std::vector<SignalController>& { return fake.history.document().definition->signalControllers; };
     std::vector<std::string> removed;
-    ControllersPanel panel(nullptr, fake.context(), [&](const std::string& id) { removed.push_back(id); });
+    ControllersPanel panel(nullptr, fake.context(), [&](const std::vector<std::string>& ids) { removed = ids; });
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
     auto* table = panel.table();

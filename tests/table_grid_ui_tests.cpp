@@ -49,10 +49,10 @@ int main(int argc,char** argv) {
         require(links->showGrid()&&!links->alternatingRowColors(),"The link table is not a grid");
         require(links->verticalHeader()->isVisibleTo(links)&&links->isCornerButtonEnabled(),"The link table has no row header");
         require(links->model()->headerData(0,Qt::Vertical).toString()=="1","Rows are not numbered from 1");
-        // Cell blocks where several cells may be selected; a one-object list keeps its row.
+        // Cell blocks in every table, a list of objects included (D849).
         require(links->selectionBehavior()==QAbstractItemView::SelectItems,"The link table selects whole rows");
         auto* routes=item<QTableWidget>(window,"editorRouteTable");
-        require(routes->selectionMode()==QAbstractItemView::SingleSelection&&routes->selectionBehavior()==QAbstractItemView::SelectRows,"A single-selection table lost row selection");
+        require(routes->selectionMode()==QAbstractItemView::ExtendedSelection&&routes->selectionBehavior()==QAbstractItemView::SelectItems,"The route table does not select blocks of cells");
 
         // A block of cells away from the ID column picks every row it touches on the canvas.
         require(links->rowCount()>=3,"Fixture has too few links");
@@ -61,7 +61,7 @@ int main(int argc,char** argv) {
         require(links->selectionModel()->selectedRows().isEmpty(),"The block selected whole rows");
         require(selectedTableRows(links)==std::vector<int>{0,1},"Selected rows of a cell block are wrong");
         // D605 (owner, E35): one outline around the whole block -- its perimeter, no inner edge --
-        // drawn by an overlay that a one-object list does not get.
+        // drawn by an overlay.
         {
             const auto lines=tableSelectionOutline(links);
             require(lines.size()==8,"A 2 x 2 block does not have one outline of eight cell edges");
@@ -71,8 +71,8 @@ int main(int argc,char** argv) {
                 require(vertical?(line.x1()==outer.left()||line.x1()==outer.right()):(line.y1()==outer.top()||line.y1()==outer.bottom()),
                         "An outline edge runs inside the block");
             }
-            require(links->findChild<QWidget*>("editorTableSelectionOutline")&&!routes->findChild<QWidget*>("editorTableSelectionOutline"),
-                    "The outline overlay is on the wrong tables");
+            require(links->findChild<QWidget*>("editorTableSelectionOutline")&&routes->findChild<QWidget*>("editorTableSelectionOutline"),
+                    "A table has no selection outline");
             block(links,0,2,0,2);
             require(tableSelectionOutline(links).size()==4,"One cell is not framed on its four sides");
             block(links,0,2,1,3);

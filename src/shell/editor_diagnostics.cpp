@@ -1,4 +1,5 @@
 #include "editor_window.hpp"
+#include "row_table.hpp"
 #include "object_docks.hpp"
 #include "nodes_panel.hpp"
 #include "conflicts_panel.hpp"
@@ -29,12 +30,8 @@ void EditorWindow::buildDiagnostics() {
     row->addWidget(readinessLevel_); row->addWidget(readinessPeriod_,1);
     auto* fill=new QToolButton(page); fill->setDefaultAction(action("editorFillDefaults",{},[this]{ fillDefaultsDialog(); })); // S4.3
     row->addWidget(fill);
-    problemTable_=new QTableWidget(0,4,page); problemTable_->setObjectName("editorProblemTable");
+    problemTable_=makeRowTable(page,"editorProblemTable",4);
     layout->addWidget(problemTable_);
-    problemTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    problemTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    problemTable_->setSelectionMode(QAbstractItemView::SingleSelection);
-    problemTable_->verticalHeader()->setVisible(false);
     // The message earns the space here; the index path is a precise locator, not prose.
     problemTable_->horizontalHeader()->setStretchLastSection(false);
     problemTable_->horizontalHeader()->setSectionResizeMode(1,QHeaderView::Stretch);
@@ -43,8 +40,7 @@ void EditorWindow::buildDiagnostics() {
     // Selecting a row is the jump. refreshDiagnostics rebuilds under a QSignalBlocker, so a
     // jump that re-renders the list cannot come back round as a second jump.
     connect(problemTable_,&QTableWidget::itemSelectionChanged,this,[this]{
-        const auto rows=selectedTableRows(problemTable_);
-        if (!rows.empty()) jumpTo(rows.front());
+        if (const int row=selectedRow(problemTable_);row>=0) jumpTo(row);
     });
     // On demand, never on every refresh: compiling the document per mouse-up would be wasteful,
     // and a verdict that reappears on its own reads as a claim the editor has not re-earned.

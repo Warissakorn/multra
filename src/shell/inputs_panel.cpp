@@ -19,28 +19,18 @@ InputsPanel::InputsPanel(QWidget* parent, ObjectTabContext context, InputsPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     bar_ = new QToolBar(this); layout->addWidget(bar_);
-    tab_.table = new QTableWidget(0, 3, this); tab_.table->setObjectName("editorInputTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorInputTable", 3));
     bar_->addAction(action("editorAddInput", [this] { edit({}); }));
-    bar_->addAction(action("editorEditInput", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar_->addAction(action("editorDeleteInput", [this] { const auto id = selected(); if (!id.empty()) hooks_.remove(id); }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { edit(selected()); });
-    connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { hooks_.rowChanged(!selected().empty()); });
+    bar_->addAction(editAction("editorEditInput", [this](const auto& id) { edit(id); }));
+    bar_->addAction(deleteAction("editorDeleteInput", [this](const auto& ids) { hooks_.remove(ids); }));
+    connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { hooks_.rowChanged(!selectedIds().empty()); });
 }
 void InputsPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorInputRoute"), text("editorInputVolume")});
 }
-std::string InputsPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void InputsPanel::refresh() {
     const QSignalBlocker block(tab_.table);
-    const auto keep = selected();
+    const auto keep = selectedIds();
     tab_.table->setRowCount(0);
     const auto& document = context_.document();
     const auto& network = document.network;
@@ -91,7 +81,8 @@ void InputsPanel::refresh() {
             }
         }
     }
-    selectRow(keep);
+    selectRowIds(tab_.table, keep);
     fitTableColumns(tab_.table);
+    updateRowActions();
 }
 }

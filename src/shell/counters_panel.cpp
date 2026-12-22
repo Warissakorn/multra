@@ -33,12 +33,7 @@ CountersPanel::CountersPanel(QWidget* parent, ObjectTabContext context) : Object
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 4, body); tab_.table->setObjectName("editorCounterTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorCounterTable", 4));
     bar->addAction(action("editorAddCounter", [this] {
         std::vector<MeasurementLine> lines;
         const auto& heads = context_.document().network.signalHeads;
@@ -46,12 +41,8 @@ CountersPanel::CountersPanel(QWidget* parent, ObjectTabContext context) : Object
             if (std::any_of(heads.begin(), heads.end(), [&](const auto& h) { return h.id == id; })) lines.push_back({id, std::nullopt});
         add(std::move(lines));
     }));
-    bar->addAction(action("editorEditCounter", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteCounter", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteCounter", [&](auto& d) { deleteQueueCounter(d, id); });
-    }));
-    openRowOn(tab_.table, this, [this] { const auto id = selected(); if (!id.empty()) edit(id); }); // D587: double-click or Enter, once
+    bar->addAction(editAction("editorEditCounter", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteCounter", [](auto& d, const auto& id) { deleteQueueCounter(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void CountersPanel::translate() {
@@ -59,13 +50,9 @@ void CountersPanel::translate() {
                                               text("editorCounterLines"), text("editorCounterReplaces")});
     tab_.invalidate();
 }
-std::string CountersPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void CountersPanel::refresh() {
     const auto& n = context_.document().network;
-    const auto keep = selected();
+    const auto keep = selectedIds();
     if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(n.queueCounters.size())) {
         tab_.revision = context_.revision();
         const QSignalBlocker block(tab_.table);
@@ -85,24 +72,22 @@ void CountersPanel::refresh() {
                 if(col==0||col>=2)editorDesign::setNumericText(cell,col==2);
                 tab_.table->setItem(r, col, cell);
             }
-            if (c.id == keep) tab_.table->selectRow(r);
         }
+        selectRowIds(tab_.table, keep);
         fitTableColumns(tab_.table);
     }
     const auto& heads = n.signalHeads;
     const auto& sel = context_.selection();
     actions_.at("editorAddCounter")->setEnabled(std::any_of(sel.begin(), sel.end(), [&](const auto& id) {
         return std::any_of(heads.begin(), heads.end(), [&](const auto& h) { return h.id == id; }); }));
-    const bool chosen = !selected().empty();
-    for (const auto* key : {"editorEditCounter", "editorDeleteCounter"}) actions_.at(key)->setEnabled(chosen);
+    updateRowActions();
 }
 void CountersPanel::add(std::vector<MeasurementLine> lines) {
     if (lines.empty()) return;
     std::string id;
     if (!context_.execute("editorAddCounter", [&](auto& d) { id = putQueueCounter(d, {"", "", std::move(lines)}); })) return;
     context_.show(this);
-    for (int r = 0; r < tab_.table->rowCount(); ++r)
-        if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == id) tab_.table->selectRow(r);
+    selectRow(id);
 }
 void CountersPanel::edit(const std::string& id) {
     const auto& counters = context_.document().network.queueCounters;

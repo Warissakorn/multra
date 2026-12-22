@@ -1,4 +1,5 @@
 #include "object_table.hpp"
+#include "row_table.hpp"
 #include "table_grid.hpp"
 #include "table_layout.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -14,18 +15,14 @@
 
 // D525 (docs/plans/OBJECT_TABLE.md): the metadata-driven object table.
 namespace multra {
-ObjectTable::ObjectTable(QWidget* parent, ObjectTabContext context, ObjectTableModel model, const QString& objectName, bool severalRows)
+ObjectTable::ObjectTable(QWidget* parent, ObjectTabContext context, ObjectTableModel model, const QString& objectName)
     : QWidget(parent), context_(std::move(context)), model_(std::move(model)) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     filter_ = new QLineEdit(this); filter_->setObjectName(objectName + "Filter"); filter_->setClearButtonEnabled(true);
     layout->addWidget(filter_);
     connect(filter_, &QLineEdit::textChanged, this, [this] { applyFilter(); });
-    table_ = new QTableWidget(0, static_cast<int>(model_.columns.size()), this); table_->setObjectName(objectName);
-    table_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    table_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table_->setSelectionMode(severalRows ? QAbstractItemView::ExtendedSelection : QAbstractItemView::SingleSelection);
-    table_->horizontalHeader()->setStretchLastSection(true); table_->verticalHeader()->hide();
+    table_ = makeRowTable(this, objectName, static_cast<int>(model_.columns.size()));
     layout->addWidget(table_);
     columnMenu_ = new QMenu(this); columnMenu_->setObjectName(objectName + "Columns");
     for (std::size_t i = 0; i < model_.columns.size(); ++i) {
@@ -80,20 +77,11 @@ void ObjectTable::translate() {
     table_->setHorizontalHeaderLabels(headers);
     invalidate(); // translated cells are rebuilt on the next refresh
 }
-std::string ObjectTable::selected() const {
-    const auto* cell = table_->item(table_->currentRow(), 0);
-    return cell && !table_->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
-std::vector<std::string> ObjectTable::selectedIds() const {
-    std::vector<std::string> ids;
-    for (const int row : selectedTableRows(table_)) ids.push_back(table_->item(row, 0)->data(Qt::UserRole).toString().toStdString());
-    return ids;
-}
 bool ObjectTable::selectRow(const std::string& id) {
     for (int r = 0; r < table_->rowCount(); ++r)
-        if (table_->item(r, 0)->data(Qt::UserRole).toString().toStdString() == id) {
+        if (rowId(table_, r) == id) {
             if (table_->isRowHidden(r)) filter_->clear(); // a selected row is always shown
-            table_->selectRow(r); return true;
+            selectOneRow(table_, r); return true;
         }
     return false;
 }
@@ -115,7 +103,7 @@ void ObjectTable::clearSelection() {
 void ObjectTable::refresh() {
     if (revision_ == context_.revision() && table_->rowCount() == static_cast<int>(model_.count(context_.document()))) return;
     const auto rows = model_.rows(context_.document());
-    const auto keep = selected();
+    const auto keep = selectedRowIds(table_);
     const QSignalBlocker block(table_);
     table_->setRowCount(static_cast<int>(rows.size()));
     for (int r = 0; r < table_->rowCount(); ++r) {
@@ -127,8 +115,8 @@ void ObjectTable::refresh() {
             if (editable(col)) cell->setFlags(cell->flags() | Qt::ItemIsEditable); else cell->setFlags(cell->flags() & ~Qt::ItemIsEditable);
             table_->setItem(r, col, cell);
         }
-        if (row.id == keep) table_->selectRow(r);
     }
+    selectRowIds(table_, keep);
     fitTableColumns(table_);
     shown_ = rows;
     revision_ = context_.revision();

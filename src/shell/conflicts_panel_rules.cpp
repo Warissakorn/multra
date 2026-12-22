@@ -48,7 +48,7 @@ std::size_t ConflictsPanel::ruleCount() const {
     const auto& rules = context_.document().network.rightOfWay.priorityRules;
     return static_cast<std::size_t>(std::count_if(rules.begin(), rules.end(), [](const auto& r) { return r.markerForm(); }));
 }
-void ConflictsPanel::fillRuleRows(int first, const std::string& keep) {
+void ConflictsPanel::fillRuleRows(int first) {
     const auto& n = context_.document().network;
     const auto& row = n.rightOfWay;
     // The rule's status: the first runtime issue against it (a lost line or marker), else a marker no
@@ -79,7 +79,6 @@ void ConflictsPanel::fillRuleRows(int first, const std::string& keep) {
             if (c == 0 || c == 4 || c == 5) editorDesign::setNumericText(cell, c > 0);
             tab_.table->setItem(r, c, cell);
         }
-        if (keep == rule.id) tab_.table->selectRow(r);
         ++r;
     }
 }

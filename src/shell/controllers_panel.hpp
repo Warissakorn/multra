@@ -2,6 +2,7 @@
 #include "object_tab_panel.hpp"
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace multra {
 // D699 (EDITOR_WORKFLOW, M2.7b): the Signal controllers object tab -- its table (each controller's id,
@@ -10,7 +11,7 @@ namespace multra {
 // History step through the context; Delete is the window's confirmed delete, shared by every demand tab.
 class ControllersPanel final : public ObjectTabPanel {
 public:
-    ControllersPanel(QWidget* parent, ObjectTabContext, std::function<void(const std::string& id)> remove);
+    ControllersPanel(QWidget* parent, ObjectTabContext, std::function<void(const std::vector<std::string>& ids)> remove);
     void translate();
     // Rebuilds the rows, keeping the selected row.
     void refresh();
@@ -20,8 +21,7 @@ public:
     // "new controller". The committed controller is selected and shown.
     std::string editController(const std::string& id = {});
     void editProgram(const std::string& id); // legacy programs only
-    std::string selected() const;
 private:
-    std::function<void(const std::string&)> remove_;
+    std::function<void(const std::vector<std::string>&)> remove_;
 };
 }

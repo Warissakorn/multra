@@ -1,4 +1,5 @@
 #include "junction_recipe_dialog.hpp"
+#include "row_table.hpp"
 #include "table_layout.hpp"
 #include "dialog_fit.hpp"
 #include "../commands/junction_commands.hpp"
@@ -6,6 +7,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QHeaderView>
 #include <QFormLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -25,14 +27,14 @@ std::optional<JunctionRecipeEdit> editJunctionRecipe(QWidget* parent,const Proje
     if(!draft.templateId.empty()&&type->findData(QString::fromStdString(draft.templateId))<0)type->addItem(QString::fromStdString(draft.templateId),QString::fromStdString(draft.templateId));
     type->setCurrentIndex(std::max(0,type->findData(QString::fromStdString(draft.templateId))));form->addRow(text("editorJunctionTemplateColumn"),type);
     auto* note=new QLabel(text("editorJunctionDraftNote"),body);note->setWordWrap(true);layout->addWidget(note);
-    auto* legs=new QTableWidget(0,5,body);legs->setObjectName("editorJunctionRecipeLegs");legs->setSelectionBehavior(QAbstractItemView::SelectRows);legs->setSelectionMode(QAbstractItemView::SingleSelection);legs->setEditTriggers(QAbstractItemView::NoEditTriggers);legs->setHorizontalHeaderLabels({text("editorStreetSegmentTable"),text("editorJunctionMajor"),text("editorJunctionLaneOverride"),text("editorJunctionStorage"),text("editorJunctionTaper")});layout->addWidget(legs);
+    auto* legs=makeRowTable(body,"editorJunctionRecipeLegs",5);legs->horizontalHeader()->setStretchLastSection(false);legs->setHorizontalHeaderLabels({text("editorStreetSegmentTable"),text("editorJunctionMajor"),text("editorJunctionLaneOverride"),text("editorJunctionStorage"),text("editorJunctionTaper")});layout->addWidget(legs);
     auto* legBar=new QHBoxLayout;layout->addLayout(legBar);auto* edit=new QPushButton(text("editorJunctionLegValues"),body);edit->setObjectName("editorJunctionLegValues");auto* clear=new QPushButton(text("editorJunctionClearLeg"),body);clear->setObjectName("editorJunctionClearLeg");legBar->addWidget(edit);legBar->addWidget(clear);
     auto* signalBar=new QHBoxLayout;layout->addLayout(signalBar);auto* timing=new QPushButton(text("editorJunctionTiming"),body);timing->setObjectName("editorJunctionTiming");auto* clearSignal=new QPushButton(text("editorJunctionClearSignal"),body);clearSignal->setObjectName("editorJunctionClearSignal");signalBar->addWidget(timing);signalBar->addWidget(clearSignal);
     auto* required=new QLabel(body);required->setObjectName("editorJunctionRequiredPhases");required->setWordWrap(true);layout->addWidget(required);
     auto* bearing=new QTableWidget(0,2,body);bearing->setObjectName("editorJunctionDirections");bearing->setHorizontalHeaderLabels({text("editorColumnId"),text("editorJunctionDirection")});bearing->setEditTriggers(QAbstractItemView::NoEditTriggers);layout->addWidget(bearing);fitHeaderWidths(bearing); // D707
     auto* issues=new QLabel(body);issues->setObjectName("editorJunctionRecipeIssues");issues->setWordWrap(true);layout->addWidget(issues);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);addFooter(dialog,buttons);buttons->button(QDialogButtonBox::Ok)->setText(text("editorJunctionSaveDraft"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
-    const auto selected=[&]{const auto* cell=legs->item(legs->currentRow(),0);return cell?cell->data(Qt::UserRole).toString().toStdString():std::string{};};
+    const auto selected=[&]{return selectedRowId(legs);};
     std::function<void()> refresh;
     const auto validate=[&] {
         const bool has=type->currentIndex()>0;draft.templateId=type->currentData().toString().toStdString();
@@ -60,10 +62,10 @@ std::optional<JunctionRecipeEdit> editJunctionRecipe(QWidget* parent,const Proje
             auto* major=new QTableWidgetItem;major->setFlags(Qt::ItemIsEnabled|Qt::ItemIsSelectable|Qt::ItemIsUserCheckable);major->setCheckState(std::find(draft.major.begin(),draft.major.end(),arm)!=draft.major.end()?Qt::Checked:Qt::Unchecked);legs->setItem(row,1,major);
             const auto leg=draft.legs.find(arm);const auto value=leg==draft.legs.end()?JunctionLeg{}:leg->second;
             legs->setItem(row,2,new QTableWidgetItem(value.lanes?QString::number(value.lanes->size()):text("editorJunctionAutomatic")));legs->setItem(row,3,new QTableWidgetItem(lengths(value.storage)));legs->setItem(row,4,new QTableWidgetItem(lengths(value.taper)));
-            if(arm==keep)legs->selectRow(row);
+            if(arm==keep)selectOneRow(legs, row);
             ++row;
         }
-        if(selected().empty()&&legs->rowCount()>0)legs->selectRow(0);
+        if(selected().empty()&&legs->rowCount()>0)selectOneRow(legs, 0);
         legs->resizeColumnsToContents();validate();
     };
     std::set<std::string> in;for(const auto& leg:nodeLinkLegs(original.network,*at))if(leg.in)in.insert(leg.linkId);for(const auto& [key,value]:directions){(void)value;in.insert(key);}
@@ -72,7 +74,7 @@ std::optional<JunctionRecipeEdit> editJunctionRecipe(QWidget* parent,const Proje
     QObject::connect(type,&QComboBox::currentIndexChanged,&dialog,[&]{validate();});QObject::connect(legs,&QTableWidget::itemSelectionChanged,&dialog,[&]{validate();});
     QObject::connect(legs,&QTableWidget::itemChanged,&dialog,[&](QTableWidgetItem* cell){if(cell->column()!=1)return;const auto arm=legs->item(cell->row(),0)->data(Qt::UserRole).toString().toStdString();std::erase(draft.major,arm);if(cell->checkState()==Qt::Checked)draft.major.push_back(arm);validate();});
     const auto editLeg=[&] {const auto arm=selected();if(arm.empty())return;const auto old=draft.legs.find(arm);const auto result=editJunctionLeg(&dialog,old==draft.legs.end()?JunctionLeg{}:old->second,original.network.drivingSide,text,arm);if(result){draft.legs[arm]=*result;refresh();}};
-    QObject::connect(edit,&QPushButton::clicked,&dialog,editLeg);QObject::connect(legs,&QTableWidget::cellDoubleClicked,&dialog,[&]{editLeg();});QObject::connect(clear,&QPushButton::clicked,&dialog,[&]{draft.legs.erase(selected());refresh();});
+    QObject::connect(edit,&QPushButton::clicked,&dialog,editLeg);openRowOn(legs,&dialog,[&]{if(edit->isEnabled())editLeg();});QObject::connect(clear,&QPushButton::clicked,&dialog,[&]{draft.legs.erase(selected());refresh();});
     QObject::connect(timing,&QPushButton::clicked,&dialog,[&]{if(const auto result=editJunctionTiming(&dialog,draft.signal.value_or(JunctionSignal{}),text)){draft.signal=*result;validate();}});QObject::connect(clearSignal,&QPushButton::clicked,&dialog,[&]{draft.signal.reset();validate();});
     QObject::connect(buttons,&QDialogButtonBox::accepted,&dialog,&QDialog::accept);QObject::connect(buttons,&QDialogButtonBox::rejected,&dialog,&QDialog::reject);
     refresh();dialog.resize(900,650);if(dialog.exec()!=QDialog::Accepted)return std::nullopt;return JunctionRecipeEdit{type->currentIndex()>0?std::optional(draft):std::nullopt,directions};

@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "row_table.hpp"
 #include "table_layout.hpp"
 #include "controllers_panel.hpp"
 #include "../commands/demand_commands.hpp"
@@ -137,10 +138,7 @@ std::string ControllersPanel::editController(const std::string& id) {
         for(const auto& g:c.groups){next=std::max(next,g.number+1);from=std::fmod(g.greenEnd+g.amber+2,c.cycle);}
         append({next,label(next),from,std::fmod(from+10,c.cycle),3});update();
     });
-    connect(remove,&QPushButton::clicked,&dialog,[&]{
-        const int r=groups->currentRow()>=0?groups->currentRow():groups->rowCount()-1;
-        if(r>=0){groups->removeRow(r);update();}
-    });
+    removeRowsOn(remove,groups,[&]{update();});
     load(value);
     dialog.resize(640,480);
     std::string created;

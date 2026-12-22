@@ -4,7 +4,9 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QKeyEvent>
+#include <QItemSelectionModel>
 #include <QLineEdit>
+#include <QScrollBar>
 #include <QPointer>
 #include <QTableView>
 #include <QPersistentModelIndex>
@@ -60,6 +62,7 @@ Cell fieldOf(QWidget* widget) {
     if(ViewState::editing(cell.table) && cell.index==cell.table->currentIndex())return {};
     return cell;
 }
+bool blocks(const QTableView* table) { return table->selectionMode()==QAbstractItemView::ExtendedSelection && table->selectionModel(); }
 bool moving=false; // the view focuses a cell's widget when its current cell moves
 void makeCurrent(const Cell& cell) {
     if(!moving && cell.index.isValid() && cell.index!=cell.table->currentIndex()){moving=true;cell.table->setCurrentIndex(cell.index);moving=false;}
@@ -76,6 +79,37 @@ std::vector<QVariant> original; // its value when the edit began
 bool inside(const QWidget* widget) { return editing && (widget==editing || editing->isAncestorOf(widget)); }
 void select(const Cell& cell,Qt::FocusReason reason) {
     editing=nullptr;makeCurrent(cell);cell.table->setFocus(reason);
+}
+// D849: a press or drag over fields selects as over plain cells. It is drawn here: QAbstractItemView hands a press or a
+// move over a cell's widget to the widget and loses the block. `drag` is the last press; its cell stays the current one
+// and is where Shift extends from.
+struct { QPointer<QTableView> table; QPointer<QWidget> field; QPersistentModelIndex from; QItemSelection kept; bool down{}; } drag;
+void selectTo(const QModelIndex& to) {
+    const auto* model=drag.table->model();const QModelIndex from=drag.from;
+    if(!to.isValid()||!from.isValid())return;
+    QItemSelection block(model->index(std::min(from.row(),to.row()),std::min(from.column(),to.column())),
+                         model->index(std::max(from.row(),to.row()),std::max(from.column(),to.column())));
+    block.merge(drag.kept,QItemSelectionModel::Select);
+    drag.table->selectionModel()->select(block,QItemSelectionModel::ClearAndSelect);
+}
+// A left press on `index`, on its field or (field null) on the view's own pixels, which the view then selects itself.
+void press(QTableView* table,QWidget* field,const QModelIndex& index,Qt::KeyboardModifiers keys) {
+    auto* selection=table->selectionModel();
+    const bool extend=keys&Qt::ShiftModifier,add=keys&Qt::ControlModifier;
+    if(!extend||drag.table!=table||!selection->isSelected(drag.from))drag.from=extend&&table->currentIndex().isValid()?table->currentIndex():index;
+    drag.table=table;drag.field=field;drag.down=index.isValid();
+    drag.kept=add?selection->selection():QItemSelection();
+    if(!field)return;
+    if(extend){selectTo(index);return;}
+    selection->setCurrentIndex(index,add?QItemSelectionModel::Toggle:QItemSelectionModel::ClearAndSelect);
+}
+void dragTo(QPoint at) {
+    auto* table=drag.table.data();const auto area=table->viewport()->rect();
+    // Past an edge the table scrolls on, a step a move.
+    const auto step=[](QScrollBar* bar,int by){if(by)bar->setValue(bar->value()+by*bar->singleStep());};
+    step(table->verticalScrollBar(),at.y()<area.top()?-1:at.y()>area.bottom()?1:0);
+    step(table->horizontalScrollBar(),at.x()<area.left()?-1:at.x()>area.right()?1:0);
+    selectTo(table->indexAt({std::clamp(at.x(),area.left(),area.right()),std::clamp(at.y(),area.top(),area.bottom())}));
 }
 void begin(const Cell& cell,bool replace) {
     editing=cell.field;
@@ -101,16 +135,35 @@ void finish(const Cell& cell,bool restore) {
 bool CellFields::eventFilter(QObject* object,QEvent* event) {
     auto* widget=qobject_cast<QWidget*>(object);if(!widget)return false;
     switch(event->type()) {
+    case QEvent::FocusOut: {
+        // A view that loses the focus to a cell's widget makes that cell the only one selected. For a press on a field not
+        // being edited the focus comes straight back (FocusIn below), and the press itself selects.
+        auto* taker=QApplication::focusWidget();
+        if(static_cast<QFocusEvent*>(event)->reason()!=Qt::MouseFocusReason || !taker || inside(taker))return false;
+        const auto cell=fieldOf(taker);return cell.field && cell.table==widget && blocks(cell.table);
+    }
     case QEvent::FocusIn: {
         if(inside(widget))return false;
         const auto cell=fieldOf(widget);if(!cell.field){makeCurrent(onCell(widget));return false;}
+        // Qt focuses the field before it sends the press; the press then selects, with its Shift or Ctrl.
+        if(static_cast<QFocusEvent*>(event)->reason()==Qt::MouseFocusReason && blocks(cell.table)){editing=nullptr;cell.table->setFocus(Qt::MouseFocusReason);return true;}
         select(cell,static_cast<QFocusEvent*>(event)->reason());return true;
     }
     case QEvent::MouseButtonPress: case QEvent::MouseButtonRelease: {
         if(inside(widget))return false;
         const auto cell=fieldOf(widget);
-        if(!cell.field){if(event->type()==QEvent::MouseButtonPress)makeCurrent(onCell(widget));return false;}
-        if(event->type()==QEvent::MouseButtonPress)select(cell,Qt::MouseFocusReason);
+        const auto* mouse=static_cast<QMouseEvent*>(event);
+        const bool pressed=event->type()==QEvent::MouseButtonPress,left=mouse->button()==Qt::LeftButton;
+        if(!pressed)drag.down=false;
+        if(!cell.field) {
+            auto* table=widget->parentWidget()?qobject_cast<QTableView*>(widget->parentWidget()):nullptr;
+            if(pressed && left && table && widget==table->viewport() && blocks(table))press(table,nullptr,table->indexAt(mouse->position().toPoint()),mouse->modifiers());
+            else if(pressed)makeCurrent(onCell(widget));
+            return false;
+        }
+        if(!pressed)return true;
+        if(!left || !blocks(cell.table)){select(cell,Qt::MouseFocusReason);return true;}
+        editing=nullptr;press(cell.table,cell.field,cell.index,mouse->modifiers());cell.table->setFocus(Qt::MouseFocusReason);
         return true;
     }
     case QEvent::MouseMove: {
@@ -119,8 +172,14 @@ bool CellFields::eventFilter(QObject* object,QEvent* event) {
         // view's own pixels beside a field (a grid line, the cell's edge) made that field current. Over a cell with a
         // field the view has nothing else to do on a move without a button, so the move stops here.
         const auto* move=static_cast<QMouseEvent*>(event);
-        if(move->buttons()!=Qt::NoButton)return false;
         auto* table=widget->parentWidget()?qobject_cast<QTableView*>(widget->parentWidget()):nullptr;
+        if(drag.table && drag.down && (move->buttons()&Qt::LeftButton)) {
+            const bool field=drag.field && (widget==drag.field || drag.field->isAncestorOf(widget));
+            const auto at=field||widget==drag.table->viewport()?widget->mapTo(drag.table->viewport(),move->position().toPoint()):QPoint(-1,-1);
+            if(!field && (widget!=drag.table->viewport() || !fieldOf(drag.table->indexWidget(drag.table->indexAt(at))).field))return false;
+            dragTo(at);return true;
+        }
+        if(move->buttons()!=Qt::NoButton)return false;
         if(!table || widget!=table->viewport())return false;
         return fieldOf(table->indexWidget(table->indexAt(move->position().toPoint()))).field!=nullptr;
     }

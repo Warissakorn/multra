@@ -12,6 +12,5 @@ public:
     void refresh();
     void edit(const std::string& id);
     void commitTool(SectionLine start, SectionLine end); // one History step, then the new row selected
-    std::string selected() const;
 };
 }

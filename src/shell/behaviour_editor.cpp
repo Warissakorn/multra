@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "row_table.hpp"
 #include "behaviour_editor.hpp"
 #include "dialog_fit.hpp"
 #include "field_memory.hpp"
@@ -180,7 +181,7 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         const int at = std::clamp(cc1Curve->currentRow(), 0, std::max(0, last - 1)), next = std::min(at + 1, last);
         addPoint(at + 1, (cell(at, 0) + cell(next, 0)) / 2, (cell(at, 1) + cell(next, 1)) / 2); cc1Curve->setCurrentCell(at + 1, 0);
     });
-    QObject::connect(cc1Remove, &QPushButton::clicked, &dialog, [cc1Curve] { if (cc1Curve->currentRow() >= 0) cc1Curve->removeRow(cc1Curve->currentRow()); });
+    removeRowsOn(cc1Remove, cc1Curve);
     const bool curved = b.w99 && !b.w99->cc1Curve.empty();
     if (curved) for (const auto& point : b.w99->cc1Curve) addPoint(cc1Curve->rowCount(), point.value, point.share * 100);
     QLineEdit* cc1Edit = nullptr;
@@ -345,7 +346,7 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
                         const auto tail = issue.path.substr(std::string("behaviour.").size());
                         error->setText(outOfRange + " · " + q(tail));
                         const auto open = tail.find('[');
-                        if (open != std::string::npos) cc1Curve->selectRow(std::stoi(tail.substr(open + 1)));
+                        if (open != std::string::npos) selectOneRow(cc1Curve, std::stoi(tail.substr(open + 1)));
                         return;
                     }
             }

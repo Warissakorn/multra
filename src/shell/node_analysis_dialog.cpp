@@ -1,4 +1,6 @@
 #include "node_analysis_dialog.hpp"
+#include "row_table.hpp"
+#include "table_grid.hpp"
 #include "../project/latest_schema.hpp"
 #include "dialog_fit.hpp"
 #include "node_analysis_fill_dialog.hpp"
@@ -35,7 +37,6 @@ std::optional<double> value(QLineEdit* field) {
 }
 QTableWidget* table(QWidget* parent,const char* name,const QStringList& labels) {
     auto* t=new QTableWidget(0,labels.size(),parent);t->setObjectName(name);t->setHorizontalHeaderLabels(labels);
-    t->setSelectionBehavior(QAbstractItemView::SelectRows);t->setSelectionMode(QAbstractItemView::SingleSelection);
     t->setEditTriggers(QAbstractItemView::NoEditTriggers);return t;
 }
 struct TurnRow {std::string in,out;std::optional<std::size_t> original;QLineEdit *volume{},*heavy{};bool known{},removed{};};
@@ -149,8 +150,9 @@ std::optional<NodeAnalysis> editNodeAnalysis(QWidget* parent,const ProjectDocume
     };
     for(auto* f:{phf,period,saturation,saturationSource})connectField(f);
     QObject::connect(cbd,&QCheckBox::toggled,&dialog,[&]{validate();});
-    QObject::connect(removeTurn,&QPushButton::clicked,&dialog,[&]{const int i=turns->currentRow();if(i<0)return;auto& r=ts.at(i);r.volume->clear();r.heavy->clear();r.removed=!r.known;if(r.removed)turns->hideRow(i);validate();});
-    QObject::connect(removeApproach,&QPushButton::clicked,&dialog,[&]{const int i=approaches->currentRow();if(i<0)return;auto& r=as.at(i);r.original.reset();r.grade->clear();r.parking->clear();r.buses->clear();r.removed=!r.known;if(r.removed)approaches->hideRow(i);validate();});
+    followRows(turns,{},{removeTurn});followRows(approaches,{},{removeApproach});
+    QObject::connect(removeTurn,&QPushButton::clicked,&dialog,[&]{for(const int i:selectedTableRows(turns)){auto& r=ts.at(i);r.volume->clear();r.heavy->clear();r.removed=!r.known;if(r.removed)turns->hideRow(i);}validate();});
+    QObject::connect(removeApproach,&QPushButton::clicked,&dialog,[&]{for(const int i:selectedTableRows(approaches)){auto& r=as.at(i);r.original.reset();r.grade->clear();r.parking->clear();r.buses->clear();r.removed=!r.known;if(r.removed)approaches->hideRow(i);}validate();});
     QObject::connect(fill,&QPushButton::clicked,&dialog,[&]{
         try {
             auto draft=source;auto& n=draft.network.nodes[static_cast<std::size_t>(at-source.network.nodes.begin())];const auto staged=read();

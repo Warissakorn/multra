@@ -13,33 +13,23 @@
 // D698: the Routing decisions tab, moved off EditorWindow (editor_demand.cpp; the dialog was
 // editor_decision.cpp) behind ObjectTabContext. Its behaviour is unchanged.
 namespace multra {
-DecisionsPanel::DecisionsPanel(QWidget* parent, ObjectTabContext context, std::function<void(const std::string&)> remove)
+DecisionsPanel::DecisionsPanel(QWidget* parent, ObjectTabContext context, std::function<void(const std::vector<std::string>&)> remove)
     : ObjectTabPanel(parent, std::move(context)), remove_(std::move(remove)) {
     followCanvasClear(); // as before: a cleared canvas selection clears the decision row
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 3, this); tab_.table->setObjectName("editorDecisionTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorDecisionTable", 3));
     bar->addAction(action("editorAddDecision", [this] { edit({}); }));
-    bar->addAction(action("editorEditDecision", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteDecision", [this] { const auto id = selected(); if (!id.empty()) remove_(id); }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { edit(selected()); });
+    bar->addAction(editAction("editorEditDecision", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteAction("editorDeleteDecision", [this](const auto& ids) { remove_(ids); }));
 }
 void DecisionsPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorDecisionName"), text("editorDecisionRoutes")});
 }
-std::string DecisionsPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void DecisionsPanel::refresh() {
     const QSignalBlocker block(tab_.table);
-    const auto keep = selected();
+    const auto keep = selectedIds();
     tab_.table->setRowCount(0);
     if (const auto& definition = context_.document().definition) {
         const auto& def = *definition;
@@ -64,7 +54,8 @@ void DecisionsPanel::refresh() {
             }
         }
     }
-    selectRow(keep);
+    selectRowIds(tab_.table, keep);
     fitTableColumns(tab_.table);
+    updateRowActions();
 }
 }

@@ -2,6 +2,7 @@
 #include "object_tab_panel.hpp"
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace multra {
 // D698 (EDITOR_WORKFLOW, M2.4): the Routing decisions object tab -- its table (id, name, and the flows
@@ -10,14 +11,13 @@ namespace multra {
 // is the window's confirmed delete, shared by every demand tab (`remove`).
 class DecisionsPanel final : public ObjectTabPanel {
 public:
-    DecisionsPanel(QWidget* parent, ObjectTabContext, std::function<void(const std::string& id)> remove);
+    DecisionsPanel(QWidget* parent, ObjectTabContext, std::function<void(const std::vector<std::string>& ids)> remove);
     void translate();
     // Rebuilds the rows, keeping the selected decision's row.
     void refresh();
     // The dialog: a new decision when `id` is empty. Its decision is selected and shown when committed.
     void edit(const std::string& id);
-    std::string selected() const;
 private:
-    std::function<void(const std::string&)> remove_;
+    std::function<void(const std::vector<std::string>&)> remove_;
 };
 }

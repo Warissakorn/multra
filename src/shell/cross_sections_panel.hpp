@@ -15,7 +15,6 @@ public:
     void translate();
     void refresh();
     void edit(const std::string& id);
-    std::string selected() const;
 private:
     std::function<std::vector<CrossSection>()> rows_;
 };

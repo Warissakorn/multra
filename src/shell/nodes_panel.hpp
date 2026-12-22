@@ -31,7 +31,6 @@ public:
     NodesPanel(QWidget* parent, ObjectTabContext, NodesHooks);
     void translate();
     void refresh();
-    std::string selected() const;
     std::string commitTool(std::vector<Point> polygon); // the new Node's id; empty when refused
 private:
     void rename();

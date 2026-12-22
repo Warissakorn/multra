@@ -1,4 +1,5 @@
 #include "table_layout.hpp"
+#include "row_table.hpp"
 #include "editor_interaction.hpp"
 #include "zones_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -28,18 +29,6 @@
 // row to the Link selected on the canvas, and every edit and delete goes through History too.
 namespace multra {
 namespace {
-QTableWidget* zoneTable(QWidget* parent, int columns, const char* name) {
-    auto* t = new QTableWidget(0, columns, parent); t->setObjectName(name);
-    t->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    t->setSelectionBehavior(QAbstractItemView::SelectRows);
-    t->setSelectionMode(QAbstractItemView::SingleSelection);
-    t->horizontalHeader()->setStretchLastSection(true); t->verticalHeader()->hide();
-    return t;
-}
-std::string rowId(const QTableWidget* t) {
-    const auto* cell = t ? t->item(t->currentRow(), 0) : nullptr;
-    return cell && !t->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 std::vector<Choice> streetSegmentChoices(const ProjectDocument& d) {
     std::vector<Choice> choices;
     for (const auto& r : d.network.streetSegments) if (r.links.empty())
@@ -55,17 +44,15 @@ ZonesPanel::ZonesPanel(QWidget* parent, ObjectTabContext context, ZonesHooks hoo
     const auto column = [&](QToolBar*& bar, QTableWidget*& table, int columns, const char* name, int stretch) {
         auto* layout = new QVBoxLayout; layout->setSpacing(editorDesign::space1);
         bar = new QToolBar(body); layout->addWidget(bar);
-        table = zoneTable(body, columns, name); layout->addWidget(table);
+        table = makeRowTable(body, name, columns); layout->addWidget(table);
         row->addLayout(layout, stretch);
     };
     QToolBar *bar{}, *connectorBar{};
     column(bar, tab_.table, 5, "editorZoneTable", 3);
     column(connectorBar, connectorTable_, 3, "editorZoneConnectorTable", 2);
-    bar->addAction(action("editorEditZone", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteZone", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteZone", [&](auto& d) { deleteZone(d, id); }); // refused while a matrix or lot names it
-    }));
+    followTable(tab_.table);
+    bar->addAction(editAction("editorEditZone", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteZone", [](auto& d, const auto& id) { deleteZone(d, id); })); // refused while a matrix or lot names it
     bar->addAction(action("editorEditLot", [this] { const auto id = selected(); if (!id.empty()) hooks_.editLot(id); })); // M8.6b
     bar->addAction(action("editorAddOriginConnector", [this] { addConnector(true); }));
     bar->addAction(action("editorAddDestinationConnector", [this] { addConnector(false); }));
@@ -78,14 +65,12 @@ ZonesPanel::ZonesPanel(QWidget* parent, ObjectTabContext context, ZonesHooks hoo
     connectorBar->addAction(action("editorEditZoneConnector", [this] {
         const auto id = selectedConnector(); if (!id.empty()) editConnector(id); }));
     connectorBar->addAction(action("editorDeleteZoneConnector", [this] {
-        const auto id = selectedConnector(); if (id.empty()) return;
-        context_.execute("editorDeleteZoneConnector", [&](auto& d) { deleteZoneConnector(d, id); });
+        const auto ids = selectedRowIds(connectorTable_); if (ids.empty()) return;
+        context_.execute("editorDeleteZoneConnector", [&](auto& d) { for (const auto& id : ids) deleteZoneConnector(d, id); });
     }));
-    const auto open = [this] { const auto id = selected(); if (!id.empty()) edit(id); };
-    openRowOn(tab_.table, this, open); // D587: double-click or Enter, once
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
-    connect(connectorTable_, &QTableWidget::cellDoubleClicked, this, [this](int, int) {
-        const auto id = selectedConnector(); if (!id.empty()) editConnector(id); });
+    openRowOn(connectorTable_, this, [this] { actions_.at("editorEditZoneConnector")->trigger(); });
+    deleteRowOn(connectorTable_, actions_.at("editorDeleteZoneConnector"));
     connect(connectorTable_, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void ZonesPanel::translate() {
@@ -94,12 +79,11 @@ void ZonesPanel::translate() {
     connectorTable_->setHorizontalHeaderLabels({text("editorZoneDirection"), text("editorZoneConnectorTarget"), text("editorZoneConnectorShare")});
     tab_.invalidate();
 }
-std::string ZonesPanel::selected() const { return rowId(tab_.table); }
-std::string ZonesPanel::selectedConnector() const { return rowId(connectorTable_); }
+std::string ZonesPanel::selectedConnector() const { return selectedRowId(connectorTable_); }
 void ZonesPanel::refresh() {
     const auto& d = context_.document();
     const auto& layer = d.zones;
-    const auto keep = selected();
+    const auto keep = selectedIds();
     const auto linkName = [&](const std::string& id) {
         for (const auto& l : d.network.links) if (l.id == id && !l.name.empty()) return QString::fromStdString(l.name);
         return QString::fromStdString(id);
@@ -120,14 +104,14 @@ void ZonesPanel::refresh() {
                 if (col == 0 || col == 2 || col == 4) editorDesign::setNumericText(cell, col != 0);
                 tab_.table->setItem(r, col, cell);
             }
-            if (z.id == keep) tab_.table->selectRow(r);
         }
+        selectRowIds(tab_.table, keep);
         fitTableColumns(tab_.table);
     }
     // The connector table follows the selected zone.
     const auto zone = selected();
     if (changed || zone != connectorsOf_) {
-        const auto keepConnector = selectedConnector();
+        const auto keepConnectors = selectedRowIds(connectorTable_);
         const QSignalBlocker block(connectorTable_);
         connectorTable_->setRowCount(0);
         for (const auto& c : layer.zoneConnectors) {
@@ -146,22 +130,23 @@ void ZonesPanel::refresh() {
                 if (col == 2) editorDesign::setNumericText(cell, true);
                 connectorTable_->setItem(r, col, cell);
             }
-            if (c.id == keepConnector) connectorTable_->selectRow(r);
         }
+        selectRowIds(connectorTable_, keepConnectors);
         fitTableColumns(connectorTable_);
         connectorsOf_ = zone;
     }
     tab_.revision = context_.revision();
+    updateRowActions();
     const bool chosen = !zone.empty();
-    for (const auto* key : {"editorEditZone", "editorDeleteZone", "editorEditLot"}) actions_.at(key)->setEnabled(chosen);
+    actions_.at("editorEditLot")->setEnabled(chosen);
     // A connector needs the zone row and exactly one Link selected on the canvas.
     const auto& selection = context_.selection();
     const bool link = selection.size() == 1 && std::any_of(d.network.links.begin(), d.network.links.end(),
                                                           [&](const auto& l) { return l.id == selection.front(); });
     for (const auto* key : {"editorAddOriginConnector", "editorAddDestinationConnector"}) actions_.at(key)->setEnabled(chosen && link);
     actions_.at("editorAddStreetSegmentZoneConnector")->setEnabled(chosen && !streetSegmentChoices(d).empty());
-    const bool connector = !selectedConnector().empty();
-    for (const auto* key : {"editorEditZoneConnector", "editorDeleteZoneConnector"}) actions_.at(key)->setEnabled(connector);
+    actions_.at("editorEditZoneConnector")->setEnabled(!selectedConnector().empty());
+    actions_.at("editorDeleteZoneConnector")->setEnabled(!selectedRowIds(connectorTable_).empty());
 }
 void ZonesPanel::addConnector(bool origin) {
     const auto zone = selected();
@@ -186,8 +171,7 @@ void ZonesPanel::edit(const std::string& id) {
     // M10.2 G2 (TRIP_GENERATION §6.2, D471): the zone's attributes, read by trip generation only.
     auto* attributes = new QTableWidget(0, 2, &dialog); attributes->setObjectName("editorZoneAttributes");
     attributes->setHorizontalHeaderLabels({text("editorColumnName"), text("editorZoneAttributeValue")});
-    attributes->horizontalHeader()->setStretchLastSection(true); attributes->verticalHeader()->hide();
-    attributes->setSelectionBehavior(QAbstractItemView::SelectRows); attributes->setMinimumHeight(160);
+    attributes->horizontalHeader()->setStretchLastSection(true); attributes->verticalHeader()->hide(); attributes->setMinimumHeight(160);
     const auto addRow = [attributes](const QString& key, const QString& value) {
         const int r = attributes->rowCount(); attributes->insertRow(r);
         attributes->setItem(r, 0, new QTableWidgetItem(key)); attributes->setItem(r, 1, new QTableWidgetItem(value));
@@ -199,8 +183,8 @@ void ZonesPanel::edit(const std::string& id) {
     auto* removeAttribute = new QPushButton(text("editorZoneAttributeRemove"), &dialog); removeAttribute->setObjectName("editorZoneAttributeRemove");
     attributeButtons->addWidget(addAttribute); attributeButtons->addWidget(removeAttribute); attributeButtons->addStretch();
     form->addRow(attributeButtons);
-    connect(addAttribute, &QPushButton::clicked, &dialog, [&] { addRow({}, "0"); attributes->selectRow(attributes->rowCount() - 1); });
-    connect(removeAttribute, &QPushButton::clicked, &dialog, [&] { if (attributes->currentRow() >= 0) attributes->removeRow(attributes->currentRow()); });
+    connect(addAttribute, &QPushButton::clicked, &dialog, [&] { addRow({}, "0"); selectOneRow(attributes, attributes->rowCount() - 1); });
+    removeRowsOn(removeAttribute, attributes);
     auto* attributeError = new QLabel(&dialog); attributeError->setObjectName("editorZoneAttributeError"); reserveMessageLines(attributeError); // D708
 
     form->addRow(attributeError);
@@ -216,8 +200,8 @@ void ZonesPanel::edit(const std::string& id) {
             const auto key = attributes->item(r, 0) ? attributes->item(r, 0)->text().trimmed() : QString();
             bool ok = false;
             const double value = attributes->item(r, 1) ? attributes->item(r, 1)->text().trimmed().toDouble(&ok) : 0;
-            if (key.isEmpty() || !ok || !std::isfinite(value)) { attributeError->setText(text("ZONE_ATTRIBUTE_INVALID")); attributes->selectRow(r); return; }
-            if (!edited.emplace(key.toStdString(), value).second) { attributeError->setText(text("editorZoneAttributeDuplicate")); attributes->selectRow(r); return; }
+            if (key.isEmpty() || !ok || !std::isfinite(value)) { attributeError->setText(text("ZONE_ATTRIBUTE_INVALID")); selectOneRow(attributes, r); return; }
+            if (!edited.emplace(key.toStdString(), value).second) { attributeError->setText(text("editorZoneAttributeDuplicate")); selectOneRow(attributes, r); return; }
         }
         dialog.accept();
     });
@@ -256,8 +240,7 @@ bool ZonesPanel::commitTool(std::vector<Point> polygon) {
     std::string id;
     if (!context_.execute("editorZoneTool", [&](auto& d) { id = putZone(d, {"", "", std::move(polygon), {}}); })) return false;
     context_.show(this);
-    for (int r = 0; r < tab_.table->rowCount(); ++r)
-        if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == id) tab_.table->selectRow(r);
+    selectRow(id);
     return true;
 }
 }

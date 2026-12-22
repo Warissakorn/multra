@@ -42,24 +42,13 @@ SpeedAreasPanel::SpeedAreasPanel(QWidget* parent, ObjectTabContext context) : Ob
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 4, body); tab_.table->setObjectName("editorReducedSpeedAreaTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorReducedSpeedAreaTable", 4));
     bar->addAction(action("editorAddReducedSpeedArea", [this] {
         const auto& selection = context_.selection();
         if (selection.size() == 1 && findLink(context_.document().network, selection.front())) edit({}, selection.front());
     }));
-    bar->addAction(action("editorEditReducedSpeedArea", [this] {
-        const auto id = selected(); if (!id.empty()) edit(id, {}); }));
-    bar->addAction(action("editorDeleteReducedSpeedArea", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteReducedSpeedArea", [&](auto& d) { deleteReducedSpeedArea(d, id); });
-    }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) {
-        const auto id = selected(); if (!id.empty()) edit(id, {}); });
+    bar->addAction(editAction("editorEditReducedSpeedArea", [this](const auto& id) { edit(id, {}); }));
+    bar->addAction(deleteEach("editorDeleteReducedSpeedArea", [](auto& d, const auto& id) { deleteReducedSpeedArea(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void SpeedAreasPanel::translate() {
@@ -67,15 +56,11 @@ void SpeedAreasPanel::translate() {
                                                 text("editorReducedSpeedAreaPlace"), text("editorSpeedDecisionSpeeds")});
     tab_.invalidate();
 }
-std::string SpeedAreasPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void SpeedAreasPanel::refresh() {
     const auto& d = context_.document();
     static const std::vector<ReducedSpeedAreaSpec> none;
     const auto& areas = d.definition ? d.definition->reducedSpeedAreas : none;
-    const auto keep = selected();
+    const auto keep = selectedIds();
     if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(areas.size())) {
         tab_.revision = context_.revision();
         const QSignalBlocker block(tab_.table);
@@ -97,14 +82,13 @@ void SpeedAreasPanel::refresh() {
                 if (col == 0 || col >= 2) editorDesign::setNumericText(cell, col >= 2);
                 tab_.table->setItem(r, col, cell);
             }
-            if (a.id == keep) tab_.table->selectRow(r);
         }
+        selectRowIds(tab_.table, keep);
         fitTableColumns(tab_.table);
     }
     const auto& selection = context_.selection();
     actions_.at("editorAddReducedSpeedArea")->setEnabled(selection.size() == 1 && findLink(d.network, selection.front()));
-    const bool chosen = !selected().empty();
-    for (const auto* key : {"editorEditReducedSpeedArea", "editorDeleteReducedSpeedArea"}) actions_.at(key)->setEnabled(chosen);
+    updateRowActions();
 }
 void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
     const auto& document = context_.document();
@@ -197,7 +181,6 @@ void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
         return;
     context_.show(this);
     refresh();
-    for (int r = 0; r < tab_.table->rowCount(); ++r)
-        if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == made) tab_.table->selectRow(r);
+    selectRow(made);
 }
 }

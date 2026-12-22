@@ -33,18 +33,9 @@ SectionsPanel::SectionsPanel(QWidget* parent, ObjectTabContext context) : Object
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 5, body); tab_.table->setObjectName("editorSectionTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
-    bar->addAction(action("editorEditSection", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteSection", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteSection", [&](auto& d) { deleteTravelTimeSection(d, id); });
-    }));
-    openRowOn(tab_.table, this, [this] { const auto id = selected(); if (!id.empty()) edit(id); }); // D587: double-click or Enter, once
+    layout->addWidget(rowTable("editorSectionTable", 5));
+    bar->addAction(editAction("editorEditSection", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteSection", [](auto& d, const auto& id) { deleteTravelTimeSection(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void SectionsPanel::translate() {
@@ -52,13 +43,9 @@ void SectionsPanel::translate() {
                                               text("editorSectionStart"), text("editorSectionEnd")});
     tab_.invalidate();
 }
-std::string SectionsPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void SectionsPanel::refresh() {
     const auto& n = context_.document().network;
-    const auto keep = selected();
+    const auto keep = selectedIds();
     if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(n.travelTimeSections.size())) {
         tab_.revision = context_.revision();
         const QSignalBlocker block(tab_.table);
@@ -73,12 +60,11 @@ void SectionsPanel::refresh() {
                 if (col == 0 || col >= 3) editorDesign::setNumericText(cell, col >= 3);
                 tab_.table->setItem(r, col, cell);
             }
-            if (s.id == keep) tab_.table->selectRow(r);
         }
+        selectRowIds(tab_.table, keep);
         fitTableColumns(tab_.table);
     }
-    const bool chosen = !selected().empty();
-    for (const auto* key : {"editorEditSection", "editorDeleteSection"}) actions_.at(key)->setEnabled(chosen);
+    updateRowActions();
 }
 void SectionsPanel::edit(const std::string& id) {
     const auto& sections = context_.document().network.travelTimeSections;
@@ -112,7 +98,6 @@ void SectionsPanel::commitTool(SectionLine start, SectionLine end) {
     std::string id;
     if (!context_.execute("editorSectionTool", [&](auto& d) { id = putTravelTimeSection(d, {"", "", start, end}); })) return;
     context_.show(this);
-    for (int r = 0; r < tab_.table->rowCount(); ++r)
-        if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == id) tab_.table->selectRow(r);
+    selectRow(id);
 }
 }

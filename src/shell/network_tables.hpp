@@ -26,8 +26,6 @@ public:
     void refresh(bool modelChanged);
     void invalidate() { revision_ = UINT64_MAX; } // another document: rebuild on the next refresh
     bool syncing() const { return syncing_; }
-    // The id of the selected Signal heads row, or empty.
-    std::string selectedHead() const;
 private:
     ObjectTabContext context_;
     std::function<void(const std::vector<std::string>&)> select_;

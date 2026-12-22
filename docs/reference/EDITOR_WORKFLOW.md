@@ -286,11 +286,11 @@ The ten-digit unsigned seed has a 104 px field. Initial object columns fit their
 normal table scrolling/tooltips. Demand-period columns fit the numeric editor's minimum width.
 
 Every table reads like a spreadsheet (D490): every cell line is drawn, rows do not alternate, a
-row header numbers rows from 1 and its corner selects all, and the current cell is framed. Where
-several things may be selected, a click or drag selects cells, not rows, and a row header or
-column header click selects that row or column; a row with any selected cell counts as selected,
-so a cell block in an object table selects its rows' objects. A list that picks one object at a
-time keeps selecting its row. **Ctrl+C** in a focused table copies the selection as Excel's
+row header numbers rows from 1 and its corner selects all, and the current cell is framed. In every
+table (D849) a click or drag selects cells, not rows, over cells that hold fields too; **Shift** and
+**Ctrl** extend the selection, and a row header or column header click selects that row or column.
+A row with any selected cell counts as selected, so a cell block in an object table selects its
+rows' objects. **Ctrl+C** in a focused table copies the selection as Excel's
 tab-separated text: one cell copies its value alone; a larger selection copies its bounding block
 with the column headers first, unselected cells empty, hidden rows and columns left out, and row
 labels first when the table names its rows. A cell holding a tab, line break or quote is quoted.
@@ -304,6 +304,13 @@ replaces the value). **Enter** keeps the value and **Esc** restores it, both bac
 Tab moves the selection without opening a field. **Alt+Down** or **F4** alone opens a list cell's list (D780); a list you can
 also type in is edited as text (D778). A selected cell has one frame: the block outline where the table selects
 blocks, else the current-cell frame (D776).
+
+What a selection acts on is the same in every table (D849, `row_table`). An action on one object (Edit, Up,
+Down, Export) needs exactly one selected row; **Delete** and **Remove** act on every selected row, an object
+table's Delete as one Undo step; each is dimmed while it has nothing to act on. In a table of objects a
+double click or **Enter** opens the row and the **Delete** key deletes, asking first where the button asks;
+rows added, edited or deleted elsewhere keep the rest selected. In a table whose cells are edited, rows go
+by its Remove button, and the row that takes their place is selected.
 
 Compactness (D490): a fitted column is never narrower than its header in the header's own font
 (English headers are tracked capitals). The Objects group picker keeps its current language's

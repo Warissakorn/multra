@@ -30,8 +30,6 @@ public:
     void translate();
     void refresh();
     void edit(const std::string& id);
-    std::string selected() const;
-    std::vector<std::string> selectedRows() const; // table order (D490)
     std::vector<std::string> selectedLinks() const; // the Links selected on the canvas
     std::vector<Link> preview(const std::vector<Point>& centreline) const; // D433
     bool commitTool(std::vector<Point> centreline, int level);

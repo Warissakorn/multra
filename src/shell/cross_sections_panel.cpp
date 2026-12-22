@@ -31,21 +31,11 @@ CrossSectionsPanel::CrossSectionsPanel(QWidget* parent, ObjectTabContext context
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 8, body); tab_.table->setObjectName("editorCrossSectionTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorCrossSectionTable", 8));
+    rowsEditable_ = [this] { return ownsCrossSections(context_.document()); };
     bar->addAction(action("editorAddCrossSection", [this] { edit({}); }));
-    bar->addAction(action("editorEditCrossSection", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteCrossSection", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteCrossSection", [&](auto& d) { deleteCrossSection(d, id); });
-    }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) {
-        const auto id = selected(); if (!id.empty() && ownsCrossSections(context_.document())) edit(id);
-    });
+    bar->addAction(editAction("editorEditCrossSection", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteCrossSection", [](auto& d, const auto& id) { deleteCrossSection(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void CrossSectionsPanel::translate() {
@@ -53,14 +43,10 @@ void CrossSectionsPanel::translate() {
         text("editorStreetSegmentLanes"), text("editorStreetSegmentLaneWidth"), text("editorStreetSegmentMedian"), text("editorLinkType"), text("editorLinkTypeSource")});
     tab_.invalidate();
 }
-std::string CrossSectionsPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void CrossSectionsPanel::refresh() {
     if (tab_.revision != context_.revision()) {
         const auto rows = rows_();
-        const auto keep = selected();
+        const auto keep = selectedIds();
         const QSignalBlocker block(tab_.table);
         tab_.table->setRowCount(static_cast<int>(rows.size()));
         for (int r = 0; r < tab_.table->rowCount(); ++r) {
@@ -74,13 +60,12 @@ void CrossSectionsPanel::refresh() {
                 if (col >= 2 && col <= 5) editorDesign::setNumericText(cell, true);
                 tab_.table->setItem(r, col, cell);
             }
-            if (s.id == keep) tab_.table->selectRow(r);
         }
+        selectRowIds(tab_.table, keep);
         fitTableColumns(tab_.table);
         tab_.revision = context_.revision();
     }
-    const bool chosen = !selected().empty() && ownsCrossSections(context_.document());
-    for (const auto* key : {"editorEditCrossSection", "editorDeleteCrossSection"}) actions_.at(key)->setEnabled(chosen);
+    updateRowActions();
 }
 void CrossSectionsPanel::edit(const std::string& id) {
     const auto& d = context_.document();
@@ -154,8 +139,7 @@ void CrossSectionsPanel::edit(const std::string& id) {
     std::string created;
     if (context_.execute(id.empty() ? "editorAddCrossSection" : "editorEditCrossSection", [&](auto& doc) { created = putCrossSection(doc, value, installed); })) {
         context_.show(this);
-        for (int r = 0; r < tab_.table->rowCount(); ++r)
-            if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == created) tab_.table->selectRow(r);
+        selectRow(created);
     }
 }
 }

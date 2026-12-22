@@ -20,24 +20,14 @@
 // M8.6b (D162, docs/reference/ZONES_AND_PARKING.md §9): the OD matrices tab, its own panel since D521.
 namespace multra {
 OdPanel::OdPanel(QWidget* parent, ObjectTabContext context, OdChoices choices)
-    : QWidget(parent), context_(std::move(context)), choices_(std::move(choices)) {
+    : ObjectTabPanel(parent, std::move(context)), choices_(std::move(choices)) {
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 5, body); tab_.table->setObjectName("editorOdTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
-    bar->addAction(add_ = context_.action("editorAddOdMatrix", [this] { edit({}); }));
-    bar->addAction(edit_ = context_.action("editorEditOdMatrix", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(delete_ = context_.action("editorDeleteOdMatrix", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteOdMatrix", [&](auto& d) { deleteOdMatrix(d, id); });
-    }));
-    const auto open = [this] { const auto id = selected(); if (!id.empty()) edit(id); };
-    openRowOn(tab_.table, this, open); // D587
+    layout->addWidget(rowTable("editorOdTable", 5));
+    bar->addAction(action("editorAddOdMatrix", [this] { edit({}); }));
+    bar->addAction(editAction("editorEditOdMatrix", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteOdMatrix", [](auto& d, const auto& id) { deleteOdMatrix(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void OdPanel::translate() {
@@ -46,13 +36,9 @@ void OdPanel::translate() {
                                          text("editorZoneTable"), text("editorOdTotal")});
     tab_.invalidate();
 }
-std::string OdPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void OdPanel::refresh() {
     const auto& layer = context_.document().zones;
-    const auto keep = selected();
+    const auto keep = selectedIds();
     if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(layer.odMatrices.size())) {
         tab_.revision = context_.revision();
         const QSignalBlocker block(tab_.table);
@@ -76,13 +62,12 @@ void OdPanel::refresh() {
                 if (col != 2) editorDesign::setNumericText(cell, col >= 3);
                 tab_.table->setItem(r, col, cell);
             }
-            if (m.id == keep) tab_.table->selectRow(r);
         }
+        selectRowIds(tab_.table, keep);
         fitTableColumns(tab_.table);
     }
-    add_->setEnabled(!layer.zones.empty());
-    const bool chosen = !selected().empty();
-    edit_->setEnabled(chosen); delete_->setEnabled(chosen);
+    actions_.at("editorAddOdMatrix")->setEnabled(!layer.zones.empty());
+    updateRowActions();
 }
 void OdPanel::edit(const std::string& id) {
     const auto& text = context_.text;
@@ -111,8 +96,7 @@ void OdPanel::edit(const std::string& id) {
             ownModesWhenNamed(doc, installed); // S1.2 (D269): one step with the matrix
         })) {
         context_.show(this);
-        for (int r = 0; r < tab_.table->rowCount(); ++r)
-            if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == created) tab_.table->selectRow(r);
+        selectRow(created);
     }
 }
 }

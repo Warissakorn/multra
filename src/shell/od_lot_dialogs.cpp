@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "row_table.hpp"
 #include "table_layout.hpp"
 #include "od_lot_dialogs.hpp"
 #include "editor_interaction.hpp"
@@ -175,7 +176,7 @@ std::optional<std::optional<ParkingLot>> editParkingLot(QWidget* parent, const s
         const double last = dwell->rowCount() ? qobject_cast<QDoubleSpinBox*>(dwell->cellWidget(dwell->rowCount() - 1, 0))->value() : 0;
         append(last + 10, 1);
     });
-    QObject::connect(remove, &QPushButton::clicked, &dialog, [&] { if (dwell->currentRow() >= 0) dwell->removeRow(dwell->currentRow()); });
+    removeRowsOn(remove, dwell);
     body->setEnabled(enabled->isChecked());
     QObject::connect(enabled, &QCheckBox::toggled, body, &QWidget::setEnabled);
     std::optional<std::optional<ParkingLot>> result;

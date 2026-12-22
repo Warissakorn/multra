@@ -1,4 +1,5 @@
 #include "../src/shell/editor_window.hpp"
+#include "../src/shell/row_table.hpp"
 #include "ui_test_storage.hpp"
 #include "../tools/t_junction_network.hpp"
 #include "../src/model/network/right_of_way.hpp"
@@ -148,7 +149,7 @@ int main(int argc, char** argv) {
         int row = -1;
         for (int r = 0; r < table->rowCount(); ++r) if (table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == passive.key) row = r;
         require(row >= 0, "The passive crossing has no row");
-        table->setFocus(); table->selectRow(row); QApplication::processEvents();
+        table->setFocus(); selectOneRow(table,row); QApplication::processEvents();
         require(!w.findChild<QAction*>("editorDeleteConflict")->isEnabled(), "Delete is enabled on an automatic row");
         QTest::keyClick(table, Qt::Key_P); QApplication::processEvents();
         require(network().rightOfWay.conflictAreas.size() == 1 && network().rightOfWay.conflictAreas.front().kind == ConflictKind::crossing,
@@ -192,7 +193,7 @@ int main(int argc, char** argv) {
             pairIds.insert(item->data(3).toString());groupIds.insert(item->data(1).toString());
         }
         require(pairIds.size()==9 && groupIds.size()==1,"Separate outlines did not share one selectable control group");
-        table->setFocus();table->selectRow(0);QApplication::processEvents();
+        table->setFocus();selectOneRow(table,0);QApplication::processEvents();
         const auto beforeMulti=w.history().revision();
         QTest::keyClick(table,Qt::Key_P);QApplication::processEvents();
         require(network().rightOfWay.conflictAreas.size()==9 && table->rowCount()==1,"P did not author all nine pairs");
@@ -306,7 +307,7 @@ int main(int argc, char** argv) {
                 painted|=band && band->path().contains(QPointF(probe.x,probe.y));
             }
             require(painted && c->automaticAt(probe)==groups.front().key,"P3-P4 Link continuation display/picking disagree");
-            table->selectRow(0);QApplication::processEvents();
+            selectOneRow(table,0);QApplication::processEvents();
             require(act(w,"editorCyclePriority")->isEnabled(),"Mixed site priority action is disabled");
             act(w,"editorCyclePriority")->trigger();QApplication::processEvents();
             const auto branches=std::count_if(automatic.begin(),automatic.end(),[](const auto& a){return a.kind==ConflictKind::branching;});

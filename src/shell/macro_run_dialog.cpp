@@ -1,4 +1,5 @@
 #include "macro_run_dialog.hpp"
+#include "row_table.hpp"
 #include "table_grid.hpp"
 #include "dialog_fit.hpp"
 #include "editor_interaction.hpp"
@@ -44,8 +45,6 @@ std::optional<std::vector<MacroRunDefinition>> editMacroRunDefinitions(QWidget* 
     layout->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
     auto* table = new QTableWidget(0, 4, &dialog); table->setObjectName("editorMacroRunDefinitionsTable");
     table->setHorizontalHeaderLabels({text("editorName"), text("editorMacroPeriod"), text("editorMacroRunGap"), text("editorMacroRunCap")});
-    table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    table->setSelectionMode(QAbstractItemView::ExtendedSelection);
     table->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     table->horizontalHeader()->setStretchLastSection(true);
     table->setMinimumSize(560, 220); layout->addWidget(table, 1);
@@ -63,7 +62,7 @@ std::optional<std::vector<MacroRunDefinition>> editMacroRunDefinitions(QWidget* 
         table->setCellWidget(row, 2, gap);
         auto* cap = new QSpinBox(table); cap->setRange(1, 100000); cap->setValue(r.settings.maxIterations);
         table->setCellWidget(row, 3, cap);
-        table->selectRow(row);
+        selectOneRow(table, row);
     };
     for (const auto& r : d.macroRuns) add(r);
     auto* row = new QHBoxLayout;
@@ -73,10 +72,7 @@ std::optional<std::vector<MacroRunDefinition>> editMacroRunDefinitions(QWidget* 
     QObject::connect(addButton, &QPushButton::clicked, &dialog, [&] {
         add({"", text("editorMacroRunNew").arg(table->rowCount() + 1).toStdString(), available.empty() ? "" : available.front(), macroSettingsOf(d)});
     });
-    QObject::connect(removeButton, &QPushButton::clicked, &dialog, [&] {
-        const auto selected = selectedTableRows(table); // a row with any selected cell (D490)
-        for (auto row = selected.rbegin(); row != selected.rend(); ++row) table->removeRow(*row);
-    });
+    removeRowsOn(removeButton, table);
     auto* error = new QLabel(&dialog); error->setObjectName("editorMacroRunDefinitionError"); reserveMessageLines(error); layout->addWidget(error);
     auto* footer = buttons(dialog, text); layout->addWidget(footer);
     std::vector<MacroRunDefinition> result;

@@ -26,36 +26,26 @@ RoutesPanel::RoutesPanel(QWidget* parent, ObjectTabContext context, RoutesPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    tab_.table = new QTableWidget(0, 3, this); tab_.table->setObjectName("editorRouteTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::SingleSelection);
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorRouteTable", 3));
     bar->addAction(action("editorAddRoute", [this] { edit({}); }));
-    bar->addAction(action("editorEditRoute", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteRoute", [this] { const auto id = selected(); if (!id.empty()) hooks_.remove(id); }));
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { edit(selected()); });
+    bar->addAction(editAction("editorEditRoute", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteAction("editorDeleteRoute", [this](const auto& ids) { hooks_.remove(ids); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] {
-        const auto id = selected();
+        const auto ids = selectedIds();
         std::vector<std::string> canvas;
         const auto& document = context_.document();
         if (document.definition)
-            for (const auto& r : document.definition->routes) if (r.id == id)
+            for (const auto& r : document.definition->routes) if (std::find(ids.begin(), ids.end(), r.id) != ids.end())
                 for (const auto& s : r.segmentIds) { auto found = selectableFor(document.network, s); if (!found.empty()) canvas.push_back(found); }
-        hooks_.rowChanged(canvas, !id.empty());
+        hooks_.rowChanged(canvas, !ids.empty());
     });
 }
 void RoutesPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorRouteSegments"), text("editorColumnLength")});
 }
-std::string RoutesPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
 void RoutesPanel::refresh() {
     const QSignalBlocker block(tab_.table);
-    const auto keep = selected();
+    const auto keep = selectedIds();
     tab_.table->setRowCount(0);
     const auto& document = context_.document();
     if (document.definition) {
@@ -78,8 +68,9 @@ void RoutesPanel::refresh() {
             }
         }
     }
-    selectRow(keep);
+    selectRowIds(tab_.table, keep);
     fitTableColumns(tab_.table);
+    updateRowActions();
 }
 void RoutesPanel::edit(const std::string& id) {
     Route value{id, {}};

@@ -44,7 +44,7 @@ void setPeriodField(ProjectDocument& d, const std::string& id, const std::functi
     auto value = *found; change(value); putStudyPeriod(d, value);
 }
 QTime clockTime(double seconds) { return QTime(0, 0).addSecs(static_cast<int>(std::floor(seconds)) % 86400); }
-StudyPeriodsPanel::StudyPeriodsPanel(QWidget* parent, ObjectTabContext context) : QWidget(parent), context_(std::move(context)) {
+StudyPeriodsPanel::StudyPeriodsPanel(QWidget* parent, ObjectTabContext context) : ObjectTabPanel(parent, std::move(context)) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
@@ -62,25 +62,16 @@ StudyPeriodsPanel::StudyPeriodsPanel(QWidget* parent, ObjectTabContext context) 
           [](ProjectDocument& d, const std::string& id, const QString& v) { const auto s = clockSeconds(v); setPeriodField(d, id, [&](auto& p) { p.end = s; }); },
           "editorEditPeriod"}}}),
         "editorPeriodTable");
-    layout->addWidget(table_);
-    bar->addAction(context_.action("editorAddPeriod", [this] { edit({}); }));
-    bar->addAction(edit_ = context_.action("editorEditPeriod", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(delete_ = context_.action("editorDeletePeriod", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeletePeriod", [&](auto& d) { deleteStudyPeriod(d, id); });
-    }));
-    // D525: a double-click on an editable cell edits it in place; elsewhere it opens the dialog.
-    connect(table_->table(), &QTableWidget::cellDoubleClicked, this, [this](int, int column) {
-        if (table_->editable(column)) return;
-        const auto id = selected(); if (!id.empty()) edit(id); });
+    layout->addWidget(table_); followTable(table_->table());
+    bar->addAction(action("editorAddPeriod", [this] { edit({}); }));
+    bar->addAction(editAction("editorEditPeriod", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeletePeriod", [](auto& d, const auto& id) { deleteStudyPeriod(d, id); }));
     connect(table_->table(), &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void StudyPeriodsPanel::translate() { table_->translate(); }
-std::string StudyPeriodsPanel::selected() const { return table_->selected(); }
 void StudyPeriodsPanel::refresh() {
     table_->refresh();
-    const bool chosen = !selected().empty();
-    edit_->setEnabled(chosen); delete_->setEnabled(chosen);
+    updateRowActions();
 }
 void StudyPeriodsPanel::edit(const std::string& id) {
     const auto& text = context_.text;

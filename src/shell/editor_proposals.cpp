@@ -1,4 +1,5 @@
 #include "table_layout.hpp"
+#include "row_table.hpp"
 #include "editor_interaction.hpp"
 #include "macro_panel.hpp"
 #include "meso_panel.hpp"
@@ -45,17 +46,13 @@ void EditorWindow::showNodes() { showObjectPage(objectPage("editorNodeTable")); 
 void EditorWindow::buildNodeProposals(QVBoxLayout* layout) {
     nodeProposalNote_ = new ReflowLabel(layout->parentWidget()); setReflowPolicy(nodeProposalNote_, QSizePolicy::Ignored); nodeProposalNote_->setObjectName("editorNodeProposalNote");
     nodeProposalNote_->setWordWrap(true); layout->addWidget(nodeProposalNote_);
-    nodeProposalTable_ = new QTableWidget(0, 4, layout->parentWidget()); nodeProposalTable_->setObjectName("editorNodeProposalTable");
-    nodeProposalTable_->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    nodeProposalTable_->setSelectionBehavior(QAbstractItemView::SelectRows);
-    nodeProposalTable_->setSelectionMode(QAbstractItemView::SingleSelection);
-    nodeProposalTable_->horizontalHeader()->setStretchLastSection(true); nodeProposalTable_->verticalHeader()->hide();
+    nodeProposalTable_ = makeRowTable(layout->parentWidget(), "editorNodeProposalTable", 4);
     // A second table under the Nodes shares their space; it must not make the dock ask for more (object-groups-ui).
     nodeProposalTable_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Ignored);
     layout->addWidget(nodeProposalTable_);
     connect(nodeProposalTable_, &QTableWidget::itemSelectionChanged, this, [this] {
-        const auto* cell = nodeProposalTable_->item(nodeProposalTable_->currentRow(), 1);
-        if (!cell || nodeProposalTable_->selectedItems().isEmpty()) return;
+        const auto* cell = nodeProposalTable_->item(selectedRow(nodeProposalTable_), 1);
+        if (!cell) return;
         const auto id = cell->data(Qt::UserRole).toString();
         if (id.isEmpty()) { statusBar()->showMessage(text("editorProposalHint").arg(cell->data(Qt::UserRole + 1).toString()), 8000); return; }
         nodes_->selectRow(id.toStdString());

@@ -50,15 +50,10 @@ StreetSegmentsPanel::StreetSegmentsPanel(QWidget* parent, ObjectTabContext conte
     auto* bar = new QToolBar(body); layout->addWidget(bar);
     template_ = new QComboBox(body); template_->setObjectName("editorStreetSegmentTemplate");
     template_->setSizeAdjustPolicy(QComboBox::AdjustToContents); bar->addWidget(template_);
-    tab_.table = new QTableWidget(0, 6, body); tab_.table->setObjectName("editorStreetSegmentTable");
-    tab_.table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    tab_.table->setSelectionBehavior(QAbstractItemView::SelectRows);
-    tab_.table->setSelectionMode(QAbstractItemView::ExtendedSelection); // S3.4: Assign template takes several
-    tab_.table->horizontalHeader()->setStretchLastSection(true); tab_.table->verticalHeader()->hide();
-    layout->addWidget(tab_.table);
+    layout->addWidget(rowTable("editorStreetSegmentTable", 6));
     // Every selected row in table order, one Undo step; one refusal leaves the whole Command unapplied (D385).
     bar->addAction(action("editorApplyTemplate", [this] {
-        const auto ids = selectedRows(); if (ids.empty()) return;
+        const auto ids = selectedIds(); if (ids.empty()) return;
         const auto installed = hooks_.crossSectionRows();
         context_.execute("editorApplyTemplate", [&](auto& d) { for (const auto& id : ids) applyTemplate(d, id, installed); });
     }));
@@ -68,13 +63,12 @@ StreetSegmentsPanel::StreetSegmentsPanel(QWidget* parent, ObjectTabContext conte
         std::string id;
         if (context_.execute("editorJoinOppositeLinks", [&](auto& d) { id = joinOppositeLinks(d, links[0], links[1]); })) {
             context_.show(this);
-            for (int r = 0; r < tab_.table->rowCount(); ++r)
-                if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == id) tab_.table->selectRow(r);
+            selectRow(id);
         }
     }));
     // The combo's template on every selected row, without generating a Link; "(no template)" clears it.
     bar->addAction(action("editorAssignTemplate", [this] {
-        const auto ids = selectedRows(); if (ids.empty()) return;
+        const auto ids = selectedIds(); if (ids.empty()) return;
         const auto installed = hooks_.crossSectionRows();
         context_.execute("editorAssignTemplate", [&](auto& d) { assignTemplate(d, ids, chosenTemplate(d, installed), installed); });
     }));
@@ -94,14 +88,10 @@ StreetSegmentsPanel::StreetSegmentsPanel(QWidget* parent, ObjectTabContext conte
             context_.executeGenerated("editorJunctionCrossSection",[&](auto& x){changeJunctionCrossSections(x,{*changed},catalogs);});
         }catch(const std::exception& e){context_.showError(e);}
     }));
-    bar->addAction(action("editorEditStreetSegment", [this] { const auto id = selected(); if (!id.empty()) edit(id); }));
-    bar->addAction(action("editorDeleteStreetSegment", [this] {
-        const auto id = selected(); if (id.empty()) return;
-        context_.execute("editorDeleteStreetSegment", [&](auto& d) { deleteStreetSegment(d, id); });
-    }));
+    bar->addAction(editAction("editorEditStreetSegment", [this](const auto& id) { edit(id); }));
+    bar->addAction(deleteEach("editorDeleteStreetSegment", [](auto& d, const auto& id) { deleteStreetSegment(d, id); }));
     // D433: the Links the chosen template would generate along the centreline being drawn.
     connect(template_, &QComboBox::currentIndexChanged, this, [this] { hooks_.redraw(); });
-    connect(tab_.table, &QTableWidget::cellDoubleClicked, this, [this](int, int) { const auto id = selected(); if (!id.empty()) edit(id); });
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void StreetSegmentsPanel::translate() {
@@ -110,17 +100,6 @@ void StreetSegmentsPanel::translate() {
     actions_.at("editorJoinOppositeLinks")->setToolTip(text("editorJoinOppositeLinksHelp"));
     template_->setToolTip(text("editorStreetSegmentTemplateHelp")); template_->setAccessibleName(text("editorStreetSegmentTemplateHelp"));
     tab_.invalidate();
-}
-std::string StreetSegmentsPanel::selected() const {
-    const auto* cell = tab_.table->item(tab_.table->currentRow(), 0);
-    return cell && !tab_.table->selectedItems().isEmpty() ? cell->data(Qt::UserRole).toString().toStdString() : std::string{};
-}
-std::vector<std::string> StreetSegmentsPanel::selectedRows() const {
-    std::vector<std::string> ids;
-    // Table order, not click order; a row counts when any of its cells is selected (D490).
-    for (const int row : selectedTableRows(tab_.table))
-        ids.push_back(tab_.table->item(row, 0)->data(Qt::UserRole).toString().toStdString());
-    return ids;
 }
 std::vector<std::string> StreetSegmentsPanel::selectedLinks() const {
     std::vector<std::string> links;
@@ -133,7 +112,7 @@ void StreetSegmentsPanel::refresh() {
     const auto& roads = context_.document().network.streetSegments;
     const auto sections = hooks_.crossSectionRows();
     if (tab_.revision != context_.revision()) {
-        const auto keep = selected();
+        const auto keep = selectedIds();
         {
             // The template the tool draws with: kept by id across a refresh, "(none)" when it went.
             const auto chosen = template_->currentData().toString();
@@ -171,8 +150,8 @@ void StreetSegmentsPanel::refresh() {
                 if (col == 0 || col == 4) editorDesign::setNumericText(cell, col != 0);
                 tab_.table->setItem(r, col, cell);
             }
-            if (road.id == keep) tab_.table->selectRow(r);
         }
+        selectRowIds(tab_.table, keep);
         fitTableColumns(tab_.table);
         tab_.revision = context_.revision();
     }
@@ -180,8 +159,9 @@ void StreetSegmentsPanel::refresh() {
     const auto road = std::find_if(roads.begin(), roads.end(), [&](const auto& x) { return x.id == id; });
     hooks_.highlight(road == roads.end() ? std::string{} : id,
                                 road != roads.end() && streetSegmentStatus(*road, sections) == StreetSegmentStatus::detached);
-    for (const auto* key : {"editorEditStreetSegment", "editorDeleteStreetSegment","editorJunctionCrossSection"}) actions_.at(key)->setEnabled(road != roads.end());
-    for (const auto* key : {"editorApplyTemplate", "editorAssignTemplate"}) actions_.at(key)->setEnabled(!selectedRows().empty());
+    updateRowActions();
+    actions_.at("editorJunctionCrossSection")->setEnabled(road != roads.end());
+    for (const auto* key : {"editorApplyTemplate", "editorAssignTemplate"}) actions_.at(key)->setEnabled(!selectedIds().empty());
     actions_.at("editorJoinOppositeLinks")->setEnabled(selectedLinks().size() == 2);
 }
 void StreetSegmentsPanel::edit(const std::string& id) {
@@ -272,8 +252,7 @@ bool StreetSegmentsPanel::commitTool(std::vector<Point> centreline, int level) {
             if (section) applyTemplate(d, id, installed);
         })) return false;
     context_.show(this);
-    for (int r = 0; r < tab_.table->rowCount(); ++r)
-        if (tab_.table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == id) tab_.table->selectRow(r);
+    selectRow(id);
     return true;
 }
 }
