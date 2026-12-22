@@ -8,6 +8,7 @@
 #include "lateral.hpp"
 #include "join_anticipation.hpp"
 #include "rule_lookback.hpp"
+#include "signal_actuation.hpp"
 #include <cstdint>
 
 namespace multra {
@@ -92,6 +93,10 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     }
     index.programOfHead.reserve(scenario.signalHeads.size());
     for (const auto& head : scenario.signalHeads) {
+        if (std::none_of(scenario.signalPrograms.begin(), scenario.signalPrograms.end(), [&](const auto& p) { return p.id == head.programId; })) {
+            index.programOfHead.push_back(SIZE_MAX); // an actuated phase, indexed below
+            continue;
+        }
         const auto& program = detail::byId(scenario.signalPrograms, head.programId);
         index.programOfHead.push_back(static_cast<std::size_t>(&program - scenario.signalPrograms.data()));
     }
@@ -177,6 +182,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     index.w99Cc1Curve = std::any_of(scenario.behaviours.begin(), scenario.behaviours.end(),
                                     [](const auto& b) { return b.w99 && !b.w99->cc1Curve.empty(); });
     indexLaneChanges(scenario, index);
+    indexActuation(scenario, index); // SIGNAL_ACTUATION §3 (M4.1): after the feeders, which carry a rear too
     indexRouteDecisions(scenario, index); // D824
     if (!scenario.parkingLots.empty()) { // M8.4a: which lot each gate route ends at
         index.lotOfRoute.assign(scenario.routes.size(), SIZE_MAX);

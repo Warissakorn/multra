@@ -1,0 +1,28 @@
+#pragma once
+#include "tick.hpp"
+#include "types.hpp"
+#include <vector>
+
+// The actuated controller's rules (docs/reference/SIGNAL_ACTUATION.md §3-§4). Every function is free
+// of cost and effect in a scenario without an actuated controller.
+namespace multra {
+std::vector<ValidationIssue> actuationIssues(const Scenario&);
+void indexActuation(const Scenario&, ScenarioIndex&);
+// The first phase green, every other red, at tick 0.
+ActuatedState startActuated(const ActuatedController&);
+// One controller at the end of tick `tick`: `present[p]` is whether a vehicle was in a zone of phase p
+// at any moment of that tick. Changes the state to the colours the next tick runs under.
+void advanceActuated(const ActuatedController&, double timeStep, const std::vector<char>& present,
+                     std::uint64_t tick, ActuatedState&);
+// Every controller: presence from this tick's swept moves, then advanceActuated.
+void advanceControllers(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
+                        const std::vector<VehicleRefs>&, const std::vector<detail::Move>&,
+                        std::uint64_t tick, std::vector<ActuatedState>&);
+SignalColor phaseColor(const ActuatedState&, std::size_t phase);
+// A head's colour during the tick that starts at `time`, when `actuated` is the state at that time.
+SignalColor headColor(const Scenario&, const ScenarioIndex&, const std::vector<ActuatedState>& actuated,
+                      std::size_t head, double time);
+// Seconds since the head turned red, for red running; infinite when it was red before the run.
+double headRedElapsed(const Scenario&, const ScenarioIndex&, const std::vector<ActuatedState>& actuated,
+                      std::size_t head, std::uint64_t tick, double time);
+}

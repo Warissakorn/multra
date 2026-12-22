@@ -36,7 +36,7 @@ bool sameShape(const Scenario& a, const Scenario& b) {
                [&](const auto& x, const auto& y) {
                    return reactionTicks(x.perception, a.timeStep) == reactionTicks(y.perception, b.timeStep);
                }) &&
-           sameIds(a.signalPrograms, b.signalPrograms) && a.priorityRules == b.priorityRules &&
+           sameIds(a.signalPrograms, b.signalPrograms) && a.actuatedControllers == b.actuatedControllers && a.detectors == b.detectors && a.priorityRules == b.priorityRules &&
            a.conflictZones == b.conflictZones && a.laneChanges == b.laneChanges && a.routeTies == b.routeTies &&
            a.routeDeadEnds == b.routeDeadEnds && a.routeDecisions == b.routeDecisions &&
            a.segmentBehaviours == b.segmentBehaviours && a.parkingLots == b.parkingLots &&

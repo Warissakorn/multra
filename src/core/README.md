@@ -18,10 +18,11 @@ and then the step is unchanged to the bit.
 | File | Holds | Contract |
 |---|---|---|
 | `types.hpp` | The runtime contract: `Scenario`, `SimState`, `Vehicle`, `SimEvent`, behaviours (`effectiveBehaviour` by front segment), `upcomingArrivals` | [SIMULATION](../../docs/reference/SIMULATION.md) |
+| `state_types.hpp` | The run's state, included by `types.hpp`: `SimState`, `Vehicle`, input and lot states (D853) | [SIMULATION](../../docs/reference/SIMULATION.md) |
 | `branching_types.hpp` | `BranchingSpan` (compiled red-red branching: two Connector segments and the area's reach on each) and its index row `BranchSibling` | [M3_CONTRACT](../../docs/reference/M3_CONTRACT.md) branching (D623) |
 | `event_types.hpp` | `SignalColor` and the run's events, the `SimEvent` alternatives | [SIMULATION](../../docs/reference/SIMULATION.md) |
 | `random_streams.hpp` | The `randomStreams` switch, stream keys, per-object seeding and the hashed routing draw | [INPUT_STREAMS](../../docs/reference/INPUT_STREAMS.md) |
-| `simulation.*` | Public API: `createSimulation`, `stepSimulation`, `runSimulation`, `totalTicks`, `canonicalScenario`; `retuneSimulation` and `placeVehicle` (in `retune.cpp`, for the Behaviour Lab only); `signalColorAt` (in `signals.cpp`). `demand.cpp` draws arrivals | [SIMULATION](../../docs/reference/SIMULATION.md), [BEHAVIOUR_LAB §1](../../docs/reference/BEHAVIOUR_LAB.md) |
+| `simulation.*` | Public API: `createSimulation`, `stepSimulation`, `runSimulation`, `totalTicks`, `canonicalScenario`; `retuneSimulation` and `placeVehicle` (in `retune.cpp`, for the Behaviour Lab only); `signalColorAt` (in `signals.cpp`) and `headColorNow`, a head's colour under either control. `demand.cpp` draws arrivals | [SIMULATION](../../docs/reference/SIMULATION.md), [BEHAVIOUR_LAB §1](../../docs/reference/BEHAVIOUR_LAB.md) |
 | `validate.*` | `validateScenario`, `assertValidScenario`, `onTimeGrid` | [SIMULATION](../../docs/reference/SIMULATION.md) |
 | `tick.hpp` | The tick's phases that `stepSimulation` calls: `insertArrivals` (`insertion.cpp`, source insertion, D108) and `publishMoves` (`publish.cpp`, phase 3: events and survivors), with `Move` and `Reaction` (D495) | [SIMULATION](../../docs/reference/SIMULATION.md) |
 | `detail.hpp` | splitmix64's finaliser and the canonical id order shared by create and retune | [SIMULATION](../../docs/reference/SIMULATION.md) |
@@ -39,6 +40,8 @@ and then the step is unchanged to the bit.
 | `conflicts.*` | Crossing admission: zones by route distance, right of way, Stop and give-way service, commitment; `tickCap` and `relievedCap` (in `caps.cpp`) | [M3_CONTRACT §4](../../docs/reference/M3_CONTRACT.md), [COMMITMENT](../../docs/reference/COMMITMENT.md), [MERGE_CLAMPS](../../docs/reference/MERGE_CLAMPS.md), [STOP_DWELL](../../docs/reference/STOP_DWELL.md) |
 | `line_stop.hpp` | `lineStopAcceleration` and `applyLineStop`: with `clampRules.lineRest` the nearest holding line has its own law, and W74/W99 brake with D258's floor (D652); the prototype eases into a line's stop by `idmLineAcceleration` (D665); `setBackHead` aims the law a behaviour's `lineSetback` short of a signal head (D670) | [LINE_STOP](../../docs/reference/LINE_STOP.md) |
 | `line_state_types.hpp` | Per-vehicle state at a line kept between ticks: `StopService`, the `RedRelease` pairs | [M3_CONTRACT §5](../../docs/reference/M3_CONTRACT.md), [RED_RUNNING §3](../../docs/reference/RED_RUNNING.md) |
+| `signal_actuation_types.hpp` | `Detector`, `ActuatedPhase`, `ActuatedController` and the controller's state between ticks | [SIGNAL_ACTUATION §2](../../docs/reference/SIGNAL_ACTUATION.md) |
+| `signal_actuation.*` | Actuated control: validation, detector zones by route, `advanceActuated` (one controller, one tick), `headColor` for programs and phases alike | [SIGNAL_ACTUATION §3–§4](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `red_running.*` | The red-runner draw, `redElapsed`, `letThrough` | [RED_RUNNING](../../docs/reference/RED_RUNNING.md) |
 | `start_up.*` | Acceleration limit by speed (`maxAccelerationAt`) and temporary lack of attention (`inattentive`) | [START_UP](../../docs/reference/START_UP.md) |
 | `diffusion.*` | A vehicle held `diffusionTime` at its stub's dead end leaves the run with a `DiffusedEvent` (`applyDiffusion`, `diffusionIssues`) | [DIFFUSION](../../docs/reference/DIFFUSION.md) |

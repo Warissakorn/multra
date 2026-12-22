@@ -16,8 +16,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
   run `python3 tools/check_no_pch.py build/desktop` (about 9 min).
 - **Books:** the owner's five copies and their page rules are in [BOOKS](reference/BOOKS.md). Attach them with
   `add_repo`, and cite only what you have read.
-- **`src/core/` files stay at 500 lines or fewer.** Split `types.hpp` with the first engine slice that edits
-  `Vehicle` or `SimState`, and measure the rebuild before and after (see the archived NEXT).
+- **`src/core/` files stay at 500 lines or fewer.** The run's state is `state_types.hpp` since D853; `types.hpp`
+  still includes it, so every core user rebuilds on either.
 - **M0 is closed** (D369). A change that moves `multra-cli 42` reopens it.
 - **Shipped projects (D337, D492):** their purposes and builders are in [their README](../data/projects/README.md).
   A test that needs `four-leg-signalised` without its cool-down clears it with
@@ -44,6 +44,15 @@ B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #17
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
 - A session prepares the build and records the owner's words. Linux tests close none of these (rule 3).
+
+## Signals (M4.1, the current milestone)
+
+- **Slice A1 is in (D853, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)):** detectors and single-ring actuated
+  control, in the engine only. No file format and no editor, so no project can use it yet.
+- **Next: slice A2,** the authored objects, schema step, commands, compile and CLI. It waits on the owner's three
+  choices in §9 (a detector on one lane; actuated as a choice on the Signal Controller; locked calls on). A2 also
+  settles every reader of a fixed green (§8).
+- The M4 gate needs a real timing sheet from the owner (B4 too).
 
 ## Editor and tests
 
@@ -116,7 +125,7 @@ B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #17
 ## Levels (Macro → Meso → Micro, D378)
 
 - **M9, M10 and M12 are closed** (D719, D787, D785); each keeps the not-yet-validated marker.
-  M11.5 waits on its S1 slice. The contracts are linked from the archived NEXT.
+  M11.5 is in, placed decisions too (D550–D551). The contracts are linked from the archived NEXT.
 - **Meso (M11):** the gate needs the benchmark, which waits on the owner's copy of Boyles et al. 2025 (D315).
   Priority at a Node waits on Brilon and Wu (2001).
 - **Macro:** B21 (Sheffi Fig. 5.1). Whether the Furness target and cap become a setting is still open from D1.

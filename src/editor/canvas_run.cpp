@@ -89,10 +89,11 @@ void EditorCanvas::drawRunItems() {
         const auto it=runStyles_.find(segment);
         return style(it==runStyles_.end()?std::string{}:it->second);
     };
-    for(const auto& h:runFrame_.scenario->signalHeads)for(const auto& p:runFrame_.scenario->signalPrograms)if(p.id==h.programId) {
+    for(std::size_t slot=0;slot<runFrame_.scenario->signalHeads.size();++slot) {
+        const auto& h=runFrame_.scenario->signalHeads[slot];
         const auto found=runHeadBars_.find(h.id);
         if(found==runHeadBars_.end() || !levelVisible(found->second.level))continue;
-        const auto color=signalColorAt(p,runFrame_.time);
+        const auto color=headColorNow(runFrame_,slot);
         const auto& bar=found->second;
         // D199/D435: the lit lamp's position carries the state as well as its hue.
         auto* item=new SignalHeadItem(bar,

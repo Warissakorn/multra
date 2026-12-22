@@ -20,6 +20,7 @@
 #include "speed_area.hpp"
 #include "speed_gain.hpp"
 #include "red_running.hpp"
+#include "signal_actuation.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -428,7 +429,8 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         const auto p = "signalHeads[" + std::to_string(i) + "]";
         const auto segment = segments.find(head.segmentId);
         if (segment == segments.end()) add("UNKNOWN_SEGMENT", p + ".segmentId");
-        if (!programs.contains(head.programId)) add("UNKNOWN_SIGNAL_PROGRAM", p + ".programId");
+        if (!programs.contains(head.programId) && std::none_of(s.actuatedControllers.begin(), s.actuatedControllers.end(), [&](const auto& c) {
+                return std::any_of(c.phases.begin(), c.phases.end(), [&](const auto& phase) { return phase.id == head.programId; }); })) add("UNKNOWN_SIGNAL_PROGRAM", p + ".programId");
         number(head.position, p + ".position", true);
         if (segment != segments.end() && head.position > segment->second->length) add("INVALID_POSITION", p + ".position");
     }
@@ -463,6 +465,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     validateParkingLots(s, issues); // M8.4a
     for (auto& issue : lateralScenarioIssues(s)) issues.push_back(std::move(issue)); // M3.7, D187
     for (auto& issue : speedDecisionIssues(s)) issues.push_back(std::move(issue)); // B-6, D223
+    for (auto& issue : actuationIssues(s)) issues.push_back(std::move(issue)); // M4.1
     for (auto& issue : speedAreaIssues(s)) issues.push_back(std::move(issue)); // B-6 §7, D225
     return issues;
 }

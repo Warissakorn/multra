@@ -16,6 +16,7 @@
 #include "start_up.hpp"
 #include "perception.hpp"
 #include "red_running.hpp"
+#include "signal_actuation.hpp"
 #include "routing.hpp"
 #include "routes.hpp"
 #include "speed_control.hpp"
@@ -45,6 +46,7 @@ Scenario canonicalScenario(Scenario scenario) {
     sort(scenario.routes); sort(scenario.vehicleTypes); sort(scenario.behaviours);
     sort(scenario.inputs); sort(scenario.signalPrograms); sort(scenario.signalHeads);
     sort(scenario.conflictZones); sort(scenario.parkingLots);
+    sort(scenario.actuatedControllers); sort(scenario.detectors); // phases keep their order: it is the sequence
     for (auto& b : scenario.behaviours) b.stopFloor = scenario.clampRules.standingStopFloor && b.amberDeceleration; // LINE_APPROACH §7 (D258)
     for (auto& b : scenario.behaviours) b.lineRest = scenario.clampRules.lineRest && (b.amberDeceleration || b.w74 || b.w99); // LINE_STOP §5 (D652)
     std::sort(scenario.laneChanges.begin(), scenario.laneChanges.end(), [](const auto& a, const auto& b) {
@@ -73,9 +75,10 @@ SimState createSimulation(const Scenario& scenario, std::uint32_t seed, SeedStar
     if (state.randomState == 0) state.randomState = 0x6d2b79f5U; // xorshift32 never leaves zero
     detail::initializeInputs(state);
     initializeLots(state); // M8.4a: no draw without a lot
-    for (const auto& head : state.scenario->signalHeads)
-        state.events.emplace_back(SignalEvent{0, head.id,
-            signalColorAt(detail::byId(state.scenario->signalPrograms, head.programId), 0)});
+    for (const auto& controller : state.scenario->actuatedControllers) state.actuated.push_back(startActuated(controller));
+    for (std::size_t h = 0; h < state.scenario->signalHeads.size(); ++h)
+        state.events.emplace_back(SignalEvent{0, state.scenario->signalHeads[h].id,
+            headColor(*state.scenario, *state.index, state.actuated, h, 0)});
     return state;
 }
 SimState stepSimulation(const SimState& state) {
@@ -97,6 +100,8 @@ SimState stepSimulation(SimState&& state, double dt) {
     // hold one entry per scenario input must say so here rather than index past the end later.
     if (state.inputs.size() != state.scenario->inputs.size())
         throw std::invalid_argument("state.inputs must be parallel to scenario.inputs");
+    if (state.actuated.size() != state.scenario->actuatedControllers.size())
+        throw std::invalid_argument("state.actuated must be parallel to scenario.actuatedControllers");
     if (state.tick >= totalTicks(*state.scenario)) return std::move(state);
     const auto& scenario = *state.scenario;
     const bool speedAreas = !scenario.reducedSpeedAreas.empty(); // B-6 §7 (D225): read once, not per vehicle
@@ -188,7 +193,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     std::vector<SignalColor> headColors;
     headColors.reserve(scenario.signalHeads.size());
     for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h)
-        headColors.push_back(signalColorAt(scenario.signalPrograms[index.programOfHead[h]], startTime));
+        headColors.push_back(headColor(scenario, index, next.actuated, h, startTime));
     // Conflict zones (M3.2.3a), read from the same snapshot. Empty -- and free -- without one.
     const auto zones = summarizeZones(scenario, index, vehicles, refs, spans);
     // Stop service (M3.2.5), from the same snapshot and only when some zone is a Stop.
@@ -239,7 +244,7 @@ SimState stepSimulation(SimState&& state, double dt) {
             if (gap < -1e-9) continue;
             const auto colour = headColors[routeHead.headIndex];
             if (colour == SignalColor::green) continue;
-            if (colour == SignalColor::red && !ran.empty() && letThrough(behaviour, type, next.seed, vehicle, scenario.signalPrograms[index.programOfHead[routeHead.headIndex]], startTime, gap, routeHead.headIndex, next.redReleases)) {
+            if (colour == SignalColor::red && !ran.empty() && letThrough(behaviour, type, next.seed, vehicle, headRedElapsed(scenario, index, next.actuated, routeHead.headIndex, startTick, startTime), gap, routeHead.headIndex, next.redReleases)) {
                 released.push_back({vehicle.id, routeHead.headIndex}); if (gap < ran[v].gap) ran[v] = {gap, routeHead.headIndex}; continue; } // RED_RUNNING §3
             // M4.2 (D147, AMBER.md): with an amber deceleration, a driver who cannot stop before the
             // line at it goes on amber, and one who cannot stop at all (the type's maxDeceleration,
@@ -444,6 +449,8 @@ SimState stepSimulation(SimState&& state, double dt) {
             move.acceleration = -vehicles[cap.vehicle].speed / dt; move.clamped = true;
         }
     }
+    // SIGNAL_ACTUATION §3: from the moves as resolved, before publication consumes the vehicles.
+    if (!next.actuated.empty()) advanceControllers(scenario, index, vehicles, refs, moves, tick, next.actuated);
     // Phase 3: publish, in vehicle order, exactly the events one pass always emitted.
     detail::publishMoves(next, vehicles, index, refs, moves, decisions, ran, gateHeld, speedAreas, time, dt, events); // publish.cpp
     // LATERAL §7 (D189) and MOTORCYCLES §4 (D749): sideways moves after the longitudinal step, against the
@@ -451,7 +458,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     moveSideways(scenario, index, next.vehicles, startTick, time, dt, events, next.seed);
     // The tick's start colour is headColors[h] already; only the end colour is new.
     for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h) {
-        const auto color = signalColorAt(scenario.signalPrograms[index.programOfHead[h]], time);
+        const auto color = headColor(scenario, index, next.actuated, h, time);
         if (color != headColors[h]) events.emplace_back(SignalEvent{time, scenario.signalHeads[h].id, color});
     }
     next.tick = tick; next.time = time; next.redReleases = std::move(released); // read as last tick's until here (D246)
@@ -459,6 +466,14 @@ SimState stepSimulation(SimState&& state, double dt) {
     // Retain demand due in the last subinterval, even though it cannot enter this run.
     if (tick == totalTicks(scenario)) detail::generateArrivals(next);
     return next;
+}
+SignalColor headColorNow(const SimState& state, std::size_t head) {
+    if (!state.scenario) throw std::invalid_argument("Simulation must be initialized");
+    const auto& id = state.scenario->signalHeads.at(head).programId; // by id: a drawn frame need not carry an index
+    for (std::size_t c = 0; c < state.actuated.size(); ++c)
+        for (std::size_t p = 0; p < state.scenario->actuatedControllers[c].phases.size(); ++p)
+            if (state.scenario->actuatedControllers[c].phases[p].id == id) return phaseColor(state.actuated[c], p);
+    return signalColorAt(detail::byId(state.scenario->signalPrograms, id), state.time);
 }
 SimState runSimulation(const Scenario& scenario, std::uint32_t seed,
                        const EventSink& sink, bool includeMovementEvents, SeedStart start) {

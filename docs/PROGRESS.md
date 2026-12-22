@@ -5,6 +5,23 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
+## 2026-12-22 — M4.1 starts: detectors and actuated signal control in the engine (D853)
+
+- **Owner:** asked what to develop next. The session recommended M4.1 and the owner said "เริ่ม M4.1".
+- **Contract first:** [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md), one ring, with the terms from the owner's
+  HCM 7 copy. Where the HCM is silent the contract says so; NTCIP 1202 was not read.
+- **Slice A1, the engine:** detector zones on compiled segments, and phases with minimum and maximum green, passage
+  time, recall and locked calls. Rows ACT1–ACT15 were written failing first (13 of 15 on a stub).
+  - ACT8 found a real fault: with a recall from time 0 the first maximum ran one tick long.
+  - Two of four mutations survived at first; ACT4 and ACT6 each gained a case and now catch them.
+- **Not usable from a project yet:** no file format and no editor. Slice A2 waits on three choices
+  (SIGNAL_ACTUATION §9).
+- **`types.hpp` split** as NEXT asked of the first slice that edits `SimState`: the run's state is `state_types.hpp`
+  (498 → 385 lines). `types.hpp` includes it, so rebuild time is not improved and was not measured.
+- **Corrected:** NEXT and ROADMAP still listed M11.5's S1 as open. It and placed decisions are in since D550–D551
+  (MESO_ASSIGNMENT §9, §11); M11 waits only on its benchmark.
+- `ctest` 408/408 on Linux; shipped projects unchanged; +0.24 % step cost. [Evidence](evidence/signal-actuation.md).
+
 ## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D852)
 
 - **Owner:** asked for an outsider's review (`/scrutinize`) of the M6 evidence, then "แก้เลย".
@@ -465,36 +482,3 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   - NEXT went from 25,991 to about 5,900 characters.
   - Correction: only 12 images were unreferenced, not the 72 first stated. That count matched file names only,
     and most images are named by their folder.
-
-## 2026-11-27 — The development pipeline, an early sanitizer, and BA263's use-after-free (D678–D679)
-
-- **CI:** PR #232's `linux (sanitizer)` job failed on `linestop`. ASan found BA263 (D661) holding a reference into a
-  temporary scenario. The row now copies the vehicle type: under `build/sanitizer`, the failure reproduced before the
-  fix and the group passes 20/20 after it.
-- **Owner:** asked for the most suitable pipeline, then "ตามแนะนำ".
-- **Done** ([DEV_PIPELINE](plans/DEV_PIPELINE.md), D678):
-  - `native.yml` runs on every push to `claude/**`;
-  - a local sanitizer step joins the ladder;
-  - one package per sitting, at most five owner items a round, one pull request per topic.
-- **Contract only:** [UI_GEOMETRY](reference/UI_GEOMETRY.md), dialog geometry checked on Linux. Options U1–U3, with
-  U1 then U2 recommended; the owner chooses.
-- **Review, then "ตามแนะนำ" (D679):**
-  - the push trigger ran every job twice and cancelled Windows runs, so only `early (sanitizer)` (`early.yml`) now
-    runs on push;
-  - kept unticked values could carry a number into another project with the same behaviour id. They are now cleared
-    on open, on new and on recovery. A row checks this, and it fails without the fix;
-  - the `lineSetback` note now says the field's number is used only when ticked.
-  - verified on Linux only: `check` passes, `ctest` 378/378.
-- **Also asked:** whether the repository is bloated. Answered in chat with measurements, no change: docs are
-  16 MB of the 28 MB tracked, against 4.3 MB of source.
-
-## 2026-11-27 — The owner's Windows checks F8 and F12 pass on package #155
-
-- **Owner, on package #155** (`fca6669`, D676–D677): "F8 ผ่าน F12 d และ e ผ่านทั้งหมด".
-  - **F8:** the CC1 table, its muted look under *Fixed*, and cell editors on their cells.
-  - **F12 d:** an unticked value comes back when ticked again.
-  - **F12 e:** no `lineRest` box, a 1 m rest by default, 0 at the line, and the warning for a file saved with it off.
-  - **F12 a and c**, then: "F12 a และ c ผ่าน". The field and its default note fit, and 0.5 survives save and reopen
-    and leaves the file when unticked.
-- **Closed:** F8 and F12, removed from the [Windows sheet](plans/OWNER_SITTING_WINDOWS.md). F12 b, at a red, is
-  covered by e. Section F of the sheet is now empty.

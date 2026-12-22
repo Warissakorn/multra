@@ -118,6 +118,22 @@ Json checkpointJson(const SimState& state) {
         }
         result["lots"] = std::move(lots);
     }
+    // SIGNAL_ACTUATION §5: only with an actuated controller, so other checkpoints keep their bytes.
+    if (!state.actuated.empty()) {
+        static constexpr const char* intervals[] = {"green", "amber", "allRed"};
+        const auto ticks = [](const std::optional<std::uint64_t>& t) { return t ? Json(*t) : Json(nullptr); };
+        Json controllers = Json::array();
+        for (std::size_t i = 0; i < state.actuated.size(); ++i) {
+            const auto& a = state.actuated[i];
+            Json calls = Json::array(), redSince = Json::array();
+            for (const char call : a.calls) calls.push_back(call != 0);
+            for (const auto& since : a.redSince) redSince.push_back(ticks(since));
+            controllers.push_back({{"id", scenario.actuatedControllers[i].id}, {"phase", a.phase}, {"next", a.next},
+                {"interval", intervals[static_cast<int>(a.interval)]}, {"since", a.since}, {"lastPresence", a.lastPresence},
+                {"conflictSince", ticks(a.conflictSince)}, {"calls", calls}, {"redSince", redSince}});
+        }
+        result["actuated"] = std::move(controllers);
+    }
     return result;
 }
 Json summaryJson(const RunSummary& summary) {
