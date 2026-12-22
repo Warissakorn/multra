@@ -38,8 +38,8 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
-(2026-12-09); F14 on #165.
+On package #192: L1, I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
+(2026-12-09). J1, F13 and F14 closed by the owner on 2026-12-22.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
@@ -82,7 +82,7 @@ B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #17
   reach is now complete short of a run or a map; what is left is the owner's look (below).
 - **The owner's Windows look (D683, D706):** fields in tables now fill their cells, square, and a narrow column widens to
   its field (decision flows, OD grid, junction template roles, controller, parking lot). The Procedures dialog (Results →
-  Procedure → the procedures button) now scrolls on a short screen. Both are in package #159.
+  Procedure → the procedures button) now scrolls on a short screen. Both are in package #159. Closed 2026-12-22 (F13, F14).
 - **Owner on #159 (D762–D766):** Excel-style table fields (D765) and the panels of D764 (D766) are in package
   #160; #161 adds D767 (one pole per stop line). #162 adds D768–D770 (Properties flicker, tabs, Excel cell editing).
 - **Not chosen, ask first:** sorting by header click; cell selection in one-object lists (D490).

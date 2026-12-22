@@ -27,6 +27,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   grips; fixed time or actuated in the controller dialog; phase, timers and occupied zones during a run.
   - Minimum green and passage time stay blank until entered: the fixed plan does not say them.
 - **Slice A4, the outputs (D856).** Greens, gap-outs, max-outs, skips and green share per phase, by run and by seed.
+- **Windows package #192** passed on both systems and waits for the owner (L1 first). The owner closed three older
+  sheet items already passed or replaced: "ปิด J1 F13 F14 ได้เลย".
 - **`types.hpp` split** as NEXT asked of the first slice that edits `SimState`: the run's state is `state_types.hpp`
   (498 → 385 lines). `types.hpp` includes it, so rebuild time is not improved and was not measured.
 - **Corrected:** NEXT and ROADMAP still listed M11.5's S1 as open. It and placed decisions are in since D550–D551

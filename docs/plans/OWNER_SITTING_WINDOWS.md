@@ -151,16 +151,12 @@ Findings on #159 so far (2026-12-03): the wheel switched tabs, "แท็ปน�
 
 F7–F12 passed on 2026-11-26 and 2026-11-27 (words in [PROGRESS](../PROGRESS.md)).
 
-13. **Fields in tables** (listed 2026-11-27, D683; package #157). At 100, 150 and 200 %, open each table that holds a
-    field: a routing decision's flows, an OD matrix's grid, a junction template's roles, a signal controller and a
-    parking lot. Does every combo, field and spin box fill its cell's height, square with the grid, and does a narrow
-    column widen to show its field whole? Is any column now too wide, or a field you preferred at its old 24 px look?
-    *Owner:*
+13. **Fields in tables** (D683). Closed by the owner on 2026-12-22 ("ปิด J1 F13 F14 ได้เลย"): the Excel-style
+    table fields of D765 and D770 replaced this form, and their checks passed on #166 (all four "ผ่าน") and #168
+    ("ทดสอบ #168 ผ่านทั้งหมด").
 
-14. **The Procedures dialog** (listed 2026-11-30, D706; package #157). Open `macro-four-step`, then *Results →
-    Procedure →* the procedures button. At 150 and 200 % (a short screen): does the dialog scroll, with its buttons
-    always visible in the footer, and does the steps table no longer overlap the Feedback box? At 100 % on a wide
-    screen, does it show whole, as before? *Owner:*
+14. **The Procedures dialog** (D706). Closed by the owner on 2026-12-22 ("ปิด J1 F13 F14 ได้เลย"): passed on
+    #165, "หน้าต่าง Procedures (F14) ผ่าน".
 
 15. **Paste from Excel** (listed 2026-12-22, D852; package #192). With real Excel: copy an OD matrix with its zone
     names and paste it into the grid of an OD matrix; copy a speed curve of more points than the dialog has and paste it on
@@ -202,21 +198,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 ## J — Panels moved out of the window (D685–D701)
 
-1. **Properties and the object tabs on Windows** (listed 2026-11-29, D692–D701; package #157). The code behind them
-   moved, and nothing is meant to look or act differently from #155. At 100 and 150 %, in Thai and English, open
-   `four-leg-signalised`:
-   - Select a Link, a Connector and a signal head: are No., Name and the summary line right, and is a rename one Undo
-     step?
-   - Change the driving side (one Undo step); change level or display type and press Apply. Does it apply to the
-     last selected Link or Connector only?
-   - Here (external catalogs), is the road behaviour section greyed with its message? In `lateral-lab` (owned
-     catalogs), does Apply on two selected Links make one Undo step?
-   - On the Routes, Inputs, Routing decisions and Signal controllers tabs, Add, Edit and Delete a row, and open the
-     signal head dialog from the Signal heads table. Do the dialogs open, fit and Undo as before?
-   - Click rows in the Links, Connectors and Signal heads tables, then with Ctrl and Shift. Does the canvas select
-     and frame them, and does a canvas selection select the rows back?
-
-   Is anything clipped, missing, or different from #155? *Owner:*
+1. **Properties and the object tabs on Windows** (D692–D701). Closed by the owner on 2026-12-22 ("ปิด J1 F13 F14 ได้เลย"):
+   passed on #159, "แผง Properties (J1) ผ่าน ทุกส่วนของ Properties ยังแสดงและแก้ไขได้เหมือนเดิม".
 
 ## K — Route, Conflict areas, lane-change distance (D788–D807)
 
