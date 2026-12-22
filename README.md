@@ -22,26 +22,27 @@ project files keep `"format": "TrafficSim"` so that every saved file still opens
 ## Driving behaviour on road sections
 
 Every frame below is the editor's own Run view, recorded from the shipped example projects with
-`tools/readme_gif.py` ([scenes](docs/media/readme-scenes.json), seed 42). Results are not yet
-validated (see the marker below).
+`tools/readme_gif.py` ([scenes](docs/media/readme-scenes.json), seed 42). Where a caption says that
+demand or the road differs, the scene list holds the change. Results are not yet validated (see the
+marker below).
 
-**Overtaking** (`lane-change-lab`, two-lane Link). Trucks hold the kerb lane; faster cars catching up change out, pass and move back to the kerb lane, after SUMO's LC2013 model ([OVERTAKING_INCENTIVE](docs/reference/OVERTAKING_INCENTIVE.md)). Three times real time; 20 m ≈ 70 px.
+**Overtaking** (`lane-change-lab`, two-lane Link). The view moves with a slow truck in the kerb lane. A faster car comes up behind it, pulls out, passes and moves back to the kerb lane in front, after SUMO's LC2013 model ([OVERTAKING_INCENTIVE](docs/reference/OVERTAKING_INCENTIVE.md)). 2.5 times real time.
 
 <img src="docs/media/overtaking.gif" alt="Fast cars overtake slow trucks and return to the kerb lane" width="100%">
 
-**Lane drop** (`lane-change-lab`). Vehicles in the lane that ends change into the continuing lane ahead of the drop, with the cooperative braking of a mandatory lane change. Three times real time.
+**Lane drop** (`lane-change-lab`, with heavier demand, a shorter approach and one lane after the drop). The lower lane ends. Its vehicles change one by one into gaps in the lane that goes on, which its drivers open by cooperative braking. 2.5 times real time.
 
 <img src="docs/media/lane-drop.gif" alt="Vehicles in the ending lane merge before the lane drop" width="100%">
 
-**Signalised junction** (`four-leg-signalised`). Fixed-time signals with amber: queues build at red, discharge at green with start-up delay, and turning traffic uses the right-turn pockets. Five times real time.
+**Signalised junction** (`four-leg-signalised`). The west approach's queue waits at red, discharges at green with start-up delay and stops again; the east approach goes next. Turning traffic uses the right-turn pockets. Four times real time.
 
 <img src="docs/media/signal-junction.gif" alt="Queues form at red and discharge at green at a four-leg junction" width="100%">
 
-**Motorcycles in a signal queue** (`motorcycle-lab`). Riders share lanes and filter between stopped cars to the stop line, then pull away first ([MOTORCYCLES](docs/reference/MOTORCYCLES.md)). Three times real time.
+**Motorcycles in a signal queue** (`motorcycle-lab`, with twice the motorcycles). Riders filter between the stopped cars to the stop line, share the lane there and pull away first at green ([MOTORCYCLES](docs/reference/MOTORCYCLES.md)). Three times real time.
 
 <img src="docs/media/motorcycles.gif" alt="Motorcycles filter between queued cars to the stop line" width="100%">
 
-**Priority T-junction** (`t-junction-priority`). The minor road gives way: its vehicles wait at the line and enter a gap in the major stream. Three times real time.
+**Priority T-junction** (`t-junction-priority`, with twice the minor-road demand). The minor road gives way: its queue waits at the line while the major stream passes, then its vehicles enter one after another when a gap opens. 2.5 times real time.
 
 <img src="docs/media/priority-junction.gif" alt="A minor-road vehicle waits for a gap in the major stream" width="100%">
 

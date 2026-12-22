@@ -2,106 +2,117 @@
  {
   "name": "overtaking",
   "project": "data/projects/lane-change-lab.traffic.json",
-  "seed": 42,
-  "zoom": [
-   520,
-   0,
-   3.5
-  ],
+  "zoom": [228, 0, 7.3],
+  "pan": [2.28, 0],
   "warmup": 1200,
-  "frames": 90,
-  "every": 3,
-  "crop": [
-   222,
-   462,
-   1104,
-   592
-  ],
-  "width": 800,
-  "ms": 100
+  "frames": 175,
+  "every": 2,
+  "crop": [333, 696, 1656, 886],
+  "ms": 80,
+  "seed": 42,
+  "width": 1200
  },
  {
   "name": "lane-drop",
   "project": "data/projects/lane-change-lab.traffic.json",
+  "patch": [
+   {
+    "op": "test",
+    "path": "/network/links/3/id",
+    "value": "link-11"
+   },
+   {
+    "op": "remove",
+    "path": "/network/links/3/lanes/1"
+   },
+   {
+    "op": "replace",
+    "path": "/network/links/3/geometry/0/y",
+    "value": -118.25
+   },
+   {
+    "op": "replace",
+    "path": "/network/links/3/geometry/1/y",
+    "value": -118.25
+   },
+   {
+    "op": "test",
+    "path": "/network/links/2/id",
+    "value": "link-8"
+   },
+   {
+    "op": "replace",
+    "path": "/network/links/2/geometry/0/x",
+    "value": 160
+   },
+   {
+    "op": "replace",
+    "path": "/definition/inputs/4/vehiclesPerHour",
+    "value": 2300
+   }
+  ],
+  "zoom": [262, -120, 7],
+  "warmup": 610,
+  "frames": 170,
+  "every": 2,
+  "crop": [333, 696, 1656, 886],
+  "ms": 80,
   "seed": 42,
-  "zoom": [
-   300,
-   -120,
-   3.5
-  ],
-  "warmup": 1200,
-  "frames": 90,
-  "every": 3,
-  "crop": [
-   222,
-   462,
-   1104,
-   592
-  ],
-  "width": 800,
-  "ms": 100
+  "width": 1200
  },
  {
   "name": "signal-junction",
   "project": "data/projects/four-leg-signalised.traffic.json",
+  "zoom": [0, 0, 5],
+  "warmup": 2340,
+  "frames": 120,
+  "every": 4,
+  "crop": [333, 410, 1656, 1170],
+  "ms": 100,
   "seed": 42,
-  "zoom": [
-   0,
-   0,
-   3.4
-  ],
-  "warmup": 600,
-  "frames": 110,
-  "every": 5,
-  "crop": [
-   222,
-   302,
-   1104,
-   752
-  ],
-  "width": 720,
-  "ms": 100
+  "width": 1200
  },
  {
   "name": "motorcycles",
   "project": "data/projects/motorcycle-lab.traffic.json",
-  "seed": 42,
-  "zoom": [
-   330,
-   0,
-   5
+  "patch": [
+   {
+    "op": "replace",
+    "path": "/definition/inputs/1/vehiclesPerHour",
+    "value": 1200
+   }
   ],
-  "warmup": 1200,
-  "frames": 90,
+  "zoom": [315, 0, 8.8],
+  "warmup": 2150,
+  "frames": 130,
   "every": 3,
-  "crop": [
-   222,
-   467,
-   1104,
-   587
-  ],
-  "width": 800,
-  "ms": 100
+  "crop": [333, 690, 1656, 890],
+  "ms": 100,
+  "seed": 42,
+  "width": 1200
  },
  {
   "name": "priority-junction",
   "project": "data/projects/t-junction-priority.traffic.json",
+  "patch": [
+   {
+    "op": "replace",
+    "path": "/definition/inputs/2/vehiclesPerHour",
+    "value": 200
+   },
+   {
+    "op": "replace",
+    "path": "/definition/inputs/3/vehiclesPerHour",
+    "value": 200
+   }
+  ],
+  "zoom": [0, -15, 8],
+  "warmup": 1380,
+  "frames": 160,
+  "every": 2,
+  "crop": [333, 510, 1656, 1070],
+  "ms": 80,
   "seed": 42,
-  "zoom": [
-   0,
-   -15,
-   4.5
-  ],
-  "warmup": 1200,
-  "frames": 100,
-  "every": 3,
-  "crop": [
-   222,
-   417,
-   1104,
-   672
-  ],
-  "width": 800,
-  "ms": 100
+  "width": 1200
  }
 ]
