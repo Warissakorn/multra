@@ -4,6 +4,7 @@
 #include "link_panel.hpp"
 #include "background_panel.hpp"
 #include "selection_summary.hpp"
+#include "signal_status_panel.hpp"
 #include "appearance_panel.hpp"
 #include "road_behaviour_panel.hpp"
 #include <QFileDialog>
@@ -121,6 +122,9 @@ void EditorWindow::buildInspector() {
     dock->setFeatures(QDockWidget::DockWidgetMovable|QDockWidget::DockWidgetFloatable|QDockWidget::DockWidgetClosable);
     auto* body=new QWidget(dock);auto* outer=new QVBoxLayout(body);
     outer->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);outer->setSpacing(editorDesign::space1);
+    // M4.1 A3: shown only while a run has an actuated controller.
+    signalStatus_=new SignalStatusPanel(body,[this](const char* key){return text(key);},[this]()->const ProjectDocument&{return history_.document();});
+    outer->addWidget(signalStatus_);
     auto* summary=new QWidget(body);auto* layout=new QVBoxLayout(summary);
     auto* summaryScroll=new SummaryScroll(summary,body);summaryScroll->setObjectName("editorInspectorSummaryScroll");summaryScroll->setWidgetResizable(true);
     summaryScroll->setFrameShape(QFrame::NoFrame);summaryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);outer->addWidget(summaryScroll);

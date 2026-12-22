@@ -48,6 +48,45 @@ void actuationIssues(const SignalController& c, const std::string& p, const Netw
 double signalGroupGreen(const SignalController& c, const SignalGroup& g) {
     return wrap(g.greenEnd - g.greenStart, c.cycle);
 }
+PhaseSeed phaseSeed(const SignalController& c, std::size_t group) {
+    const auto& g = c.groups.at(group);
+    PhaseSeed seed{signalGroupGreen(c, g), {}};
+    const double end = g.greenEnd + g.amber;
+    for (std::size_t j = 0; j < c.groups.size(); ++j) {
+        if (j == group) continue;
+        const auto& other = c.groups[j];
+        const double since = wrap(end - other.greenStart, c.cycle);
+        if (since > 1e-9 && since < signalGroupGreen(c, other) + other.amber - 1e-9) return {seed.maxGreen, {}};
+        const double gap = std::round(wrap(other.greenStart - end, c.cycle) * 1e6) / 1e6; // 1 us: subtraction's rounding
+        if (!seed.allRed || gap < *seed.allRed) seed.allRed = gap;
+    }
+    return seed;
+}
+bool plansOverlap(const SignalController& c) {
+    for (const auto& a : c.groups) for (const auto& b : c.groups)
+        if (&a != &b && signalGroupGreen(c, b) > 0 && wrap(b.greenStart - a.greenStart, c.cycle) < signalGroupGreen(c, a) - 1e-9) return true;
+    return false;
+}
+std::vector<PhaseRef> phasesAtDetector(const Network& n, const AuthoringDefinition& d, const NetworkDetector& x) {
+    std::set<PhaseRef> found;
+    const auto collect = [&](const auto& stands) {
+        for (const auto& h : n.signalHeads) if (!h.controllerId.empty() && stands(h)) found.insert({h.controllerId, h.groupNumber});
+    };
+    if (!x.connectorId.empty()) collect([&](const auto& h) { return h.connectorId == x.connectorId; });
+    else {
+        collect([&](const auto& h) { return h.connectorId.empty() && h.lane.laneId == x.lane.laneId && h.position >= x.position; });
+        if (found.empty()) {
+            std::set<std::string> paths;
+            for (const auto& c : n.connectors) if (c.from.linkId == x.lane.linkId)
+                for (const auto& path : connectorPaths(n, c)) if (path.from.laneId == x.lane.laneId) paths.insert(path.id);
+            collect([&](const auto& h) { return paths.contains(h.connectorId); });
+        }
+    }
+    std::vector<PhaseRef> out;
+    for (const auto& c : d.signalControllers) for (const auto& g : c.groups)
+        if (found.contains({c.id, g.number})) out.push_back({c.id, g.number});
+    return out;
+}
 SignalProgram signalGroupProgram(const SignalController& c, const SignalGroup& g) {
     SignalProgram program{signalGroupProgramId(c.id, g.number), wrap(c.offset - g.greenStart, c.cycle), {}};
     const double green = signalGroupGreen(c, g);

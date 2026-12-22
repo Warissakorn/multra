@@ -5,7 +5,7 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
 
 ---
 
-## 2026-12-22 — M4.1 starts: detectors and actuated signal control, engine and project objects (D853–D854)
+## 2026-12-22 — M4.1 starts: detectors and actuated signal control, engine, project objects and editor (D853–D855)
 
 - **Owner:** asked what to develop next. The session recommended M4.1 and the owner said "เริ่ม M4.1".
 - **Contract first:** [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md), one ring, with the terms from the owner's
@@ -23,11 +23,14 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   - **An older fault found and fixed:** a study-area run dropped every signal head standing on a Connector, so
     junctions built from a template ran without signals. Earlier study-area results over such a Node need a rerun.
   - The editor runs such a project but cannot make one yet; that is slice A3.
+- **Slice A3, the editor (D855).** Mockup first; the owner accepted it: "ตามแนะนำ เขียนโค้ด A3 เลย". Detector tool, tab and
+  grips; fixed time or actuated in the controller dialog; phase, timers and occupied zones during a run.
+  - Minimum green and passage time stay blank until entered: the fixed plan does not say them.
 - **`types.hpp` split** as NEXT asked of the first slice that edits `SimState`: the run's state is `state_types.hpp`
   (498 → 385 lines). `types.hpp` includes it, so rebuild time is not improved and was not measured.
 - **Corrected:** NEXT and ROADMAP still listed M11.5's S1 as open. It and placed decisions are in since D550–D551
   (MESO_ASSIGNMENT §9, §11); M11 waits only on its benchmark.
-- `ctest` 409/409 on Linux; shipped projects unchanged; +0.24 % step cost (A1). [Evidence](evidence/signal-actuation.md).
+- `ctest` 410/410 on Linux; shipped projects unchanged; +0.24 % step cost (A1). [Evidence](evidence/signal-actuation.md).
 
 ## 2026-12-03 — S1-g's lost-time reading corrected (D744); the M3.8.0 motorcycles contract, slice 1's interface slices 1–3 and slice 4 started (D745–D852)
 

@@ -23,7 +23,7 @@ What you see is what a study needs, already drawn:
 | "opens an aerial image" | none loaded | *Background image* (Ctrl+B) and *Calibrate image: two points*, or the *Map* menu ([MAP_BACKGROUND](reference/MAP_BACKGROUND.md)) |
 | "draws a four-leg signalized intersection" | Links, Connectors and right-turn pockets | The Link and Connector tools; Ctrl + right-click creates in every tool ([NETWORK_EDITOR](reference/NETWORK_EDITOR.md), [EDITOR_WORKFLOW](reference/EDITOR_WORKFLOW.md)) |
 | "enters counted turning volumes" | one volume per movement | *Vehicle inputs* in the Objects tables, and *Routing decisions* where one input is split by turn |
-| "sets the signal timing" | one fixed-time program and its heads | *Signal control* and *Signal heads* |
+| "sets the signal timing" | one fixed-time program and its heads | *Signal control* and *Signal heads*; *Detectors* for an actuated controller ([SIGNAL_ACTUATION §11](reference/SIGNAL_ACTUATION.md)) |
 
 To start from two centrelines instead of single Links, draw Street segments, use Find crossings
 and a junction template ([JUNCTION_TEMPLATES](reference/JUNCTION_TEMPLATES.md)); the example

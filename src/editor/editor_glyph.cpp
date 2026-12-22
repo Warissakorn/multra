@@ -70,6 +70,8 @@ void paintEditorGlyph(QPainter& p,EditorIcon icon,const QColor& ink,double strok
     case EditorIcon::road: line(2,18,7,2);line(18,18,13,2);line(10,17,10,14);line(10,10,10,8);line(10,5,10,4);break;
     // A lane's two edges and the thick bar across them a vehicle stops at.
     case EditorIcon::stopLine: line(5,2,5,18);line(15,2,15,18);line(5,10,15,10);line(5,11,15,11);break;
+    // A lane's two edges and the loop a vehicle drives over.
+    case EditorIcon::detector: line(3,2,3,18);line(17,2,17,18);box(6,6,8,8);break;
     case EditorIcon::grid: for(int v:{4,10,16}){line(v,2,v,18);line(2,v,18,v);}break;
     }
 }

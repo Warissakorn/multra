@@ -1,6 +1,10 @@
 #pragma once
 #include "definition.hpp"
 #include "../network/network.hpp"
+#include <compare>
+#include <optional>
+#include <string>
+#include <vector>
 
 namespace multra {
 // M2.7b. The compile-time expansion of Signal Controllers into ordinary core SignalPrograms, and
@@ -24,6 +28,17 @@ double signalGroupGreen(const SignalController&, const SignalGroup&);
 void pruneDetectorReferences(std::vector<SignalController>&, const Network&);
 // The actuated controllers a signal head shows, by index: what a reader of fixed greens refuses.
 std::vector<std::size_t> shownActuatedControllers(const Network&, const std::vector<SignalController>&);
+// A3: what the fixed plan can say about a group as a phase. `maxGreen` is its green. `allRed` runs from the end
+// of its amber to the next green; unset when another group shows green or amber then, or there is no other
+// group. Minimum green and passage are not in a fixed plan.
+struct PhaseSeed { double maxGreen{}; std::optional<double> allRed; };
+PhaseSeed phaseSeed(const SignalController&, std::size_t group);
+// Whether two groups are green at once in the fixed plan: one ring would serve them one after the other.
+bool plansOverlap(const SignalController&);
+struct PhaseRef { std::string controllerId; int groupNumber{}; auto operator<=>(const PhaseRef&) const = default; };
+// The phases the signal heads of a detector's lane show: on that lane or path, else on the Connector
+// paths that leave the lane. In controller and group order; empty when no head stands there.
+std::vector<PhaseRef> phasesAtDetector(const Network&, const AuthoringDefinition&, const NetworkDetector&);
 // Timing, numbering and head references. Paths name the authored field
 // (`signalControllers[i].groups[j].greenEnd`, `signalHeads[k].groupNumber`).
 std::vector<ValidationIssue> signalControlIssues(const Network&, const AuthoringDefinition&);

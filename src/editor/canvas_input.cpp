@@ -27,7 +27,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
     // modifier is what keeps a stray click from authoring something.
     if(e->button()==Qt::RightButton && (e->modifiers()&Qt::ControlModifier)) {
         lastPick_=world(e->pos(),false);
-        if(demandPress(e) || headPress(e) || conflictPress(e) || stopLinePress(e) || counterPress(e) || sectionPress(e) || zonePress(e))return;
+        if(demandPress(e) || headPress(e) || detectorPress(e) || conflictPress(e) || stopLinePress(e) || counterPress(e) || sectionPress(e) || zonePress(e))return;
         if(tool_==Tool::split) {
             const auto picked=hit(lastPick_,false);
             if(picked.first.empty())clearSelection(false);else if(hooks.splitAt)hooks.splitAt(picked.first,picked.second);
@@ -67,6 +67,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
         return;
     }
     if(tool_==Tool::select && startDecisionDrag(e->pos()))return;
+    if(tool_==Tool::select && startDetectorGrip(e->pos())){redraw();return;}
     if(tool_==Tool::select && startLaneResize(e->pos()))return;
     // Measuring changes nothing in the network, so it keeps plain clicks (the one exception).
     if (tool_==Tool::measure || tool_==Tool::calibrate) {
@@ -102,7 +103,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
         groupDrag_=true; groupDragging_=false; groupOffset_={}; dragStart_=p; dragPress_=e->pos();
         redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;
     }
-    if (selection_.size()==1 && startHeadDrag(picked.first,e->pos())) {redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;}
+    if (selection_.size()==1 && (startHeadDrag(picked.first,e->pos()) || startDetectorDrag(picked.first,e->pos()))) {redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;}
     if (const auto* geometry=selectedGeometry()) {
         const auto handles=handleGeometry();
         const bool end=selectedConnector() && vertex_>=0 && (vertex_==0 || vertex_==static_cast<int>(geometry->size())-1);
@@ -169,6 +170,7 @@ void EditorCanvas::mouseMoveEvent(QMouseEvent* e) {
         verticalScrollBar()->setValue(verticalScrollBar()->value()-delta.y()); return;
     }
     if(headDrag_) {updateHeadDrag(e->pos());return;}
+    if(detectorDrag_) {updateDetectorDrag(e->pos());return;}
     if(lineDrag_) {updateLineDrag(e->pos());return;}
     if(polygonTool() && !zoneDraft_.empty()) {draftPointer_=world(e->pos(),false);redraw();}
     if(demandHover(e))return;
@@ -230,6 +232,7 @@ void EditorCanvas::mouseReleaseEvent(QMouseEvent* e) {
     }
     if(e->button()==Qt::LeftButton && decisionDrag_) {finishDecisionDrag(e->pos());return;}
     if(e->button()==Qt::LeftButton && headDrag_) {finishHeadDrag(e->pos());return;}
+    if(e->button()==Qt::LeftButton && detectorDrag_) {finishDetectorDrag(e->pos());return;}
     if(e->button()==Qt::LeftButton && lineDrag_) {finishLineDrag(e->pos());return;}
     if(e->button()==Qt::LeftButton && groupDrag_) {
         // The release position is authoritative here too, and a click that never became a drag
@@ -380,7 +383,7 @@ void EditorCanvas::keyPressEvent(QKeyEvent* e) {
     QGraphicsView::keyPressEvent(e);
 }
 bool EditorCanvas::mouseGestureActive() const {
-    return creating_ || decisionDrag_ || headDrag_ || lineDrag_ || !routeDraft_.empty() || !counterDraft_.empty() || sectionStart_ || !zoneDraft_.empty() || !copyPick_.empty() || groupDrag_ || rotationPivot_ || endpointDrag_ ||
+    return creating_ || decisionDrag_ || headDrag_ || detectorDrag_ || lineDrag_ || !routeDraft_.empty() || !counterDraft_.empty() || sectionStart_ || !zoneDraft_.empty() || !copyPick_.empty() || groupDrag_ || rotationPivot_ || endpointDrag_ ||
            laneResize_ || panning_ || band_ || dragging_;
 }
 void EditorCanvas::focusOutEvent(QFocusEvent* e) {

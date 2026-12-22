@@ -37,7 +37,7 @@ struct Group {const char* key;std::vector<const char*> pages;};
 // Page contents by object name, in the spec's order (UI_PRESENTATION_SPEC §1).
 const Group groups[]={
     {"editorObjectGroupNetwork",{"editorLinkTable","editorConnectorTable","editorLinkTypeTable","editorStreetSegmentTable","editorCrossSectionTable"}},
-    {"editorObjectGroupControl",{"editorSignalTable","editorProgramTable","editorConflictTable"}},
+    {"editorObjectGroupControl",{"editorSignalTable","editorProgramTable","editorDetectorTable","editorConflictTable"}},
     {"editorObjectGroupDemand",{"editorRouteTable","editorInputTable","editorDecisionTable","editorSpeedDecisionTable","editorReducedSpeedAreaTable","editorZoneTable","editorOdTable","editorPeriodTable","editorModeTable"}},
     {"editorObjectGroupMeasurement",{"editorCounterTable","editorSectionTable","editorNodeTable"}},
     {"editorObjectGroupResults",{"editorResultsTabs"}},
@@ -87,7 +87,7 @@ int main(int argc,char** argv) {
         auto* language=item<QComboBox>(window,"editorLanguage");auto* canvas=window.canvas();
         require(!window.findChild<QComboBox*>("editorObjectGroup")&&!window.findChild<QDockWidget*>("editorObjectsDock"),
                 "The single Objects dock or its group picker is still built");
-        // Inventory: six docks, each holding its group's pages in order; 22 pages in all.
+        // Inventory: six docks, each holding its group's pages in order; 23 pages in all.
         std::set<QWidget*> covered;
         for(const auto& group:groups) {
             auto* tabs=strip(window,group.key);
@@ -99,7 +99,7 @@ int main(int argc,char** argv) {
             require(tabs->tabBar()->isHidden()==(group.pages.size()==1),"A one-page group shows its strip, or a larger one lost it");
             for(int i=0;i<tabs->count();++i)covered.insert(tabs->widget(i));
         }
-        require(covered.size()==22,"Object page inventory changed");
+        require(covered.size()==23,"Object page inventory changed");
         // Titles and tab labels follow the language.
         for(int lang:{0,1}) {
             language->setCurrentIndex(lang);settle();const auto text=catalog(data,lang);
@@ -152,7 +152,8 @@ int main(int argc,char** argv) {
                                             std::tuple{11,"editorObjectGroupMeasurement","editorSectionTable"},
                                             std::tuple{12,"editorObjectGroupDemand","editorZoneTable"},
                                             std::tuple{13,"editorObjectGroupMeasurement","editorNodeTable"},
-                                            std::tuple{14,"editorObjectGroupNetwork","editorStreetSegmentTable"}}) {
+                                            std::tuple{14,"editorObjectGroupNetwork","editorStreetSegmentTable"},
+                                            std::tuple{16,"editorObjectGroupControl","editorDetectorTable"}}) {
             trigger(window,"editorWorkspaceTables");raise(window,"editorObjectGroupResults");
             item<QComboBox>(window,"editorTool")->setCurrentIndex(tool);settle();
             auto* page=item<QWidget>(window,content);

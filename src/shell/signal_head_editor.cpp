@@ -1,4 +1,5 @@
 #include "signal_head_editor.hpp"
+#include "lane_slots.hpp"
 #include "form_values.hpp"
 #include "../commands/demand_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -43,25 +44,10 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     auto* form=new QFormLayout(&dialog);form->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);
     form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
     auto* lane=new QComboBox(&dialog);lane->setObjectName("editorHeadLane");
-    // Names first, the way the canvas shows them: "Main St · lane 2", never "link-4 / lane-9".
     // The station's upper bound is the chosen lane's own length, so a stop line cannot be typed
     // off the end of the road it holds.
-    const auto addSlot=[&](const QString& label,const std::string& key,const std::string& linkId,const NetworkSignalHead& probe){
-        const auto slot=headSlot(network,probe);
-        lane->addItem(label,QString::fromStdString(key));
-        lane->setItemData(lane->count()-1,QString::fromStdString(linkId),Qt::UserRole+1);
-        lane->setItemData(lane->count()-1,slot?(slot->equation?slot->equation->arcStations.back():polylineLength(slot->geometry)):0.,Qt::UserRole+2);
-    };
-    for(const auto& link:network.links)for(std::size_t i=0;i<link.lanes.size();++i) {
-        NetworkSignalHead probe;probe.lane={link.id,link.lanes[i].id};
-        addSlot(QString::fromStdString(link.name.empty()?link.id:link.name)+" · "+text("editorLaneNumber").arg(i+1),link.lanes[i].id,link.id,probe);
-    }
-    for(const auto& c:network.connectors){const auto paths=connectorPaths(network,c);for(std::size_t i=0;i<paths.size();++i) {
-        NetworkSignalHead probe;probe.connectorId=paths[i].id;
-        addSlot(QString::fromStdString(c.name.empty()?c.id:c.name)+" · "+text("editorPathNumber").arg(i+1),paths[i].id,{},probe);
-    }}
-    if(!value.connectorId.empty())lane->setCurrentIndex(lane->findData(QString::fromStdString(value.connectorId)));
-    if(!value.lane.laneId.empty())lane->setCurrentIndex(lane->findData(QString::fromStdString(value.lane.laneId)));
+    addLaneSlots(lane,network,[this](const char* key){return text(key);});
+    selectLaneSlot(lane,value.lane,value.connectorId);
     // The signal group the head shows (M2.7b): every group of every controller, then any legacy
     // program. "New signal controller..." makes one without leaving the placement.
     auto* program=new QComboBox(&dialog);program->setObjectName("editorHeadSignal");
@@ -87,7 +73,7 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     auto* station=new QDoubleSpinBox(&dialog);station->setObjectName("editorHeadPosition");station->setDecimals(3);
     station->setRange(0,10000000);setFormNumber(station,value.position);
     const auto bound=[&]{
-        const double length=lane->currentData(Qt::UserRole+2).toDouble();
+        const double length=chosenLaneSlot(lane).length;
         station->setMaximum(length>0?length:10000000);
     };
     bound();setFormNumber(station,value.position);
@@ -109,11 +95,10 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     });
     validateDialog(dialog,buttons,[&]{
         auto candidate=value;
-        candidate.lane={lane->currentData(Qt::UserRole+1).toString().toStdString(),lane->currentData().toString().toStdString()};
-        candidate.connectorId.clear();
-        if(candidate.lane.linkId.empty()){candidate.connectorId=candidate.lane.laneId;candidate.lane={};}
+        const auto chosenLane=chosenLaneSlot(lane);
+        candidate.lane=chosenLane.lane;candidate.connectorId=chosenLane.connectorId;
         candidate.position=formNumber(station);
-        const double limit=lane->currentData(Qt::UserRole+2).toDouble();
+        const double limit=chosenLane.length;
         if(candidate.position>limit&&candidate.position-limit<0.0005)candidate.position=limit;
         const auto chosen=program->currentData().toString().toStdString();
         candidate.programId.clear();candidate.controllerId.clear();candidate.groupNumber=0;

@@ -48,6 +48,8 @@ std::vector<std::pair<std::string,double>> EditorCanvas::hitObjects(Point p,bool
     }
     if(connectors)for(const auto& h:document_->network.signalHeads)if(const auto at=headPosition(h))
         if(levelVisible(at->second) && contains(headShape(h)))hits.push_back({h.id,h.position,-1,at->second,10});
+    if(connectors)for(const auto& x:document_->network.detectors)if(const auto zone=detectorShape(x)) // under a head, over its road
+        if(levelVisible(zone->first.level) && contains(zone->second))hits.push_back({x.id,x.position,-.5,zone->first.level,9});
     std::stable_sort(hits.begin(),hits.end(),[](const auto& a,const auto& b){
         if(a.level!=b.level)return a.level>b.level;
         if(std::abs(a.distance-b.distance)>1e-7)return a.distance<b.distance;

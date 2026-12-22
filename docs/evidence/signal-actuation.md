@@ -1,4 +1,4 @@
-# Actuated signal control, slices A1 and A2 (D853, D854) — 2026-12-22
+# Actuated signal control, slices A1 to A3 (D853–D855) — 2026-12-22
 
 Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC. Slice A1 is measured against
 `432b613`; slice A2 is at the end.
@@ -52,3 +52,19 @@ The cost with actuated control on, and any behaviour against observed data. `che
   --segment-times --lane-changes`, give the same bytes as slice A1 (Debug against a Release base). Summaries, not a
   per-tick hash.
 - `check` passes, `ctest` 409/409 (Linux, Debug, with the desktop). Windows is CI's.
+
+## Slice A3: the editor (D855)
+
+- **Rows.** ACT30–ACT34 pass in `actuatedproject` and ACT35–ACT39 in `detector-ui`. They were written after the code.
+  Six mutations test the editor rows, each caught in the end: unfinished phases saved; a passage time guessed as 0; the
+  user's own ticks lost on a lane change; the maximum timer counted from the start of green; a dragged zone that jumps
+  to the pointer; every lane placed at one station. The last **survived** at first, because the test's lanes were
+  equally long; ACT35 gained a Link with a bend and now catches it.
+- **Occupancy.** ACT34 compares the shown occupancy with positions worked out from the vehicles at each of 3,000 ticks,
+  with one zone cut in two.
+- **Looked at.** Linux pictures of the tool, both dialogs and a run, in Thai and English, on `four-leg-signalised` with
+  its controller made actuated. They changed three things: the dialog grows when it switches to phases, the table's
+  headers were shortened so that all ten columns fit, and a phase in amber is named so on the canvas.
+- **Not checked:** Windows, a screen other than 1440 × 900 at 100 %, and the owner's own use of it.
+- The engine is unchanged: `occupiedDetectors` reads a state with the function the step already used.
+- `ctest` 410/410 (Linux, Debug, with the desktop). Windows is CI's.

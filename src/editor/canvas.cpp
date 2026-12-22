@@ -93,7 +93,7 @@ void EditorCanvas::resetGesture() {
     groupDrag_=groupDragging_=false;groupOffset_={};
     rotationPivot_.reset();rotationDegrees_=0;rotationDragging_=false;
     endpointDrag_.reset();endpointDraft_.reset();handleOffset_={};
-    creating_=false;gestureTarget_.reset();decisionDrag_.reset();headDrag_.reset();lineDrag_.reset();hoverHead_.reset();gestureFrom_.reset();rangeCorner_=0;laneResize_.reset();previewLinkCount_=0;
+    creating_=false;gestureTarget_.reset();decisionDrag_.reset();headDrag_.reset();detectorDrag_.reset();lineDrag_.reset();hoverHead_.reset();gestureFrom_.reset();rangeCorner_=0;laneResize_.reset();previewLinkCount_=0;
     draft_.clear(); preview_.clear(); original_.clear(); vertex_ = -1; band_.reset();
     connectorFrom_.reset(); connectorHover_.reset(); dragging_ = false; panning_ = false;
     clearRouteDraft(); counterDraft_.clear(); sectionStart_.reset(); zoneDraft_.clear(); draftPointer_.reset();
@@ -169,6 +169,7 @@ void EditorCanvas::redraw() {
     drawConflicts();
     drawCounters();
     drawSections();
+    drawDetectors();
     drawHeads();
     if (band_) {
         // A box, not a line: a solid hairline over its wash, with no casing (D306).

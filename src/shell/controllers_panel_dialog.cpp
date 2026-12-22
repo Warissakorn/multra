@@ -2,6 +2,7 @@
 #include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_layout.hpp"
+#include "actuated_form.hpp"
 #include "controllers_panel.hpp"
 #include "../commands/demand_commands.hpp"
 #include "form_values.hpp"
@@ -18,19 +19,19 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStyle>
 #include <QTableWidget>
 #include <QVBoxLayout>
 #include <cmath>
 #include <optional>
-#include <stdexcept>
 
 namespace multra {
 // M2.7b. A signal controller the way a timing sheet reads: a cycle, an offset, and per signal
 // group the second its green starts and ends and its amber. The table is the input; the bars
 // under it are the check. Nothing here computes a colour of its own -- the diagram and the run
-// both follow signalGroupColorAt.
+// both follow signalGroupColorAt. An actuated controller shows ActuatedForm in their place (D855).
 namespace {
 enum Column { number, name, start, end, amber, green, columns };
 // Green, 3 s amber and 2 s all-red per phase, one after another round the cycle.
@@ -48,10 +49,6 @@ std::string ControllersPanel::editController(const std::string& id) {
     SignalController value=fromTemplate(2,25,label);
     bool existing=false;
     if(def)for(const auto& c:def->signalControllers)if(c.id==id){value=c;existing=true;}
-    if(value.actuated) { // SIGNAL_ACTUATION §10.6: this dialog shows a fixed plan, which does not run
-        context_.execute("editorEditController",[](ProjectDocument&){throw std::invalid_argument("EDIT_ACTUATED_CONTROLLER");});
-        return {};
-    }
     FormDialog dialog(this);dialog.setObjectName("editorControllerDialog");
     dialog.setWindowTitle(text(existing?"editorEditController":"editorAddController"));
     auto* layout=new QVBoxLayout(&dialog);layout->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);layout->setSpacing(editorDesign::space2);
@@ -63,20 +60,26 @@ std::string ControllersPanel::editController(const std::string& id) {
     auto* title=new QLineEdit(QString::fromStdString(value.name),&dialog);title->setObjectName("editorControllerName");
     auto* cycle=new QDoubleSpinBox(&dialog);cycle->setObjectName("editorControllerCycle");cycle->setRange(1,3600);cycle->setDecimals(1);
     auto* offset=new QDoubleSpinBox(&dialog);offset->setObjectName("editorControllerOffset");offset->setRange(0,3600);offset->setDecimals(1);
-    form->addRow(text("editorControllerName"),title);form->addRow(text("editorControllerCycle"),cycle);
+    // SIGNAL_ACTUATION §11.2: one controller, run by its fixed plan or by its detectors; both are kept.
+    auto* mode=new QComboBox(&dialog);mode->setObjectName("editorControllerMode");
+    mode->addItem(text("editorControllerFixed"));mode->addItem(text("editorControllerByDetectors"));
+    form->addRow(text("editorControllerName"),title);form->addRow(text("editorControllerMode"),mode);form->addRow(text("editorControllerCycle"),cycle);
     form->addRow(text("editorControllerOffset"),offset);
+    auto* fixed=new QWidget(&dialog);layout->addWidget(fixed);
+    auto* actuated=new ActuatedForm(&dialog,[this](const char* key){return text(key);},context_.document());layout->addWidget(actuated);
+    auto* fixedLayout=new QVBoxLayout(fixed);fixedLayout->setContentsMargins(0,0,0,0);fixedLayout->setSpacing(editorDesign::space2);
     auto* groups=new QTableWidget(0,columns,&dialog);groups->setObjectName("editorSignalGroups");
     groups->setHorizontalHeaderLabels({text("editorGroupNumber"),text("editorGroupName"),text("editorGreenStart"),
         text("editorGreenEnd"),text("editorAmber"),text("editorGreenTime")});
     groups->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
     groups->horizontalHeader()->setSectionResizeMode(name,QHeaderView::Stretch);
-    groups->verticalHeader()->hide();layout->addWidget(groups);fitHeaderWidths(groups); // D707
-    auto* buttonsRow=new QHBoxLayout;buttonsRow->setContentsMargins(0,0,0,0);buttonsRow->setSpacing(editorDesign::space1);layout->addLayout(buttonsRow);
+    groups->verticalHeader()->hide();fixedLayout->addWidget(groups);fitHeaderWidths(groups); // D707
+    auto* buttonsRow=new QHBoxLayout;buttonsRow->setContentsMargins(0,0,0,0);buttonsRow->setSpacing(editorDesign::space1);fixedLayout->addLayout(buttonsRow);
     auto* add=new QPushButton(text("editorAddGroup"),&dialog);add->setObjectName("editorAddGroup");
     auto* remove=new QPushButton(text("editorRemoveGroup"),&dialog);remove->setObjectName("editorRemoveGroup");
     buttonsRow->addWidget(add);buttonsRow->addWidget(remove);buttonsRow->addStretch();
-    layout->addWidget(new ReflowLabel(text("editorTimingDiagram"),&dialog));
-    auto* diagram=new SignalTimingView(&dialog);diagram->setStatusLabels(text("editorSignalGreen"),text("editorSignalAmber"),text("editorSignalRed"));layout->addWidget(diagram);
+    fixedLayout->addWidget(new ReflowLabel(text("editorTimingDiagram"),&dialog));
+    auto* diagram=new SignalTimingView(&dialog);diagram->setStatusLabels(text("editorSignalGreen"),text("editorSignalAmber"),text("editorSignalRed"));fixedLayout->addWidget(diagram);
     auto* status=new ReflowLabel(&dialog);status->setObjectName("editorControllerStatus");status->setWordWrap(true);layout->addWidget(status);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
@@ -88,7 +91,9 @@ std::string ControllersPanel::editController(const std::string& id) {
     };
     // What the table says, read back into a controller. The dialog never keeps a second copy.
     const auto read=[&]{
-        auto c=value;c.name=title->text().toStdString();c.cycle=formNumber(cycle);c.offset=formNumber(offset);c.groups.clear();
+        auto c=value;c.actuated=mode->currentIndex()==1;c.name=title->text().toStdString();c.cycle=formNumber(cycle);c.offset=formNumber(offset);
+        if(c.actuated){c.groups=actuated->groups();return c;}
+        c.groups.clear();
         const auto kept=[&](int number){for(const auto& g:value.groups)if(g.number==number)return g.actuation;return std::optional<PhaseActuation>{};};
         for(int r=0;r<groups->rowCount();++r)c.groups.push_back({
             qobject_cast<QSpinBox*>(groups->cellWidget(r,number))->value(),
@@ -113,25 +118,42 @@ std::string ControllersPanel::editController(const std::string& id) {
             connect(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,col)),qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{update();});
     };
     const auto load=[&](const SignalController& c){
-        loading=true;groups->setRowCount(0);setFormNumber(cycle,c.cycle);setFormNumber(offset,c.offset);
-        for(const auto& g:c.groups)append(g);
+        loading=true;value.groups=c.groups;groups->setRowCount(0);setFormNumber(cycle,c.cycle);setFormNumber(offset,c.offset);
+        const QSignalBlocker block(mode);mode->setCurrentIndex(c.actuated?1:0);
+        for(auto* field:{cycle,offset})form->setRowVisible(field,!c.actuated);
+        fixed->setVisible(!c.actuated);actuated->setVisible(c.actuated);
+        if(c.actuated)actuated->load(c);else for(const auto& g:c.groups)append(g);
         loading=false;update();
     };
+    const QSize actuatedSize(1040,620);
+    actuated->changed=[&]{update();};
+    // The other form takes over what this one shows. The fixed plan's own times stay with each group.
+    connect(mode,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int chosen){
+        const bool now=chosen==1;SignalController c;
+        {const QSignalBlocker block(mode);mode->setCurrentIndex(now?0:1);c=read();mode->setCurrentIndex(chosen);}
+        c.actuated=now;load(c);
+        if(now)dialog.resize(dialog.size().expandedTo(actuatedSize)); // ten columns and the detector list
+    });
     // Every change redraws the bars and re-checks the timing, so a group that does not fit the
     // cycle is named before OK, not after.
     update=[&]{
         if(loading)return;
         const auto c=read();
+        QStringList problems,warnings;
+        if(c.actuated){problems=actuated->missing();warnings=actuated->warnings();}
+        else {
         for(int r=0;r<groups->rowCount();++r)
             groups->item(r,green)->setText(QString::number(signalGroupGreen(c,c.groups[static_cast<std::size_t>(r)]),'f',1));
         diagram->setController(c);
+        }
         AuthoringDefinition probe;probe.timeStep=def?def->timeStep:0.1;probe.signalControllers={c};
         if(probe.signalControllers[0].id.empty())probe.signalControllers[0].id="new";
-        QStringList problems;
-        for(const auto& issue:signalControlIssues(Network{},probe))
+        Network known;known.detectors=context_.document().network.detectors; // what a phase may name
+        if(problems.isEmpty())for(const auto& issue:signalControlIssues(known,probe))
             problems<<text(issue.code)+" ("+QString::fromStdString(issue.path.substr(issue.path.find('.')+1))+")";
-        status->setText(problems.isEmpty()?text("editorTimingOk"):problems.join("\n"));
-        status->setProperty("status",problems.isEmpty()?QStringLiteral("ok"):QStringLiteral("error"));
+        const auto told=problems+warnings;
+        status->setText(told.isEmpty()?text(c.actuated?"editorActuatedOk":"editorTimingOk"):told.join("\n"));
+        status->setProperty("status",!problems.isEmpty()?QStringLiteral("error"):warnings.isEmpty()?QStringLiteral("ok"):QStringLiteral("warning"));
         status->style()->unpolish(status);status->style()->polish(status);
         buttons->button(QDialogButtonBox::Ok)->setEnabled(problems.isEmpty());
     };
@@ -139,7 +161,8 @@ std::string ControllersPanel::editController(const std::string& id) {
     connect(offset,qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{update();});
     connect(title,&QLineEdit::textChanged,&dialog,[&]{update();});
     connect(templates,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int index){
-        load(index==0?fromTemplate(2,25,label):index==1?fromTemplate(4,25,label):SignalController{{},{},90,0,{}});
+        auto c=index==0?fromTemplate(2,25,label):index==1?fromTemplate(4,25,label):SignalController{{},{},90,0,{}};
+        c.actuated=mode->currentIndex()==1;load(c);
     });
     connect(add,&QPushButton::clicked,&dialog,[&]{
         // The next free number, green right after the last group's amber and 2 s all-red.
@@ -149,7 +172,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     });
     removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
-    dialog.resize(640,480);
+    dialog.resize(value.actuated?actuatedSize:QSize(640,480));
     std::string created;
     validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};

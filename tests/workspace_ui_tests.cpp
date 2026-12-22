@@ -54,7 +54,7 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         {"editorStreetSegmentTable","editorStreetSegmentTable"},{"editorCrossSectionTable","editorCrossSectionTable"}, // S3.3b (D307)
         {"editorSignalTable","editorSignalTable"},{"editorProblemTable","editorProblemTable"},
         {"editorRouteTable","editorRouteTable"},{"editorInputTable","editorInputTable"},
-        {"editorProgramTable","editorProgramTable"},{"editorDecisionTable","editorDecisionTable"},
+        {"editorProgramTable","editorProgramTable"},{"editorDetectorTable","editorDetectorTable"},{"editorDecisionTable","editorDecisionTable"},
         {"editorResultsTabs","editorResultsTable"},{"editorConflictTable","editorConflictTable"},
         {"editorCounterTable","editorCounterTable"},{"editorSectionTable","editorSectionTable"},
         {"editorZoneTable","editorZoneTable"},{"editorOdTable","editorOdTable"},{"editorNodeTable","editorNodeTable"},{"editorPeriodTable","editorPeriodTable"},{"editorModeTable","editorModeTable"},
@@ -65,7 +65,7 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         {"editorMesoTable","editorResultsTabMeso"},{"editorNodeAnalysisPanel","editorResultsTabNodeAnalysis"},
         {"editorTripGenerationPanel","editorResultsTabTripGeneration"}}; // J7/D418; M10.2 G2 (D471)
     int pageCount=0;for(auto* strip:strips)pageCount+=strip->count();
-    require(pageCount==22 && inner->count()==14,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
+    require(pageCount==23 && inner->count()==14,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
     std::vector<QList<QWidget*>> original(strips.size());QList<QWidget*> originalInner;
     for(std::size_t s=0;s<strips.size();++s)for(int i=0;i<strips[s]->count();++i)original[s]<<strips[s]->widget(i);
     for(int i=0;i<inner->count();++i)originalInner<<inner->widget(i);
@@ -92,7 +92,7 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         }
     }
     for(const auto& target:{std::pair{9,"editorConflictTable"},std::pair{10,"editorCounterTable"},
-                            std::pair{11,"editorSectionTable"},std::pair{12,"editorZoneTable"},std::pair{13,"editorNodeTable"},std::pair{14,"editorStreetSegmentTable"}}) {
+                            std::pair{11,"editorSectionTable"},std::pair{12,"editorZoneTable"},std::pair{13,"editorNodeTable"},std::pair{14,"editorStreetSegmentTable"},std::pair{16,"editorDetectorTable"}}) {
         item<QComboBox>(window,"editorTool")->setCurrentIndex(target.first);settle();
         require(current(target.second),
                 "Tool navigated to a positional tab");
@@ -151,11 +151,11 @@ void paletteViews(EditorWindow& window,const std::filesystem::path& data) {
     auto* tree=item<QTreeWidget>(window,"editorObjectPalette");auto* tool=item<QComboBox>(window,"editorTool");
     auto* canvas=window.canvas();auto* dock=item<QDockWidget>(window,"editorPaletteDock");
     struct Group {const char* key;std::vector<int> modes;};
-    const Group groups[]={{"editorPaletteGeometry",{0,1,14,5,2}},{"editorPaletteControl",{8,9,15}},
+    const Group groups[]={{"editorPaletteGeometry",{0,1,14,5,2}},{"editorPaletteControl",{8,16,9,15}},
         {"editorPaletteDemand",{6,7,12}},{"editorPaletteMeasurement",{10,11,13}},{"editorPaletteTools",{3,4}}};
-    const char* chords[]={"S","L","X","M","K","C","R","V","H","A","Q","T","Z","N","O","W"};
+    const char* chords[]={"S","L","X","M","K","C","R","V","H","A","Q","T","Z","N","O","W","D"};
     const char* names[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect",
-        "editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool"};
+        "editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool","editorDetectorTool"};
     std::vector<int> order;for(const auto& g:groups)order.insert(order.end(),g.modes.begin(),g.modes.end());
     auto* language=item<QComboBox>(window,"editorLanguage");QApplication::setActiveWindow(&window);
     int namesWidth=0;

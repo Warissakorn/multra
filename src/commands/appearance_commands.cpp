@@ -80,6 +80,7 @@ void rotateObjects(ProjectDocument& d,const std::vector<std::string>& ids,Point 
         for(const auto& l:d.network.links)found=found || l.id==id;
         for(const auto& c:d.network.connectors)found=found || c.id==id;
         for(const auto& h:d.network.signalHeads)found=found || h.id==id;
+        for(const auto& x:d.network.detectors)found=found || x.id==id;
         if(!found)throw std::invalid_argument("EDIT_UNKNOWN_OBJECT");
     }
     const auto objects=rotationObjects(d.network,ids);
@@ -110,6 +111,7 @@ std::vector<std::string> duplicateObjects(ProjectDocument& d,const std::vector<s
         for(const auto& l:source.links)found=found || l.id==id;
         for(const auto& c:source.connectors)found=found || c.id==id;
         for(const auto& h:source.signalHeads)found=found || h.id==id;
+        for(const auto& x:source.detectors)found=found || x.id==id;
         if(!found)throw std::invalid_argument("EDIT_UNKNOWN_OBJECT");
     }
     for(auto l:source.links)if(chosen.contains(l.id)) {
@@ -154,7 +156,7 @@ std::vector<std::string> duplicateObjects(ProjectDocument& d,const std::vector<s
         } else continue;
         h.id=allocateId(d,"head");h.generated=false;if(selected)created.push_back(h.id);d.network.signalHeads.push_back(std::move(h));
     }
-    detail::copyDetectors(d,source,links,lanes,paths);
+    for(const auto& id:detail::copyDetectors(d,source,links,lanes,paths,chosen,offset))created.push_back(id);
     detail::copyControls(d,source,links,lanes,connectors); // M3.2.2b: controls travel with their owners
     return created; // Demand is deliberately not copied; it would double vehicle arrivals.
 }

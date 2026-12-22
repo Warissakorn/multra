@@ -229,24 +229,6 @@ void controllers(const std::filesystem::path& data) {
             fake.history.undoName() == "editorEditController", "Edit was not one History step");
     require(table->item(0, 1)->text() == "Main" && fake.shown.size() == 1, "The row does not show the name, or the page was not shown");
 
-    // D854 (SIGNAL_ACTUATION §10.6): the fixed-time dialog keeps an unused actuated timing, and does not open on one in use.
-    fake.history.execute("time", [&](auto& d) { for (auto& g : d.definition->signalControllers[0].groups) g.actuation = PhaseActuation{5, 20, 2, 1, PhaseRecall::minimum}; });
-    fake.refresh(); panel.selectRow("controller-61"); ran = false;
-    onDialog("editorControllerDialog", [](QDialog* d) {
-        d->findChild<QLineEdit*>("editorControllerName")->setText("Timed");
-        d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
-    }, ran);
-    fake.actions.at("editorEditController")->trigger();
-    require(ran && controllers().front().name == "Timed" && controllers().front().groups.back().actuation.has_value(), "The dialog dropped the actuated timing");
-    fake.history.execute("actuate", [&](auto& d) { d.definition->signalControllers[0].actuated = true; });
-    fake.refresh(); panel.selectRow("controller-61");
-    require(table->item(0, 2)->text() == "editorControllerActuated", "The row does not say that the controller is actuated");
-    const auto held = fake.history.revision();
-    fake.actions.at("editorEditController")->trigger();
-    require(fake.errors.size() == 1 && fake.errors.back() == "EDIT_ACTUATED_CONTROLLER" && fake.history.revision() == held, "An actuated controller was edited as fixed-time");
-    fake.errors.clear(); fake.shown.resize(1); // as before this part
-    fake.history.undo(); fake.history.undo(); fake.history.undo(); fake.refresh(); panel.selectRow("controller-61");
-
     // Add from the four-phase template returns its id, selected; Cancel returns none and writes nothing.
     ran = false;
     onDialog("editorControllerDialog", [](QDialog* d) {

@@ -1,5 +1,6 @@
 // M4.1 A2 (docs/reference/SIGNAL_ACTUATION.md §10.7, D854): authored detectors and actuated Signal
-// Controllers, rows ACT16-ACT28.
+// Controllers, rows ACT16-ACT28, and what the editor
+// builds on (§11, D855), ACT30-ACT34.
 #include "test.hpp"
 #include "../src/commands/appearance_commands.hpp"
 #include "../src/commands/coarse_commands.hpp"
@@ -10,6 +11,7 @@
 #include "../src/model/demand/nema.hpp"
 #include "../src/model/demand/node_analysis_compile.hpp"
 #include "../src/model/demand/signal_control.hpp"
+#include "../src/model/network/detectors.hpp"
 #include "../src/project/diagnostics.hpp"
 #include "../src/project/document_schema.hpp"
 #include "../src/project/meso_input.hpp"
@@ -311,4 +313,100 @@ TEST(actuatedproject, act28_switching_to_fixed_time_and_back_loses_nothing) { //
     c = d.definition->signalControllers.at(0);
     CHECK(signalGroupPrograms({c}) == signalGroupPrograms({fixed}));
     c.actuated = true; CHECK(c == first);
+}
+TEST(actuatedproject, act30_a_fixed_plan_gives_its_maxima_and_clearances) { // ACT30
+    // Green 0-30, 35-65, 70-90 and 95-115 of 120, amber 3: the plan of the four-leg example.
+    SignalController c{"c", "", 120, 0, {{1, "", 0, 30, 3}, {2, "", 35, 65, 3}, {3, "", 70, 90, 3}, {4, "", 95, 115, 3}}};
+    const double greens[]{30, 30, 20, 20};
+    for (std::size_t i = 0; i < 4; ++i) {
+        const auto seed = phaseSeed(c, i);
+        test::near(seed.maxGreen, greens[i]); CHECK(seed.allRed.has_value()); test::near(*seed.allRed, 2); // the last one round the cycle
+    }
+    CHECK(!plansOverlap(c));
+    c.groups[2].greenStart = 68; test::near(*phaseSeed(c, 1).allRed, 0); // green as amber ends
+    // Two groups green together: a clearance between them is nobody's to say.
+    c.groups = {{1, "", 0, 50, 3}, {2, "", 0, 40, 3}, {3, "", 60, 80, 3}};
+    CHECK(plansOverlap(c)); CHECK(!phaseSeed(c, 1).allRed); test::near(*phaseSeed(c, 0).allRed, 7);
+    c.groups.resize(1); CHECK(!phaseSeed(c, 0).allRed && !plansOverlap(c));
+}
+TEST(actuatedproject, act31_a_lane_knows_the_phases_its_heads_show) { // ACT31
+    auto c = crossing();
+    const auto at = [&](double position) {
+        NetworkDetector x; x.lane = {c.main, editableLink(c.d, c.main).lanes[0].id}; x.position = position; x.length = 2;
+        return phasesAtDetector(c.d.network, *c.d.definition, x);
+    };
+    CHECK((at(50) == std::vector<PhaseRef>{{c.controller, 1}}));
+    CHECK(at(kHead + 1).empty()); // past the stop line
+    // Heads of a template junction stand on the Connectors that leave the lane: every one of them counts.
+    const auto d = shipped("four-leg-signalised.traffic.json"); bool onPath = false;
+    for (const auto& h : d.network.signalHeads) if (!h.connectorId.empty())
+        for (const auto& connector : d.network.connectors) for (const auto& path : connectorPaths(d.network, connector)) if (path.id == h.connectorId) {
+            NetworkDetector x; x.lane = path.from; x.length = 2; onPath = true;
+            const auto found = phasesAtDetector(d.network, *d.definition, x);
+            CHECK(std::find(found.begin(), found.end(), PhaseRef{h.controllerId, h.groupNumber}) != found.end());
+            NetworkDetector own; own.connectorId = path.id; own.length = 1;
+            CHECK((phasesAtDetector(d.network, *d.definition, own) == std::vector<PhaseRef>{{h.controllerId, h.groupNumber}}));
+        }
+    if (!onPath) { // the example's heads stand on the lanes; put one on a path
+        auto moved = d; auto& h = moved.network.signalHeads.at(0); const auto lane = h.lane;
+        std::erase_if(moved.network.signalHeads, [&](const auto& x) { return x.id != h.id && x.lane.laneId == lane.laneId; });
+        for (const auto& connector : moved.network.connectors) for (const auto& path : connectorPaths(moved.network, connector))
+            if (path.from.laneId == lane.laneId && !onPath) { auto& head = moved.network.signalHeads.at(0); head.lane = {}; head.connectorId = path.id; head.position = 0; onPath = true; }
+        CHECK(onPath);
+        NetworkDetector x; x.lane = lane; x.length = 2;
+        CHECK((phasesAtDetector(moved.network, *moved.definition, x) == std::vector<PhaseRef>{{moved.network.signalHeads[0].controllerId, moved.network.signalHeads[0].groupNumber}}));
+    }
+}
+TEST(actuatedproject, act32_choosing_a_detectors_phases) { // ACT32
+    auto c = crossing();
+    setDetectorPhases(c.d, c.mainDetector, {{c.controller, 1}, {c.controller, 2}});
+    CHECK((timing(c.d, 1).detectorIds == std::vector<std::string>{c.sideDetector, c.mainDetector}));
+    setDetectorPhases(c.d, c.mainDetector, {{c.controller, 2}});
+    CHECK(timing(c.d, 0).detectorIds.empty() && timing(c.d, 1).detectorIds.size() == 2);
+    // On a fixed-time controller the choice waits, saves and runs, and leaves nothing behind when taken back.
+    auto d = shipped("four-leg-signalised.traffic.json");
+    const auto head = d.network.signalHeads.at(0); const auto before = d.definition->signalControllers;
+    const auto id = putDetector(d, {"", "", head.lane, head.connectorId, 0, 2});
+    setDetectorPhases(d, id, {{head.controllerId, head.groupNumber}});
+    CHECK(d.definition->signalControllers != before);
+    auto again = parseDocument(documentJson(d)); CHECK(again.definition->signalControllers == d.definition->signalControllers);
+    CHECK(!compileDocument(again, test::root() / "data").scenario.signalHeads.empty()); // it still runs on its fixed plan
+    setDetectorPhases(d, id, {}); CHECK(d.definition->signalControllers == before);
+}
+TEST(actuatedproject, act33_a_detector_copied_by_itself_lands_on_the_lane_under_it) { // ACT33
+    auto c = crossing();
+    const auto made = duplicateObjects(c.d, {c.mainDetector}, {-30, 0});
+    CHECK(made.size() == 1 && c.d.network.detectors.size() == 3);
+    const auto& copy = c.d.network.detectors.back();
+    CHECK(copy.id == made[0] && copy.lane.linkId == c.main); test::near(copy.position, 50); test::near(copy.length, 10);
+    for (std::size_t g : {0u, 1u}) for (const auto& id : timing(c.d, g).detectorIds) CHECK(id != copy.id);
+    // Near the end it backs up to fit; off every lane it is refused.
+    const auto end = duplicateObjects(c.d, {c.mainDetector}, {115, 0}); test::near(c.d.network.detectors.back().position, 190);
+    test::throws([&] { duplicateObjects(c.d, {c.mainDetector}, {0, 40}); });
+}
+TEST(actuatedproject, act34_a_shown_state_names_the_occupied_detectors) { // ACT34
+    auto c = crossing(); c.d.definition->inputs[0].vehiclesPerHour = 300;
+    const auto feeder = addLink(c.d, {{40, 30}, {70, 5}}, 1, 3.5);
+    addConnector(c.d, {feeder, editableLink(c.d, feeder).lanes[0].id}, {c.main, editableLink(c.d, c.main).lanes[0].id, 85});
+    auto s = createSimulation(compileDocument(c.d, test::root() / "data").scenario, 42);
+    CHECK(s.scenario->detectors.size() == 3 && occupiedDetectorIds(s).empty()); // forcing: the main zone has two parts
+    bool alone = false, never = true;
+    for (int i = 0; i < 3000; ++i) {
+        s = stepSimulation(std::move(s));
+        const auto on = occupiedDetectorIds(s);
+        for (const auto& id : on) CHECK(id == c.mainDetector || id == c.sideDetector); // never a part
+        // By hand from the zone 80..90 along the main Link, whose sections the front runs through in order.
+        bool expected = false;
+        for (const auto& v : s.vehicles) if (s.scenario->inputs[0].routeId == s.scenario->routes[v.routeIndex].id)
+            expected = expected || (v.distance > 80 + 1e-9 && v.distance - s.scenario->vehicleTypes[v.typeIndex].length < 90 - 1e-9);
+        CHECK(on.contains(c.mainDetector) == expected);
+        alone = alone || expected; never = never && !on.contains(c.sideDetector);
+    }
+    CHECK(alone && !never);
+    // The outline drawn for a zone is that ground: 10 m of a 3.5 m lane, 0.15 m inside each edge.
+    const auto& x = c.d.network.detectors[0]; const auto ring = zoneOutline(*detectorSlot(c.d.network, x), x.position, x.position + x.length);
+    double left = 1e9, right = -1e9, low = 1e9, high = -1e9;
+    for (const auto& p : ring) { left = std::min(left, p.x); right = std::max(right, p.x); low = std::min(low, p.y); high = std::max(high, p.y); }
+    test::near(left, 80); test::near(right, 90); test::near(high - low, 3.2);
+    CHECK(zoneOutline(*detectorSlot(c.d.network, x), 250, 260).empty());
 }

@@ -47,11 +47,11 @@ B48, I.5, G1, H1, F13, then C12 (optional). I.5 gates M13/M14. C18 passed on #17
 
 ## Signals (M4.1, the current milestone)
 
-- **Slices A1 and A2 are in (D853, D854, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)):** detectors and
-  single-ring actuated control in the engine, and as project objects at schema 91. A project file runs in the CLI and
-  the editor. The editor cannot create or change one yet; its controller dialog says so.
-- **Next: slice A3,** the editor: a Detector tool and tab, the controller dialog's actuated form, canvas marks and the
-  run view (§8). It starts with a mockup. The commands it needs are in `detector_commands.*`.
+- **Slices A1–A3 are in (D853–D855, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)):** detectors and single-ring
+  actuated control in the engine, the project (schema 91) and the editor, with a run view.
+- **Next: slice A4,** outputs by seed: green lengths, gap-outs, max-outs and skips per phase (§8). Then B1, two rings,
+  with its own contract.
+- No Windows package holds D846–D855 yet; the owner has seen A3 only as a mockup and Linux pictures.
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).
 - The M4 gate needs a real timing sheet from the owner (B4 too).
 

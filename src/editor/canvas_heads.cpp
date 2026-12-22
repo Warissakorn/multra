@@ -49,7 +49,7 @@ bool EditorCanvas::headPress(QMouseEvent* e) {
     return true;
 }
 bool EditorCanvas::headHover(QMouseEvent* e) {
-    if (tool_ != Tool::head) return false;
+    if (tool_ != Tool::head && tool_ != Tool::detector) return false;
     auto placed = headAt(world(e->pos(), false));
     const bool same = placed.has_value() == hoverHead_.has_value() &&
         (!placed || (placed->slot.lane == hoverHead_->slot.lane && placed->slot.connectorId == hoverHead_->slot.connectorId &&

@@ -23,6 +23,9 @@
 #include "speed_decisions_panel.hpp"
 #include "speed_areas_panel.hpp"
 #include "counters_panel.hpp"
+#include "detectors_panel.hpp"
+#include "signal_status_panel.hpp"
+#include "../commands/detector_commands.hpp"
 #include "sections_panel.hpp"
 #include "link_types_panel.hpp"
 #include "zones_panel.hpp"
@@ -124,7 +127,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     buildHistory();
     auto* tools=addToolBar(QString());texts_["editorTools"]=tools; tools->setObjectName("editorTools");
     tool_=new QComboBox(this); tool_->setObjectName("editorTool");
-    for(int i=0;i<16;++i) tool_->addItem("",i);
+    for(int i=0;i<17;++i) tool_->addItem("",i);
     tool_->hide();
     tools->addAction(action("editorFit",QKeySequence(Qt::Key_F),[this]{canvas_->fitNetwork();}));
     tools->addAction(action("editorRotate",QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_R),[this]{rotateSelection();}));
@@ -149,6 +152,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         else if (index==4) properties_->setCurrentIndex(2);
         else if (index==1 || index==2) properties_->setCurrentIndex(0);
         else if (index==9 || index==15) showConflicts(); // the tool edits what that tab lists
+        else if (index==16) showObjectPage(detectors_);
         else if (index==10) showObjectPage(counters_);
         else if (index==11) showObjectPage(sections_);
         else if (index==12) showObjectPage(zones_); // M8.6a
@@ -210,8 +214,12 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     canvas_->hooks.headMoved=[this](const std::string& id,double station){
         execute("editorMoveHead",[&](auto& d){moveSignalHead(d,id,station);});
     };
+    canvas_->hooks.detectorPlaced=[this](const NetworkDetector& d){detectors_->place(d);};
+    canvas_->hooks.detectorChanged=[this](const std::string& id,double position,double length){
+        execute("editorMoveDetector",[&](auto& d){for(auto x:d.network.detectors)if(x.id==id){x.position=position;x.length=length;putDetector(d,x);break;}});
+    };
     canvas_->hooks.measured=[this](Point a,Point b,bool calibration){measure(a,b,calibration);};
-    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildConflicts(); counters_=new CountersPanel(objectDocks_->host("editorCounterTable"),objectTabContext());objectDocks_->add(counters_,"editorCounterTable"); canvas_->hooks.counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objectDocks_->host("editorSectionTable"),objectTabContext());objectDocks_->add(sections_,"editorSectionTable"); canvas_->hooks.sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objectDocks_->host("editorSpeedDecisionTable"),objectTabContext());objectDocks_->add(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objectDocks_->host("editorReducedSpeedAreaTable"),objectTabContext());objectDocks_->add(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objectDocks_->host("editorZoneTable"),objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});objectDocks_->add(zones_,"editorZoneTable"); canvas_->hooks.zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objectDocks_->host("editorOdTable"),objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});objectDocks_->add(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objectDocks_->host("editorPeriodTable"),objectTabContext());objectDocks_->add(periods_,"editorPeriodTable"); modes_=new ModesPanel(objectDocks_->host("editorModeTable"),objectTabContext(),[this]{return compositionChoices();});objectDocks_->add(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objectDocks_->host("editorLinkTypeTable"),objectTabContext());objectDocks_->add(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objectDocks_->host("editorStreetSegmentTable"),objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});objectDocks_->add(streetSegments_,"editorStreetSegmentTable"); canvas_->hooks.streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->hooks.streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objectDocks_->host("editorCrossSectionTable"),objectTabContext(),[this]{return crossSectionRows();});objectDocks_->add(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
+    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildDetectors(); buildConflicts(); counters_=new CountersPanel(objectDocks_->host("editorCounterTable"),objectTabContext());objectDocks_->add(counters_,"editorCounterTable"); canvas_->hooks.counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objectDocks_->host("editorSectionTable"),objectTabContext());objectDocks_->add(sections_,"editorSectionTable"); canvas_->hooks.sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objectDocks_->host("editorSpeedDecisionTable"),objectTabContext());objectDocks_->add(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objectDocks_->host("editorReducedSpeedAreaTable"),objectTabContext());objectDocks_->add(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objectDocks_->host("editorZoneTable"),objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});objectDocks_->add(zones_,"editorZoneTable"); canvas_->hooks.zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objectDocks_->host("editorOdTable"),objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});objectDocks_->add(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objectDocks_->host("editorPeriodTable"),objectTabContext());objectDocks_->add(periods_,"editorPeriodTable"); modes_=new ModesPanel(objectDocks_->host("editorModeTable"),objectTabContext(),[this]{return compositionChoices();});objectDocks_->add(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objectDocks_->host("editorLinkTypeTable"),objectTabContext());objectDocks_->add(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objectDocks_->host("editorStreetSegmentTable"),objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});objectDocks_->add(streetSegments_,"editorStreetSegmentTable"); canvas_->hooks.streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->hooks.streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objectDocks_->host("editorCrossSectionTable"),objectTabContext(),[this]{return crossSectionRows();});objectDocks_->add(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
     buildMapActions();resize(1440,900);buildWorkspace();
     history_.reset(newProjectDocument()); translate(); refresh();canvas_->centerOn(0,0);
 }
@@ -243,8 +251,8 @@ void EditorWindow::translate() {
         else if(auto* menu=qobject_cast<QMenu*>(w)) menu->setTitle(text(key));
     }
     for(const auto& refreshValidation:validationRefresh_)refreshValidation();
-    const char* modes[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect","editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool"};
-    for(int i=0;i<16;++i) tool_->setItemText(i,text(modes[i]));
+    const char* modes[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect","editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool","editorDetectorTool"};
+    for(int i=0;i<17;++i) tool_->setItemText(i,text(modes[i]));
     const char* tabs[]={"editorLinksTab","editorConnectorsTab","editorBackgroundTab"};
     for (int i=0;i<3;++i) properties_->setTabText(i,text(tabs[i]));
     appearance_->translate();
@@ -257,7 +265,7 @@ void EditorWindow::translate() {
         if(english)for(int column=0;column<table->columnCount();++column)
             if(auto* item=table->horizontalHeaderItem(column))item->setText(item->text().toUpper());
     }
-    translateDemand(); translateResults(); translateConflicts(); counters_->translate(); sections_->translate(); speedDecisions_->translate(); speedAreas_->translate(); zones_->translate(); nodes_->translate(); od_->translate(); periods_->translate(); modes_->translate(); linkTypes_->translate(); streetSegments_->translate(); crossSections_->translate(); translatePalette(); refreshToolHint();
+    translateDemand(); translateResults(); translateConflicts(); counters_->translate(); detectors_->translate(); signalStatus_->translate(); sections_->translate(); speedDecisions_->translate(); speedAreas_->translate(); zones_->translate(); nodes_->translate(); od_->translate(); periods_->translate(); modes_->translate(); linkTypes_->translate(); streetSegments_->translate(); crossSections_->translate(); translatePalette(); refreshToolHint();
     if (lab_) lab_->retranslate();
     canvas_->setDemandLabels(text("editorInputRateUnit"),text("editorInputCanvasPeriods"));
     canvas_->setAccessibleName(text("editorTitle")); grid_->setAccessibleName(text("editorGrid"));
@@ -303,7 +311,7 @@ void EditorWindow::refresh(bool modelChanged) {
     const auto generation=QVariant::fromValue<qulonglong>(history_.generation());
     if(property("editorViewGeneration")!=generation) {
         const bool replacing=property("editorViewGeneration").isValid();setProperty("editorViewGeneration",generation);
-        diagnosticRevision_=UINT64_MAX;networkTables_->invalidate();conflicts_->invalidate();counters_->invalidate();sections_->invalidate();
+        diagnosticRevision_=UINT64_MAX;networkTables_->invalidate();conflicts_->invalidate();detectors_->invalidate();counters_->invalidate();sections_->invalidate();
         speedDecisions_->invalidate();speedAreas_->invalidate();zones_->invalidate();crossSections_->invalidate();streetSegments_->invalidate();nodes_->invalidate();
         periods_->invalidate();modes_->invalidate();od_->invalidate();linkTypes_->invalidate();
         diagnostics_.clear();rejected_.clear();readiness_.clear();readinessChecked_=false;
@@ -337,6 +345,6 @@ void EditorWindow::refresh(bool modelChanged) {
     networkTables_->refresh(modelChanged);
     actions_.at("editorEditHead")->setEnabled(selectedRow(networkTables_->heads())>=0);actions_.at("editorDeleteHead")->setEnabled(!selectedRowIds(networkTables_->heads()).empty());
     if(modelChanged)refreshDemand();
-    conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
+    conflicts_->refresh();detectors_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
 }
 }

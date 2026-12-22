@@ -29,7 +29,7 @@ struct MapLoadState;
 struct CanvasImageOptions;
 class EditorCanvas : public QGraphicsView {
 public:
-    enum class Tool { select, draw, split, measure, calibrate, connect, route, input, head, conflict, counter, section, zone, node, road, stopLine };
+    enum class Tool { select, draw, split, measure, calibrate, connect, route, input, head, conflict, counter, section, zone, node, road, stopLine, detector };
     explicit EditorCanvas(QWidget* parent = nullptr);
     ~EditorCanvas() override;
     void setMapProviders(std::vector<MapProvider>);
@@ -69,6 +69,11 @@ public:
     bool pickingConnectorTarget() const { return connectorFrom_.has_value(); }
     void setRunNetwork(const Network&);
     void setRunFrame(const SimState&);
+    // A3: words drawn beside the heads of an actuated controller's phases, from the next frame.
+    struct RunPhaseTag { std::vector<std::string> headIds; QString text; bool green{}; };
+    void setRunPhaseTags(std::vector<RunPhaseTag> tags) { runPhaseTags_=std::move(tags); }
+    // How long a zone the Detector tool offers; the one placed last.
+    void setNewDetectorLength(double metres) { newDetectorLength_=metres; }
     void clearRunFrame();
     // D281: on by default; off paints the static network live, as before (tests compare the two).
     void setRunLayerCache(bool on) { runLayerCache_=on; redraw(); }
@@ -309,6 +314,21 @@ private:
     void updateHeadDrag(QPoint);
     void finishHeadDrag(QPoint);
     void drawHeads();
+    // M4.1 A3 (canvas_detectors.cpp): the Detector tool, a selected zone's two end grips and the drags.
+    bool detectorPress(QMouseEvent*);
+    std::optional<NetworkDetector> detectorAt(const HeadPlacement&) const; // what a click there would place
+    std::optional<std::pair<HeadSlot,QPainterPath>> detectorShape(const NetworkDetector&) const;
+    bool startDetectorGrip(QPoint press);
+    bool startDetectorDrag(const std::string& id, QPoint press);
+    void updateDetectorDrag(QPoint);
+    void finishDetectorDrag(QPoint);
+    void drawDetectors();
+    void drawRunDetectors();
+    struct DetectorDrag { NetworkDetector original, value; HeadSlot slot; int grip{}; double grab{}; bool moved{}; }; // grip: 0 slides, 1 and 2 are the ends
+    std::optional<DetectorDrag> detectorDrag_;
+    double newDetectorLength_{2};
+    std::map<std::string,std::pair<QPainterPath,int>> runDetectors_; // outline and level, for the frame's occupied zones
+    std::vector<RunPhaseTag> runPhaseTags_;
     struct HeadDrag { std::string id; std::vector<Point> geometry; double original{}, station{}; bool moved{}; std::optional<ConnectorEquation> equation{}; };
     std::optional<HeadDrag> headDrag_;
     std::optional<HeadPlacement> hoverHead_;

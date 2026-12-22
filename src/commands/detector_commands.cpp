@@ -29,6 +29,21 @@ void moveDetector(ProjectDocument& d, const std::string& id, double position) {
     if (!std::isfinite(position)) throw std::invalid_argument("INVALID_POSITION");
     editable(d, id).position = position;
 }
+void setDetectorPhases(ProjectDocument& d, const std::string& id, const std::vector<PhaseRef>& phases) {
+    (void)editable(d, id);
+    if (!d.definition) return;
+    for (auto& c : d.definition->signalControllers) for (auto& g : c.groups) {
+        const bool wanted = std::find(phases.begin(), phases.end(), PhaseRef{c.id, g.number}) != phases.end();
+        if (!wanted && !g.actuation) continue;
+        if (!g.actuation) g.actuation.emplace();
+        auto& ids = g.actuation->detectorIds;
+        const auto at = std::find(ids.begin(), ids.end(), id);
+        if (wanted && at == ids.end()) ids.push_back(id);
+        else if (!wanted && at != ids.end()) ids.erase(at);
+        // Only a detector had made it: nothing is left to keep.
+        if (!c.actuated && g.actuation->detectorIds.empty() && *g.actuation == PhaseActuation{}) g.actuation.reset();
+    }
+}
 namespace detail {
 void removeDetectorsOn(ProjectDocument& d, const std::set<std::string>& links, const std::set<std::string>& paths) {
     if (std::erase_if(d.network.detectors, [&](const auto& x) { return detectorOn(x, links, paths); })) prune(d);
@@ -54,15 +69,29 @@ void splitDetectors(Network& n, const Link& original, const std::string& downstr
         x.position = std::max(0., polylineLength(laneGeometry(*child, x.lane.laneId, n.drivingSide)) - (polylineLength(lane) - x.position));
     }
 }
-void copyDetectors(ProjectDocument& d, const Network& source, const std::map<std::string, std::string>& links,
-                   const std::map<std::string, std::string>& lanes, const std::map<std::string, std::string>& paths) {
+std::vector<std::string> copyDetectors(ProjectDocument& d, const Network& source, const std::map<std::string, std::string>& links,
+                                       const std::map<std::string, std::string>& lanes, const std::map<std::string, std::string>& paths,
+                                       const std::set<std::string>& chosen, Point offset) {
+    std::vector<std::string> picked;
     for (auto x : source.detectors) {
         if (x.connectorId.empty() && links.contains(x.lane.linkId)) x.lane = {links.at(x.lane.linkId), lanes.at(x.lane.laneId)};
         else if (paths.contains(x.connectorId)) x.connectorId = paths.at(x.connectorId);
-        else continue;
+        else if (chosen.contains(x.id)) {
+            // Copied by itself: its upstream edge lands on the lane under it, as a signal head's line does.
+            const auto slot = detectorSlot(source, x);
+            if (!slot) throw std::invalid_argument("EDIT_COPY_TARGET");
+            const auto at = pointAlong(slot->geometry, x.position);
+            const auto placed = nearestHeadSlot(d.network, {at.x + offset.x, at.y + offset.y}, slot->level);
+            if (!placed) throw std::invalid_argument("EDIT_COPY_TARGET");
+            x.lane = placed->slot.lane; x.connectorId = placed->slot.connectorId;
+            x.position = std::max(0., std::min(placed->station, slotLength(placed->slot) - x.length));
+        } else continue;
+        const bool selected = chosen.contains(x.id);
         x.id = allocateId(d, "detector");
+        if (selected) picked.push_back(x.id);
         d.network.detectors.push_back(std::move(x));
     }
+    return picked;
 }
 }
 }

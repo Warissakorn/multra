@@ -1,3 +1,6 @@
+#include "signal_status_panel.hpp"
+#include "detectors_panel.hpp"
+#include "object_docks.hpp"
 #include "recent_files.hpp"
 #include "editor_interaction.hpp"
 #include "editor_window.hpp"
@@ -89,6 +92,16 @@ void EditorWindow::buildRunControls() {
     connect(runSeed_,&QLineEdit::textChanged,this,[this]{clearRun("seedChanged");});
     connect(&runSession_->timer,&QTimer::timeout,this,[this]{tickRun();});
 }
+void EditorWindow::buildDetectors() {
+    detectors_=new DetectorsPanel(objectDocks_->host("editorDetectorTable"),objectTabContext(),{[this](const std::vector<std::string>& ids){
+        canvas_->setSelection(ids);if(!ids.empty())canvas_->frame(ids.back());
+    },[this](double metres){canvas_->setNewDetectorLength(metres);}});
+    objectDocks_->add(detectors_,"editorDetectorTable");
+    signalStatus_->chosen=[this]{if(runSession_->run)showRunFrame(runSession_->run->state());};
+}
+void EditorWindow::showRunFrame(const SimState& state) {
+    signalStatus_->show(state);canvas_->setRunPhaseTags(signalStatus_->tags());canvas_->setRunFrame(state);
+}
 void EditorWindow::pauseRun(){endRunUntil("paused");runSession_->timer.stop();runSession_->credit=0;refreshRun();}
 void EditorWindow::clearRun(const char* reason){
     endRunUntil(reason);
@@ -96,7 +109,7 @@ void EditorWindow::clearRun(const char* reason){
         runSession_->identity.lastId=runSession_->identity.id;runSession_->identity.lastEndReason=QString::fromLatin1(reason);runSession_->identity.id.clear();
     }
     cancelBatch(); // every edit, Undo, Open and Reset passes here, so it also ends a batch (M5.6)
-    runSession_->timer.stop();runSession_->credit=0;runSession_->run.reset();canvas_->clearRunFrame();refreshRun();
+    runSession_->timer.stop();runSession_->credit=0;runSession_->run.reset();canvas_->clearRunFrame();if(signalStatus_)signalStatus_->show({});refreshRun();
 }
 bool EditorWindow::prepareRun(const std::function<void(const RunSnapshot&)>& check) {
     if(runSession_->run){if(check)check(runSession_->run->snapshot());return true;}
@@ -106,7 +119,7 @@ bool EditorWindow::prepareRun(const std::function<void(const RunSnapshot&)>& che
         try{seed=parseSeed(runSeed_->text().toStdString());}catch(const std::exception&){throw std::invalid_argument("invalidSeed");}
         runSession_->run.emplace(SingleRun::start(history_.document(),data_,sources,seed,check)); // D716
         if(batchShown())cancelBatch(); // one table at a time: a single run replaces the batch or comparison
-        canvas_->setRunNetwork(runSession_->run->snapshot().network);canvas_->setRunFrame(runSession_->run->state());
+        canvas_->setRunNetwork(runSession_->run->snapshot().network);showRunFrame(runSession_->run->state());
         runSession_->identity.until={};
         runSession_->identity.id=QUuid::createUuid().toString(QUuid::WithoutBraces);
         runSession_->identity.generation=history_.generation();runSession_->identity.revision=history_.revision();
@@ -191,7 +204,7 @@ void EditorWindow::stepRun(){
     if(!prepareRun())return;
     auto& run=*runSession_->run;run.step();
     if(run.finished())runSession_->timer.stop();
-    canvas_->setRunFrame(run.state());refreshRun();
+    showRunFrame(run.state());refreshRun();
 }
 void EditorWindow::tickRun(){
     if(!runSession_->run)return;
@@ -203,7 +216,7 @@ void EditorWindow::tickRun(){
             run.advance(goal.targetTick,[&]{return budget-->0 && slice.elapsed()<8 && !goal.deadline.hasExpired(goal.timeoutMs);});
         if(run.state().tick>=goal.targetTick){endRunUntil("reached");runSession_->timer.stop();}
         else if(goal.deadline.hasExpired(goal.timeoutMs)){endRunUntil("timeout");runSession_->timer.stop();}
-        canvas_->setRunFrame(run.state());refreshRun();return;
+        showRunFrame(run.state());refreshRun();return;
     }
     const double timeStep=run.snapshot().scenario.timeStep;
     runSession_->credit+=std::min(.25,runSession_->elapsed.restart()/1000.)*runSpeed_->currentData().toDouble();
@@ -216,7 +229,7 @@ void EditorWindow::tickRun(){
         });
     if(run.finished())runSession_->timer.stop();
     runSession_->credit=std::min(runSession_->credit,5.);
-    canvas_->setRunFrame(run.state());refreshRun();
+    showRunFrame(run.state());refreshRun();
 }
 void EditorWindow::refreshRun(){
     if(!runInfo_)return;

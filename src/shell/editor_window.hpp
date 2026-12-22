@@ -64,7 +64,7 @@ class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
 class ObjectDocks; // D709: the task-group docks of the object tables
 class ResultsCsvSource; // D714: a Results tab that exports its own CSV
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class DetectorsPanel; class SignalStatusPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -218,6 +218,10 @@ private:
     InputsPanel* inputs_{}; // its own panel (inputs_panel.hpp, D697)
     DecisionsPanel* decisions_{}; // its own panel (decisions_panel.hpp, D698)
     ControllersPanel* controllers_{}; // its own panel (controllers_panel.hpp, D699)
+    void buildDetectors(); // M4.1 A3 (D855)
+    void showRunFrame(const SimState&); // on the canvas, and in the signal status above Properties
+    DetectorsPanel* detectors_{}; // its own panel (detectors_panel.hpp)
+    SignalStatusPanel* signalStatus_{}; // its own panel (signal_status_panel.hpp)
     CountersPanel* counters_{}; // its own panel (counters_panel.hpp, D521)
     // M5.4b, src/shell/editor_sections.cpp: the Travel-time sections tab and the tool's commit.
     SectionsPanel* sections_{}; // its own panel (sections_panel.hpp, D521)

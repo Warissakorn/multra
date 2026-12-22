@@ -127,8 +127,8 @@ reduction); coordination and force-off; adaptive logic; external controllers; de
 |---|---|---|
 | A1 | The engine: §2–§6 | **Implemented** (D853, [evidence](../evidence/signal-actuation.md)) |
 | A2 | The authored objects: §10 | **Implemented** (D854, [evidence](../evidence/signal-actuation.md)) |
-| A3 | The editor: a Detector tool and tab, the controller dialog, canvas marks, run view | Next |
-| A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed | After A3 |
+| A3 | The editor: §11 | **Implemented** (D855, [evidence](../evidence/signal-actuation.md)) |
+| A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed | Next |
 | B1 | Two rings with a barrier, NEMA numbering as [JUNCTION_SIGNALS](JUNCTION_SIGNALS.md); the M4 gate's eight-phase plan | Its own contract |
 
 ## 9. Owner choices, answered 2026-12-22
@@ -203,10 +203,9 @@ reader **refuses** rather than guesses:
 | Coarse Node from its detail | No stages are derived, as for signals without a common cycle |
 | Macro | Reads no signal; unchanged |
 
-### 10.6 The editor until A3
+### 10.6 The editor
 
-The Signal controllers tab names such a controller as actuated. *Edit* on it says that it cannot be edited yet: the
-fixed-time dialog would show a plan that does not run.
+See §11.
 
 ### 10.7 Acceptance rows (`actuatedproject`)
 
@@ -224,5 +223,70 @@ fixed-time dialog would show a plan that does not run.
 | ACT25 | Study area without the detector; without the controller's heads | It leaves its phase; the controller is left out. Heads on kept Connectors stay |
 | ACT26 | Meso, Node analysis, NEMA, coarse | §10.5 |
 | ACT27 | An actuated project run from its file | A side-street vehicle is served, then the main phase returns and rests |
-| ACT28 | Switch to fixed-time and back; *Edit* in the Signal controllers tab (ctest `demand-panel`) | The controller is equal to the first; the fixed-time dialog keeps the unused timing and does not open on an actuated controller |
+| ACT28 | Switch to fixed-time and back | The controller is equal to the first |
 | ACT29 | Fill a Node whose cut would pass or move a detector; reapply over one on a generated Connector (`junctionfill`, `junctioneditor`) | Refused with `JUNCTION_EDITED`; a zone ahead of an in-leg's cut is no obstacle |
+
+## 11. The editor (A3)
+
+The owner accepted the mockup and its three recommendations ("ตามแนะนำ เขียนโค้ด A3 เลย"): blank times for what the
+fixed plan cannot say, the lane's own phase ticked for a new detector, and *every lane* offered but off.
+
+### 11.1 Detectors
+
+- **Tool** (`D`). The zone under the pointer is previewed; Ctrl + right-click opens the dialog on it. It runs from the
+  pointer **downstream**, 2 m long at first and then as long as the last one entered. That 2 m is a size to place
+  with, not a recommended detector length. Near the lane's end the zone backs up to fit.
+- **Select tool.** Dragging a zone slides it along its own lane; dragging one of the two ends of the only selected zone
+  sets its length. Each is one Undo step. Rotate and Duplicate treat a detector as they do a signal head; a copy
+  is named by no phase.
+- **Tab and dialog.** Lane, upstream edge and length, with the distance to the next stop line on that lane shown. The
+  phases are ticked in the same dialog. A new detector ticks the phases of the heads on its lane at or after it, or
+  on the Connector paths that leave the lane. It does not look further: **a detector on an upstream Link starts with
+  no phase.** Changing the lane renews the ticks until the user changes one.
+- **Every lane of the Link** makes one detector a lane, each at the same distance from its lane's end, all with the
+  ticked phases, in one Undo step.
+- A phase of a fixed-time controller can be ticked too. The choice is stored as an `actuation` without times and waits
+  for the switch.
+
+### 11.2 The controller dialog
+
+*Operation* chooses fixed time or actuated. The actuated form is one row a phase, in the order of service.
+
+| Field, on switching from fixed time | Value |
+|---|---|
+| Maximum green | The group's green in the plan |
+| Amber | The group's amber |
+| All-red | From the end of the amber to the next green in the cycle. Blank when groups overlap or there is one group |
+| Minimum green, passage time | **Blank.** The plan does not say them; nothing is suggested |
+
+*Confirm* waits until each blank is entered, and names them. A phase with no detector and no recall is a warning: it
+saves, and Run refuses it (§10.3). When groups of the plan are green together, the dialog says that one ring serves
+them one after the other. Saving on fixed time with unfinished phases keeps only their detectors.
+
+### 11.3 During a run
+
+With an actuated controller in the run, a status stands above Properties: the phase and interval; minimum, passage and
+maximum as elapsed of limit; when the green ends and what follows; and for each phase its call and how many of its
+detectors are occupied. The maximum counts only while another phase waits (§3). On the canvas an occupied zone is
+filled, and each phase of the **chosen** controller is named beside its stop line.
+
+A zone shows as occupied when a vehicle is over it **at the tick shown**. The engine counts presence over the whole tick
+(§2), so a fast vehicle can extend a green without the zone ever being drawn filled. All of it is read from the state
+and writes nothing.
+
+### 11.4 Acceptance rows
+
+ACT30–ACT34 are in `actuatedproject`, ACT35–ACT39 in ctest `detector-ui`.
+
+| Row | Case | Asserts |
+|---|---|---|
+| ACT30 | Seeds from a four-group plan, one wrapping round the cycle; from overlapping groups; from one group | Hand-computed maximum and all-red; no all-red where the plan has none |
+| ACT31 | Phases at a detector: before and past a stop line; heads on Connector paths | The heads' phases; none past the line |
+| ACT32 | Choosing a detector's phases, on an actuated and on a fixed controller | Exactly those; the fixed plan still runs, and taking the choice back leaves the controller as it was |
+| ACT33 | Duplicate a detector by itself | On the lane under it, unnamed; backed up at the end; refused off the road |
+| ACT34 | Occupancy at each of 3,000 ticks, one zone cut in two; the outline | Equal to positions worked out from the vehicles; authored ids only |
+| ACT35 | The detector dialog | Ticks as §11.1; every lane off by default, one step; Cancel and a refused zone write nothing |
+| ACT36 | The controller dialog, fixed to actuated and back | Seeds as §11.2; blanks hold *Confirm*; no loss either way; order of rows |
+| ACT37 | The tool | Preview; a plain right-click authors nothing; Ctrl + right-click places from the pointer |
+| ACT38 | Drag an end, drag the zone, Undo; row and canvas selection | One step each; one selection |
+| ACT39 | A run | Timers, next phase and occupancy equal the state; hidden for fixed time |

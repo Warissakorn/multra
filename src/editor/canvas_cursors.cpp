@@ -63,6 +63,7 @@ EditorIcon toolGlyph(EditorCanvas::Tool tool) {
     case T::zone: case T::node: return EditorIcon::zone;
     case T::road: return EditorIcon::road;
     case T::stopLine: return EditorIcon::stopLine;
+    case T::detector: return EditorIcon::detector;
     }
     return EditorIcon::select;
 }

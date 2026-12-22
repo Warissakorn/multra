@@ -41,6 +41,8 @@ inline constexpr const char* routeTintHex="#FACC15";
 inline constexpr const char* conflictPriorityHex="#00FF00";
 inline constexpr const char* conflictYieldHex="#FF0000";
 inline constexpr const char* conflictPassiveHex="#FFFF00";
+// D855 (owner, with the A3 mockup): a detector zone. 4.5:1 on a #5A5D61 road, and no signal's hue.
+inline constexpr const char* detectorHex="#7DE3F4";
 // D610: the road edges and their direction arrows under the right-of-way tools, near-black as the picture.
 inline constexpr const char* directionEdgeHex="#1F1F1F";
 

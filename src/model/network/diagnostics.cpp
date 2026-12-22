@@ -64,8 +64,7 @@ std::string selectableFor(const Network& network, const std::string& objectId) {
         for(int i=0;i<std::max(connector.fromLaneCount,connector.toLaneCount);++i)
             if(connectorPathId(connector,i)==objectId)return connector.id;
     for(const auto& head:network.signalHeads)if(head.id==objectId)return head.id;
-    for(const auto& d:network.detectors)if(d.id==objectId) // its road, until A3 draws it
-        return d.connectorId.empty()?d.lane.linkId:selectableFor(network,d.connectorId);
+    for(const auto& d:network.detectors)if(d.id==objectId)return d.id;
     return {};
 }
 namespace {

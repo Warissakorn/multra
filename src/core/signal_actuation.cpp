@@ -15,14 +15,17 @@ std::uint64_t ticksOf(double seconds, double timeStep) { return static_cast<std:
 bool called(const ActuatedController& c, const ActuatedState& s, std::size_t phase) {
     return s.calls[phase] || c.phases[phase].recall != PhaseRecall::none;
 }
-// The next phase in sequence with a call, or the green phase itself when no other has one.
+void occupy(const std::vector<RouteDetector>& zones, double front, double rear, std::vector<char>& occupied) {
+    for (const auto& zone : zones)
+        if (front > zone.from + 1e-9 && rear < zone.to - 1e-9) occupied[zone.detector] = 1;
+}
+}
 std::size_t nextCalled(const ActuatedController& c, const ActuatedState& s) {
     for (std::size_t step = 1; step < c.phases.size(); ++step) {
         const auto p = (s.phase + step) % c.phases.size();
         if (called(c, s, p)) return p;
     }
     return s.phase;
-}
 }
 std::vector<ValidationIssue> actuationIssues(const Scenario& s) {
     std::vector<ValidationIssue> issues;
@@ -128,6 +131,13 @@ void advanceActuated(const ActuatedController& c, double timeStep, const std::ve
         s.since = tick;
     }
 }
+std::vector<char> occupiedDetectors(const SimState& state) {
+    if (!state.scenario || !state.index || state.index->routeDetectors.empty()) return {};
+    std::vector<char> occupied(state.scenario->detectors.size());
+    for (const auto& v : state.vehicles)
+        occupy(state.index->routeDetectors[v.routeIndex], v.distance, v.distance - state.scenario->vehicleTypes[v.typeIndex].length, occupied);
+    return occupied;
+}
 void advanceControllers(const Scenario& s, const ScenarioIndex& index, const std::vector<Vehicle>& vehicles,
                         const std::vector<VehicleRefs>& refs, const std::vector<detail::Move>& moves,
                         std::uint64_t tick, std::vector<ActuatedState>& states) {
@@ -135,8 +145,7 @@ void advanceControllers(const Scenario& s, const ScenarioIndex& index, const std
     for (std::size_t v = 0; v < vehicles.size(); ++v) {
         const double front = vehicles[v].distance + moves[v].distance;
         const double rear = vehicles[v].distance - s.vehicleTypes[refs[v].type].length;
-        for (const auto& zone : index.routeDetectors[refs[v].route])
-            if (front > zone.from + 1e-9 && rear < zone.to - 1e-9) occupied[zone.detector] = 1;
+        occupy(index.routeDetectors[refs[v].route], front, rear, occupied);
     }
     for (std::size_t c = 0; c < states.size(); ++c) {
         const auto& controller = s.actuatedControllers[c];

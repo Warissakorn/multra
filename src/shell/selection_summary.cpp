@@ -34,6 +34,7 @@ std::string SelectionSummary::shownName() const {
     for(const auto& l:network.links)if(l.id==id)return l.name;
     for(const auto& c:network.connectors)if(c.id==id)return c.name;
     for(const auto& h:network.signalHeads)if(h.id==id)return h.name;
+    for(const auto& d:network.detectors)if(d.id==id)return d.name;
     return {};
 }
 void SelectionSummary::setInfo(const QString& text) { info_->setText(text); }

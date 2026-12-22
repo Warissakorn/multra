@@ -10,6 +10,8 @@ std::vector<ValidationIssue> actuationIssues(const Scenario&);
 void indexActuation(const Scenario&, ScenarioIndex&);
 // The first phase green, every other red, at tick 0.
 ActuatedState startActuated(const ActuatedController&);
+// The next phase in sequence with a call, or the green phase itself when no other has one.
+std::size_t nextCalled(const ActuatedController&, const ActuatedState&);
 // One controller at the end of tick `tick`: `present[p]` is whether a vehicle was in a zone of phase p
 // at any moment of that tick. Changes the state to the colours the next tick runs under.
 void advanceActuated(const ActuatedController&, double timeStep, const std::vector<char>& present,
@@ -18,6 +20,9 @@ void advanceActuated(const ActuatedController&, double timeStep, const std::vect
 void advanceControllers(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
                         const std::vector<VehicleRefs>&, const std::vector<detail::Move>&,
                         std::uint64_t tick, std::vector<ActuatedState>&);
+// Per Scenario::detectors: whether a vehicle stands in the zone at the state's own time. For showing a
+// run; the controllers use the whole tick's movement instead (§3). Empty without an actuated controller.
+std::vector<char> occupiedDetectors(const SimState&);
 SignalColor phaseColor(const ActuatedState&, std::size_t phase);
 // A head's colour during the tick that starts at `time`, when `actuated` is the state at that time.
 SignalColor headColor(const Scenario&, const ScenarioIndex&, const std::vector<ActuatedState>& actuated,

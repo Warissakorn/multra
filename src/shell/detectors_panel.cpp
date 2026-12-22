@@ -1,0 +1,188 @@
+#include "detectors_panel.hpp"
+#include "form_values.hpp"
+#include "lane_slots.hpp"
+#include "signal_head_editor.hpp"
+#include "../commands/detector_commands.hpp"
+#include "../editor/ui_design_tokens.hpp"
+#include "../model/network/detectors.hpp"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDoubleSpinBox>
+#include <QFormLayout>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QPushButton>
+#include <QToolBar>
+#include <QVBoxLayout>
+#include <algorithm>
+#include <set>
+
+namespace multra {
+namespace {
+constexpr int phaseGroupRole=Qt::UserRole+1;
+constexpr double displayed=.0005; // half the last decimal a field shows
+}
+DetectorsPanel::DetectorsPanel(QWidget* parent,ObjectTabContext context,DetectorsPanelHooks hooks)
+    : ObjectTabPanel(parent,std::move(context)),hooks_(std::move(hooks)) {
+    auto* layout=new QVBoxLayout(this);
+    layout->setContentsMargins(0,0,0,0);layout->setSpacing(editorDesign::space1);
+    auto* bar=new QToolBar(this);layout->addWidget(bar);
+    layout->addWidget(rowTable("editorDetectorTable",{CellKind::id,CellKind::text,CellKind::text,CellKind::number,CellKind::number,CellKind::text}));
+    bar->addAction(action("editorAddDetector",[this]{add();}));
+    bar->addAction(editAction("editorEditDetector",[this](const auto& id){edit(id);}));
+    bar->addAction(deleteEach("editorDeleteDetector",[](auto& d,const auto& id){deleteDetector(d,id);}));
+    connect(tab_.table,&QTableWidget::itemSelectionChanged,this,[this]{if(!syncing_ && hooks_.select)hooks_.select(selectedIds());});
+}
+void DetectorsPanel::translate() {
+    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorColumnLane"),
+        text("editorDetectorPosition"),text("editorDetectorLength"),text("editorDetectorPhases")});
+    tab_.invalidate();
+}
+std::vector<std::string> DetectorsPanel::namesOfPhases(const std::string& id) const {
+    std::vector<std::string> names;
+    if(const auto& def=context_.document().definition)
+        for(const auto& c:def->signalControllers)for(const auto& g:c.groups)
+            if(g.actuation && std::find(g.actuation->detectorIds.begin(),g.actuation->detectorIds.end(),id)!=g.actuation->detectorIds.end())
+                names.push_back(signalLabel(context_.document(),[this](const char* key){return text(key);},c.id,g.number,{}).toStdString());
+    return names;
+}
+void DetectorsPanel::refresh() {
+    const auto& n=context_.document().network;
+    syncing_=true;
+    if(stale(n.detectors.size())) {
+        std::vector<TableRow> rows;
+        for(const auto& d:n.detectors) {
+            QStringList phases;for(const auto& name:namesOfPhases(d.id))phases<<QString::fromStdString(name);
+            rows.push_back({d.id,{QString::fromStdString(d.id),QString::fromStdString(d.name),
+                laneSlotLabel(n,d.lane,d.connectorId,[this](const char* key){return text(key);}),
+                editorDesign::formatValue(d.position,2),editorDesign::formatValue(d.length,2),
+                phases.isEmpty()?text("editorDetectorUnused"):phases.join(", ")}});
+        }
+        showRows(rows);
+    }
+    // The canvas selection is the selection; a cell block that already covers it stays as drawn (D490).
+    const auto& chosen=context_.selection();std::vector<std::string> wanted;
+    for(int r=0;r<tab_.table->rowCount();++r)
+        if(const auto id=rowId(tab_.table,r);std::find(chosen.begin(),chosen.end(),id)!=chosen.end())wanted.push_back(id);
+    if(wanted!=selectedIds()) {const QSignalBlocker block(tab_.table);selectRowIds(tab_.table,wanted);}
+    syncing_=false;updateRowActions();
+}
+void DetectorsPanel::add() {
+    // From the toolbar there is no pointer: the end of the first lane, 2 m long, to be changed in the dialog.
+    NetworkDetector value;value.length=2;
+    for(const auto& l:context_.document().network.links)if(!l.lanes.empty()){value.lane={l.id,l.lanes.front().id};break;}
+    if(const auto slot=detectorSlot(context_.document().network,value)) {
+        value.length=std::min(value.length,slotLength(*slot));value.position=slotLength(*slot)-value.length;
+    }
+    open(value,false);
+}
+void DetectorsPanel::place(const NetworkDetector& value) { open(value,false); }
+void DetectorsPanel::edit(const std::string& id) {
+    for(const auto& d:context_.document().network.detectors)if(d.id==id){open(d,true);return;}
+}
+void DetectorsPanel::open(NetworkDetector value,bool existing) {
+    const auto& document=context_.document();const auto& network=document.network;
+    const auto label=[this](const char* key){return text(key);};
+    FormDialog dialog(this);dialog.setObjectName("editorDetectorDialog");dialog.setWindowTitle(text(existing?"editorEditDetector":"editorAddDetector"));
+    auto* form=new QFormLayout(&dialog);form->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);
+    form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
+    auto* name=new QLineEdit(QString::fromStdString(value.name),&dialog);name->setObjectName("editorDetectorName");
+    auto* lane=new QComboBox(&dialog);lane->setObjectName("editorDetectorLane");
+    addLaneSlots(lane,network,label);selectLaneSlot(lane,value.lane,value.connectorId);
+    const auto metres=[&](const char* object,double initial) {
+        auto* field=new QDoubleSpinBox(&dialog);field->setObjectName(object);field->setDecimals(3);field->setRange(0,10000000);
+        setFormNumber(field,initial);return field;
+    };
+    auto* position=metres("editorDetectorPosition",value.position);auto* length=metres("editorDetectorLength",value.length);
+    auto* distance=new QLabel(&dialog);distance->setObjectName("editorDetectorDistance");
+    auto* every=new QCheckBox(&dialog);every->setObjectName("editorDetectorEveryLane");
+    form->addRow(text("editorColumnName"),name);form->addRow(text("editorColumnLane"),lane);
+    form->addRow(text("editorDetectorPosition"),position);form->addRow(text("editorDetectorLength"),length);
+    form->addRow(QString(),distance);form->addRow(QString(),every);
+
+    const AuthoringDefinition none;const auto& def=document.definition?*document.definition:none;
+    auto* phases=new QListWidget(&dialog);phases->setObjectName("editorDetectorPhaseList");
+    auto* title=new QLabel(text("editorDetectorCalls"),&dialog);title->setBuddy(phases);form->addRow(title);form->addRow(phases);
+    const auto candidate=[&] {
+        auto out=value;const auto chosen=chosenLaneSlot(lane);
+        out.name=name->text().toStdString();out.lane=chosen.lane;out.connectorId=chosen.connectorId;
+        out.position=formNumber(position);out.length=formNumber(length);
+        // The fields show millimetres: a zone typed to the lane's end may pass it by less than one.
+        if(const double over=out.position+out.length-chosen.length;over>0 && over<2*displayed && out.length>over)out.length-=over;
+        return out;
+    };
+    const auto refs=[](const QListWidget* list) {
+        std::vector<PhaseRef> out;
+        for(int i=0;i<list->count();++i)if(const auto* item=list->item(i);item->checkState()==Qt::Checked)
+            out.push_back({item->data(Qt::UserRole).toString().toStdString(),item->data(phaseGroupRole).toInt()});
+        return out;
+    };
+    bool touched=existing;
+    // The phases of this place's controllers first, then every other controller's.
+    const auto fill=[&](const std::vector<PhaseRef>& ticked) {
+        const QSignalBlocker block(phases);phases->clear();
+        std::set<std::string> near;for(const auto& p:phasesAtDetector(network,def,candidate()))near.insert(p.controllerId);
+        for(const auto& p:ticked)near.insert(p.controllerId);
+        for(const bool first:{true,false})for(const auto& c:def.signalControllers)if(near.contains(c.id)==first)for(const auto& g:c.groups) {
+            auto* item=new QListWidgetItem(signalLabel(document,label,c.id,g.number,{}),phases);
+            item->setData(Qt::UserRole,QString::fromStdString(c.id));item->setData(phaseGroupRole,g.number);
+            item->setFlags(Qt::ItemIsEnabled|Qt::ItemIsSelectable|Qt::ItemIsUserCheckable);
+            item->setCheckState(std::find(ticked.begin(),ticked.end(),PhaseRef{c.id,g.number})!=ticked.end()?Qt::Checked:Qt::Unchecked);
+        }
+    };
+    std::vector<PhaseRef> current;
+    if(existing) {
+        for(const auto& c:def.signalControllers)for(const auto& g:c.groups)
+            if(g.actuation && std::find(g.actuation->detectorIds.begin(),g.actuation->detectorIds.end(),value.id)!=g.actuation->detectorIds.end())
+                current.push_back({c.id,g.number});
+    } else current=phasesAtDetector(network,def,candidate());
+    fill(current);
+    title->setVisible(phases->count()>0);phases->setVisible(phases->count()>0);
+    phases->setMaximumHeight(8*(editorDesign::controlHeight));
+    connect(phases,&QListWidget::itemChanged,&dialog,[&]{touched=true;});
+
+    const auto update=[&] {
+        const auto d=candidate();
+        std::optional<double> gap; // to the nearest stop line ahead on the same lane or path
+        for(const auto& h:network.signalHeads)
+            if(h.connectorId==d.connectorId && (!d.connectorId.empty() || h.lane.laneId==d.lane.laneId))
+                if(const double ahead=h.position-d.position-d.length;ahead>=-detectorTolerance && (!gap || ahead<*gap))gap=ahead;
+        distance->setText(gap?text("editorDetectorDistance").arg(editorDesign::formatValue(std::max(0.,*gap),1)):text("editorDetectorNoStopLine"));
+        std::size_t lanes=0;for(const auto& l:network.links)if(l.id==d.lane.linkId)lanes=l.lanes.size();
+        every->setText(text("editorDetectorEveryLane").arg(lanes));
+        every->setVisible(!existing && lanes>1);
+    };
+    const auto bound=[&]{const double end=chosenLaneSlot(lane).length;for(auto* field:{position,length})field->setMaximum(end>0?end:10000000);};
+    bound();setFormNumber(position,value.position);setFormNumber(length,value.length);update();
+    connect(lane,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&]{
+        bound();if(!touched)fill(phasesAtDetector(network,def,candidate()));update();
+    });
+    for(auto* field:{position,length})connect(field,qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{update();});
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);form->addRow(buttons);
+    buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
+    buttons->button(QDialogButtonBox::Ok)->setEnabled(lane->count()>0);
+    validateDialog(dialog,buttons,[&]{commit(candidate(),refs(phases),every->isVisible() && every->isChecked(),existing);},label);
+    dialog.exec();
+}
+void DetectorsPanel::commit(const NetworkDetector& value,const std::vector<PhaseRef>& phases,bool everyLane,bool existing) {
+    std::vector<std::string> made;
+    context_.commitChange(existing?"editorEditDetector":"editorAddDetector",[&](ProjectDocument& d) {
+        made.clear();std::vector<NetworkDetector> all{value};
+        if(everyLane)if(const auto slot=detectorSlot(d.network,value)) {
+            all.clear();const double back=slotLength(*slot)-value.position; // the same distance from every lane's end
+            for(const auto& l:d.network.links)if(l.id==value.lane.linkId)for(std::size_t i=0;i<l.lanes.size();++i) {
+                auto each=value;each.lane.laneId=l.lanes[i].id;
+                if(!value.name.empty())each.name+=" "+std::to_string(i+1);
+                each.position=std::max(0.,slotLength(detectorSlot(d.network,each).value())-back);
+                all.push_back(std::move(each));
+            }
+        }
+        for(auto& each:all) {made.push_back(putDetector(d,std::move(each)));setDetectorPhases(d,made.back(),phases);}
+    });
+    if(hooks_.lengthUsed)hooks_.lengthUsed(value.length);
+    if(hooks_.select)hooks_.select(made);
+    context_.show(this);
+}
+}

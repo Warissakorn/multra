@@ -53,7 +53,7 @@ const std::vector<std::pair<std::string, std::vector<std::string>>>& ObjectDocks
     // Task groups (UI slice c, B16); the in-group order is construction order, so no tab moves.
     static const std::vector<std::pair<std::string, std::vector<std::string>>> all{
         {"editorObjectGroupNetwork",{"editorLinkTable","editorConnectorTable","editorLinkTypeTable","editorStreetSegmentTable","editorCrossSectionTable"}},
-        {"editorObjectGroupControl",{"editorSignalTable","editorProgramTable","editorConflictTable"}},
+        {"editorObjectGroupControl",{"editorSignalTable","editorProgramTable","editorDetectorTable","editorConflictTable"}},
         {"editorObjectGroupDemand",{"editorRouteTable","editorInputTable","editorDecisionTable","editorSpeedDecisionTable","editorReducedSpeedAreaTable","editorZoneTable","editorOdTable","editorPeriodTable","editorModeTable"}},
         {"editorObjectGroupMeasurement",{"editorCounterTable","editorSectionTable","editorNodeTable"}},
         {"editorObjectGroupResults",{"editorResultsTable"}},
