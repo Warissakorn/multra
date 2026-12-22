@@ -97,7 +97,7 @@ target_sources(multra_model PRIVATE src/model/network/approach_layout.cpp src/mo
 # Run-view geometry is Qt-free and independently testable; the core never imports it.
 add_library(multra_vehicle_pose ${MULTRA_LIBRARY_TYPE} src/editor/vehicle_pose.cpp src/editor/rear_axle_pose.cpp src/editor/lane_change_pose.cpp)
 target_link_libraries(multra_vehicle_pose PUBLIC multra_model PRIVATE multra_options)
-add_library(multra_eval ${MULTRA_LIBRARY_TYPE} src/eval/discharge.cpp src/eval/discharge_passage.cpp src/eval/summary.cpp src/eval/movement.cpp src/eval/nodes.cpp src/eval/sections.cpp src/eval/los.cpp src/eval/lane_changes.cpp src/eval/segment_times.cpp src/eval/stop_lines.cpp src/eval/priority_lines.cpp src/eval/fctl_reference.cpp src/eval/arrival_phases.cpp src/eval/dead_end_waits.cpp src/eval/lots.cpp)
+add_library(multra_eval ${MULTRA_LIBRARY_TYPE} src/eval/discharge.cpp src/eval/discharge_passage.cpp src/eval/summary.cpp src/eval/line_passage.cpp src/eval/movement.cpp src/eval/nodes.cpp src/eval/sections.cpp src/eval/los.cpp src/eval/lane_changes.cpp src/eval/segment_times.cpp src/eval/stop_lines.cpp src/eval/priority_lines.cpp src/eval/fctl_reference.cpp src/eval/arrival_phases.cpp src/eval/dead_end_waits.cpp src/eval/lots.cpp)
 target_link_libraries(multra_eval PUBLIC multra_core PRIVATE multra_options)
 # M5.2 batches: independent seeds and their aggregate. Core and eval only (check_architecture).
 add_library(multra_runner ${MULTRA_LIBRARY_TYPE} src/runner/batch.cpp src/runner/compare.cpp)

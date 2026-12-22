@@ -314,3 +314,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D843](RECORD.md#d843) — The incentive conflict has a message in both locales
 - [D844](RECORD.md#d844) — Licences in every build and under Help → About MULTRA
 - [D845](RECORD.md#d845) — README driving-behaviour GIFs and the `view.zoom` automation command
+- [D846](RECORD.md#d846) — Stop lines, sections, queues and discharge measure every lap

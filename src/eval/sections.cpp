@@ -28,25 +28,21 @@ void SectionAccumulator::bind(const SimState& state) {
     routeLength_.assign(s.routes.size(), 0);
     for (std::size_t r = 0; r < s.routes.size(); ++r)
         if (!parts[r].empty()) routeLength_[r] = parts[r].back().start + parts[r].back().length;
-    // The first part of the route on any of the line's lanes, as a queue-counter line binds.
-    const auto at = [&](const std::vector<CounterLine>& line, std::size_t r) {
-        for (const auto& part : parts[r])
-            for (const auto& place : line)
-                if (part.segmentId == place.segmentId) return part.start + place.position;
-        return none;
-    };
-    start_.assign(sections_.size(), {}); finish_.assign(sections_.size(), {});
-    for (std::size_t k = 0; k < sections_.size(); ++k)
+    start_.clear(); finish_.clear(); reversed_.clear();
+    for (const auto& section : sections_) {
+        start_.emplace_back(*state.index, section.start); finish_.emplace_back(*state.index, section.end);
+        std::vector<char> reversed;
         for (std::size_t r = 0; r < s.routes.size(); ++r) {
-            const double a = at(sections_[k].start, r), b = at(sections_[k].end, r);
-            const bool reversed = !std::isnan(a) && !std::isnan(b) && a >= b;
+            const auto &a = start_.back().on(r), &b = finish_.back().on(r);
             // A provisional route may contain the start and choose its end only later.
-            start_[k].push_back(reversed ? none : a); finish_[k].push_back(reversed ? none : b);
+            reversed.push_back(!a.empty() && !b.empty() && a.front() >= b.back());
         }
+        reversed_.push_back(std::move(reversed));
+    }
     sectionsOfRoute_.assign(s.routes.size(), {});
     for (std::size_t r = 0; r < s.routes.size(); ++r)
         for (std::size_t k = 0; k < sections_.size(); ++k)
-            if (!std::isnan(start_[k][r]) || !std::isnan(finish_[k][r])) sectionsOfRoute_[r].push_back(k);
+            if (!reversed_[k][r] && !(start_[k].on(r).empty() && finish_[k].on(r).empty())) sectionsOfRoute_[r].push_back(k);
 }
 bool SectionAccumulator::inPeriod(double time) const {
     constexpr double slack = 1e-9; // the period's bounds, as MovementAccumulator applies them
@@ -71,11 +67,16 @@ void SectionAccumulator::observe(const SimState& state) {
     };
     std::map<std::uint64_t, DepartedEvent> departed;
     std::map<std::uint64_t, const ArrivedEvent*> arrived;
-    std::map<std::uint64_t, std::vector<const LaneChangeEvent*>> changes;
+    // The tick's start-of-tick coordinate changes per vehicle, in event order: a landing (D824), a lane change.
+    struct Remap { std::uint32_t from{}, to{}; double shift{}; bool lateral{}; };
+    std::map<std::uint64_t, std::vector<Remap>> changes;
     for (const auto& event : state.events) {
         if (const auto* d = std::get_if<DepartedEvent>(&event)) departed[d->vehicleId] = *d;
         if (const auto* a = std::get_if<ArrivedEvent>(&event)) arrived[a->vehicleId] = a;
-        if (const auto* c = std::get_if<LaneChangeEvent>(&event)) changes[c->vehicleId].push_back(c);
+        if (const auto* c = std::get_if<LaneChangeEvent>(&event)) changes[c->vehicleId].push_back({slot(c->fromRouteId), slot(c->toRouteId), 0, true});
+        if (const auto* r = std::get_if<RoutingEvent>(&event); r && r->time != state.time)
+            if (const double shift = landingShift(*state.scenario, *r); shift != 0)
+                changes[r->vehicleId].push_back({slot(r->fromRouteId), slot(r->toRouteId), shift, false});
     }
     for (const auto& event : state.events) if (const auto* r = std::get_if<RoutingEvent>(&event)) {
         const auto d = departed.find(r->vehicleId);
@@ -92,47 +93,44 @@ void SectionAccumulator::observe(const SimState& state) {
     const auto advance = [&](Track& t, std::uint32_t route, double distance, double time, bool entry) {
         double from = entry ? 0 : t.distance;
         auto fromRoute = t.route;
-        if (const auto c = changes.find(t.id); c != changes.end()) for (const auto* change : c->second) {
-            if (slot(change->fromRouteId) != fromRoute) continue;
-            const auto to = slot(change->toRouteId);
-            std::optional<double> mapped;
-            const auto consider = [&](const auto& spans) {
-                const double rear = from - state.scenario->vehicleTypes[t.type].length;
-                for (const auto& span : spans) if (span.target == to && rear >= span.fromStart - 1e-9 && from <= span.fromEnd + 1e-9) {
-                    const double value = mappedOnto(span, from);
-                    if (mapped && std::abs(*mapped - value) > 1e-9) return false;
-                    mapped = value;
-                }
-                return true;
-            };
-            if (!consider(state.index->laneChangesOfRoute[fromRoute]) ||
-                !consider(state.index->discretionaryOfRoute[fromRoute]) || !mapped) {
-                std::fill(t.open.begin(), t.open.end(), none); return;
-            }
-            from = *mapped; fromRoute = to; // mapping coordinates does not add travelled metres
+        if (const auto c = changes.find(t.id); c != changes.end()) for (const auto& change : c->second) {
+            if (change.from != fromRoute) continue;
+            const auto mapped = change.lateral
+                ? frontAfterLaneChange(*state.index, {fromRoute, from}, change.to, state.scenario->vehicleTypes[t.type].length)
+                : std::optional{from + change.shift};
+            if (!mapped) { std::fill(t.open.begin(), t.open.end(), none); return; }
+            from = *mapped; fromRoute = change.to; // mapping coordinates does not add travelled metres
         }
         const double moved = std::max(0.0, distance - from);
         for (const std::size_t k : sectionsOfRoute_[route]) {
-            const auto passage = [&](const auto& lines) {
-                const double before = std::isnan(lines[k][fromRoute]) ? lines[k][route] : lines[k][fromRoute];
-                return crossing(from, before, distance, lines[k][route], t.time, time, entry);
+            const auto passage = [&](const LinePlaces& line, std::size_t n) {
+                const double at = line.on(route)[n];
+                const auto& priors = line.on(fromRoute);
+                return crossing(from, n < priors.size() ? priors[n] : at, distance, at, t.time, time, entry);
             };
             const auto travelledAt = [&](double at) {
                 const double fraction = time > t.time ? std::clamp((at - t.time) / (time - t.time), 0.0, 1.0) : 0;
                 return t.travelled + moved * fraction;
             };
             const auto freeFlowAt = [&](double travelled) { return t.freeFlowAt + (travelled - t.travelled) / t.desiredSpeed; };
-            const double started = passage(start_);
-            if (!std::isnan(started)) {
-                t.open[k] = started; t.openedAtDistance[k] = travelledAt(started); t.openedAtFreeFlow[k] = freeFlowAt(t.openedAtDistance[k]);
+            // The passes in the order they are driven; where a lap's end meets its start, the end comes first.
+            const auto &starts = start_[k].on(route), &ends = finish_[k].on(route);
+            for (std::size_t i = 0, j = 0; i < starts.size() || j < ends.size();) {
+                if (i < starts.size() && (j == ends.size() || starts[i] < ends[j])) {
+                    const double started = passage(start_[k], i++);
+                    if (std::isnan(started)) continue;
+                    t.open[k] = started; t.openedAtDistance[k] = travelledAt(started); t.openedAtFreeFlow[k] = freeFlowAt(t.openedAtDistance[k]);
+                } else {
+                    const double ended = passage(finish_[k], j++);
+                    if (!std::isnan(ended) && !std::isnan(t.open[k])) close(k, t, ended, travelledAt(ended), freeFlowAt(travelledAt(ended)));
+                }
             }
-            const double ended = passage(finish_);
-            if (!std::isnan(ended) && !std::isnan(t.open[k])) close(k, t, ended, travelledAt(ended), freeFlowAt(travelledAt(ended)));
         }
         t.travelled += moved; t.freeFlowAt += moved / t.desiredSpeed;
     };
     // Known tracks advance in place and new vehicles' tracks wait in `added_`, so a tick moves no
     // Track; the calls into close() keep the fleet's order, so the sums are unchanged (D279).
+    const auto landed = frontsBeforeLanding(state);
     added_.clear();
     seen_.assign(tracks_.size(), 0);
     for (const auto& v : state.vehicles) {
@@ -142,7 +140,9 @@ void SectionAccumulator::observe(const SimState& state) {
         else added_.push_back(makeTrack(v.id, v.routeIndex, v.enteredTime, v.desiredSpeed, v.scheduledTime));
         Track& t = known ? *it : added_.back();
         t.type = v.typeIndex;
-        advance(t, v.routeIndex, v.distance, state.time, !known);
+        const auto l = landed.find(v.id); // D846: the tick's drive ends where the front landed from
+        if (l == landed.end()) advance(t, v.routeIndex, v.distance, state.time, !known);
+        else advance(t, static_cast<std::uint32_t>(l->second.route), l->second.distance, state.time, !known);
         if (piecewise_) t.desiredSpeed = v.areaSpeed > 0 && v.areaSpeed < v.desiredSpeed ? v.areaSpeed : v.desiredSpeed; // in force (§4, §7.3)
         t.route = v.routeIndex; t.distance = v.distance; t.speed = v.speed; t.time = state.time;
     }
@@ -183,7 +183,7 @@ std::vector<SectionRow> SectionAccumulator::report() const {
             row.meanDelay = delay_[k] / static_cast<double>(count_[k]);
         }
         for (const auto& t : tracks_)
-            if (!std::isnan(t.open[k]) && !std::isnan(finish_[k][t.route]) && finish_[k][t.route] > t.distance &&
+            if (!std::isnan(t.open[k]) && !reversed_[k][t.route] && !finish_[k].on(t.route).empty() && finish_[k].on(t.route).back() > t.distance &&
                 (!byRelease_ || inPeriod(t.scheduledTime))) ++row.unfinished;
         rows.push_back(std::move(row));
     }

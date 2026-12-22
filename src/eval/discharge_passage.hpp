@@ -10,6 +10,9 @@ struct DischargeMotion {
     std::optional<DischargePosition> start,end;
     std::vector<std::pair<DischargePosition,DischargePosition>> remaps;
     bool source{},ambiguous{},arrived{}; // arrived: past every line on its route (D653)
+    // D846: a decision moved the front's route distance without driving it (toAt). At the end of a tick `end`
+    // is where the front landed from, so start to end stays one drive; at its start, `start` is the landing.
+    bool landed{};
 };
 // Replay start-of-tick remaps using unique engine span mappings. End-of-tick
 // routing preserves distance. Missing/contradictory terminal/type evidence is

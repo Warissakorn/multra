@@ -30,7 +30,7 @@ public:
 private:
     struct Tally { double red{}, green{}; std::uint64_t held{}; };
     struct Head {
-        std::string id; std::vector<double> atRoute; // NaN: the route misses this head
+        std::string id; LinePlaces line; // where each route meets this head, once per pass
         bool green{};
         std::uint64_t crossed{}, heldAny{}, held{}, greens{}, greenEnds{}, discharged{}, residual{}, gaps{};
         double red{}, standGreen{}, gapSum{}, lastCrossing{-1};

@@ -1,4 +1,5 @@
 #include "discharge_passage.hpp"
+#include "line_passage.hpp"
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -56,17 +57,7 @@ std::map<std::uint64_t,DischargeMotion> dischargeMotions(
                 std::optional<double> mapped;
                 if(!near(event.time,state.time-s.timeStep)||endPhase[event.vehicleId]||before.type>=s.vehicleTypes.size())
                     m.ambiguous=true;
-                else {
-                    const double rear=before.distance-s.vehicleTypes[before.type].length;
-                    const auto consider=[&](const auto& spans) {
-                        for(const auto& c:spans)if(c.target==to&&rear>=c.fromStart-1e-9&&before.distance<=c.fromEnd+1e-9) {
-                            const auto at=mappedOnto(c,before.distance);
-                            if(mapped&&!near(*mapped,at))m.ambiguous=true;
-                            else mapped=at;
-                        }
-                    };
-                    consider(index.laneChangesOfRoute[from]);consider(index.discretionaryOfRoute[from]);
-                }
+                else mapped=frontAfterLaneChange(index,{from,before.distance},to,s.vehicleTypes[before.type].length);
                 if(!mapped)m.ambiguous=true;
                 after.distance=m.ambiguous?0:mapped.value_or(0); // ambiguous target: conservatively upstream
                 m.start=after;
@@ -78,11 +69,18 @@ std::map<std::uint64_t,DischargeMotion> dischargeMotions(
                     return x.id==event.decisionId&&x.fromRouteId==event.fromRouteId;
                 });
                 const bool atEnd=near(event.time,state.time),atStart=near(event.time,state.time-s.timeStep);
-                if(atEnd&&m.end)before.distance=after.distance=m.end->distance;
+                const double shift=landingShift(s,event);
+                if(atEnd&&m.end) {after.distance=m.end->distance;before.distance=after.distance-shift;}
+                else after.distance=before.distance+shift;
                 if(d==s.routeDecisions.end()||(!atEnd&&!atStart)||(!atEnd&&endPhase[event.vehicleId])||
                    !near(before.distance,d==s.routeDecisions.end()?std::numeric_limits<double>::quiet_NaN():d->at)||
                    (d!=s.routeDecisions.end()&&std::none_of(d->choices.begin(),d->choices.end(),[&](const auto& c){return c.routeId==event.toRouteId;})))
                     m.ambiguous=true;
+                m.landed|=shift!=0;
+                if(atEnd&&shift!=0&&m.end) { // the drive ended on the old route, short of the landing
+                    m.remaps.emplace_back(before,after);
+                    m.end=before;endPhase[event.vehicleId]=true;return;
+                }
                 if(atEnd)endPhase[event.vehicleId]=true;
                 else m.start=after;
             }

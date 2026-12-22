@@ -37,11 +37,12 @@ letter.
 
 At compile time each line becomes, per lane, the runtime segment and metres that
 `locateControlPoint` gives for `{linkId, laneId, station}`. A lane where that fails (a station past
-its end) contributes nothing. For each runtime route the line's **route distance** is its first
-part on any of those segments plus the position, as for queue-counter lines. Start and end bind
+its end) contributes nothing. For each runtime route the line has a **route distance** for every pass over
+any of those segments (part start plus the position), as for queue-counter lines; only a lap route
+([ROUTELESS_CHANGES §3](ROUTELESS_CHANGES.md)) has more than one, and it is measured at each (D846). Start and end bind
 independently: a provisional route can cross a start before its
-positioned decision selects a suffix containing the end. If both lines lie on one route in reverse
-order, both bindings are disabled. A completed section needs an ordered start and end on the
+positioned decision selects a suffix containing the end. If both lines lie on one route and no end follows
+a start, both bindings are disabled. A completed section needs an ordered start and end on the
 vehicle's actual journey. Rows follow authored order, one per section, with 0 vehicles when nothing applies.
 
 ## 3. Measurement

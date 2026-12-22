@@ -1,5 +1,5 @@
 #pragma once
-#include "../core/types.hpp"
+#include "line_passage.hpp"
 #include <optional>
 #include <string>
 #include <vector>
@@ -7,7 +7,6 @@
 namespace multra {
 // A place on one runtime segment, metres along it: a queue counter's line, or one lane of a
 // travel-time section's line.
-struct CounterLine { std::string segmentId; double position{}; bool operator==(const CounterLine&) const = default; };
 // M5.4 (D133, docs/reference/TRAVEL_TIME_SECTIONS.md): one section, its lines as the places on
 // every lane they cross. NOT HCM control delay, NOT LOS, not validated (rule 4).
 struct SectionSpec {
@@ -51,8 +50,9 @@ private:
     double warmup_{}; std::optional<double> periodEnd_; bool byRelease_{};
     const Scenario* bound_{};
     bool piecewise_{}; // the bound scenario has speed decisions
-    // Per section, per route slot: independent line distances, NaN where a line misses the route.
-    std::vector<std::vector<double>> start_, finish_;
+    // Per section: where each route meets its lines, once per pass (D846).
+    std::vector<LinePlaces> start_, finish_;
+    std::vector<std::vector<char>> reversed_; // per section, per route slot: no end after any start; neither counts
     // Per route slot: the sections, ascending, with a start or end line on it. A section with
     // neither cannot open or close for a vehicle on that route, so observe() skips it (D279).
     std::vector<std::vector<std::size_t>> sectionsOfRoute_;
