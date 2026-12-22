@@ -1,7 +1,6 @@
 #include "object_table.hpp"
 #include "row_table.hpp"
 #include "table_grid.hpp"
-#include "table_layout.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
 #include <QHeaderView>
@@ -103,21 +102,13 @@ void ObjectTable::clearSelection() {
 void ObjectTable::refresh() {
     if (revision_ == context_.revision() && table_->rowCount() == static_cast<int>(model_.count(context_.document()))) return;
     const auto rows = model_.rows(context_.document());
-    const auto keep = selectedRowIds(table_);
-    const QSignalBlocker block(table_);
-    table_->setRowCount(static_cast<int>(rows.size()));
-    for (int r = 0; r < table_->rowCount(); ++r) {
-        const auto& row = rows[static_cast<std::size_t>(r)];
-        for (int col = 0; col < row.cells.size(); ++col) {
-            auto* cell = new QTableWidgetItem(row.cells[col]); cell->setData(Qt::UserRole, QString::fromStdString(row.id));
-            const auto kind = model_.columns[static_cast<std::size_t>(col)].kind;
-            if (kind != CellKind::text) editorDesign::setNumericText(cell, kind == CellKind::number);
-            if (editable(col)) cell->setFlags(cell->flags() | Qt::ItemIsEditable); else cell->setFlags(cell->flags() & ~Qt::ItemIsEditable);
-            table_->setItem(r, col, cell);
-        }
-    }
-    selectRowIds(table_, keep);
-    fitTableColumns(table_);
+    std::vector<CellKind> kinds;
+    for (const auto& c : model_.columns) kinds.push_back(c.kind);
+    showRows(table_, kinds, rows);
+    const QSignalBlocker block(table_); // what a cell allows is not an edit
+    for (int r = 0; r < table_->rowCount(); ++r)
+        for (int col = 0; col < table_->columnCount(); ++col)
+            if (auto* cell = table_->item(r, col); cell && !editable(col)) cell->setFlags(cell->flags() & ~Qt::ItemIsEditable);
     shown_ = rows;
     revision_ = context_.revision();
     applyFilter();

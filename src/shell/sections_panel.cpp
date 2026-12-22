@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "sections_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/right_of_way_commands.hpp"
@@ -33,7 +32,7 @@ SectionsPanel::SectionsPanel(QWidget* parent, ObjectTabContext context) : Object
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorSectionTable", 5));
+    layout->addWidget(rowTable("editorSectionTable", {CellKind::id, CellKind::text, CellKind::text, CellKind::number, CellKind::number}));
     bar->addAction(editAction("editorEditSection", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteSection", [](auto& d, const auto& id) { deleteTravelTimeSection(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
@@ -45,26 +44,15 @@ void SectionsPanel::translate() {
 }
 void SectionsPanel::refresh() {
     const auto& n = context_.document().network;
-    const auto keep = selectedIds();
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(n.travelTimeSections.size())) {
-        tab_.revision = context_.revision();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(n.travelTimeSections.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& s = n.travelTimeSections[static_cast<std::size_t>(r)];
+    if (stale(n.travelTimeSections.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& s : n.travelTimeSections) {
             const auto control = !s.controlType ? text("editorSectionControlNone")
                 : text(*s.controlType == SectionControl::signalised ? "editorSectionSignalised" : "editorSectionUnsignalised");
-            const QStringList values{QString::fromStdString(s.id), QString::fromStdString(s.name), control, describe(n, s.start), describe(n, s.end)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(s.id));
-                if (col == 0 || col >= 3) editorDesign::setNumericText(cell, col >= 3);
-                tab_.table->setItem(r, col, cell);
-            }
+            shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name), control, describe(n, s.start), describe(n, s.end)}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
-    updateRowActions();
 }
 void SectionsPanel::edit(const std::string& id) {
     const auto& sections = context_.document().network.travelTimeSections;

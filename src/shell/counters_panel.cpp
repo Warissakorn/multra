@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "counters_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/right_of_way_commands.hpp"
@@ -33,7 +32,7 @@ CountersPanel::CountersPanel(QWidget* parent, ObjectTabContext context) : Object
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorCounterTable", 4));
+    layout->addWidget(rowTable("editorCounterTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
     bar->addAction(action("editorAddCounter", [this] {
         std::vector<MeasurementLine> lines;
         const auto& heads = context_.document().network.signalHeads;
@@ -52,35 +51,24 @@ void CountersPanel::translate() {
 }
 void CountersPanel::refresh() {
     const auto& n = context_.document().network;
-    const auto keep = selectedIds();
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(n.queueCounters.size())) {
-        tab_.revision = context_.revision();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(n.queueCounters.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& c = n.queueCounters[static_cast<std::size_t>(r)];
+    if (stale(n.queueCounters.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& c : n.queueCounters) {
             QStringList lines, replaced;
             for (const auto& l : c.lines) lines << describe(l);
             for (const auto& id : replacedApproaches(n, c)) {
                 const auto link = std::find_if(n.links.begin(), n.links.end(), [&](const auto& x) { return x.id == id; });
                 replaced << QString::fromStdString(link->name.empty() ? id : link->name);
             }
-            const QStringList values{QString::fromStdString(c.id), QString::fromStdString(c.name),
-                                     QString("%1: %2").arg(c.lines.size()).arg(lines.join(", ")), replaced.join(", ")};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(c.id));
-                if(col==0||col>=2)editorDesign::setNumericText(cell,col==2);
-                tab_.table->setItem(r, col, cell);
-            }
+            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name),
+                                     QString("%1: %2").arg(c.lines.size()).arg(lines.join(", ")), replaced.join(", ")}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
     const auto& heads = n.signalHeads;
     const auto& sel = context_.selection();
     actions_.at("editorAddCounter")->setEnabled(std::any_of(sel.begin(), sel.end(), [&](const auto& id) {
         return std::any_of(heads.begin(), heads.end(), [&](const auto& h) { return h.id == id; }); }));
-    updateRowActions();
 }
 void CountersPanel::add(std::vector<MeasurementLine> lines) {
     if (lines.empty()) return;

@@ -1,11 +1,14 @@
 #include "row_table.hpp"
 #include "table_grid.hpp"
+#include "table_layout.hpp"
+#include "../editor/ui_design_tokens.hpp"
 #include <QAbstractButton>
 #include <QAction>
 #include <QApplication>
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
+#include <QSignalBlocker>
 #include <QTableWidget>
 #include <algorithm>
 #include <set>
@@ -44,6 +47,23 @@ QTableWidget* makeRowTable(QWidget* parent, const QString& name, int columns) {
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
     table->horizontalHeader()->setStretchLastSection(true);
     return table;
+}
+void showRows(QTableWidget* table, const std::vector<CellKind>& columns, const std::vector<TableRow>& rows) {
+    const auto keep = selectedRowIds(table);
+    const QSignalBlocker block(table);
+    table->setRowCount(static_cast<int>(rows.size()));
+    for (int r = 0; r < table->rowCount(); ++r) {
+        const auto& row = rows[static_cast<std::size_t>(r)];
+        for (int c = 0; c < row.cells.size(); ++c) {
+            auto* cell = new QTableWidgetItem(row.cells[c]); cell->setData(Qt::UserRole, QString::fromStdString(row.id));
+            const auto kind = columns.at(static_cast<std::size_t>(c));
+            if (kind != CellKind::text) editorDesign::setNumericText(cell, kind == CellKind::number);
+            if (!row.toolTip.isEmpty()) cell->setToolTip(row.toolTip);
+            table->setItem(r, c, cell);
+        }
+    }
+    selectRowIds(table, keep);
+    fitTableColumns(table);
 }
 int selectedRow(const QTableWidget* table) {
     const auto rows = selectedTableRows(table);

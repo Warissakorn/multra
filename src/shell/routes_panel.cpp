@@ -1,6 +1,5 @@
 #include "routes_panel.hpp"
 #include "editor_interaction.hpp"
-#include "table_layout.hpp"
 #include "../commands/demand_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../model/network/diagnostics.hpp"
@@ -26,7 +25,7 @@ RoutesPanel::RoutesPanel(QWidget* parent, ObjectTabContext context, RoutesPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorRouteTable", 3));
+    layout->addWidget(rowTable("editorRouteTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar->addAction(action("editorAddRoute", [this] { edit({}); }));
     bar->addAction(editAction("editorEditRoute", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteAction("editorDeleteRoute", [this](const auto& ids) { hooks_.remove(ids); }));
@@ -44,9 +43,7 @@ void RoutesPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorRouteSegments"), text("editorColumnLength")});
 }
 void RoutesPanel::refresh() {
-    const QSignalBlocker block(tab_.table);
-    const auto keep = selectedIds();
-    tab_.table->setRowCount(0);
+    std::vector<TableRow> shown;
     const auto& document = context_.document();
     if (document.definition) {
         CompiledRouteOrigins origins;
@@ -58,19 +55,11 @@ void RoutesPanel::refresh() {
             // the expanded chain of sections. Summing the authored ids instead would charge a route
             // that turns off part way along a lane for the whole lane. One full lane chain's
             // distance, never a stub's (authoredRouteLength).
-            const QStringList values{QString::fromStdString(r.id), ids.join(" → "),
-                                     editorDesign::formatValue(authoredRouteLength(scenario, origins, r.id), 2)};
-            const int n = tab_.table->rowCount(); tab_.table->insertRow(n);
-            for (int c = 0; c < values.size(); ++c) {
-                auto* cell = new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole, QString::fromStdString(r.id));
-                if (c == 0 || c == 2) editorDesign::setNumericText(cell, c == 2);
-                tab_.table->setItem(n, c, cell);
-            }
+            shown.push_back({r.id, {QString::fromStdString(r.id), ids.join(" → "),
+                                     editorDesign::formatValue(authoredRouteLength(scenario, origins, r.id), 2)}});
         }
     }
-    selectRowIds(tab_.table, keep);
-    fitTableColumns(tab_.table);
-    updateRowActions();
+    showRows(shown);
 }
 void RoutesPanel::edit(const std::string& id) {
     Route value{id, {}};

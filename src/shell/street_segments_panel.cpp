@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "table_grid.hpp"
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -50,7 +49,7 @@ StreetSegmentsPanel::StreetSegmentsPanel(QWidget* parent, ObjectTabContext conte
     auto* bar = new QToolBar(body); layout->addWidget(bar);
     template_ = new QComboBox(body); template_->setObjectName("editorStreetSegmentTemplate");
     template_->setSizeAdjustPolicy(QComboBox::AdjustToContents); bar->addWidget(template_);
-    layout->addWidget(rowTable("editorStreetSegmentTable", 6));
+    layout->addWidget(rowTable("editorStreetSegmentTable", {CellKind::id, CellKind::text, CellKind::text, CellKind::text, CellKind::number, CellKind::text}));
     // Every selected row in table order, one Undo step; one refusal leaves the whole Command unapplied (D385).
     bar->addAction(action("editorApplyTemplate", [this] {
         const auto ids = selectedIds(); if (ids.empty()) return;
@@ -111,8 +110,7 @@ std::vector<std::string> StreetSegmentsPanel::selectedLinks() const {
 void StreetSegmentsPanel::refresh() {
     const auto& roads = context_.document().network.streetSegments;
     const auto sections = hooks_.crossSectionRows();
-    if (tab_.revision != context_.revision()) {
-        const auto keep = selectedIds();
+    if (stale()) {
         {
             // The template the tool draws with: kept by id across a refresh, "(none)" when it went.
             const auto chosen = template_->currentData().toString();
@@ -124,10 +122,8 @@ void StreetSegmentsPanel::refresh() {
                 template_->addItem(QString::fromStdString(s.name.empty() ? s.id : s.name + " (" + s.id + ")"), QString::fromStdString(s.id));
             template_->setCurrentIndex(std::max(0, template_->findData(chosen.isNull() ? QStringLiteral("@default") : chosen)));
         }
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(roads.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& road = roads[static_cast<std::size_t>(r)];
+        std::vector<TableRow> shown;
+        for (const auto& road : roads) {
             const auto* section = findSection(sections, road.crossSectionId);
             QString lanes = QStringLiteral("—");
             if (section) {
@@ -143,23 +139,15 @@ void StreetSegmentsPanel::refresh() {
             case StreetSegmentStatus::applied: status = text("editorStreetSegmentStatusApplied"); break;
             case StreetSegmentStatus::detached: status = text("editorStreetSegmentStatusDetached").arg(road.links.size()).arg(section->directions); break;
             }
-            const QStringList values{QString::fromStdString(road.id), QString::fromStdString(road.name),
-                QString::fromStdString(road.crossSectionId.value_or("")), lanes, QString::number(road.links.size()), status};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(road.id));
-                if (col == 0 || col == 4) editorDesign::setNumericText(cell, col != 0);
-                tab_.table->setItem(r, col, cell);
-            }
+            shown.push_back({road.id, {QString::fromStdString(road.id), QString::fromStdString(road.name),
+                QString::fromStdString(road.crossSectionId.value_or("")), lanes, QString::number(road.links.size()), status}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
-        tab_.revision = context_.revision();
+        showRows(shown);
     }
     const auto id = selected();
     const auto road = std::find_if(roads.begin(), roads.end(), [&](const auto& x) { return x.id == id; });
     hooks_.highlight(road == roads.end() ? std::string{} : id,
                                 road != roads.end() && streetSegmentStatus(*road, sections) == StreetSegmentStatus::detached);
-    updateRowActions();
     actions_.at("editorJunctionCrossSection")->setEnabled(road != roads.end());
     for (const auto* key : {"editorApplyTemplate", "editorAssignTemplate"}) actions_.at(key)->setEnabled(!selectedIds().empty());
     actions_.at("editorJoinOppositeLinks")->setEnabled(selectedLinks().size() == 2);

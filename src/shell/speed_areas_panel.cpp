@@ -1,5 +1,4 @@
 #include "field_memory.hpp"
-#include "table_layout.hpp"
 #include "speed_areas_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/demand_commands.hpp"
@@ -42,7 +41,7 @@ SpeedAreasPanel::SpeedAreasPanel(QWidget* parent, ObjectTabContext context) : Ob
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorReducedSpeedAreaTable", 4));
+    layout->addWidget(rowTable("editorReducedSpeedAreaTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
     bar->addAction(action("editorAddReducedSpeedArea", [this] {
         const auto& selection = context_.selection();
         if (selection.size() == 1 && findLink(context_.document().network, selection.front())) edit({}, selection.front());
@@ -60,13 +59,9 @@ void SpeedAreasPanel::refresh() {
     const auto& d = context_.document();
     static const std::vector<ReducedSpeedAreaSpec> none;
     const auto& areas = d.definition ? d.definition->reducedSpeedAreas : none;
-    const auto keep = selectedIds();
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(areas.size())) {
-        tab_.revision = context_.revision();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(areas.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& a = areas[static_cast<std::size_t>(r)];
+    if (stale(areas.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& a : areas) {
             const auto* link = findLink(d.network, a.linkId);
             const auto linkName = !link || link->name.empty() ? a.linkId : link->name;
             QStringList lanes;
@@ -76,19 +71,12 @@ void SpeedAreasPanel::refresh() {
             }
             const auto where = QString("%1 %2–%3 m, %4").arg(QString::fromStdString(linkName)).arg(a.from, 0, 'f', 1).arg(a.to, 0, 'f', 1)
                                    .arg(lanes.isEmpty() ? text("editorReducedSpeedAreaAllLanes") : lanes.join(", "));
-            const QStringList values{QString::fromStdString(a.id), QString::fromStdString(a.name), where, speeds(a)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(a.id));
-                if (col == 0 || col >= 2) editorDesign::setNumericText(cell, col >= 2);
-                tab_.table->setItem(r, col, cell);
-            }
+            shown.push_back({a.id, {QString::fromStdString(a.id), QString::fromStdString(a.name), where, speeds(a)}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
     const auto& selection = context_.selection();
     actions_.at("editorAddReducedSpeedArea")->setEnabled(selection.size() == 1 && findLink(d.network, selection.front()));
-    updateRowActions();
 }
 void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
     const auto& document = context_.document();

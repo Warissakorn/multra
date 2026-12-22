@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "cross_sections_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/street_segment_commands.hpp"
@@ -31,7 +30,7 @@ CrossSectionsPanel::CrossSectionsPanel(QWidget* parent, ObjectTabContext context
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorCrossSectionTable", 8));
+    layout->addWidget(rowTable("editorCrossSectionTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number, CellKind::number, CellKind::number, CellKind::text, CellKind::text}));
     rowsEditable_ = [this] { return ownsCrossSections(context_.document()); };
     bar->addAction(action("editorAddCrossSection", [this] { edit({}); }));
     bar->addAction(editAction("editorEditCrossSection", [this](const auto& id) { edit(id); }));
@@ -44,28 +43,17 @@ void CrossSectionsPanel::translate() {
     tab_.invalidate();
 }
 void CrossSectionsPanel::refresh() {
-    if (tab_.revision != context_.revision()) {
+    if (stale()) {
         const auto rows = rows_();
-        const auto keep = selectedIds();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(rows.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& s = rows[static_cast<std::size_t>(r)];
-            const QStringList values{QString::fromStdString(s.id), QString::fromStdString(s.name), QString::number(s.directions),
+        std::vector<TableRow> shown;
+        for (const auto& s : rows) {
+            shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name), QString::number(s.directions),
                 s.directions == 2 ? QStringLiteral("%1 + %2").arg(s.lanesForward).arg(s.lanesBackward) : QString::number(s.lanesForward),
                 editorDesign::formatValue(s.laneWidth, 2), editorDesign::formatValue(s.median, 2),
-                QString::fromStdString(s.linkType.value_or("")), QString::fromStdString(s.source)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(s.id));
-                if (col >= 2 && col <= 5) editorDesign::setNumericText(cell, true);
-                tab_.table->setItem(r, col, cell);
-            }
+                QString::fromStdString(s.linkType.value_or("")), QString::fromStdString(s.source)}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
-        tab_.revision = context_.revision();
+        showRows(shown);
     }
-    updateRowActions();
 }
 void CrossSectionsPanel::edit(const std::string& id) {
     const auto& d = context_.document();

@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "modes_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/catalog_commands.hpp"
@@ -40,7 +39,7 @@ ModesPanel::ModesPanel(QWidget* parent, ObjectTabContext context, std::function<
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorModeTable", 4));
+    layout->addWidget(rowTable("editorModeTable", {CellKind::id, CellKind::text, CellKind::text, CellKind::number}));
     rowsEditable_ = [this] { return ownsModes(context_.document()); };
     bar->addAction(action("editorAddMode", [this] { edit({}); }));
     bar->addAction(editAction("editorEditMode", [this](const auto& id) { edit(id); }));
@@ -53,28 +52,17 @@ void ModesPanel::translate() {
     tab_.invalidate();
 }
 void ModesPanel::refresh() {
-    if (tab_.revision != context_.revision()) {
+    if (stale()) {
         const auto rows = modeRows(context_.document(), context_.data);
-        const auto keep = selectedIds();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(rows.modes.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& m = rows.modes[static_cast<std::size_t>(r)];
+        std::vector<TableRow> shown;
+        for (const auto& m : rows.modes) {
             const auto pcu = modePcu(m, rows.compositions, rows.types);
-            const QStringList values{QString::fromStdString(m.id), QString::fromStdString(m.name), QString::fromStdString(m.compositionId),
-                                     pcu ? editorDesign::formatValue(*pcu, 2) : QStringLiteral("—")};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(m.id));
-                if (col == 3) editorDesign::setNumericText(cell, true);
-                tab_.table->setItem(r, col, cell);
-            }
+            shown.push_back({m.id, {QString::fromStdString(m.id), QString::fromStdString(m.name), QString::fromStdString(m.compositionId),
+                                     pcu ? editorDesign::formatValue(*pcu, 2) : QStringLiteral("—")}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
-        tab_.revision = context_.revision();
+        showRows(shown);
     }
     actions_.at("editorAddMode")->setEnabled(ownsModes(context_.document()));
-    updateRowActions();
 }
 void ModesPanel::edit(const std::string& id) {
     const auto& text = context_.text;

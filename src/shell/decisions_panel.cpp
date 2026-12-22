@@ -1,5 +1,4 @@
 #include "decisions_panel.hpp"
-#include "table_layout.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../project/counted_volumes.hpp"
 #include <QAction>
@@ -19,7 +18,7 @@ DecisionsPanel::DecisionsPanel(QWidget* parent, ObjectTabContext context, std::f
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorDecisionTable", 3));
+    layout->addWidget(rowTable("editorDecisionTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar->addAction(action("editorAddDecision", [this] { edit({}); }));
     bar->addAction(editAction("editorEditDecision", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteAction("editorDeleteDecision", [this](const auto& ids) { remove_(ids); }));
@@ -28,9 +27,7 @@ void DecisionsPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorDecisionName"), text("editorDecisionRoutes")});
 }
 void DecisionsPanel::refresh() {
-    const QSignalBlocker block(tab_.table);
-    const auto keep = selectedIds();
-    tab_.table->setRowCount(0);
+    std::vector<TableRow> shown;
     if (const auto& definition = context_.document().definition) {
         const auto& def = *definition;
         for (const auto& x : def.routingDecisions) {
@@ -45,17 +42,9 @@ void DecisionsPanel::refresh() {
             const auto feeds = std::count_if(def.inputs.begin(), def.inputs.end(), [&](const auto& i) {
                 const auto* counted = i.volumeFromCounts ? countedDecision(def, i) : nullptr; return counted && counted->id == x.id; });
             if (feeds > 0) flows << text("editorDecisionFeedsVolume").arg(static_cast<int>(feeds));
-            const QStringList values{QString::fromStdString(x.id), QString::fromStdString(x.name), flows.join(", ")};
-            const int n = tab_.table->rowCount(); tab_.table->insertRow(n);
-            for (int c = 0; c < values.size(); ++c) {
-                auto* cell = new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole, QString::fromStdString(x.id));
-                if (c == 0 || c == 2) editorDesign::setNumericText(cell, c == 2);
-                tab_.table->setItem(n, c, cell);
-            }
+            shown.push_back({x.id, {QString::fromStdString(x.id), QString::fromStdString(x.name), flows.join(", ")}});
         }
     }
-    selectRowIds(tab_.table, keep);
-    fitTableColumns(tab_.table);
-    updateRowActions();
+    showRows(shown);
 }
 }

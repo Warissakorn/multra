@@ -1,5 +1,4 @@
 #include "field_memory.hpp"
-#include "table_layout.hpp"
 #include "speed_decisions_panel.hpp"
 #include "dialog_fit.hpp"
 #include "form_values.hpp"
@@ -43,7 +42,7 @@ SpeedDecisionsPanel::SpeedDecisionsPanel(QWidget* parent, ObjectTabContext conte
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorSpeedDecisionTable", 4));
+    layout->addWidget(rowTable("editorSpeedDecisionTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
     bar->addAction(action("editorAddSpeedDecision", [this] {
         const auto& selection = context_.selection();
         if (selection.size() == 1 && findLink(context_.document().network, selection.front())) edit({}, selection.front());
@@ -61,29 +60,18 @@ void SpeedDecisionsPanel::refresh() {
     const auto& d = context_.document();
     static const std::vector<SpeedDecisionSpec> none;
     const auto& decisions = d.definition ? d.definition->speedDecisions : none;
-    const auto keep = selectedIds();
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(decisions.size())) {
-        tab_.revision = context_.revision();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(decisions.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& s = decisions[static_cast<std::size_t>(r)];
+    if (stale(decisions.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& s : decisions) {
             const auto* link = findLink(d.network, s.linkId);
             const auto linkName = !link || link->name.empty() ? s.linkId : link->name;
-            const QStringList values{QString::fromStdString(s.id), QString::fromStdString(s.name),
-                                     QString("%1 @ %2 m").arg(QString::fromStdString(linkName)).arg(s.station, 0, 'f', 1), speeds(s)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(s.id));
-                if (col == 0 || col >= 2) editorDesign::setNumericText(cell, col >= 2);
-                tab_.table->setItem(r, col, cell);
-            }
+            shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name),
+                                     QString("%1 @ %2 m").arg(QString::fromStdString(linkName)).arg(s.station, 0, 'f', 1), speeds(s)}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
     const auto& selection = context_.selection();
     actions_.at("editorAddSpeedDecision")->setEnabled(selection.size() == 1 && findLink(d.network, selection.front()));
-    updateRowActions();
 }
 void SpeedDecisionsPanel::edit(const std::string& id, const std::string& linkId) {
     const auto& document = context_.document();

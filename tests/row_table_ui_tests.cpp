@@ -106,6 +106,22 @@ void programChoice() {
     selectOneRow(&t, 2);
     require(selectedTableRows(&t) == std::vector<int>{2}, "Ctrl held down kept another row selected");
 }
+// Rows shown again keep the selection by id, not by place, and say nothing; each kind of column has its look.
+void shownRows() {
+    QWidget parent; auto* t = makeRowTable(&parent, "rows", 3); int told = 0;
+    const std::vector<CellKind> kinds{CellKind::id, CellKind::text, CellKind::number};
+    showRows(t, kinds, {{"a", {"a", "A", "1"}}, {"b", {"b", "B", "2"}, "tip"}});
+    require(rowId(t, 1) == "b" && t->item(1, 2)->data(Qt::UserRole).toString() == "b", "A cell does not carry its row's id");
+    require(t->item(1, 1)->toolTip() == "tip" && t->item(0, 1)->toolTip().isEmpty(), "A row's tooltip is not its own");
+    require(t->item(0, 2)->textAlignment() & Qt::AlignRight && !(t->item(0, 0)->textAlignment() & Qt::AlignRight), "Only a number is right-aligned");
+    require(t->item(0, 0)->font() == t->item(0, 2)->font() && t->item(0, 0)->font() != t->item(0, 1)->font(), "An id is not in tabular digits");
+    selectOneRow(t, 1);
+    QObject::connect(t, &QTableWidget::itemSelectionChanged, [&] { ++told; });
+    showRows(t, kinds, {{"b", {"b", "B", "2"}}, {"c", {"c", "C", "3"}}});
+    require(selectedRowIds(t) == std::vector<std::string>{"b"} && told == 0, "Rows shown again lost the selected object, or signalled");
+    showRows(t, kinds, {{"c", {"c", "C", "3"}}});
+    require(selectedRowIds(t).empty(), "A row whose object went left its neighbour selected");
+}
 // Enter on a read-only row opens it and does not confirm the dialog around it.
 void enterInDialog() {
     QDialog dialog; auto* layout = new QVBoxLayout(&dialog);
@@ -128,7 +144,7 @@ int main(int argc, char** argv) {
         const std::filesystem::path data(argv[1]);
         EditorWindow w(data); w.resize(1600, 1000); w.show();
         w.openFile(QString::fromStdString((data / "scenarios/crossing.json").string())); settle();
-        windowTables(w); objectTable(w); dialogTable(); programChoice(); enterInDialog();
+        windowTables(w); objectTable(w); dialogTable(); programChoice(); shownRows(); enterInDialog();
         std::cout << "row-table-ui passed\n";
     } catch (const std::exception& e) { std::cerr << "FAIL: " << e.what() << '\n'; return 1; }
     return 0;

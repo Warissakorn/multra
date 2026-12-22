@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "link_types_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -41,7 +40,7 @@ LinkTypesPanel::LinkTypesPanel(QWidget* parent, ObjectTabContext context) : Obje
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorLinkTypeTable", 9));
+    layout->addWidget(rowTable("editorLinkTypeTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number, CellKind::text, CellKind::text, CellKind::text, CellKind::text, CellKind::number}));
     rowsEditable_ = [this] { return ownsLinkTypes(context_.document()); };
     bar->addAction(action("editorAddLinkType", [this] { edit({}); }));
     bar->addAction(editAction("editorEditLinkType", [this](const auto& id) { edit(id); }));
@@ -55,29 +54,18 @@ void LinkTypesPanel::translate() {
     tab_.invalidate();
 }
 void LinkTypesPanel::refresh() {
-    if (tab_.revision != context_.revision()) {
+    if (stale()) {
         const auto rows = linkTypeRowsOf(context_.document(), context_.data);
-        const auto keep = selectedIds();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(rows.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& t = rows[static_cast<std::size_t>(r)];
-            const QStringList values{QString::fromStdString(t.id), QString::fromStdString(t.name), editorDesign::formatValue(t.capacityPerLane, 0),
+        std::vector<TableRow> shown;
+        for (const auto& t : rows) {
+            shown.push_back({t.id, {QString::fromStdString(t.id), QString::fromStdString(t.name), editorDesign::formatValue(t.capacityPerLane, 0),
                                      editorDesign::formatValue(t.freeSpeed * 3.6, 1), QString::fromStdString(t.vdfId),
                                      t.modes.empty() ? text("editorLinkTypeAllModes") : joined(t.modes), QString::fromStdString(t.source),
                                      text(t.capacityBasis == "ultimate" ? "editorCapacityBasisUltimate" : "editorCapacityBasisPractical"),
-                                     t.rank ? QString::number(*t.rank) : QString()};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(t.id));
-                if (col == 2 || col == 3 || col == 8) editorDesign::setNumericText(cell, true);
-                tab_.table->setItem(r, col, cell);
-            }
+                                     t.rank ? QString::number(*t.rank) : QString()}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
-        tab_.revision = context_.revision();
+        showRows(shown);
     }
-    updateRowActions();
 }
 void LinkTypesPanel::edit(const std::string& id) {
     const auto& d = context_.document();

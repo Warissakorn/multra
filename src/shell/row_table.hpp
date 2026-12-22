@@ -1,5 +1,6 @@
 #pragma once
 #include <QString>
+#include <QStringList>
 #include <functional>
 #include <string>
 #include <vector>
@@ -16,6 +17,14 @@ namespace multra {
 // A row table shows objects or results and is read-only: a double click or Enter opens the row, the Delete key deletes.
 // In a table whose cells are edited (cell_fields), Enter and typing belong to the cell; rows go by its Remove button.
 QTableWidget* makeRowTable(QWidget* parent, const QString& name, int columns);
+
+// What a column holds: an id or number in tabular digits, a number right-aligned.
+enum class CellKind { id, text, number };
+// One row: the id of its object, its cells' texts and, if any, every cell's tooltip.
+struct TableRow { std::string id; QStringList cells; QString toolTip{}; };
+// Shows exactly these rows. Each cell carries its row's id; the rows selected before stay selected by id, the columns
+// are fitted, and no selection signal is sent.
+void showRows(QTableWidget*, const std::vector<CellKind>& columns, const std::vector<TableRow>& rows);
 
 // The one row a selected cell is on; -1 for none or several.
 int selectedRow(const QTableWidget*);

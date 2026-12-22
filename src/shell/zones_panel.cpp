@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "row_table.hpp"
 #include "editor_interaction.hpp"
 #include "zones_panel.hpp"
@@ -50,7 +49,7 @@ ZonesPanel::ZonesPanel(QWidget* parent, ObjectTabContext context, ZonesHooks hoo
     QToolBar *bar{}, *connectorBar{};
     column(bar, tab_.table, 5, "editorZoneTable", 3);
     column(connectorBar, connectorTable_, 3, "editorZoneConnectorTable", 2);
-    followTable(tab_.table);
+    followTable(tab_.table, {CellKind::id, CellKind::text, CellKind::number, CellKind::text, CellKind::number});
     bar->addAction(editAction("editorEditZone", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteZone", [](auto& d, const auto& id) { deleteZone(d, id); })); // refused while a matrix or lot names it
     bar->addAction(action("editorEditLot", [this] { const auto id = selected(); if (!id.empty()) hooks_.editLot(id); })); // M8.6b
@@ -83,60 +82,40 @@ std::string ZonesPanel::selectedConnector() const { return selectedRowId(connect
 void ZonesPanel::refresh() {
     const auto& d = context_.document();
     const auto& layer = d.zones;
-    const auto keep = selectedIds();
     const auto linkName = [&](const std::string& id) {
         for (const auto& l : d.network.links) if (l.id == id && !l.name.empty()) return QString::fromStdString(l.name);
         return QString::fromStdString(id);
     };
-    const bool changed = tab_.revision != context_.revision();
-    if (changed || tab_.table->rowCount() != static_cast<int>(layer.zones.size())) {
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(layer.zones.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& z = layer.zones[static_cast<std::size_t>(r)];
+    const bool changed = stale();
+    if (stale(layer.zones.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& z : layer.zones) {
             const auto connectors = std::count_if(layer.zoneConnectors.begin(), layer.zoneConnectors.end(),
                                                   [&](const auto& c) { return c.zoneId == z.id; });
             const bool lot = std::any_of(layer.parkingLots.begin(), layer.parkingLots.end(), [&](const auto& l) { return l.zoneId == z.id; });
-            const QStringList values{QString::fromStdString(z.id), QString::fromStdString(z.name), QString::number(connectors),
-                                     lot ? text("editorYes") : QString(), QString::number(z.attributes.size())}; // D471: attribute count
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(z.id));
-                if (col == 0 || col == 2 || col == 4) editorDesign::setNumericText(cell, col != 0);
-                tab_.table->setItem(r, col, cell);
-            }
+            shown.push_back({z.id, {QString::fromStdString(z.id), QString::fromStdString(z.name), QString::number(connectors),
+                                     lot ? text("editorYes") : QString(), QString::number(z.attributes.size())}}); // D471: attribute count
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
     // The connector table follows the selected zone.
     const auto zone = selected();
     if (changed || zone != connectorsOf_) {
-        const auto keepConnectors = selectedRowIds(connectorTable_);
-        const QSignalBlocker block(connectorTable_);
-        connectorTable_->setRowCount(0);
+        std::vector<TableRow> shown;
         for (const auto& c : layer.zoneConnectors) {
             if (c.zoneId != zone) continue;
-            const int r = connectorTable_->rowCount(); connectorTable_->insertRow(r);
             QString target = linkName(c.linkId);
             if (!c.streetSegmentId.empty()) {
                 const auto road = std::find_if(d.network.streetSegments.begin(), d.network.streetSegments.end(), [&](const auto& r) { return r.id == c.streetSegmentId; });
                 target = QString::fromStdString(road == d.network.streetSegments.end() || road->name.empty() ? c.streetSegmentId : road->name);
                 target += " (" + text(c.streetSegmentForward ? "editorZoneStreetSegmentForward" : "editorZoneStreetSegmentBackward") + ")";
             }
-            const QStringList values{text(c.direction == ZoneDirection::origin ? "editorZoneOrigin" : "editorZoneDestination"),
-                                     target, editorDesign::formatValue(c.share, 2)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(c.id));
-                if (col == 2) editorDesign::setNumericText(cell, true);
-                connectorTable_->setItem(r, col, cell);
-            }
+            shown.push_back({c.id, {text(c.direction == ZoneDirection::origin ? "editorZoneOrigin" : "editorZoneDestination"),
+                                     target, editorDesign::formatValue(c.share, 2)}});
         }
-        selectRowIds(connectorTable_, keepConnectors);
-        fitTableColumns(connectorTable_);
+        multra::showRows(connectorTable_, {CellKind::text, CellKind::text, CellKind::number}, shown);
         connectorsOf_ = zone;
     }
-    tab_.revision = context_.revision();
-    updateRowActions();
     const bool chosen = !zone.empty();
     actions_.at("editorEditLot")->setEnabled(chosen);
     // A connector needs the zone row and exactly one Link selected on the canvas.

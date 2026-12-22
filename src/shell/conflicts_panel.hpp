@@ -36,7 +36,7 @@ private:
     // D617 (PRIORITY_RULES slice 3, conflicts_panel_rules.cpp): marker-form rules as rows after the areas.
     bool isRule(const std::string& id) const;
     std::size_t ruleCount() const;
-    void fillRuleRows(int first);
+    std::vector<TableRow> ruleRows() const;
     void editRule(const std::string& id);
     ConflictsHooks hooks_;
     std::vector<AutomaticConflict> automatic_;

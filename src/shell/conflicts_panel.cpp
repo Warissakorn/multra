@@ -1,5 +1,4 @@
 #include "table_grid.hpp"
-#include "table_layout.hpp"
 #include "editor_interaction.hpp"
 #include "conflicts_panel.hpp"
 #include "gap_reduction_fields.hpp"
@@ -48,7 +47,8 @@ ConflictsPanel::ConflictsPanel(QWidget* parent, ObjectTabContext context, Confli
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorConflictTable", 9));
+    layout->addWidget(rowTable("editorConflictTable", {CellKind::id, CellKind::text, CellKind::text, CellKind::text,
+        CellKind::number, CellKind::number, CellKind::text, CellKind::text, CellKind::text}));
     followCanvasClear(); // D522
     bar->addAction(action("editorAddCrossing", [this] { addCrossings(); }));
     bar->addAction(action("editorTakeOverMerge", [this] {
@@ -100,15 +100,11 @@ void ConflictsPanel::refresh() {
     if (!shown && automaticRevision_ != UINT64_MAX) { automatic_.clear(); automaticRevision_ = UINT64_MAX; }
     hooks_.showAutomatic(automatic_);
     const auto groups = conflictGroups(n, automatic_);
-    const int rows = static_cast<int>(groups.size() + ruleCount());
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != rows) {
-        tab_.revision = context_.revision();
-        const bool sameRows = tab_.table->rowCount() == rows;
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(rows);
+    if (stale(groups.size() + ruleCount())) {
+        const int before = tab_.table->rowCount();
+        std::vector<TableRow> shown;
         const auto verdict = row.conflictAreas.empty() ? RightOfWayResolution{} : resolveRightOfWay(n, runtimeSections(n), {1, 1});
-        for (int r=0;r<static_cast<int>(groups.size());++r) { // the groups; the rules follow (D617)
-            const auto& g=groups[static_cast<std::size_t>(r)];
+        for (const auto& g:groups) { // the groups; the rules follow (D617)
             std::vector<QStringList> members;std::vector<bool> editable;
             // STOP_LINES §5 (SL4): the line the yielding side waits at -- a placed stop line by name, or its default.
             const auto waitsAt=[&](const ConflictArea& a) {
@@ -157,27 +153,23 @@ void ConflictsPanel::refresh() {
             };
             QStringList kinds;
             for(const auto kind:g.kinds)kinds.push_back(text(kind==ConflictKind::branching?"editorConflictBranching":kind==ConflictKind::crossing?"editorConflictCrossing":"editorConflictMerge"));
-            const QStringList values{g.areaIds.empty()?QStringLiteral("\u2014"):QString::fromStdString(g.key),common(0),
+            shown.push_back({g.key,{g.areaIds.empty()?QStringLiteral("\u2014"):QString::fromStdString(g.key),common(0),
                 kinds.join(" / "),common(1),common(2),common(3),
-                blocked.isEmpty()?common(4):blocked,common(5),common(6)};
-            for(int c=0;c<values.size();++c) {
-                auto* cell=new QTableWidgetItem(values[c]);cell->setData(Qt::UserRole,QString::fromStdString(g.key));
-                cell->setToolTip(text("editorConflictGroupPairs").arg(g.areaIds.size()+g.automaticKeys.size())+
-                    (std::find(g.kinds.begin(),g.kinds.end(),ConflictKind::branching)!=g.kinds.end()?"\n"+text("editorConflictGroupReadOnly"):QString()));
-                if(c==0||c==4||c==5)editorDesign::setNumericText(cell,c>0);
-                tab_.table->setItem(r,c,cell);
-            }
+                blocked.isEmpty()?common(4):blocked,common(5),common(6)},
+                text("editorConflictGroupPairs").arg(g.areaIds.size()+g.automaticKeys.size())+
+                    (std::find(g.kinds.begin(),g.kinds.end(),ConflictKind::branching)!=g.kinds.end()?"\n"+text("editorConflictGroupReadOnly"):QString())});
             // An edit can rename a group; its row stays selected by any member it kept.
             if(std::any_of(keep.begin(),keep.end(),[&](const auto& id){return conflictGroupContains(g,id);}))kept.push_back(g.key);
         }
-        fillRuleRows(static_cast<int>(groups.size())); // D617
+        for (auto& rule : ruleRows()) shown.push_back(std::move(rule)); // D617
+        showRows(shown);
+        const QSignalBlocker block(tab_.table);
         selectRowIds(tab_.table, kept);
         // Undo names a group anew, with no member in common: with as many rows as before, it keeps its place.
-        if (sameRows && selectedIds().empty()) {
+        if (tab_.table->rowCount() == before && selectedIds().empty()) {
             std::vector<std::string> there; for (const int r : places) there.push_back(rowId(tab_.table, r));
             selectRowIds(tab_.table, there);
         }
-        fitTableColumns(tab_.table);
     }
     hooks_.highlight(selected());
     // What each action needs: two roads to cross, a Connector to take over, a row to act on.

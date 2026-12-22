@@ -17,7 +17,8 @@ namespace multra {
 // as it did on the window: action(), text(), actions_.at(key).
 // D849: it also owns what every object tab's rows do. rowTable() builds the table; editAction() is the toolbar's Edit, a
 // double click and Enter; deleteAction() is Delete and the Delete key, on every selected row as one Undo step. Both
-// follow the selection by themselves; a panel's refresh() ends with updateRowActions().
+// follow the selection by themselves. A panel's refresh() asks stale() and hands showRows() its rows; that keeps the
+// selection, formats the cells and leaves the actions right.
 class ObjectTabPanel : public QWidget {
 public:
     void invalidate() { tab_.invalidate(); }
@@ -46,10 +47,20 @@ protected:
     QAction* action(const std::string& key, const std::function<void()>& run) { return actions_[key] = context_.action(key, run); }
     QString text(const std::string& key) const { return context_.text(key); }
     // The tab's table; the panel's own row signals are connected after it, so they see the actions already followed.
-    QTableWidget* rowTable(const QString& name, int columns) { followTable(makeRowTable(this, name, columns)); return tab_.table; }
-    void followTable(QTableWidget* table) {
-        tab_.table = table;
+    QTableWidget* rowTable(const QString& name, const std::vector<CellKind>& columns) {
+        followTable(makeRowTable(this, name, static_cast<int>(columns.size())), columns); return tab_.table;
+    }
+    void followTable(QTableWidget* table, const std::vector<CellKind>& columns) {
+        tab_.table = table; columns_ = columns;
         connect(table, &QTableWidget::itemSelectionChanged, this, [this] { updateRowActions(); });
+    }
+    // Whether the rows are older than the document, or are not `count` (when given).
+    bool stale(std::size_t count) const { return stale() || tab_.table->rowCount() != static_cast<int>(count); }
+    bool stale() const { return tab_.revision != context_.revision(); }
+    void showRows(const std::vector<TableRow>& rows) {
+        multra::showRows(tab_.table, columns_, rows);
+        tab_.revision = context_.revision();
+        updateRowActions();
     }
     QAction* editAction(const std::string& key, const std::function<void(const std::string& id)>& edit) {
         edit_ = action(key, [this, edit] { if (const auto id = selected(); !id.empty()) edit(id); });
@@ -76,6 +87,7 @@ protected:
     ObjectTab tab_;
     std::map<std::string, QAction*> actions_;
 private:
+    std::vector<CellKind> columns_;
     QAction *edit_{}, *delete_{};
 };
 }

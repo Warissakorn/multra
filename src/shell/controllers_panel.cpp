@@ -1,7 +1,6 @@
 #include "controllers_panel.hpp"
 #include "row_table.hpp"
 #include "form_values.hpp"
-#include "table_layout.hpp"
 #include "../commands/demand_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
@@ -32,7 +31,7 @@ ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context, st
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorProgramTable", 3));
+    layout->addWidget(rowTable("editorProgramTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar->addAction(action("editorAddController", [this] { edit({}); }));
     bar->addAction(editAction("editorEditController", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteAction("editorDeleteController", [this](const auto& ids) { remove_(ids); }));
@@ -47,30 +46,18 @@ void ControllersPanel::edit(const std::string& id) {
     else editController(id);
 }
 void ControllersPanel::refresh() {
-    const QSignalBlocker block(tab_.table);
-    const auto keep = selectedIds();
-    tab_.table->setRowCount(0);
-    const auto put = [this](const QStringList& values, const std::string& id) {
-        const int n = tab_.table->rowCount(); tab_.table->insertRow(n);
-        for (int c = 0; c < values.size(); ++c) {
-            auto* cell = new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole, QString::fromStdString(id));
-            if (c == 0 || c == 2) editorDesign::setNumericText(cell, c == 2);
-            tab_.table->setItem(n, c, cell);
-        }
-    };
+    std::vector<TableRow> shown;
     if (const auto& def = context_.document().definition) {
         for (const auto& c : def->signalControllers)
-            put({QString::fromStdString(c.id), QString::fromStdString(c.name),
-                 text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}, c.id);
+            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name),
+                 text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}});
         for (const auto& p : def->signalPrograms) {
             double cycle = 0; for (const auto& f : p.phases) cycle += f.duration;
-            put({QString::fromStdString(p.id), text("editorLegacyProgram").arg(QString::fromStdString(p.id)),
-                 text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)}, p.id);
+            shown.push_back({p.id, {QString::fromStdString(p.id), text("editorLegacyProgram").arg(QString::fromStdString(p.id)),
+                 text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)}});
         }
     }
-    selectRowIds(tab_.table, keep);
-    fitTableColumns(tab_.table);
-    updateRowActions();
+    showRows(shown);
 }
 void ControllersPanel::editProgram(const std::string& id) {
     SignalProgram value{id,0,{{30,SignalColor::red},{30,SignalColor::green},{3,SignalColor::amber}}};

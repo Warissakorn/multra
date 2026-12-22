@@ -1,4 +1,3 @@
-#include "table_layout.hpp"
 #include "table_grid.hpp"
 #include "nodes_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -46,7 +45,8 @@ NodesPanel::NodesPanel(QWidget* parent, ObjectTabContext context, NodesHooks hoo
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorNodeTable", 9));
+    layout->addWidget(rowTable("editorNodeTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::text,
+        CellKind::number, CellKind::number, CellKind::text, CellKind::text, CellKind::number}));
     hooks_.extend(layout); // S4.4
     followCanvasClear(); // D522
     bar->addAction(editAction("editorRenameNode", [this](const auto&) { rename(); }));
@@ -154,12 +154,9 @@ void NodesPanel::translate() {
 void NodesPanel::refresh() {
     if (!tab_.table) return;
     const auto& nodes = context_.document().network.nodes;
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(nodes.size())) {
-        const auto keep = selectedIds();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(nodes.size()));
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& n = nodes[static_cast<std::size_t>(r)];
+    if (stale(nodes.size())) {
+        std::vector<TableRow> shown;
+        for (const auto& n : nodes) {
             // S0.2 (NODES §3, D263): what the polygon holds, derived again on every refresh.
             const auto m = nodeMembership(context_.document().network, n);
             QStringList issues;
@@ -171,28 +168,20 @@ void NodesPanel::refresh() {
                 control = text("editorCoarseShown").arg(text(c == CoarseControl::signalised ? "editorSectionSignalised"
                     : c == CoarseControl::allWayStop ? "editorCoarseAllWayStop" : "editorCoarsePriority"));
             }
-            const QStringList values{QString::fromStdString(n.id), QString::fromStdString(n.name), QString::number(n.polygon.size()), control,
-                QStringLiteral("%1 / %2").arg(m.inLegs.size()).arg(m.outLegs.size()), QString::number(m.turns.size()), issues.join(", ")};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(n.id));
-                if (col == 0 || col == 2 || col == 4 || col == 5) editorDesign::setNumericText(cell, col != 0);
-                tab_.table->setItem(r, col, cell);
-            }
-            const auto& area = context_.document().zones.studyArea.nodes;
-            auto* inArea = new QTableWidgetItem; inArea->setData(Qt::UserRole, QString::fromStdString(n.id));
-            inArea->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
-            inArea->setCheckState(std::find(area.begin(), area.end(), n.id) != area.end() ? Qt::Checked : Qt::Unchecked);
-            tab_.table->setItem(r, 7, inArea);
-            auto* number = new QTableWidgetItem(n.number ? QString::number(*n.number) : QStringLiteral("\u2014"));
-            number->setData(Qt::UserRole, QString::fromStdString(n.id)); editorDesign::setNumericText(number, true);
-            tab_.table->setItem(r, 8, number);
+            shown.push_back({n.id, {QString::fromStdString(n.id), QString::fromStdString(n.name), QString::number(n.polygon.size()), control,
+                QStringLiteral("%1 / %2").arg(m.inLegs.size()).arg(m.outLegs.size()), QString::number(m.turns.size()), issues.join(", "),
+                QString(), n.number ? QString::number(*n.number) : QStringLiteral("\u2014")}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
-        tab_.revision = context_.revision();
+        showRows(shown);
+        const QSignalBlocker block(tab_.table); // the tick is not an edit
+        const auto& area = context_.document().zones.studyArea.nodes;
+        for (int r = 0; r < tab_.table->rowCount(); ++r) {
+            auto* inArea = tab_.table->item(r, 7);
+            inArea->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable | Qt::ItemIsUserCheckable);
+            inArea->setCheckState(std::find(area.begin(), area.end(), rowId(tab_.table, r)) != area.end() ? Qt::Checked : Qt::Unchecked);
+        }
     }
     hooks_.highlight(selected()); // S0.7: a deleted or undone Node is no longer lit
-    updateRowActions();
     const bool chosen = !selected().empty();
     for (const auto* key : {"editorNodeJunction", "editorNodeAnalysis"}) actions_.at(key)->setEnabled(chosen);
     const auto current = std::find_if(nodes.begin(), nodes.end(), [&](const auto& x) { return x.id == selected(); });

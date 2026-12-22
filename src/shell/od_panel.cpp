@@ -1,6 +1,5 @@
 #include "od_panel.hpp"
 #include "object_tab_panel.hpp"
-#include "table_layout.hpp"
 #include "../project/od_demand.hpp"
 #include "../project/mode_codec.hpp"
 #include "../commands/catalog_commands.hpp"
@@ -24,7 +23,7 @@ OdPanel::OdPanel(QWidget* parent, ObjectTabContext context, OdChoices choices)
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorOdTable", 5));
+    layout->addWidget(rowTable("editorOdTable", {CellKind::id, CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
     bar->addAction(action("editorAddOdMatrix", [this] { edit({}); }));
     bar->addAction(editAction("editorEditOdMatrix", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteOdMatrix", [](auto& d, const auto& id) { deleteOdMatrix(d, id); }));
@@ -38,14 +37,10 @@ void OdPanel::translate() {
 }
 void OdPanel::refresh() {
     const auto& layer = context_.document().zones;
-    const auto keep = selectedIds();
-    if (tab_.revision != context_.revision() || tab_.table->rowCount() != static_cast<int>(layer.odMatrices.size())) {
-        tab_.revision = context_.revision();
-        const QSignalBlocker block(tab_.table);
-        tab_.table->setRowCount(static_cast<int>(layer.odMatrices.size()));
+    if (stale(layer.odMatrices.size())) {
+        std::vector<TableRow> shown;
         const auto modes = namesMode(layer) ? choices_.modes() : std::vector<std::pair<std::string, QString>>{};
-        for (int r = 0; r < tab_.table->rowCount(); ++r) {
-            const auto& m = layer.odMatrices[static_cast<std::size_t>(r)];
+        for (const auto& m : layer.odMatrices) {
             double total = 0;
             for (const auto& row : m.cells) total = std::accumulate(row.begin(), row.end(), total);
             // S1.1: a matrix placed by a study period shows the period's name.
@@ -54,20 +49,13 @@ void OdPanel::refresh() {
             // S1.2: a matrix drawing from a mode shows the mode's name.
             QString types = QString::fromStdString(m.modeId.empty() ? m.compositionId : m.modeId);
             if (!m.modeId.empty()) for (const auto& [mid, label] : modes) if (mid == m.modeId) types = label;
-            const QStringList values{QString::fromStdString(m.id), period,
+            shown.push_back({m.id, {QString::fromStdString(m.id), period,
                                      types, QString::number(m.zoneIds.size()),
-                                     editorDesign::formatValue(total, 0)};
-            for (int col = 0; col < values.size(); ++col) {
-                auto* cell = new QTableWidgetItem(values[col]); cell->setData(Qt::UserRole, QString::fromStdString(m.id));
-                if (col != 2) editorDesign::setNumericText(cell, col >= 3);
-                tab_.table->setItem(r, col, cell);
-            }
+                                     editorDesign::formatValue(total, 0)}});
         }
-        selectRowIds(tab_.table, keep);
-        fitTableColumns(tab_.table);
+        showRows(shown);
     }
     actions_.at("editorAddOdMatrix")->setEnabled(!layer.zones.empty());
-    updateRowActions();
 }
 void OdPanel::edit(const std::string& id) {
     const auto& text = context_.text;

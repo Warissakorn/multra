@@ -62,7 +62,7 @@ StudyPeriodsPanel::StudyPeriodsPanel(QWidget* parent, ObjectTabContext context) 
           [](ProjectDocument& d, const std::string& id, const QString& v) { const auto s = clockSeconds(v); setPeriodField(d, id, [&](auto& p) { p.end = s; }); },
           "editorEditPeriod"}}}),
         "editorPeriodTable");
-    layout->addWidget(table_); followTable(table_->table());
+    layout->addWidget(table_); followTable(table_->table(), {}); // ObjectTable shows its own rows
     bar->addAction(action("editorAddPeriod", [this] { edit({}); }));
     bar->addAction(editAction("editorEditPeriod", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeletePeriod", [](auto& d, const auto& id) { deleteStudyPeriod(d, id); }));

@@ -1,5 +1,4 @@
 #include "inputs_panel.hpp"
-#include "table_layout.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../model/network/network.hpp"
 #include <QAction>
@@ -19,7 +18,7 @@ InputsPanel::InputsPanel(QWidget* parent, ObjectTabContext context, InputsPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     bar_ = new QToolBar(this); layout->addWidget(bar_);
-    layout->addWidget(rowTable("editorInputTable", 3));
+    layout->addWidget(rowTable("editorInputTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar_->addAction(action("editorAddInput", [this] { edit({}); }));
     bar_->addAction(editAction("editorEditInput", [this](const auto& id) { edit(id); }));
     bar_->addAction(deleteAction("editorDeleteInput", [this](const auto& ids) { hooks_.remove(ids); }));
@@ -29,9 +28,7 @@ void InputsPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorInputRoute"), text("editorInputVolume")});
 }
 void InputsPanel::refresh() {
-    const QSignalBlocker block(tab_.table);
-    const auto keep = selectedIds();
-    tab_.table->setRowCount(0);
+    std::vector<TableRow> shown;
     const auto& document = context_.document();
     const auto& network = document.network;
     if (document.definition) {
@@ -72,17 +69,9 @@ void InputsPanel::refresh() {
             auto period = " [" + QString::number(i.startTime) + ", " + QString::number(i.endTime) + "]";
             if (!i.intervals.empty()) period += " · " + text("editorInputIntervalCount").arg(static_cast<int>(i.intervals.size()));
             if (i.volumeFromCounts) period += " · " + text("editorInputFromCountsTag"); // D142
-            const QStringList values{QString::fromStdString(i.id), target, volume + period};
-            const int n = tab_.table->rowCount(); tab_.table->insertRow(n);
-            for (int c = 0; c < values.size(); ++c) {
-                auto* cell = new QTableWidgetItem(values[c]); cell->setData(Qt::UserRole, QString::fromStdString(i.id));
-                if (c == 0 || c == 2) editorDesign::setNumericText(cell, c == 2);
-                tab_.table->setItem(n, c, cell);
-            }
+            shown.push_back({i.id, {QString::fromStdString(i.id), target, volume + period}});
         }
     }
-    selectRowIds(tab_.table, keep);
-    fitTableColumns(tab_.table);
-    updateRowActions();
+    showRows(shown);
 }
 }
