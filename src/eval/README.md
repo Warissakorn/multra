@@ -25,7 +25,7 @@ May read `src/core/types.hpp` only; no model, project, Qt or I/O (`multra-check-
 | `segment_times.*` | Diagnostic: mean time from departure to each runtime segment, per movement | [ARCHITECTURE](../../docs/ARCHITECTURE.md), `multra-cli` flag |
 | `priority_lines.*` | Diagnostic: at each conflict area's waiting line, minor crossings, major entries, follow-up headways (D528) and Siegloch's regression for the effective `t_c` (D534) | [PRIORITY_LINES](../../docs/reference/PRIORITY_LINES.md), `multra-cli` flag |
 | `fctl_reference.*` | Analytic: the fixed-cycle traffic-light queue's mean overflow and delay with Poisson arrivals (van Leeuwaarden 2006), M6 S2-c's reference (D529) | [FCTL_REFERENCE](../../docs/reference/FCTL_REFERENCE.md), `multra-fctl-reference` |
-| `line_passage.hpp` | `pastLine`: a front exactly at a line has not passed it; a line at a route's start is passed on insertion (D653). Shared by the discharge, stop-line and priority-line observers | [STOP_LINES](../../docs/reference/STOP_LINES.md), [DISCHARGE](../../docs/reference/DISCHARGE.md) |
+| `line_passage.*` | Where lines lie on routes and how a front passes them. `pastLine`: a front exactly at a line has not passed it; a line at a route's start is passed on insertion (D653). `LinePlaces`: a line's route distances, one per pass (D846). `frontsBeforeLanding` and `landingShift`: a lap's jump; `frontAfterLaneChange`: a lane change's mapping. Shared by the movement, section, discharge and stop-line observers; priority lines take `pastLine` only | [STOP_LINES](../../docs/reference/STOP_LINES.md), [DISCHARGE](../../docs/reference/DISCHARGE.md) |
 | `stop_lines.*` | Diagnostic: how each signal head's stop line discharges (standing time in red and green, greens waited) | [ARCHITECTURE](../../docs/ARCHITECTURE.md), `multra-cli` flag |
 | `arrival_phases.*` | Diagnostic: histograms of when in the cycle vehicles reach and first stop on a segment, bounded to 16 MiB in all | [ARCHITECTURE](../../docs/ARCHITECTURE.md), `multra-cli` flag |
 | `dead_end_waits.*` | Diagnostic: why a stub vehicle waits at its dead end, decided once per wait | [ARCHITECTURE](../../docs/ARCHITECTURE.md), `multra-cli` flag |
@@ -34,6 +34,8 @@ May read `src/core/types.hpp` only; no model, project, Qt or I/O (`multra-check-
 
 - Motion is reconstructed only from the observer's own previous positions and unique engine span
   mappings, never from display traces. A lateral jump never counts as a longitudinal crossing.
+- A line is met once per pass, never "at its place on the route": bind lines with `LinePlaces` (D846). A
+  jump's metres (`toAt`, D824) are never driven.
 - Sections and stop lines also count source and terminal trips missing from fleet snapshots.
 - Discharge estimates are invalidated only by a remap of a vehicle queued at Go while ranks are
   still open. A same-tick source or sink takes its type from core's pure `upcomingArrivals` replay
@@ -44,4 +46,4 @@ May read `src/core/types.hpp` only; no model, project, Qt or I/O (`multra-check-
 `tests/movement_tests.cpp`, `tests/queue_counter_tests.cpp`, `tests/travel_time_section_tests.cpp`,
 `tests/los_tests.cpp`, `tests/node_evaluation_tests.cpp`, `tests/discharge_tests.cpp`,
 `tests/discharge_passage_tests.cpp`, `tests/discharge_identity_tests.cpp`, `tests/arrival_phase_tests.cpp`,
-`tests/wait_cause_tests.cpp`, `tests/lane_change_tests.cpp`, `tests/parking_output_tests.cpp`.
+`tests/wait_cause_tests.cpp`, `tests/lane_change_tests.cpp`, `tests/lap_measurement_tests.cpp`, `tests/parking_output_tests.cpp`.

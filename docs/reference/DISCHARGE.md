@@ -163,8 +163,8 @@ boundaries and end-of-tick timestamps; source vehicles are not queued at Go.
 
 Proven longitudinal crossings always remain in the raw stream. Unrelated or
 downstream changes do not invalidate other heads. Ambiguous passage suppresses
-that vehicle's raw inference. Repeated passage by one ID in a cycle is unavailable
-and never duplicated in the stream. See [the local evidence](../evidence/discharge-passage.md).
+that vehicle's raw inference. Repeated passage by one ID in a cycle is never duplicated
+in the stream, and makes the cycle unavailable while its ranks are open (D847). See [the local evidence](../evidence/discharge-passage.md).
 
 ## Rank-scoped invalidation and source-sink identity (M3.3.1b2b2, D125)
 
@@ -176,7 +176,10 @@ queued at Go. Invalidation is therefore scoped to what can change those ranks:
   still be incomplete and are never an estimator input.
 - Before that, a remap that adds or removes upstream membership of a vehicle
   **queued at Go** (other than shared-prefix routing) invalidates the cycle: its
-  missing crossing would silently shift the ranks.
+  missing crossing would silently shift the ranks. One that has already crossed the head in this green
+  changes only its next lap's pass, which is not the one it queued for, and does not invalidate (D847).
+- The same car over the head again while ranks are open makes the cycle `repeated_head_passage`; once the
+  ranks are recorded the repeat is only left out of the stream (D847).
 - A non-queued vehicle changing lane in or out does not invalidate the cycle.
   If it crosses within the ranks it is recorded as not queued at Go and the
   estimate is `queue_not_sustained`; otherwise it cannot affect the estimate.

@@ -43,7 +43,7 @@ public:
     std::vector<DischargeCycle> report() const; // completed and partial cycles, in stable head order
 private:
     struct Head {
-        std::vector<double> atRoute;
+        LinePlaces line; // where each route meets the head, once per pass (D846)
         std::optional<DischargeCycle> cycle;
         std::set<std::uint64_t> queue;
     };

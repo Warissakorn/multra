@@ -50,16 +50,13 @@ void MovementAccumulator::bind(const SimState& state) {
     for (std::size_t r = 0; r < s.routes.size(); ++r)
         if (const auto it = spec_.movementOfRoute.find(s.routes[r].id); it != spec_.movementOfRoute.end())
             movementOfSlot_[r] = it->second;
-    // The first part of each route on the line's segment, exactly as the index finds a head's.
+    // Every pass of each route over the line, as the index finds a head's (D846).
     lines_.clear();
     for (std::size_t c = 0; c < spec_.counters.size(); ++c)
         for (const auto& line : spec_.counters[c].lines) {
-            BoundLine bound{c, std::vector<double>(s.routes.size(), std::nan(""))};
+            BoundLine bound{c, LinePlaces(*state.index, {line}), {}};
             for (std::size_t r = 0; r < s.routes.size(); ++r)
-                for (const auto& part : state.index->parts[r])
-                    if (part.segmentId == line.segmentId) { bound.atRoute[r] = part.start + line.position; break; }
-            for (std::size_t r = 0; r < s.routes.size(); ++r)
-                if (!std::isnan(bound.atRoute[r])) bound.routes.push_back(r);
+                if (!bound.places.on(r).empty()) bound.routes.push_back(r);
             lines_.push_back(std::move(bound));
         }
 }
@@ -137,8 +134,12 @@ void MovementAccumulator::observe(const SimState& state) {
         bool anyQueued = false;
         for (const auto i : picked_) {
             const auto& v = state.vehicles[i];
-            const double at = line.atRoute[v.routeIndex];
-            if (at - v.distance < 0) continue;
+            // The next pass's line: a car that has gone by queues for it again only a lap further back. A front
+            // exactly at the line is still in its queue, at a route's start too.
+            const auto& places = line.places.on(v.routeIndex);
+            const auto next = std::lower_bound(places.begin(), places.end(), v.distance);
+            if (next == places.end()) continue;
+            const double at = *next;
             anyQueued = anyQueued || queuedNow[i];
             behind_.push_back({at - v.distance, s.vehicleTypes[v.typeIndex].length, queuedNow[i] != 0});
         }

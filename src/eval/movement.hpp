@@ -94,7 +94,7 @@ private:
     std::vector<std::size_t> movementOfSlot_;  // parallel to Scenario::routes; npos = none
     // Each counter line with its route distance on every route slot (NaN: the route misses it),
     // and the slots that do cross it, ascending.
-    struct BoundLine { std::size_t counter{}; std::vector<double> atRoute; std::vector<std::size_t> routes; };
+    struct BoundLine { std::size_t counter{}; LinePlaces places; std::vector<std::size_t> routes; };
     std::vector<BoundLine> lines_;
     std::vector<std::uint64_t> count_, diverted_;
     std::vector<double> delay_, travel_;

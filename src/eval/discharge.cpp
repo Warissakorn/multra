@@ -2,7 +2,6 @@
 #include "line_passage.hpp"
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <stdexcept>
 #include <type_traits>
 
@@ -71,25 +70,18 @@ void DischargeAccumulator::observe(const SimState& state) {
                             [&](const auto& v){return v.id==id;}))
                 throw std::invalid_argument("Unknown discharge vehicle type: "+id);
         scenario_=state.scenario;
-        for(const auto& head:scenario_->signalHeads) {
-            Head h; h.atRoute.assign(scenario_->routes.size(),std::numeric_limits<double>::quiet_NaN());
-            for(std::size_t r=0;r<scenario_->routes.size();++r)
-                for(const auto& p:state.index->parts[r])if(p.segmentId==head.segmentId) {
-                    h.atRoute[r]=p.start+head.position; break;
-                }
-            heads_.push_back(std::move(h));
-        }
+        for(const auto& head:scenario_->signalHeads)
+            heads_.push_back({LinePlaces(*state.index,{{head.segmentId,head.position}}),{},{}});
     }
     const auto motions=tick_?dischargeMotions(state,previous_,pending_):std::map<std::uint64_t,DischargeMotion>{};
     for(std::size_t i=0;i<heads_.size();++i) {
         auto& h=heads_[i]; const auto& head=scenario_->signalHeads[i];
         std::map<std::uint64_t,double> nextUpstream;
         for(const auto& v:state.vehicles) {
-            const auto at=h.atRoute.at(v.routeIndex);
-            if(std::isfinite(at)&&!pastLine(v.distance,at))nextUpstream.emplace(v.id,at-v.distance);
+            if(const auto at=h.line.ahead(v.routeIndex,v.distance))nextUpstream.emplace(v.id,*at-v.distance);
         }
         const auto upstream=[&](const DischargePosition& p) {
-            return p.route<h.atRoute.size()&&std::isfinite(h.atRoute[p.route])&&!pastLine(p.distance,h.atRoute[p.route]);
+            return p.route<scenario_->routes.size()&&h.line.ahead(p.route,p.distance).has_value();
         };
         // D125: only ranks 1..steadyLast feed an estimate, and estimateDischarge already rejects a
         // vehicle there that was not queued at Go. Once those ranks are recorded nothing can change
@@ -97,11 +89,19 @@ void DischargeAccumulator::observe(const SimState& state) {
         const bool ranksOpen=h.cycle&&h.cycle->crossings.size()<spec_.steadyLast;
         for(const auto& [id,m]:motions) {
             bool affected=(m.start&&upstream(*m.start));
-            for(const auto& [from,to]:m.remaps) {
+            const auto crossedBefore=[&]{return std::any_of(h.cycle->crossings.begin(),h.cycle->crossings.end(),
+                                                            [&](const auto& c){return c.vehicleId==id;});};
+            const auto at=m.start&&m.start->route<scenario_->routes.size()?h.line.ahead(m.start->route,m.start->distance):std::nullopt;
+            double end=m.end?m.end->distance:0;
+            for(const auto& [from,to]:m.remaps)if(m.landed&&m.end&&from.route==m.end->route&&from.distance==m.end->distance)
+                end=h.line.beforeLanding({from.route,from.distance},{to.route,to.distance});
+            for(auto [from,to]:m.remaps) {
+                if(m.landed&&m.end&&from.route==m.end->route&&from.distance==m.end->distance)from.distance=end;
                 const bool changesMembership=upstream(from)||upstream(to);
                 // Identical physical prefixes and equal stations keep the same lane membership.
                 bool samePrefix=from.distance==to.distance;
                 if(from.route>=scenario_->routes.size()||to.route>=scenario_->routes.size())samePrefix=false;
+                else if(m.landed)samePrefix=sameWayToLine(*state.index,h.line,{from.route,from.distance},{to.route,to.distance});
                 else {
                     const auto& a=scenario_->routes[from.route].segmentIds;
                     const auto& b=scenario_->routes[to.route].segmentIds;bool found=false;
@@ -112,18 +112,22 @@ void DischargeAccumulator::observe(const SimState& state) {
                     samePrefix&=found;
                 }
                 affected|=changesMembership;
-                if(ranksOpen&&h.queue.contains(id)&&changesMembership&&!samePrefix)h.cycle->unavailable="route_or_lane_change";
+                // Past the pass it queued for, in this tick's drive or earlier: only its next lap can change.
+                const bool discharged=h.cycle&&(crossedBefore()||(at&&from.route==m.start->route&&pastLine(from.distance,*at)));
+                if(ranksOpen&&h.queue.contains(id)&&changesMembership&&!samePrefix&&!discharged)h.cycle->unavailable="route_or_lane_change";
             }
             if(m.ambiguous) {
                 // Missing start evidence can hide a crossing on the terminal route.
                 affected|=m.end&&(upstream(*m.end)||
-                    ((!m.start||m.start->route!=m.end->route)&&m.end->route<h.atRoute.size()&&std::isfinite(h.atRoute[m.end->route])));
+                    ((!m.start||m.start->route!=m.end->route)&&m.end->route<scenario_->routes.size()&&!h.line.on(m.end->route).empty()));
                 if(ranksOpen&&affected)h.cycle->unavailable=m.source?"untracked_source_passage":"route_or_lane_change";
                 continue;
             }
-            if(!h.cycle||!m.start||!m.end||!upstream(*m.start)||!(m.arrived||pastLine(m.end->distance,h.atRoute[m.start->route])))continue;
-            if(std::any_of(h.cycle->crossings.begin(),h.cycle->crossings.end(),[&](const auto& c){return c.vehicleId==id;})) {
-                h.cycle->unavailable="repeated_head_passage";continue;
+            if(!h.cycle||!m.start||!m.end)continue;
+            if(!at||!(m.arrived||pastLine(end,*at)))continue;
+            if(crossedBefore()) {
+                if(ranksOpen)h.cycle->unavailable="repeated_head_passage";
+                continue;
             }
             h.cycle->crossings.push_back({id,scenario_->vehicleTypes.at(m.start->type).id,state.time,h.queue.contains(id)});
         }
