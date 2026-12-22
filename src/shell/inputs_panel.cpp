@@ -1,4 +1,5 @@
 #include "inputs_panel.hpp"
+#include "../commands/demand_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../model/network/network.hpp"
 #include <QAction>
@@ -21,7 +22,7 @@ InputsPanel::InputsPanel(QWidget* parent, ObjectTabContext context, InputsPanelH
     layout->addWidget(rowTable("editorInputTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar_->addAction(action("editorAddInput", [this] { edit({}); }));
     bar_->addAction(editAction("editorEditInput", [this](const auto& id) { edit(id); }));
-    bar_->addAction(deleteAction("editorDeleteInput", [this](const auto& ids) { hooks_.remove(ids); }));
+    bar_->addAction(deleteEachAsked("editorDeleteInput", deleteInput));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { hooks_.rowChanged(!selectedIds().empty()); });
 }
 void InputsPanel::translate() {

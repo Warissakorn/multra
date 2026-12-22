@@ -7,6 +7,9 @@
 #include "../src/shell/row_table.hpp"
 #include "ui_test_storage.hpp"
 #include <nlohmann/json.hpp>
+#include <QPushButton>
+#include <QMessageBox>
+#include <QMenu>
 #include <QApplication>
 #include <QStandardPaths>
 #include <QAction>
@@ -224,6 +227,23 @@ int main(int argc,char** argv) {
 
         // M1.26.1: reopening the input on its two-lane route shows one weight field per lane,
         // defaulted to equal (1 each) because nothing has set laneShares yet.
+        // D851: the canvas menu's Delete is the input's tab's own: it asks, and is one step of that name.
+        {
+            const auto marker=w.canvas()->mapFromScene(centre);bool asked=false;
+            QTimer::singleShot(0,[&]{
+                auto* menu=qobject_cast<QMenu*>(QApplication::activePopupWidget());require(menu,"The demand menu did not open");
+                QTimer::singleShot(100,[&]{ // the box opens once the menu has closed
+                    if(auto* box=qobject_cast<QMessageBox*>(QApplication::activeModalWidget())){asked=true;box->button(QMessageBox::Yes)->click();}
+                });
+                menu->setActiveAction(menu->findChild<QAction*>("editorDemandMenuDelete"));QTest::keyClick(menu,Qt::Key_Return);
+            });
+            w.canvas()->hooks.contextMenuRequested(marker);
+            QTest::qWait(150);
+            require(asked && w.history().document().definition->inputs.empty() && w.history().undoName()=="editorDeleteInput",
+                "The menu's Delete did not remove the input as one step");
+            action(w,"editorUndo");
+            require(w.history().document().definition->inputs.size()==1,"Undo did not bring the input back");
+        }
         auto* inputTable=item<QTableWidget>(w,"editorInputTable");
         // The row says what each lane receives: here the equal split of the Link total.
         require(inputTable->item(0,2)->text().contains(QString::fromUtf8("1800 = 2 × 900.0")),

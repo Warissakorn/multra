@@ -28,7 +28,7 @@ RoutesPanel::RoutesPanel(QWidget* parent, ObjectTabContext context, RoutesPanelH
     layout->addWidget(rowTable("editorRouteTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar->addAction(action("editorAddRoute", [this] { edit({}); }));
     bar->addAction(editAction("editorEditRoute", [this](const auto& id) { edit(id); }));
-    bar->addAction(deleteAction("editorDeleteRoute", [this](const auto& ids) { hooks_.remove(ids); }));
+    bar->addAction(deleteEachAsked("editorDeleteRoute", deleteRoute));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] {
         const auto ids = selectedIds();
         std::vector<std::string> canvas;

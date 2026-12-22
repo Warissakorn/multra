@@ -1,4 +1,5 @@
 #include "decisions_panel.hpp"
+#include "../commands/demand_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../project/counted_volumes.hpp"
 #include <QAction>
@@ -12,8 +13,7 @@
 // D698: the Routing decisions tab, moved off EditorWindow (editor_demand.cpp; the dialog was
 // editor_decision.cpp) behind ObjectTabContext. Its behaviour is unchanged.
 namespace multra {
-DecisionsPanel::DecisionsPanel(QWidget* parent, ObjectTabContext context, std::function<void(const std::vector<std::string>&)> remove)
-    : ObjectTabPanel(parent, std::move(context)), remove_(std::move(remove)) {
+DecisionsPanel::DecisionsPanel(QWidget* parent, ObjectTabContext context) : ObjectTabPanel(parent, std::move(context)) {
     followCanvasClear(); // as before: a cleared canvas selection clears the decision row
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
@@ -21,7 +21,7 @@ DecisionsPanel::DecisionsPanel(QWidget* parent, ObjectTabContext context, std::f
     layout->addWidget(rowTable("editorDecisionTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar->addAction(action("editorAddDecision", [this] { edit({}); }));
     bar->addAction(editAction("editorEditDecision", [this](const auto& id) { edit(id); }));
-    bar->addAction(deleteAction("editorDeleteDecision", [this](const auto& ids) { remove_(ids); }));
+    bar->addAction(deleteEachAsked("editorDeleteDecision", deleteRoutingDecision));
 }
 void DecisionsPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorDecisionName"), text("editorDecisionRoutes")});

@@ -107,7 +107,10 @@ void EditorWindow::showDemandMenu(QPoint position) {
     reveal->setObjectName("editorDemandMenuReveal");
     const auto* chosen=menu.exec(canvas_->viewport()->mapToGlobal(position));
     if(chosen==edit) {if(kind=="input")inputs_->edit(id);else if(kind=="decision")decisions_->edit(id);else routes_->edit(id);}
-    else if(chosen==remove)deleteDemand(kind,{id});
+    else if(chosen==remove) {
+        ObjectTabPanel* tab=routes_;if(kind=="input")tab=inputs_;else if(kind=="decision")tab=decisions_;
+        tab->deleteObjects({id});
+    }
     else if(chosen==reveal)selectDemand(id);
 }
 }

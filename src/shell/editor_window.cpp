@@ -1,4 +1,5 @@
 #include "recent_files.hpp"
+#include "confirm.hpp"
 #include "editor_interaction.hpp"
 #include "form_values.hpp"
 #include "presentation.hpp"
@@ -61,7 +62,6 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <QFileDialog>
-#include <QMessageBox>
 #include <QAbstractButton>
 #include <QTabWidget>
 #include <QStyle>
@@ -129,9 +129,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     action("editorDeleteVertex",{},[this]{canvas_->removeVertex();});
     action("editorDeleteLink",{},[this]{
         const auto id=canvas_->selected(); if(id.empty()) return;
-        QMessageBox box(QMessageBox::Question,text("editorDeleteLink"),text("editorDeleteWarning"),QMessageBox::Yes|QMessageBox::No,this);
-        box.button(QMessageBox::Yes)->setText(text("editorConfirm"));box.button(QMessageBox::No)->setText(text("editorCancel"));box.setDefaultButton(QMessageBox::No);
-        if(box.exec()==QMessageBox::Yes) execute("editorDeleteLink",[&](auto& d){deleteLink(d,id);});
+        if(confirmed("editorDeleteLink",text("editorDeleteWarning")))execute("editorDeleteLink",[&](auto& d){deleteLink(d,id);});
     });
     auto* snap=action("editorSnap",{},[this]{canvas_->snap=actions_.at("editorSnap")->isChecked();});
     snap->setCheckable(true); snap->setChecked(false); tools->addAction(snap); // D428: off by default
@@ -275,12 +273,13 @@ bool EditorWindow::execute(const std::string& name,const std::function<void(Proj
     try {return commitChange(name,change,generatedCommand);}
     catch(const std::exception& e){showError(e);canvas_->setDocument(&history_.document());return false;}
 }
+bool EditorWindow::confirmed(const std::string& title,const QString& question) {
+    return confirm(this,[this](const std::string& key){return text(key);},title,question);
+}
 void EditorWindow::deleteSelected() {
     const auto ids=canvas_->selection();
     if (ids.empty()) return;
-    QMessageBox box(QMessageBox::Question,text("editorDeleteSelected"),text("editorDeleteSelectedWarning"),QMessageBox::Yes|QMessageBox::No,this);
-    box.button(QMessageBox::Yes)->setText(text("editorConfirm"));box.button(QMessageBox::No)->setText(text("editorCancel"));box.setDefaultButton(QMessageBox::No);
-    if (box.exec()==QMessageBox::Yes) execute("editorDeleteSelected",[&](auto& d){deleteObjects(d,ids);});
+    if(confirmed("editorDeleteSelected",text("editorDeleteSelectedWarning")))execute("editorDeleteSelected",[&](auto& d){deleteObjects(d,ids);});
 }
 void EditorWindow::showError(const std::exception& e) {
     // Keep the structured issues instead of collapsing them into one line: the red label says

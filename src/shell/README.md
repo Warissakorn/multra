@@ -92,6 +92,7 @@ The other headers:
 | `table_layout.*` | Bounded initial columns, stable user widths and active-tab minima | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `table_grid.*` | The spreadsheet half of the table recipe: cell selection, numbered rows, Ctrl+C as Excel text, selected rows of a cell selection (D490); a cell editor on its whole cell (D676) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `row_table.*` | What every table's selection acts on (D849): the read-only row table, showing its rows (D850), the selected rows and ids, open by double click or Enter, the Delete key, a dialog's Remove and the buttons that follow the rows | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
+| `confirm.*` | The question before a delete that takes other objects with it; Cancel is the default (D851) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `field_memory.*` | A value behind a tick box kept while unticked, until another project opens (D676, D679); never written | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `folded_note.*` | A Results note folded to one elided line; the whole text is its tooltip, and a click, Space or Enter opens it (D490) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `workspace_layout.*` | Palette width transfer with explicit preset Properties size and deferred Qt bounds; `trackInFront`/`dockInFront`, whether a dock is on show rather than behind another tab (D712) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |

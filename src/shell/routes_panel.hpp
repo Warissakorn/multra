@@ -10,7 +10,6 @@ namespace multra {
 // clears the Inputs row, highlights the route and, given `canvas`, selects those objects on the canvas
 // (empty when no row is chosen or the route names nothing the canvas selects).
 struct RoutesPanelHooks {
-    std::function<void(const std::vector<std::string>& ids)> remove;
     std::function<void(const std::vector<std::string>& canvas, bool chosen)> rowChanged;
 };
 // D696 (EDITOR_WORKFLOW): the Routes object tab -- its table (id, authored Links and Connectors, compiled

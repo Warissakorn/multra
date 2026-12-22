@@ -25,8 +25,7 @@ QDoubleSpinBox* number(QDialog& dialog,double min,double max,double value,const 
     field->setRange(min,max);setFormNumber(field,value);return field;
 }
 }
-ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context, std::function<void(const std::vector<std::string>&)> remove)
-    : ObjectTabPanel(parent, std::move(context)), remove_(std::move(remove)) {
+ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context) : ObjectTabPanel(parent, std::move(context)) {
     followCanvasClear(); // as before: a cleared canvas selection clears the controller row
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
@@ -34,7 +33,11 @@ ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context, st
     layout->addWidget(rowTable("editorProgramTable", {CellKind::id, CellKind::text, CellKind::number}));
     bar->addAction(action("editorAddController", [this] { edit({}); }));
     bar->addAction(editAction("editorEditController", [this](const auto& id) { edit(id); }));
-    bar->addAction(deleteAction("editorDeleteController", [this](const auto& ids) { remove_(ids); }));
+    bar->addAction(deleteEachAsked("editorDeleteController", [](auto& d, const auto& id) { // the rows hold legacy programs too
+        const auto& controllers = demand(d).signalControllers;
+        if (std::any_of(controllers.begin(), controllers.end(), [&](const auto& c) { return c.id == id; })) deleteSignalController(d, id);
+        else deleteProgram(d, id);
+    }));
 }
 void ControllersPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorControllerTiming")});

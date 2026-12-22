@@ -1,4 +1,5 @@
 #pragma once
+#include "confirm.hpp"
 #include "object_tab.hpp"
 #include "object_tab_context.hpp"
 #include "row_table.hpp"
@@ -39,6 +40,8 @@ public:
             if (rowId(tab_.table, r) == id) { selectOneRow(tab_.table, r); return true; }
         return false;
     }
+    // The tab's own Delete on these objects, asking where it asks (the canvas menu's Delete).
+    void deleteObjects(const std::vector<std::string>& ids) { if (remove_ && !ids.empty()) remove_(ids); }
 protected:
     ObjectTabPanel(QWidget* parent, ObjectTabContext context) : QWidget(parent), context_(std::move(context)) {}
     // D522: this tab's selection follows a canvas selection being cleared (the tabs whose objects the
@@ -68,13 +71,20 @@ protected:
         updateRowActions(); return edit_;
     }
     QAction* deleteAction(const std::string& key, const std::function<void(const std::vector<std::string>& ids)>& remove) {
-        delete_ = action(key, [this, remove] { if (const auto ids = selectedIds(); !ids.empty()) remove(ids); });
+        remove_ = remove;
+        delete_ = action(key, [this] { deleteObjects(selectedIds()); });
         deleteRowOn(tab_.table, delete_);
         updateRowActions(); return delete_;
     }
     // The usual delete: each selected object, one Undo step; one refusal leaves them all (D385).
     QAction* deleteEach(const std::string& key, const std::function<void(ProjectDocument&, const std::string& id)>& remove) {
         return deleteAction(key, [this, key, remove](const auto& ids) {
+            context_.execute(key, [&](auto& d) { for (const auto& id : ids) remove(d, id); }); });
+    }
+    // deleteEach() for objects that others follow (a route's inputs): one question for all the rows first.
+    QAction* deleteEachAsked(const std::string& key, const std::function<void(ProjectDocument&, const std::string& id)>& remove) {
+        return deleteAction(key, [this, key, remove](const auto& ids) {
+            if (!confirm(this, context_.text, key, text("editorDeleteDemandWarning").arg(ids.size()))) return;
             context_.execute(key, [&](auto& d) { for (const auto& id : ids) remove(d, id); }); });
     }
     void updateRowActions() {
@@ -88,6 +98,7 @@ protected:
     std::map<std::string, QAction*> actions_;
 private:
     std::vector<CellKind> columns_;
+    std::function<void(const std::vector<std::string>&)> remove_;
     QAction *edit_{}, *delete_{};
 };
 }

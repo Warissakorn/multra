@@ -32,8 +32,8 @@ namespace {
 void routes(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto routes = [&]() -> const std::vector<Route>& { return fake.history.document().definition->routes; };
-    std::vector<std::string> removed, lastCanvas; int changes = 0; bool lastChosen = false;
-    RoutesPanel panel(nullptr, fake.context(), {[&](const std::vector<std::string>& ids) { removed = ids; },
+    std::vector<std::string> lastCanvas; int changes = 0; bool lastChosen = false;
+    RoutesPanel panel(nullptr, fake.context(), {
         [&](const std::vector<std::string>& canvas, bool chosen) { ++changes; lastCanvas = canvas; lastChosen = chosen; }});
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
@@ -81,11 +81,8 @@ void routes(const std::filesystem::path& data) {
     // D522: the canvas-clear hub clears the row, and the window hears no row is chosen.
     fake.hub.clear();
     require(panel.selected().empty(), "Clearing the canvas left the row selected");
-    // Delete is the window's (its confirmation is shared by every demand tab), for the selected route only.
-    fake.actions.at("editorDeleteRoute")->trigger();
-    require(removed.empty(), "Delete with no row asked the window");
-    panel.selectRow(made.id); fake.actions.at("editorDeleteRoute")->trigger();
-    require(removed == std::vector<std::string>{made.id}, "Delete did not hand the selected route to the window");
+    // Delete asks first.
+    checkAskedDelete(fake, panel, made.id, "editorDeleteRoute");
 }
 // Inputs (D697): the rows with their per-lane split, what a row change tells the window, the dialog's edit
 // as one step, an input placed on a Link with no route, refused counts kept in the dialog, and Delete
@@ -93,8 +90,8 @@ void routes(const std::filesystem::path& data) {
 void inputs(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto inputs = [&]() -> const std::vector<VehicleInput>& { return fake.history.document().definition->inputs; };
-    std::vector<std::string> removed; std::vector<bool> changes;
-    InputsPanel panel(nullptr, fake.context(), {[&](const std::vector<std::string>& ids) { removed = ids; },
+    std::vector<bool> changes;
+    InputsPanel panel(nullptr, fake.context(), {
         [&](bool chosen) { changes.push_back(chosen); }});
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
@@ -148,12 +145,9 @@ void inputs(const std::filesystem::path& data) {
     fake.actions.at("editorEditInput")->trigger();
     require(ran && stayed && fake.history.revision() == kept, "Refused counts closed the dialog or changed the input");
 
-    // Delete is the window's, for the selected input only.
+    // Delete asks first.
     const auto made = inputs().back().id;
-    panel.clearSelection(); fake.actions.at("editorDeleteInput")->trigger();
-    require(removed.empty(), "Delete with no row asked the window");
-    panel.selectRow(made); fake.actions.at("editorDeleteInput")->trigger();
-    require(removed == std::vector<std::string>{made}, "Delete did not hand the selected input to the window");
+    checkAskedDelete(fake, panel, made, "editorDeleteInput");
 }
 // Routing decisions (D698): Add with two route flows as one step and its row, counts of unequal length
 // refused inside the dialog, Cancel, the canvas-clear hub, and Delete handed to the window.
@@ -161,8 +155,7 @@ void decisions(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto decisions = [&]() -> const std::vector<RoutingDecision>& { return fake.history.document().definition->routingDecisions; };
     require(decisions().empty(), "The fixture already has a decision");
-    std::vector<std::string> removed;
-    DecisionsPanel panel(nullptr, fake.context(), [&](const std::vector<std::string>& ids) { removed = ids; });
+    DecisionsPanel panel(nullptr, fake.context());
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
     auto* table = panel.table();
@@ -202,13 +195,10 @@ void decisions(const std::filesystem::path& data) {
     fake.actions.at("editorEditDecision")->trigger();
     require(ran && stayed && fake.history.revision() == kept && decisions().front().intervals.empty(), "Unequal counts were accepted");
 
-    // The canvas-clear hub clears the row; Delete is the window's, for the selected decision only.
+    // The canvas-clear hub clears the row; Delete asks first.
     fake.hub.clear();
     require(panel.selected().empty(), "Clearing the canvas left the row selected");
-    fake.actions.at("editorDeleteDecision")->trigger();
-    require(removed.empty(), "Delete with no row asked the window");
-    panel.selectRow(made.id); fake.actions.at("editorDeleteDecision")->trigger();
-    require(removed == std::vector<std::string>{made.id}, "Delete did not hand the selected decision to the window");
+    checkAskedDelete(fake, panel, made.id, "editorDeleteDecision");
 }
 // Signal controllers (D699): the row, an edit as one step, Add from the four-phase template returning its
 // id (the head dialog's "new controller"), Cancel returning none, a legacy program's row opening its own
@@ -216,8 +206,7 @@ void decisions(const std::filesystem::path& data) {
 void controllers(const std::filesystem::path& data) {
     test::FakeObjectTabContext fake(fixture(data), data);
     const auto controllers = [&]() -> const std::vector<SignalController>& { return fake.history.document().definition->signalControllers; };
-    std::vector<std::string> removed;
-    ControllersPanel panel(nullptr, fake.context(), [&](const std::vector<std::string>& ids) { removed = ids; });
+    ControllersPanel panel(nullptr, fake.context());
     fake.refresh = [&] { panel.refresh(); };
     panel.translate(); panel.refresh();
     auto* table = panel.table();
@@ -268,13 +257,10 @@ void controllers(const std::filesystem::path& data) {
     require(ran && fake.history.document().definition->signalPrograms.front().offset == 5 && fake.history.undoName() == "editorEditProgram",
             "The legacy program's row did not open its dialog");
 
-    // The canvas-clear hub clears the row; Delete is the window's, for the selected row only.
+    // The canvas-clear hub clears the row; Delete asks first.
     fake.hub.clear();
     require(panel.selected().empty(), "Clearing the canvas left the row selected");
-    fake.actions.at("editorDeleteController")->trigger();
-    require(removed.empty(), "Delete with no row asked the window");
-    panel.selectRow(made); fake.actions.at("editorDeleteController")->trigger();
-    require(removed == std::vector<std::string>{made}, "Delete did not hand the selected controller to the window");
+    checkAskedDelete(fake, panel, made, "editorDeleteController");
 }
 // The Signal head dialog (D700): an edit as one step, a placed head opening on its lane and station and
 // taking the group the last head took, "new controller" selecting that controller's first group, Cancel,

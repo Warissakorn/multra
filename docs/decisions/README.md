@@ -319,3 +319,4 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D848](RECORD.md#d848) — README GIFs recorded again, larger and clearer
 - [D849](RECORD.md#d849) — One set of rules for every table: select, open, delete, remove
 - [D850](RECORD.md#d850) — One function shows every object table's rows
+- [D851](RECORD.md#d851) — One question before a cascading delete; each demand tab deletes its own
