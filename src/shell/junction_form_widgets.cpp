@@ -1,4 +1,5 @@
 #include "junction_form_widgets.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_layout.hpp"
 #include <QCheckBox>
@@ -35,7 +36,7 @@ JunctionLaneWidgets junctionLaneWidgets(QWidget* parent,const std::vector<Juncti
     };
     for(const auto& lane:lanes)add(lane);
     auto* buttons=new QHBoxLayout;layout->addLayout(buttons);auto* plus=new QPushButton(text("editorJunctionAddLane"),body);plus->setObjectName(name+"Add");auto* minus=new QPushButton(text("editorJunctionRemoveLane"),body);minus->setObjectName(name+"Remove");buttons->addWidget(plus);buttons->addWidget(minus);buttons->addStretch();
-    QObject::connect(plus,&QPushButton::clicked,body,[=]{add({});changed();});removeRowsOn(minus,table,changed);
+    QObject::connect(plus,&QPushButton::clicked,body,[=]{add({});changed();});removeRowsOn(minus,table,changed);pasteAddsRows(table,plus);
     return {body,table};
 }
 std::vector<JunctionLane> junctionLaneValues(const JunctionLaneWidgets& w) {

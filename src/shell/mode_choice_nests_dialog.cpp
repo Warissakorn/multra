@@ -1,4 +1,5 @@
 #include "mode_choice_nests_dialog.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -72,6 +73,7 @@ std::optional<Json> editModeChoiceNests(QWidget* parent, const Json& set, const 
         addRow(qs(set.at("purposes")[0].at("id")), "", "1", ""); selectOneRow(table, table->rowCount() - 1);
     });
     removeRowsOn(remove, table);
+    pasteAddsRows(table, add);
     auto* box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog); layout->addWidget(box);
     box->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
     box->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));

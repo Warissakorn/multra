@@ -1,4 +1,5 @@
 #include "recent_files.hpp"
+#include "table_paste.hpp"
 #include "confirm.hpp"
 #include "editor_interaction.hpp"
 #include "form_values.hpp"
@@ -85,6 +86,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         if(!f.open(QIODevice::ReadOnly)) throw std::runtime_error("Cannot load locale");
         locales_[code]=QJsonDocument::fromJson(f.readAll()).object();
     }
+    setPasteTexts(this,[this](const std::string& key){return text(key);});
     language_=new QComboBox(this); language_->setObjectName("editorLanguage");
     language_->addItem(locales_.at("en").value("english").toString(),"en");
     language_->addItem(locales_.at("en").value("thai").toString(),"th"); language_->setCurrentIndex(language=="th"?1:0);

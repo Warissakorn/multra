@@ -1,4 +1,5 @@
 #include "row_table.hpp"
+#include "table_paste.hpp"
 #include "editor_interaction.hpp"
 #include "zones_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
@@ -163,7 +164,7 @@ void ZonesPanel::edit(const std::string& id) {
     attributeButtons->addWidget(addAttribute); attributeButtons->addWidget(removeAttribute); attributeButtons->addStretch();
     form->addRow(attributeButtons);
     connect(addAttribute, &QPushButton::clicked, &dialog, [&] { addRow({}, "0"); selectOneRow(attributes, attributes->rowCount() - 1); });
-    removeRowsOn(removeAttribute, attributes);
+    removeRowsOn(removeAttribute, attributes); pasteAddsRows(attributes, addAttribute);
     auto* attributeError = new QLabel(&dialog); attributeError->setObjectName("editorZoneAttributeError"); reserveMessageLines(attributeError); // D708
 
     form->addRow(attributeError);

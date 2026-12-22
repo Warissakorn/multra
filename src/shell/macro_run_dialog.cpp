@@ -1,4 +1,5 @@
 #include "macro_run_dialog.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_grid.hpp"
 #include "dialog_fit.hpp"
@@ -73,6 +74,7 @@ std::optional<std::vector<MacroRunDefinition>> editMacroRunDefinitions(QWidget* 
         add({"", text("editorMacroRunNew").arg(table->rowCount() + 1).toStdString(), available.empty() ? "" : available.front(), macroSettingsOf(d)});
     });
     removeRowsOn(removeButton, table);
+    pasteAddsRows(table, addButton);
     auto* error = new QLabel(&dialog); error->setObjectName("editorMacroRunDefinitionError"); reserveMessageLines(error); layout->addWidget(error);
     auto* footer = buttons(dialog, text); layout->addWidget(footer);
     std::vector<MacroRunDefinition> result;

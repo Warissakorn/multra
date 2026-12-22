@@ -158,6 +158,12 @@ F7–F12 passed on 2026-11-26 and 2026-11-27 (words in [PROGRESS](../PROGRESS.md
     always visible in the footer, and does the steps table no longer overlap the Feedback box? At 100 % on a wide
     screen, does it show whole, as before? *Owner:*
 
+15. **Paste from Excel** (listed 2026-12-22, D852; on the next package). With real Excel: copy an OD matrix with its zone
+    names and paste it into the grid of an OD matrix; copy a speed curve of more points than the dialog has and paste it on
+    the first point; then paste a value that cannot fit. Do the values land as in Excel, and is the message beside the cell
+    seen and clear? Nothing waits on it. *Session note (Linux, no verdict):* `table-paste-ui` covers the rules with
+    Excel's text format, not Excel itself. *Owner:*
+
 ## G — Object interchange
 
 1. **M1.23.1 object table CSV** (listed 2026-10-27, D365). On packaged Windows, open a project,

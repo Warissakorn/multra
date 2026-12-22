@@ -1,4 +1,5 @@
 #include "editor_interaction.hpp"
+#include "table_paste.hpp"
 #include "row_table.hpp"
 #include "behaviour_editor.hpp"
 #include "dialog_fit.hpp"
@@ -182,6 +183,7 @@ bool editBehaviour(QWidget* parent, DriverBehaviour& b, std::string& name, const
         addPoint(at + 1, (cell(at, 0) + cell(next, 0)) / 2, (cell(at, 1) + cell(next, 1)) / 2); cc1Curve->setCurrentCell(at + 1, 0);
     });
     removeRowsOn(cc1Remove, cc1Curve);
+    pasteAddsRows(cc1Curve, cc1Add);
     const bool curved = b.w99 && !b.w99->cc1Curve.empty();
     if (curved) for (const auto& point : b.w99->cc1Curve) addPoint(cc1Curve->rowCount(), point.value, point.share * 100);
     QLineEdit* cc1Edit = nullptr;

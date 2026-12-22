@@ -305,6 +305,15 @@ Tab moves the selection without opening a field. **Alt+Down** or **F4** alone op
 also type in is edited as text (D778). A selected cell has one frame: the block outline where the table selects
 blocks, else the current-cell frame (D776).
 
+**Ctrl+V** pastes into a table whose cells are edited (D852, `table_paste`), from Excel or from another table
+here. The block goes in from the top left selected cell; one value fills every selected cell. It is all or
+nothing: a value that does not fit (out of the field's range, not in the list, a decimal comma) leaves the table
+as it was, selects the cell at fault and says why beside it. `1,800` is 1800, `TRUE`/`FALSE` set a tick, and an
+empty value leaves its cell alone. The table's own column and row headers in the copy are left out. In a cell
+that is not edited a figure is passed over and any other text must match, so values cannot land beside another
+row's name. Rows past the end are added where the dialog has an Add button for them (curves, periods, signal
+groups, phases, stages, factors, runs, nests, attributes). In Study periods a paste is one Undo step; in a dialog, Cancel drops it.
+
 What a selection acts on is the same in every table (D849, `row_table`). An action on one object (Edit, Up,
 Down, Export) needs exactly one selected row; **Delete** and **Remove** act on every selected row, an object
 table's Delete as one Undo step; each is dimmed while it has nothing to act on. In a table of objects a
