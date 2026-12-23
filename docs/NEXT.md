@@ -38,7 +38,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-On package #192: I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
+On package #193: L2 (needs the timing sheet), I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
 (2026-12-09). J1, F13 and F14 closed by the owner on 2026-12-22.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
@@ -50,9 +50,9 @@ On package #192: I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. 
 - **Slices A1–A4 are in (D853–D856, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)):** single-ring actuated control
   in the engine, the project (schema 91), the editor and the outputs per phase.
 - **Slices B1.1–B1.4 are in (D858–D861, [SIGNAL_RINGS](reference/SIGNAL_RINGS.md)):** two rings with a barrier in the
-  engine, the project file (schema 92), the editor and an example. No Windows package holds them yet.
-  **Next: a package, then the M4 gate** ([L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)).
-- Windows package #192 (built 2026-12-22, passed) holds D846–D856. The owner passed L1 on 2026-12-23
+  engine, the project file (schema 92), the editor and an example.
+  **Next: the M4 gate** ([L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)).
+- Windows package #193 (built 2026-12-23, passed) holds D857–D861. The owner passed L1 on #192, 2026-12-23
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).
 - The M4 gate needs a real eight-phase timing sheet from the owner (B4 too).

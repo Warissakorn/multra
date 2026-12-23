@@ -11,10 +11,12 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #192** ([run](https://github.com/Warissakorn/multra/actions/runs/51074071499),
-`7ad46b85` on `claude/funny-sagan-9gvs2d`; built 2026-12-22, both jobs passed;
-artifact `multra-windows-x64`, kept until 2027-01-05): #191 plus D846–D856. In order:
-[L1](#l--detectors-and-actuated-signals-m41-d853d861) (passed 2026-12-23) → I.5 → B48 → F15.
+**Package for the next sitting: #193** ([run](https://github.com/Warissakorn/multra/actions/runs/51256059176),
+`231bc689` on `claude/funny-sagan-9gvs2d`; built 2026-12-23, both jobs passed;
+artifact `multra-windows-x64`, kept until 2027-01-06): #192 plus D857–D861 (two rings with a barrier). In order:
+[L2](#l--detectors-and-actuated-signals-m41-d853d861) (needs the owner's timing sheet; the others do not wait) → I.5 → B48 → F15.
+**Previous: #192** ([run](https://github.com/Warissakorn/multra/actions/runs/51074071499), `7ad46b85`; built 2026-12-22,
+both jobs passed): #191 plus D846–D856. L1 passed on it 2026-12-23.
 **Previous: #191** ([run](https://github.com/Warissakorn/multra/actions/runs/50254435026),
 `4cdb89b`; built 2026-12-18, both jobs passed): #190 plus D843–D845 (Help → About MULTRA with the licences, the incentive
 conflict's message, `view.zoom`). No item waited on it: the About dialog is checked by `about-dialog-ui` in both languages.
@@ -379,8 +381,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    phase. In an open list the lit row follows the pointer, so it is not the chosen lane until it is clicked. Where
    two Connectors cross, the click can take the other one (4 of 84); the preview shows which before the click.
    **Passed** 2026-12-23, after this answer: "L1 ผ่าน เริ่ม B1".
-2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; needs a package after
-   #192, and **your timing sheet** of an eight-phase, two-ring junction). It closes M4 with M4.1.
+2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #193,
+   and **your timing sheet** of an eight-phase, two-ring junction). It closes M4 with M4.1.
    - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
    - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
      Operation: Actuated by detectors → Two rings.* Give each approach the number of its through phase; its signal heads
