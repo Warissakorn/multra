@@ -130,7 +130,7 @@ phases, not detectors).
 | A2 | The authored objects: §10 | **Implemented** (D854, [evidence](../evidence/signal-actuation.md)) |
 | A3 | The editor: §11 | **Implemented** (D855, [evidence](../evidence/signal-actuation.md)) |
 | A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed: §12 | **Implemented** (D856, [evidence](../evidence/signal-actuation.md)) |
-| B1 | Two rings with a barrier, NEMA numbering as [JUNCTION_SIGNALS](JUNCTION_SIGNALS.md); the M4 gate's eight-phase plan | Its own contract |
+| B1 | Two rings with a barrier, NEMA numbering as [JUNCTION_SIGNALS](JUNCTION_SIGNALS.md); the M4 gate's eight-phase plan | Contract: [SIGNAL_RINGS](SIGNAL_RINGS.md) (D857) |
 
 ## 9. Owner choices, answered 2026-12-22
 

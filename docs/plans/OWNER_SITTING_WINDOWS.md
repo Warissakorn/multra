@@ -14,7 +14,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 **Package for the next sitting: #192** ([run](https://github.com/Warissakorn/multra/actions/runs/51074071499),
 `7ad46b85` on `claude/funny-sagan-9gvs2d`; built 2026-12-22, both jobs passed;
 artifact `multra-windows-x64`, kept until 2027-01-05): #191 plus D846–D856. In order:
-[L1](#l--detectors-and-actuated-signals-m41-d853d856) (B1 builds on it) → I.5 → B48 → F15.
+[L1](#l--detectors-and-actuated-signals-m41-d853d856) (passed 2026-12-23) → I.5 → B48 → F15.
 **Previous: #191** ([run](https://github.com/Warissakorn/multra/actions/runs/50254435026),
 `4cdb89b`; built 2026-12-18, both jobs passed): #190 plus D843–D845 (Help → About MULTRA with the licences, the incentive
 conflict's message, `view.zoom`). No item waited on it: the About dialog is checked by `about-dialog-ui` in both languages.
@@ -378,4 +378,4 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    ticked (none on a lane without a stop line). The 12 rows are the 12 lanes that have a stop line, each with its leg's
    phase. In an open list the lit row follows the pointer, so it is not the chosen lane until it is clicked. Where
    two Connectors cross, the click can take the other one (4 of 84); the preview shows which before the click.
-   Open: the owner's yes on the lanes.
+   **Passed** 2026-12-23, after this answer: "L1 ผ่าน เริ่ม B1".

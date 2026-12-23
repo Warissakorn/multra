@@ -38,7 +38,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-On package #192: L1's yes on the lanes, I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
+On package #192: I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
 (2026-12-09). J1, F13 and F14 closed by the owner on 2026-12-22.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
@@ -49,11 +49,10 @@ On package #192: L1's yes on the lanes, I.5, B48, F15. Then G1, H1, C12 (optiona
 
 - **Slices A1–A4 are in (D853–D856, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)):** single-ring actuated control
   in the engine, the project (schema 91), the editor and the outputs per phase.
-- **Next: slice B1,** two rings with a barrier and the M4 gate's eight-phase plan. It starts with its own contract and
-  owner choices; the engine, the schema and the controller dialog all serve one phase at a time today.
-- Windows package #192 (built 2026-12-22, passed) holds D846–D856; the owner answered L1 on 2026-12-23, all good, and asked
-  for a check of the lanes: checked, right, their yes pending. See
-  [the Windows sheet](plans/OWNER_SITTING_WINDOWS.md). The owner has seen A3 only as a mockup and Linux pictures.
+- **Next: slice B1,** two rings with a barrier. Contract [SIGNAL_RINGS](reference/SIGNAL_RINGS.md) (D857); its §8 has three
+  owner choices open. After choices 1 and 2: B1.1, the engine, rows RNG1–RNG11 failing first.
+- Windows package #192 (built 2026-12-22, passed) holds D846–D856. The owner passed L1 on 2026-12-23
+  ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).
 - The M4 gate needs a real timing sheet from the owner (B4 too).
 
