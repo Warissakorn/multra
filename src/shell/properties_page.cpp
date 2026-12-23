@@ -23,4 +23,8 @@ QAction* propertiesButton(QFormLayout* form,ObjectTabContext& context,const std:
     auto* a=context.action(key,run);b->setDefaultAction(a);form->addRow(b);
     return a;
 }
+void showPropertiesButton(QAction* a,bool shown) {
+    for(auto* object:a->associatedObjects())if(auto* b=qobject_cast<QToolButton*>(object))
+        if(auto* form=b->parentWidget()?qobject_cast<QFormLayout*>(b->parentWidget()->layout()):nullptr;form&&form->indexOf(b)>=0)form->setRowVisible(b,shown);
+}
 }

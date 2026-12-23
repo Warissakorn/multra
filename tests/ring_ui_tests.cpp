@@ -13,6 +13,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QGraphicsItem>
+#include <QDockWidget>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -180,6 +181,14 @@ void running(const std::filesystem::path& data) {
             require(tags.size() == 8, "Not every phase is named on the canvas");
             for (std::size_t k = 0; k < tags.size(); k += 1) for (std::size_t m = k + 1; m < tags.size(); ++m) {
                 const auto over = tags[k].intersected(tags[m]); require(over.width() < 3 || over.height() < 3, "Two phase names cover each other"); }
+            // D863: near, the words; far, where they would cover each other, the numbers alone, and still apart.
+            const auto widest = [&] { double wide = 0; std::vector<QRectF> at; for (auto* item : w.canvas()->scene()->items()) if (item->data(0).toString() == "run-phase") {
+                    at.push_back(item->deviceTransform(w.canvas()->viewportTransform()).mapRect(item->boundingRect())); wide = std::max(wide, at.back().width()); }
+                require(at.size() == 8, "A zoom lost a phase"); return wide; };
+            const auto held = w.canvas()->transform(); w.canvas()->setTransform(QTransform::fromScale(6, -6)); w.canvas()->centerOn(0, 0); settle(); const double near = widest();
+            w.canvas()->setTransform(QTransform::fromScale(1, -1)); w.canvas()->centerOn(0, 0); settle(); const double far = widest();
+            require(near > 60 && far < 40, "The phase tags do not fit their words to the zoom");
+            w.canvas()->setTransform(held); settle();
             stacked = true;
         }
     }
@@ -200,13 +209,30 @@ void windowKeepsItsSize(const std::filesystem::path& data) {
         EditorWindow w(data, "th"); w.resize(1366, 700); w.show(); settle();
         auto d = eight(data); if (!two) { auto& c = control(d); c.rings = 1; for (auto& g : c.groups) g.actuation->dualEntry = false; }
         const auto path = QDir::temp().filePath("multra-ring-window.traffic.json"); { std::ofstream out(path.toStdString()); out << documentJson(d).dump(); }
-        w.openFile(path); settle(); const auto size = w.size();
+        w.openFile(path); settle(); const auto size = w.size(); const int canvas = w.canvas()->width();
         for (int i = 0; i < 30; ++i) field<QAction>(&w, "editorStep")->trigger();
         settle(); auto* scroll = field<QWidget>(&w, "editorSignalStatusScroll"); auto* status = field<QWidget>(&w, "editorSignalStatus");
         require(scroll->isVisible() && status->isVisible(), "The run status is not shown");
         require(w.size() == size && w.minimumSizeHint().height() <= 560, "Starting a run changed the window's size");
-        require(field<QTabWidget>(&w, "editorPropertyTabs")->height() > 40, "The status leaves the property tabs no room");
-        w.openFile(path); settle(); require(!scroll->isVisible(), "The empty status keeps its place after the run");
+        // D863: its own panel above Properties, which keeps room; the canvas keeps its width.
+        auto* dock = field<QDockWidget>(&w, "editorSignalStatusDock"); auto* properties = field<QDockWidget>(&w, "editorInspectorDock");
+        require(properties->isVisible() && properties->height() > 150 && dock->x() == properties->x() && dock->geometry().bottom() < properties->y(), "The status is not above Properties");
+        require(w.canvas()->width() == canvas, "The status took width from the canvas");
+        w.resize(1250, 700); settle(); w.resize(1366, 700); settle();
+        require(std::abs(w.canvas()->width() - canvas) <= 2, "A window resize did not give the canvas its width back");
+        // Focus hides it with the others and gives it back; closed by hand it stays closed until View opens it.
+        auto* focus = field<QAction>(&w, "editorFocusCanvas"); focus->trigger(); settle(); require(!dock->isVisible(), "Focus left the status");
+        field<QAction>(&w, "editorStep")->trigger(); settle(); require(!dock->isVisible() && focus->isChecked(), "A step ended focus");
+        focus->trigger(); settle(); require(dock->isVisible(), "Focus did not give the status back");
+        dock->close(); settle(); field<QAction>(&w, "editorStep")->trigger(); settle(); require(!dock->isVisible(), "The status opened again by itself");
+        w.openFile(path); settle(); field<QAction>(&w, "editorStep")->trigger(); settle(); require(!dock->isVisible(), "A new run opened the closed status");
+        auto* view = dock->toggleViewAction(); require(view->isEnabled(), "View cannot open the status"); view->trigger(); settle(); require(scroll->isVisible(), "View did not open the status");
+        w.openFile(path); settle(); require(!dock->isVisible() && !view->isEnabled(), "The empty status keeps its place after the run");
+        field<QAction>(&w, "editorStep")->trigger(); settle(); require(dock->isVisible() && w.size() == size, "The next run does not show the status");
+        // Selected objects, by kind: a head says its signal.
+        const auto& head = w.history().document().network.signalHeads.front(); w.canvas()->select(head.id); settle();
+        auto* shows = field<QLabel>(&w, "editorPlacedSignal"); require(shows->isVisible() && shows->text().contains(QString::number(head.groupNumber)), "A selected head does not say its signal");
+        require(!field<QWidget>(&w, "editorLaneCount")->isVisible(), "A selected head shows a Link's lanes");
     }
 }
 }

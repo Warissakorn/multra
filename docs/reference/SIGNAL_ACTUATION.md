@@ -266,10 +266,11 @@ them one after the other. Saving on fixed time with unfinished phases keeps only
 
 ### 11.3 During a run
 
-With an actuated controller in the run, a status stands above Properties: the phase and interval; minimum, passage and
+With an actuated controller in the run, a status stands in its own panel above Properties (D863): the phase and interval; minimum, passage and
 maximum as elapsed of limit; when the green ends and what follows; and for each phase its call and how many of its
 detectors are occupied. The maximum counts only while another phase waits (§3). On the canvas an occupied zone is
-filled, and each phase of the **chosen** controller is named beside its stop line.
+filled, and each phase of the **chosen** controller is named beside its stop line, by its number
+alone when the names would cover each other at this zoom.
 
 A zone shows as occupied when a vehicle is over it **at the tick shown**. The engine counts presence over the whole tick
 (§2), so a fast vehicle can extend a green without the zone ever being drawn filled. All of it is read from the state

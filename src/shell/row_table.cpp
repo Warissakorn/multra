@@ -8,6 +8,7 @@
 #include <QHeaderView>
 #include <QItemSelectionModel>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QSignalBlocker>
 #include <QTableWidget>
 #include <algorithm>
@@ -41,6 +42,22 @@ public:
 private:
     std::function<void()> act_;
 };
+}
+void setEmptyNote(QTableWidget* table, const QString& words) {
+    struct Centred final : QObject {
+        using QObject::QObject;
+        bool eventFilter(QObject* watched, QEvent* event) override {
+            if (event->type() == QEvent::Resize) static_cast<QWidget*>(parent())->resize(static_cast<QWidget*>(watched)->size());
+            return false;
+        }
+    };
+    auto* note = table->viewport()->findChild<QLabel*>("editorEmptyNote");
+    if (!note) {
+        if (words.isEmpty()) return;
+        note = new QLabel(table->viewport()); note->setObjectName("editorEmptyNote"); note->setAlignment(Qt::AlignCenter); note->setWordWrap(true);
+        note->setAttribute(Qt::WA_TransparentForMouseEvents); table->viewport()->installEventFilter(new Centred(note));
+    }
+    note->setText(words); note->resize(table->viewport()->size()); note->setVisible(!words.isEmpty() && table->rowCount() == 0);
 }
 QTableWidget* makeRowTable(QWidget* parent, const QString& name, int columns) {
     auto* table = new QTableWidget(0, columns, parent); table->setObjectName(name);

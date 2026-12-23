@@ -59,25 +59,6 @@ void labels(EditorWindow& w,int expectedInputs=12){
     const auto drawn=w.canvas()->viewportTransform().mapRect(roads);
     check(drawn.width()>=.7*viewport.width()||drawn.height()>=.7*viewport.height(),"Fit leaves the network small in wide margins");
 }
-// The owner's video (2026-12-04, "แถบ Properties กระตุก"): on a short panel the summary's line wrapped when its
-// scroll bar came and unwrapped when it went, and the height the summary asked for flipped with it, without end.
-// At a width where the line just fits, the height asked for is the same with the bar shown or hidden.
-void summaryAtRest(QMainWindow& w,QDockWidget* inspector){
-    auto* summary=child<QScrollArea>(w,"editorInspectorSummaryScroll");
-    QLabel* hint=nullptr;
-    for(auto* l:summary->widget()->findChildren<QLabel*>())if(l->wordWrap()&&l->isVisible()&&l->text().size()>30)hint=l;
-    check(hint!=nullptr,"Fixture: no summary line in Properties");
-    // Margins that leave the line room only while the scroll bar is hidden.
-    const int bar=summary->verticalScrollBar()->sizeHint().width();
-    const int spare=hint->contentsRect().width()+(summary->verticalScrollBar()->isVisible()?bar:0)-hint->fontMetrics().horizontalAdvance(hint->text());
-    check(spare>=0,"Fixture: the summary line does not fit on one line");
-    hint->setMargin(std::max(0,(spare-bar/2)/2));settle();
-    const auto asked=[&](Qt::ScrollBarPolicy bar){summary->setVerticalScrollBarPolicy(bar);settle();return summary->sizeHint().height();};
-    const int without=asked(Qt::ScrollBarAlwaysOff),with=asked(Qt::ScrollBarAlwaysOn);
-    summary->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);hint->setMargin(0);settle();
-    if(without!=with)std::cerr<<"Properties summary asks "<<without<<" without its bar, "<<with<<" with it"<<std::endl;
-    check(without==with,"The Properties summary's height follows its own scroll bar (it flickers)");
-}
 void run(const std::filesystem::path& data,const QString& lang,const QString& evidence){
     EditorWindow w(data,lang,nullptr,true);w.resize(1366,768);w.show();
     w.openFile(QString::fromStdString((data/"projects/four-leg-signalised.traffic.json").string()));settle();
@@ -85,7 +66,6 @@ void run(const std::filesystem::path& data,const QString& lang,const QString& ev
     check(!objects->isVisible()&&inspector->isVisible(),"Drawing preset visibility");
     std::cout<<lang.toStdString()<<" Drawing 1366: "<<w.canvas()->viewport()->width()<<'x'<<w.canvas()->viewport()->height()<<", Properties "<<inspector->width()<<std::endl;
     check(w.canvas()->viewport()->width()>=900&&w.canvas()->viewport()->height()>=530,"Drawing canvas remains crowded");
-    summaryAtRest(w,inspector);
     labels(w);
     const auto original=w.history().document();const auto revision=w.history().revision();
     trigger(w,"editorPaletteIconsOnly"); // the automatic narrow-screen default is icons only
@@ -116,18 +96,10 @@ void run(const std::filesystem::path& data,const QString& lang,const QString& ev
         if(size.width()==1024)labels(w);
         auto* appearance=child<QAction>(w,"editorAppearance");appearance->setChecked(true);settle();
         check(w.size()==size,"Expanded Appearance forced a window larger");
-        auto* summary=child<QScrollArea>(w,"editorInspectorSummaryScroll");
-        check(summary->isVisible()&&summary->viewport()->height()>60,"Common Properties cannot be scrolled");
-        check(summary->verticalScrollBar()->maximum()>0,"Expanded Properties scroll fixture did not overflow");
-        { // D463: scrolled to the top, the clipped summary ends on a whole row, through no field.
-            summary->verticalScrollBar()->setValue(0);settle();
-            const int bottom=summary->viewport()->height();
-            for(auto* f:summary->widget()->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))
-                if(f->isVisible())check(!(f->geometry().top()<bottom&&f->geometry().bottom()>=bottom),"The Properties summary is cut through a field");
-        }
+        auto* scroll=child<QScrollArea>(w,"editorPropertiesScroll"); // D863: one scroll for the whole panel
+        check(scroll->isVisible()&&scroll->viewport()->height()>200&&!scroll->horizontalScrollBar()->isVisible(),"Properties cannot be read in a small window");
         check(w.canvas()->viewport()->width()>350&&w.canvas()->viewport()->height()>350,"Small Drawing canvas unusable");
         appearance->setChecked(false);settle();
-        check(summary->height()<=summary->widget()->sizeHint().height()+2,"Folded common Properties wastes vertical space");
         if(!evidence.isEmpty())check(w.grab().save(evidence+lang+QString("-drawing-%1.png").arg(size.width())),"Screenshot failed");
     }
     w.resize(1366,768);trigger(w,"editorWorkspaceTables");check(objects->isVisible(),"Tables preset hides the table");
@@ -179,8 +151,8 @@ void run(const std::filesystem::path& data,const QString& lang,const QString& ev
         w.resize(1180,768);settle();
         auto* overflow=bar->findChild<QToolButton*>("qt_toolbar_ext_button");check(!overflow||!overflow->isVisible(),"Density hides playback in toolbar overflow");
         check(seed->isVisible(),"Density hides the seed");w.resize(1366,768);settle();
-        { // D463: the current Properties page fits its panel at every density -- no sideways scroll.
-            auto* tabs=child<QTabWidget>(w,"editorPropertyTabs");auto* page=qobject_cast<QScrollArea*>(tabs->currentWidget());
+        { // D463: Properties fits its panel at every density -- no sideways scroll.
+            auto* page=child<QScrollArea>(w,"editorPropertiesScroll");
             check(page&&page->widget()->minimumSizeHint().width()<=page->viewport()->width(),"A Properties field forces the page wider than its panel");
             check(!page->horizontalScrollBar()->isVisible(),"Properties scrolls sideways");
         }

@@ -1,6 +1,7 @@
 #pragma once
 #include "object_tab_context.hpp"
 #include "properties_page.hpp"
+#include "properties_section.hpp"
 #include <QString>
 #include <QWidget>
 #include <functional>
@@ -28,11 +29,13 @@ public:
     void refresh();
     // Imports `file` as the background, replacing any image and its placement; false when refused.
     bool import(const QString& file);
+    PropertiesSection* section() const { return section_; }
 private:
     ObjectTabContext context_;
     PropertiesHooks hooks_;
     BackgroundPanelHooks backgroundHooks_;
     std::map<std::string, QAction*> actions_;
+    PropertiesSection* section_{};
     QDoubleSpinBox *x_{}, *y_{}, *scale_{}, *angle_{}, *opacity_{};
 };
 }

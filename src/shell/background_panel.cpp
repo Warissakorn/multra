@@ -15,12 +15,11 @@
 namespace multra {
 BackgroundPanel::BackgroundPanel(QWidget* parent,ObjectTabContext context,PropertiesHooks hooks,BackgroundPanelHooks backgroundHooks)
     : QWidget(parent),context_(std::move(context)),hooks_(std::move(hooks)),backgroundHooks_(std::move(backgroundHooks)) {
-    auto* form=propertiesForm(this);
+    section_=new PropertiesSection(this,context_.text,"editorBackground",false);auto* form=section_->form();
     const auto button=[&](const std::string& key,const std::function<void()>& run){actions_[key]=propertiesButton(form,context_,key,run);};
     const auto number=[this](double min,double max,double value,int decimals){
         auto* s=new QDoubleSpinBox(this);s->setDecimals(decimals);s->setRange(min,max);s->setValue(value);return s;
     };
-    propertiesHeading(form,hooks_,"editorBackground");
     button("editorImportImage",[this]{const auto file=backgroundHooks_.chooseFile();if(!file.isEmpty())import(file);});
     propertiesHeading(form,hooks_,"editorPlacementHeading");
     x_=number(-1000000,1000000,0,4);hooks_.row(form,"editorImageX",x_);
@@ -52,5 +51,6 @@ bool BackgroundPanel::import(const QString& file) {
 void BackgroundPanel::refresh() {
     const auto& b=context_.document().background;
     x_->setValue(b.x);y_->setValue(b.y);scale_->setValue(b.metresPerPixel);angle_->setValue(b.rotation);opacity_->setValue(b.opacity);
+    section_->setValue(context_.text(b.pngBase64->empty()?"editorBackgroundNone":"editorBackgroundShown"));
 }
 }

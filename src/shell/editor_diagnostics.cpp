@@ -112,14 +112,9 @@ void EditorWindow::refreshDiagnostics() {
         rows.push_back({r.code,r.path,r.objectId,r.selectId,r.severity==ReadinessSeverity::advisory?DiagnosticSeverity::advisory:DiagnosticSeverity::runtime});
         severities.push_back(text(r.severity==ReadinessSeverity::refusal?"editorRefusalSeverity":r.severity==ReadinessSeverity::warning?"editorSeamWarning":"editorAdvisorySeverity"));
     }
-    problemTable_->setRowCount(rows.empty()?1:static_cast<int>(rows.size()));
-    if (rows.empty()) {
-        auto* note=new QTableWidgetItem(text("editorNoProblems"));
-        problemTable_->setItem(0,0,note);
-        for (int column=1; column<4; ++column) problemTable_->setItem(0,column,new QTableWidgetItem());
-        problemTable_->resizeColumnToContents(0);
-        return;
-    }
+    problemTable_->setRowCount(static_cast<int>(rows.size()));
+    setEmptyNote(problemTable_,rows.empty()?text("editorNoProblems"):QString()); // D863: not a row, which reads as a problem
+    if (rows.empty()) { for (const int column : {0,2,3}) problemTable_->resizeColumnToContents(column); return; }
     for (int row=0; row<static_cast<int>(rows.size()); ++row) {
         const auto& item=rows[static_cast<std::size_t>(row)];
         const auto& message=messages[static_cast<std::size_t>(row)];

@@ -40,7 +40,7 @@ void routes(const std::filesystem::path& data) {
     auto* table = panel.table();
     require(table->rowCount() == static_cast<int>(routes().size()) && routes().size() == 12, "The rows are not the fixture's twelve routes");
     require(table->horizontalHeaderItem(2)->text() == "editorColumnLength", "Headers are not the context's text");
-    require(table->item(0, 1)->text().startsWith("link-1 → connector-11"), "A row does not show the authored ids");
+    require(table->item(0, 1)->text().contains("(link-1 → connector-11"), "A row does not show the authored ids");
     require(table->item(0, 2)->text().toDouble() > 0, "A row shows no compiled length");
     for (const auto* key : {"editorAddRoute", "editorEditRoute", "editorDeleteRoute"})
         require(fake.actions.count(key) == 1, "A panel action was not registered through the context");

@@ -15,8 +15,7 @@
 namespace multra {
 RoadBehaviourPanel::RoadBehaviourPanel(QWidget* parent,ObjectTabContext context,std::function<void(QFormLayout*,const std::string&,QWidget*)> row)
     : QWidget(parent),context_(std::move(context)) {
-    auto* form = new QFormLayout(this); form->setContentsMargins(0, 0, 0, 0); form->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    form->setHorizontalSpacing(editorDesign::space2); // the shared Properties column (D195)
+    section_ = new PropertiesSection(this, context_.text, "editorBehaviourSection", false); auto* form = section_->form();
     type_ = new QComboBox(this); row(form, "editorBehaviourType", type_);
     auto* apply = new ElidingToolButton(this); apply->setToolButtonStyle(Qt::ToolButtonTextOnly);
     apply_ = context_.action("editorApplyBehaviourType", [this] {
@@ -57,6 +56,7 @@ void RoadBehaviourPanel::refresh() {
     }
     const bool usable = owned && !roads.empty();
     type_->setEnabled(usable); apply_->setEnabled(usable);
+    section_->setValue(roads.empty() ? QString() : type_->currentText());
     if (roads.empty()) { effective_->clear(); return; }
     if (!owned) { effective_->setText(context_.text("EDIT_EXTERNAL_CATALOG")); return; }
     // Effective vs inherited, by the same precedence the compiler uses.

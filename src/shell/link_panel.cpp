@@ -41,18 +41,20 @@ void LinkPanel::onShown(const std::string& key,const std::function<std::string(P
 }
 LinkPanel::LinkPanel(QWidget* parent,ObjectTabContext context,PropertiesHooks hooks,LinkPanelHooks linkHooks)
     : QWidget(parent),context_(std::move(context)),hooks_(std::move(hooks)),linkHooks_(std::move(linkHooks)) {
-    auto* page=this;auto* form=propertiesForm(page);
-    const auto heading=[&](const std::string& key){propertiesHeading(form,hooks_,key);};
+    QFormLayout* form{};QWidget* page{};
+    const auto section=[&](const char* key,bool open){
+        auto* made=new PropertiesSection(this,context_.text,key,open);form=made->form();page=form->parentWidget();return made;
+    };
     const auto button=[&](const std::string& key,const std::function<void()>& run){actions_[key]=propertiesButton(form,context_,key,run);};
     const auto onLink=[this](const char* key,std::function<void(ProjectDocument&,const std::string&)> edit){
         return [this,key,edit]{onShown(key,[edit](ProjectDocument& d,const std::string& id){edit(d,id);return std::string{};});};
     };
-    heading("editorStreetSegmentProperties");
+    lanes_=section("editorLanesSection",true);
     count_=new QSpinBox(page);count_->setRange(1,12);count_->setValue(2);hooks_.row(form,"editorLaneCount",count_);
     width_=number(page,0.1,20,3.5);hooks_.row(form,"editorDefaultWidth",width_);
     // D433: a Link being drawn previews with these lanes. The window applies the first values itself,
     // once the page exists to read them back.
-    const auto lanes=[this]{linkHooks_.drawingLanesChanged(count_->value(),width_->value());};
+    const auto lanes=[this]{linkHooks_.drawingLanesChanged(count_->value(),width_->value());if(!shown())lanes_->setValue("editorNewLinkSection",QStringLiteral("%1 × %2 m").arg(count_->value()).arg(width_->value(),0,'f',2));};
     connect(count_,&QSpinBox::valueChanged,this,lanes);connect(width_,&QDoubleSpinBox::valueChanged,this,lanes);
     widths_=new QLineEdit(page);hooks_.row(form,"editorLaneWidths",widths_);
     auto* widthsHint=new ReflowLabel(page);widthsHint->setObjectName("editorLaneWidthsRange");widthsHint->setWordWrap(true);
@@ -70,7 +72,8 @@ LinkPanel::LinkPanel(QWidget* parent,ObjectTabContext context,PropertiesHooks ho
     connect(widths_,&QLineEdit::textChanged,this,validateWidths);
     connect(count_,&QSpinBox::valueChanged,this,validateWidths);hooks_.validation(validateWidths);
     button("editorApplyLanes",[this]{applyLanes();});
-    buildTypeRows(form); // S2.4: the Link's Macro type
+    typeSection_=section("editorLinkTypeSection",true);buildTypeRows(form); // S2.4: the Link's Macro type
+    markingRows_=page=new QWidget(this);form=propertiesForm(page);
     markings_=new QLineEdit(page);hooks_.row(form,"editorLinkMarkings",markings_);
     // D463: the label stays short; the format is the field's placeholder and tooltip.
     widths_->setPlaceholderText(QStringLiteral("3.50, 3.50"));
@@ -79,14 +82,14 @@ LinkPanel::LinkPanel(QWidget* parent,ObjectTabContext context,PropertiesHooks ho
         markings_->setToolTip(context_.text("editorLinkMarkingsHint"));markings_->setAccessibleDescription(context_.text("editorLinkMarkingsHint"));
     };markingsHint();hooks_.validation(markingsHint);
     button("editorApplyLinkMarkings",[this]{applyMarkings();});
-    heading("editorGeometryHeading");
+    geometry_=section("editorGeometryHeading",false);
     pointStation_=number(page,0,1000000,10,3);pointStation_->setSuffix(" m");
     hooks_.row(form,"editorLinkPointStation",pointStation_);
     button("editorInsertLinkPoint",onLink("editorInsertLinkPoint",[this](auto& d,const auto& id){insertLinkPoint(d,id,pointStation_->value());}));
     button("editorAddLinkPoint",onLink("editorAddLinkPoint",[](auto& d,const auto& id){addLinkIntermediatePoint(d,id);}));
     button("editorStraightLink",onLink("editorStraightLink",[](auto& d,const auto& id){straightenLink(d,id);}));
     button("editorReverseLink",onLink("editorReverseLink",[](auto& d,const auto& id){reverseLink(d,id);}));
-    heading("editorSplitHeading");
+    splitSection_=section("editorSplitHeading",false);
     split_=number(page,0.21,100000,30);hooks_.row(form,"editorSplitDistance",split_);
     button("editorSplitHere",[this]{onShown("editorSplitHere",[this](auto& d,const auto& id){return splitLink(d,id,split_->value());});});
     button("editorPocket",[this]{onShown("editorPocket",[this](auto& d,const auto& id){return splitLink(d,id,split_->value(),true);});});
@@ -126,8 +129,14 @@ void LinkPanel::refresh() {
         count_->setValue(static_cast<int>(link->lanes.size()));
         QStringList widths; for(const auto& lane:link->lanes) widths<<QString::number(lane.width,'g',10);
         widths_->setText(widths.join(", "));
-        hooks_.selectionInfo(context_.text("editorLength").arg(editorDesign::formatValue(polylineLength(link->geometry),2)));
+        hooks_.selectionInfo(context_.text("editorLength").arg(editorDesign::formatValue(polylineLength(link->geometry),2)).arg(link->lanes.size()));
     } else {widths_->clear();hooks_.selectionInfo(context_.text("editorNoSelection"));}
+    // D863: nothing selected, the count and width are what the next drawn Link gets.
+    auto* form=lanes_->form();form->setRowVisible(width_,!link);form->setRowVisible(widths_,link);showPropertiesButton(actions_.at("editorApplyLanes"),link);
+    const bool alike=link&&std::all_of(link->lanes.begin(),link->lanes.end(),[&](const auto& l){return l.width==link->lanes.front().width;});
+    lanes_->setValue(link?"editorLanesSection":"editorNewLinkSection",
+        !link||alike?QStringLiteral("%1 × %2 m").arg(count_->value()).arg(link?link->lanes.front().width:width_->value(),0,'f',2):QString::number(count_->value()));
+    geometry_->setValue(link?context_.text("editorPointCount").arg(link->geometry.size()):QString());splitSection_->setValue({});
     refreshTypeRows();
 }
 // S2.4 (MACRO_NETWORK §20, D277), J1 (D390): the Link's Macro type and posted speed. Unlike the rest
@@ -179,5 +188,7 @@ void LinkPanel::refreshTypeRows() {
     const QSignalBlocker blockSpeed(speed_);
     speed_->setText(first && first->speedLimit ? QString::number(*first->speedLimit) : QString());
     speed_->setEnabled(first);
+    QStringList shown; if (first && first->linkTypeId) shown << type_->currentText(); if (first && first->speedLimit) shown << speed_->text() + " km/h";
+    typeSection_->setValue(shown.join(" · "));
 }
 }

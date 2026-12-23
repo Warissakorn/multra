@@ -16,6 +16,8 @@ namespace multra {
 //   - Delete and Remove act on every selected row.
 // A row table shows objects or results and is read-only: a double click or Enter opens the row, the Delete key deletes.
 // In a table whose cells are edited (cell_fields), Enter and typing belong to the cell; rows go by its Remove button.
+// D863: words in the middle of a table that has no rows; empty words, or a row, take them away.
+void setEmptyNote(QTableWidget* table, const QString& words);
 QTableWidget* makeRowTable(QWidget* parent, const QString& name, int columns);
 
 // What a column holds: an id or number in tabular digits, a number right-aligned.

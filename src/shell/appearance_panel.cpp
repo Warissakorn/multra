@@ -8,7 +8,7 @@
 #include <QFormLayout>
 #include <QFrame>
 #include <QSignalBlocker>
-#include <QVBoxLayout>
+#include <algorithm>
 
 // D693: the Network and appearance section, moved off EditorWindow (editor_inspector.cpp,
 // editor_palette.cpp and the window's refresh and translation) behind ObjectTabContext,
@@ -16,18 +16,7 @@
 namespace multra {
 AppearancePanel::AppearancePanel(QWidget* parent,ObjectTabContext context,PropertiesHooks hooks,AppearancePanelHooks appearanceHooks)
     : QWidget(parent),context_(std::move(context)),hooks_(std::move(hooks)),appearanceHooks_(std::move(appearanceHooks)) {
-    auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,0);layout->setSpacing(editorDesign::space1);
-    auto* toggle=new ElidingToolButton(this);toggle->setObjectName("editorAppearanceToggle");
-    toggle->setArrowType(Qt::RightArrow);toggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    auto* open=context_.action("editorAppearance",[]{});open->setCheckable(true);
-    toggle->setDefaultAction(open);layout->addWidget(toggle);
-    auto* body=new QWidget(this);auto* form=new QFormLayout(body);
-    form->setContentsMargins(0,0,0,0);form->setHorizontalSpacing(editorDesign::space2);
-    form->setVerticalSpacing(editorDesign::space1);form->setRowWrapPolicy(QFormLayout::WrapLongRows);
-    layout->addWidget(body);body->hide();
-    connect(open,&QAction::toggled,this,[body,toggle](bool shown){
-        body->setVisible(shown);toggle->setArrowType(shown?Qt::DownArrow:Qt::RightArrow);
-    });
+    section_=new PropertiesSection(this,context_.text,"editorAppearance",false);auto* form=section_->form();auto* body=form->parentWidget();
     side_=new QComboBox(this);side_->addItems({"",""});hooks_.row(form,"editorDrivingSide",side_);
     connect(side_,&QComboBox::currentIndexChanged,this,[this](int index){
         context_.execute("editorDrivingSide",[&](auto& d){changeDrivingSide(d,index==0?DrivingSide::left:DrivingSide::right);});
@@ -35,7 +24,7 @@ AppearancePanel::AppearancePanel(QWidget* parent,ObjectTabContext context,Proper
     // drivingSide commits on change; level and display wait for Apply, so a rule keeps them apart.
     auto* divider=new QFrame(body);divider->setObjectName("editorApplyDivider");
     divider->setFrameShape(QFrame::HLine);divider->setFrameShadow(QFrame::Plain);divider->setFixedHeight(editorDesign::space2+1);
-    form->addRow(divider);
+    form->addRow(divider);divider_=divider;
     level_=new QComboBox(this);display_=new QComboBox(this);
     hooks_.row(form,"editorObjectLevel",level_);hooks_.row(form,"editorDisplayType",display_);
     for(auto* combo:{level_,display_,side_}) {
@@ -75,5 +64,8 @@ void AppearancePanel::refresh() {
         display_->addItem(QString::fromStdString(type)+" "+context_.text("editorMissingStyle"),QString::fromStdString(type));
     display_->setCurrentIndex(display_->findData(QString::fromStdString(type)));
     apply_->setEnabled(chosen);
+    const bool link=std::any_of(document.network.links.begin(),document.network.links.end(),[&](const auto& l){return l.id==selected;});
+    auto* form=section_->form();form->setRowVisible(side_,!chosen);form->setRowVisible(divider_,!chosen);showPropertiesButton(apply_,chosen);
+    section_->setValue(link?"editorEdgesSection":chosen?"editorDisplaySection":"editorAppearance",chosen?level_->currentText():side_->currentText());
 }
 }

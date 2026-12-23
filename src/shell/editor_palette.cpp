@@ -44,7 +44,12 @@ void EditorWindow::buildPalette() {
             auto size=QStyledItemDelegate::sizeHint(option,index);
             if(!parent()->property("compact").toBool())return size;
             if(index.siblingAtColumn(0).data(Qt::UserRole+1).toBool())size.setHeight(4);
-            else size.setHeight(editorDesign::controlHeight+editorDesign::space1); // a centred icon keeps the named row's height
+            else { // a centred icon keeps the named row's height, or less so that every tool shows without scrolling (D863)
+                const auto* tree=static_cast<QTreeWidget*>(parent());int tools=0;const int groups=tree->topLevelItemCount();
+                for(int i=0;i<groups;++i)tools+=tree->topLevelItem(i)->childCount();
+                const int most=editorDesign::controlHeight+editorDesign::space1,room=(tree->viewport()->height()-4*groups)/std::max(1,tools);
+                size.setHeight(std::clamp(room,editorDesign::iconSize+editorDesign::space1,most));
+            }
             return size;
         }
     protected:
@@ -67,6 +72,7 @@ void EditorWindow::buildPalette() {
         bool eventFilter(QObject* watched,QEvent* event) override {
             if(event->type()==QEvent::Resize)
                 if(auto* tree=qobject_cast<QTreeWidget*>(watched->parent())){
+                    if(tree->property("compact").toBool())emit tree->itemDelegate()->sizeHintChanged({}); // the rows share the height
                     const int keys=tree->property("compact").toBool()?0:24;
                     tree->header()->resizeSection(1,keys);tree->header()->resizeSection(0,std::max(1,static_cast<QWidget*>(watched)->width()-keys));
                 }
@@ -166,6 +172,11 @@ void EditorWindow::translatePalette() {
         root->setData(0,Qt::AccessibleTextRole,name);
     }
     if(auto* view=findChild<QToolButton*>("editorPaletteViewButton"))view->setArrowType(compact?Qt::RightArrow:Qt::LeftArrow);
+    // D863: the rail is narrower than its title, which showed as "…"; the tools name themselves in their tooltips.
+    if(auto* dock=findChild<QDockWidget*>("editorPaletteDock")) {
+        const auto title=text("editorNetworkObjects");dock->setAccessibleName(title);
+        dock->setWindowTitle(compact?QString():language_->currentData().toString()=="en"?title.toUpper():title);
+    }
     findChild<QLabel*>("editorVisibleLevelLabel")->setVisible(!compact);
     palette_->setMinimumWidth(compact?editorDesign::compactPaletteWidth-2*editorDesign::space2:0);
     // Icons only keeps the level choice usable: short labels in a field as wide as the column.

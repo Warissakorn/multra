@@ -11,9 +11,10 @@
 namespace multra {
 SelectionSummary::SelectionSummary(QWidget* parent,ObjectTabContext context,std::function<void(QFormLayout*,const std::string&,QWidget*)> row)
     : QWidget(parent),context_(std::move(context)) {
-    auto* common=new QFormLayout(this);common->setContentsMargins(0,0,0,0);
+    auto* common=new QFormLayout(this);common->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space1);
     common->setHorizontalSpacing(editorDesign::space2);common->setVerticalSpacing(editorDesign::space1);
     common->setRowWrapPolicy(QFormLayout::WrapLongRows);
+    auto* info=new ReflowLabel(this);info->setObjectName("editorSelectionInfo");info->setWordWrap(true);common->addRow(info);info_=info; // first: what the panel is about
     id_=new QLineEdit(this);id_->setReadOnly(true);row(common,"editorId",id_);
     name_=new QLineEdit(this);name_->setMaxLength(400);row(common,"editorName",name_);
     connect(name_,&QLineEdit::editingFinished,this,[this]{
@@ -25,7 +26,6 @@ SelectionSummary::SelectionSummary(QWidget* parent,ObjectTabContext context,std:
         const auto id=selection.back();
         context_.execute("editorName",[&](auto& d){renameObject(d,id,typed);});
     });
-    auto* info=new ReflowLabel(this);info->setWordWrap(true);common->addRow(info);info_=info;
 }
 std::string SelectionSummary::shownName() const {
     const auto& selection=context_.selection();
@@ -38,11 +38,14 @@ std::string SelectionSummary::shownName() const {
     return {};
 }
 void SelectionSummary::setInfo(const QString& text) { info_->setText(text); }
+void SelectionSummary::showObject(bool shown) {
+    auto* form=static_cast<QFormLayout*>(layout());form->setRowVisible(id_,shown);form->setRowVisible(name_,shown);
+}
 void SelectionSummary::refresh() {
     const auto& selection=context_.selection();
     const auto selected=selection.empty()?std::string{}:selection.back();
     id_->setText(QString::fromStdString(selected));
     name_->setEnabled(!selected.empty());
-    const QSignalBlocker block(name_);name_->setText(QString::fromStdString(shownName()));
+    const QSignalBlocker block(name_);name_->setText(QString::fromStdString(shownName()));if(!name_->hasFocus())name_->setCursorPosition(0);
 }
 }

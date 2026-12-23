@@ -36,7 +36,7 @@ private:
     // One ring's words and timers; `name` gives a phase its shown name.
     void showRing(Ring&, const SimState&, std::size_t controller, std::size_t ring, const std::function<QString(std::size_t)>& name);
     ShellText text_; std::function<const ProjectDocument&()> document_;
-    QLabel *title_{}, *cross_{};
+    QLabel* cross_{};
     QComboBox* controllers_{};
     Ring one_, two_[2];
     QTableWidget* phases_{};

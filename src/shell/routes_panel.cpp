@@ -51,11 +51,15 @@ void RoutesPanel::refresh() {
         for (const auto& r : document.definition->routes) {
             QStringList ids;
             for (const auto& id : r.segmentIds) ids << QString::fromStdString(id);
+            // D863: where the route leads first, by the roads' names; then the ids.
+            const auto named = [&](const std::string& id) { for (const auto& l : document.network.links) if (l.id == id) return QString::fromStdString(l.name); return QString(); };
+            const auto from = r.segmentIds.empty() ? QString() : named(r.segmentIds.front()), to = r.segmentIds.empty() ? QString() : named(r.segmentIds.back());
+            const auto path = ids.join(" → "), shownPath = from.isEmpty() || to.isEmpty() ? path : from + " → " + to + "  (" + path + ")";
             // The author sees the ids they stored; the length comes from the COMPILED route, which is
             // the expanded chain of sections. Summing the authored ids instead would charge a route
             // that turns off part way along a lane for the whole lane. One full lane chain's
             // distance, never a stub's (authoredRouteLength).
-            shown.push_back({r.id, {QString::fromStdString(r.id), ids.join(" → "),
+            shown.push_back({r.id, {QString::fromStdString(r.id), shownPath,
                                      editorDesign::formatValue(authoredRouteLength(scenario, origins, r.id), 2)}});
         }
     }

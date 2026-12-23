@@ -7,10 +7,16 @@
 #include "signal_status_panel.hpp"
 #include "appearance_panel.hpp"
 #include "road_behaviour_panel.hpp"
+#include "placed_object_panel.hpp"
+#include "editor_run_state.hpp"
+#include "signal_head_editor.hpp"
+#include "detectors_panel.hpp"
+#include "workspace_layout.hpp"
 #include <QFileDialog>
 #include "street_segments_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
+#include <QApplication>
 #include <QAbstractSpinBox>
 #include <QComboBox>
 #include <QDockWidget>
@@ -23,72 +29,35 @@
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QToolButton>
-#include <QTabWidget>
 #include <QVBoxLayout>
 #include <QStyle>
 #include <algorithm>
+#include <utility>
 #include <cmath>
+#include <initializer_list>
+#include <map>
 
 namespace multra {
 namespace {
-// D862: the run status asks for its whole height but scrolls when the panel has less. In the panel's layout directly, two
-// rings asked for 756 px of it, and starting a run made the window taller than the screen.
+// D862/D863: the run status in its own panel. It asks for its whole height but scrolls when the panel has less: two rings
+// ask for 756 px, which in a layout directly made the window taller than the screen.
 class StatusScroll : public QScrollArea {
 public:
     StatusScroll(QWidget* content,QWidget* parent):QScrollArea(parent) {
-        setObjectName("editorSignalStatusScroll");setWidgetResizable(true);setFrameShape(QFrame::NoFrame);setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);content->installEventFilter(this);setWidget(content);hide();
+        setObjectName("editorSignalStatusScroll");setWidgetResizable(true);setFrameShape(QFrame::NoFrame);setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);setWidget(content);
     }
     QSize sizeHint() const override {return {QScrollArea::sizeHint().width(),widget()->sizeHint().height()};}
     QSize minimumSizeHint() const override {return {0,4*editorDesign::controlHeight};}
-    bool eventFilter(QObject* watched,QEvent* event) override {
-        if(watched==widget()) {
-            if(event->type()==QEvent::ShowToParent || event->type()==QEvent::HideToParent)setVisible(event->type()==QEvent::ShowToParent);
-            if(event->type()==QEvent::LayoutRequest)updateGeometry();
-        }
-        return QScrollArea::eventFilter(watched,event);
-    }
-};
-class SummaryScroll : public QScrollArea {
-public:
-    SummaryScroll(QWidget* content,QWidget* parent):QScrollArea(parent) {
-        setWidget(content);content->installEventFilter(this);parent->installEventFilter(this);
-    }
-    QSize sizeHint() const override {
-        auto size=QScrollArea::sizeHint();
-        const int limit=std::max(120,parentWidget()->height()*2/5);
-        // The owner's video ("แถบ Properties กระตุก"): measured at the current wrap, the summary line's
-        // second line came with the scroll bar and went with it, so the height asked for flipped without
-        // end. Measured at the width with no scroll bar, the height asked for cannot depend on the bar.
-        const int room=width()-2*frameWidth();
-        const int full=widget()->hasHeightForWidth()&&room>0?widget()->heightForWidth(room):widget()->sizeHint().height();
-        if(full<=limit){size.setHeight(full);return size;}
-        // D463: a clipped summary ends on a whole row, never through the middle of a field.
-        std::vector<QRect> rows;
-        for(auto* child:widget()->findChildren<QWidget*>(QString(),Qt::FindDirectChildrenOnly))
-            if(child->isVisibleTo(widget()))rows.push_back(child->geometry());
-        int fit=0;
-        for(const auto& r:rows) {
-            const int cut=r.bottom()+1;
-            if(cut>limit||cut<=fit)continue;
-            if(std::none_of(rows.begin(),rows.end(),[&](const QRect& o){return o.top()<cut&&o.bottom()>=cut;}))fit=cut;
-        }
-        size.setHeight(fit>60?fit:limit);return size;
-    }
-protected:
-    bool eventFilter(QObject* watched,QEvent* event) override {
-        // D487: ask the dock to relayout only when the summary's wanted size moved. Every text
-        // change inside it posts a LayoutRequest, so this ran on every Run Step.
-        if(event->type()==QEvent::LayoutRequest||event->type()==QEvent::Resize)
-            if(const auto wanted=sizeHint();wanted!=asked_){asked_=wanted;updateGeometry();}
-        return QScrollArea::eventFilter(watched,event);
-    }
-private:
-    QSize asked_;
 };
 }
 void EditorWindow::label(QFormLayout* form,const std::string& key,QWidget* field) {
     auto* label=new ReflowLabel(this);label->setWordWrap(true);label->setBuddy(field);texts_[key]=label;
+    // D863: the words are the author's; what the project file calls the value is the label's tooltip.
+    static const std::map<std::string,const char*> fileKeys{{"editorName","name"},{"editorDisplayType","displayType"},{"editorObjectLevel","level"},
+        {"editorConnectorFrom","from"},{"editorConnectorTo","to"},{"editorFromLaneCount","fromLaneCount"},{"editorToLaneCount","toLaneCount"},
+        {"editorFromPosition","from.station"},{"editorToPosition","to.station"},{"editorConnectorLaneSide","laneChangeSide"},
+        {"editorConnectorWidths","laneWidths"},{"editorConnectorMarkings","laneMarkings"},{"editorLinkMarkings","boundaryMarkings"}};
+    if(const auto at=fileKeys.find(key);at!=fileKeys.end())label->setToolTip(QString::fromLatin1(at->second));
     field->setObjectName(QString::fromStdString(key));form->addRow(label,field);
     if(auto* spin=qobject_cast<QAbstractSpinBox*>(field)) {
         field->setFont(editorDesign::numericFont());field->setProperty("numeric",true);
@@ -120,13 +89,6 @@ void EditorWindow::label(QFormLayout* form,const std::string& key,QWidget* field
         field->setFont(editorDesign::numericFont());field->setProperty("numeric",true);
     }
 }
-// D688: the Connector Properties page, built over this window's form rows, texts and canvas.
-QWidget* EditorWindow::buildConnectorPanel() {
-    connectorPanel_=new ConnectorPanel(this,objectTabContext(),propertiesHooks(),[this]{
-        return std::string(tool_->currentIndex()!=5?"editorConnectorCanvasHint":
-                           canvas_->pickingConnectorTarget()?"editorPickTargetLane":"editorPickSourceLane");});
-    return connectorPanel_;
-}
 // D689: what every Properties page needs from this window beyond objectTabContext().
 PropertiesHooks EditorWindow::propertiesHooks() {
     return {[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);},
@@ -138,49 +100,95 @@ PropertiesHooks EditorWindow::propertiesHooks() {
 void EditorWindow::buildInspector() {
     auto* dock=new QDockWidget(this);dock->setObjectName("editorInspectorDock");texts_["editorInspector"]=dock;
     dock->setFeatures(QDockWidget::DockWidgetMovable|QDockWidget::DockWidgetFloatable|QDockWidget::DockWidgetClosable);
-    auto* body=new QWidget(dock);auto* outer=new QVBoxLayout(body);
-    outer->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);outer->setSpacing(editorDesign::space1);
-    // M4.1 A3: shown only while a run has an actuated controller.
-    signalStatus_=new SignalStatusPanel(body,[this](const char* key){return text(key);},[this]()->const ProjectDocument&{return history_.document();});
-    outer->addWidget(new StatusScroll(signalStatus_,body));
-    auto* summary=new QWidget(body);auto* layout=new QVBoxLayout(summary);
-    auto* summaryScroll=new SummaryScroll(summary,body);summaryScroll->setObjectName("editorInspectorSummaryScroll");summaryScroll->setWidgetResizable(true);
-    summaryScroll->setFrameShape(QFrame::NoFrame);summaryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);outer->addWidget(summaryScroll);
-    layout->setContentsMargins(0,0,0,0);
-    layout->setSpacing(editorDesign::space1);
-    // D692: No., Name and the summary line every Properties page writes.
-    summary_=new SelectionSummary(summary,objectTabContext(),[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);});
-    layout->addWidget(summary_);
-    // D693: the Network and appearance section.
-    appearance_=new AppearancePanel(summary,objectTabContext(),propertiesHooks(),AppearancePanelHooks{
+    // D863: one scroll for the selected object alone, under headings that fold. Each page's class keeps its sections; the
+    // order here is the panel's, and showProperties() shows the ones the selection has.
+    auto* scroll=new QScrollArea(dock);scroll->setObjectName("editorPropertiesScroll");scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
+    auto* body=new QWidget(scroll);auto* outer=new QVBoxLayout(body);
+    outer->setContentsMargins(0,0,0,editorDesign::space2);outer->setSpacing(editorDesign::space1);
+    const auto fields=[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);};
+    // D692: No., Name and the line saying what is selected.
+    summary_=new SelectionSummary(body,objectTabContext(),fields);
+    // D693: the display section; D695: the road behaviour type.
+    appearance_=new AppearancePanel(body,objectTabContext(),propertiesHooks(),AppearancePanelHooks{
         [this]()->const DisplayCatalog&{return displayCatalog_;},[this]{return language_->currentData().toString().toStdString();}});
-    layout->addWidget(appearance_);
-    // D695: the road behaviour type.
-    roadBehaviour_=new RoadBehaviourPanel(summary,objectTabContext(),[this](QFormLayout* form,const std::string& key,QWidget* field){label(form,key,field);});
-    layout->addWidget(roadBehaviour_);
-    properties_=new QTabWidget(body);properties_->setObjectName("editorPropertyTabs");outer->addWidget(properties_,3);
-    const auto addPage=[this](QWidget* page){
-        auto* scroll=new QScrollArea(properties_);scroll->setWidgetResizable(true);
-        scroll->setFrameShape(QFrame::NoFrame);scroll->setWidget(page);properties_->addTab(scroll,QString());
-    };
+    roadBehaviour_=new RoadBehaviourPanel(body,objectTabContext(),fields);
     // D689: the Link page; the drawing preview stays this window's.
     const auto drawingLanes=[this](int lanes,double width){
         canvas_->setNewLinkLanes(lanes,width);
         if(streetSegments_&&streetSegments_->templateBox()->count()>0){streetSegments_->templateBox()->setItemText(0,defaultTemplateLabel());canvas_->redraw();}
     };
-    linkPanel_=new LinkPanel(properties_,objectTabContext(),propertiesHooks(),LinkPanelHooks{drawingLanes});
+    linkPanel_=new LinkPanel(body,objectTabContext(),propertiesHooks(),LinkPanelHooks{drawingLanes});
     drawingLanes(linkPanel_->laneCount(),linkPanel_->defaultWidth());
-    addPage(linkPanel_);
-    addPage(buildConnectorPanel());
-    // D691: the Background image page; the file dialog and the fit after an import stay this window's.
-    backgroundPanel_=new BackgroundPanel(properties_,objectTabContext(),propertiesHooks(),BackgroundPanelHooks{
+    // D688: the Connector page, over this window's canvas gesture.
+    connectorPanel_=new ConnectorPanel(body,objectTabContext(),propertiesHooks(),[this]{
+        return std::string(tool_->currentIndex()!=5?"editorConnectorCanvasHint":
+                           canvas_->pickingConnectorTarget()?"editorPickTargetLane":"editorPickSourceLane");});
+    placed_=new PlacedObjectPanel(body,objectTabContext(),propertiesHooks(),[this](const std::string& id){
+        const auto& heads=history_.document().network.signalHeads;
+        if(std::any_of(heads.begin(),heads.end(),[&](const auto& h){return h.id==id;}))heads_->edit(id);else detectors_->edit(id);});
+    // D691: the background image; the file dialog and the fit after an import stay this window's.
+    backgroundPanel_=new BackgroundPanel(body,objectTabContext(),propertiesHooks(),BackgroundPanelHooks{
         [this]{return QFileDialog::getOpenFileName(this,text("editorImportImage"),{},text("editorImageFilter"));},
         [this]{canvas_->fitNetwork();}});
-    addPage(backgroundPanel_);
+    for(auto* page:std::initializer_list<QWidget*>{appearance_,roadBehaviour_,linkPanel_,connectorPanel_,placed_,backgroundPanel_})page->hide(); // their sections are set below
+    appearance_->section()->body()->insertWidget(0,linkPanel_->markings());
+    for(auto* part:std::initializer_list<QWidget*>{summary_,placed_->place(),placed_->signal(),connectorPanel_->attachments(),connectorPanel_->shape(),connectorPanel_->commands(),
+        linkPanel_->lanes(),linkPanel_->type(),roadBehaviour_->section(),linkPanel_->geometry(),linkPanel_->split(),appearance_->section(),backgroundPanel_->section()})outer->addWidget(part);
+    outer->addStretch(1);scroll->setWidget(body);
 
     actions_["editorInspector"]=dock->toggleViewAction();
     actions_["editorInspector"]->setShortcut(QKeySequence("Ctrl+I"));
-    dock->setWidget(body);addDockWidget(Qt::RightDockWidgetArea,dock);
+    dock->setWidget(scroll);addDockWidget(Qt::RightDockWidgetArea,dock);
     resizeDocks({dock},{325},Qt::Horizontal);
+    buildSignalStatus();
+}
+void EditorWindow::showProperties() {
+    if(!placed_)return;
+    const int tool=tool_->currentIndex();const auto& n=history_.document().network;const auto selected=canvas_->selected();
+    const bool placed=placed_->refresh(),connector=canvas_->selectedConnector(),drawing=!connector&&tool==5; // the tool's form for a new one
+    const bool link=!connector&&!drawing&&std::any_of(n.links.begin(),n.links.end(),[&](const auto& l){return l.id==selected;});
+    const bool none=canvas_->selection().empty()&&!drawing;
+    const auto show=[](std::initializer_list<QWidget*> parts,bool on){for(auto* part:parts)part->setVisible(on);};
+    show({placed_->place(),placed_->signal()},placed&&!drawing);
+    show({connectorPanel_->attachments(),connectorPanel_->commands()},connector||drawing);show({connectorPanel_->shape()},connector);
+    show({linkPanel_->lanes()},link||none);show({linkPanel_->type(),linkPanel_->geometry(),linkPanel_->split(),linkPanel_->markings()},link);
+    show({roadBehaviour_->section()},link||connector);show({appearance_->section()},link||connector||none);
+    show({backgroundPanel_->section()},none||tool==4);if(tool==4)backgroundPanel_->section()->setOpen(true);
+    summary_->showObject(!canvas_->selection().empty()&&!drawing);
+    if(drawing)summary_->setInfo(text("editorNewConnector"));
+    // Rows shown and hidden ask for their height through nested layouts, a round of events each, and showed squeezed
+    // meanwhile. Laid out now from the innermost out, the panel is drawn once.
+    auto* body=findChild<QScrollArea*>("editorPropertiesScroll")->widget();
+    if(!body->isVisible())return;
+    const auto inner=body->findChildren<QWidget*>();
+    for(auto at=inner.rbegin();at!=inner.rend();++at)if((*at)->layout())(*at)->layout()->activate();
+    QEvent request(QEvent::LayoutRequest);QApplication::sendEvent(body,&request); // the scroll area takes the new height
+}
+// M4.1 A3, D863: what a run's actuated controller does, in a panel of its own above Properties. The run opens and closes
+// it; closed by hand it stays closed until View opens it again.
+void EditorWindow::buildSignalStatus() {
+    auto* dock=new QDockWidget(this);dock->setObjectName("editorSignalStatusDock");texts_["editorSignalStatus"]=dock;
+    signalStatus_=new SignalStatusPanel(dock,[this](const char* key){return text(key);},[this]()->const ProjectDocument&{return history_.document();});
+    dock->setWidget(new StatusScroll(signalStatus_,dock));addDockWidget(Qt::RightDockWidgetArea,dock);dock->hide();
+    auto* view=dock->toggleViewAction();actions_["editorSignalStatus"]=view;view->setEnabled(false);
+    connect(view,&QAction::triggered,this,[this](bool open){statusClosed_=!open;});
+    connect(dock,&QDockWidget::visibilityChanged,this,[this,dock]{ // the title bar's close button, not a layout change of ours
+        if(dock->isHidden()&&!changingWorkspace_&&signalStatusOn_)statusClosed_=true;});
+}
+void EditorWindow::placeSignalStatus() {
+    auto* dock=findChild<QDockWidget*>("editorSignalStatusDock",Qt::FindDirectChildrenOnly); // every Step passes here
+    signalStatusOn_=runSession_->run&&!runSession_->run->state().actuated.empty();
+    actions_.at("editorSignalStatus")->setEnabled(signalStatusOn_);
+    const bool shown=signalStatusOn_&&!statusClosed_&&!actions_.at("editorFocusCanvas")->isChecked()&&property("editorWorkspacePreset").toInt()!=2;
+    if(shown!=dock->isHidden())return;
+    const bool changing=std::exchange(changingWorkspace_,true);setProperty("editorApplyingLayout",true);
+    dock->setVisible(shown);
+    auto* below=findChild<QDockWidget*>("editorInspectorDock");
+    if(shown&&!dock->isFloating()&&dockInFront(below)&&!below->isFloating()&&below->x()==dock->x()) {
+        layout()->activate(); // both have their place first; then the status takes what it needs, up to three fifths
+        const int room=dock->height()+below->height(),wanted=std::min(dock->minimumHeight()+dock->sizeHint().height(),room*3/5);
+        resizeDocks({dock,below},{wanted,room-wanted},Qt::Vertical);
+    }
+    setProperty("editorApplyingLayout",false);changingWorkspace_=changing;
 }
 }

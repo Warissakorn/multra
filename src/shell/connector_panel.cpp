@@ -55,16 +55,16 @@ const Connector* ConnectorPanel::shown() const {
 }
 ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,PropertiesHooks hooks,std::function<std::string()> hintKey)
     : QWidget(parent),context_(std::move(context)),hooks_(std::move(hooks)),hintKey_(std::move(hintKey)) {
-    auto* page=this;auto* form=propertiesForm(page);
-    const auto heading=[&](const std::string& key){propertiesHeading(form,hooks_,key);};
-    heading("editorAttachmentsHeading");
-    object_=new QComboBox(page);hooks_.row(form,"editorConnectorObject",object_);
+    attachments_=new PropertiesSection(this,context_.text,"editorAttachmentsHeading",true);auto* form=attachments_->form();auto* page=form->parentWidget();
+    // The lanes name their roads, so their fields take the whole width, each under its label.
+    auto* lanes=new QWidget(attachments_);lanes->setProperty("editorStackForm",true);laneForm_=propertiesForm(lanes);attachments_->body()->insertWidget(0,lanes);
+    object_=new QComboBox(page);hooks_.row(laneForm_,"editorConnectorObject",object_);
     from_=new QComboBox(page);to_=new QComboBox(page);
     for (auto* box : {object_,from_,to_}) {
         box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         box->setMinimumContentsLength(12);
     }
-    hooks_.row(form,"editorConnectorFrom",from_);hooks_.row(form,"editorConnectorTo",to_);
+    hooks_.row(laneForm_,"editorConnectorFrom",from_);hooks_.row(laneForm_,"editorConnectorTo",to_);
     fromCount_=new QSpinBox(page);toCount_=new QSpinBox(page);
     fromCount_->setRange(1,12);toCount_->setRange(1,12);
     hooks_.row(form,"editorFromLaneCount",fromCount_);hooks_.row(form,"editorToLaneCount",toCount_);
@@ -73,7 +73,7 @@ ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,Properti
     // by refreshRanges alongside the lane-count maxima.
     for(auto* position:{fromPosition_,toPosition_}){position->setRange(0,1e6);position->setDecimals(3);position->setSuffix(" m");}
     hooks_.row(form,"editorFromPosition",fromPosition_);hooks_.row(form,"editorToPosition",toPosition_);
-    heading("editorShapeHeading");
+    shape_=new PropertiesSection(this,context_.text,"editorShapeHeading",true);form=shape_->form();page=form->parentWidget();
     // Vissim's Intermediate points: how many poly points shape the curve between the two
     // attachments. Changing it re-lays the Connector's own road, so a shape the author has bent
     // survives the change instead of snapping back to the default curve.
@@ -127,6 +127,7 @@ ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,Properti
     connect(object_,&QComboBox::currentIndexChanged,this,[this]{
         hooks_.select(object_->currentData().toString().toStdString());
     });
+    commands_=page=new QWidget(this);form=propertiesForm(page);
     auto button=[&](const std::string& key,const std::function<void()>& callback){actions_[key]=propertiesButton(form,context_,key,callback);};
     button("editorCreateConnector",[this]{
         try {create(positioned(true),positioned(false));}
@@ -218,6 +219,8 @@ void ConnectorPanel::refreshRanges() {
 }
 void ConnectorPanel::refresh() {
     const auto& network=context_.document().network;
+    widths_->setPlaceholderText(context_.text("editorConnectorWidthsBlank"));markings_->setPlaceholderText(context_.text("editorConnectorMarkingsBlank"));
+    markings_->setToolTip(context_.text("editorLinkMarkingsHint"));markings_->setAccessibleDescription(context_.text("editorLinkMarkingsHint"));
     points_->setToolTip(context_.text("editorConnectorPathInfo"));
     points_->setAccessibleDescription(context_.text("editorConnectorPathInfo"));
     const auto* connector=shown();
@@ -225,14 +228,16 @@ void ConnectorPanel::refresh() {
         const QSignalBlocker block(object_);object_->clear();
         object_->addItem(context_.text("editorChooseConnector"),QString());
         for (const auto& c : network.connectors)
-            object_->addItem(QString::fromStdString(c.id),QString::fromStdString(c.id));
+            object_->addItem(QString::fromStdString(c.name.empty()?c.id:c.name),QString::fromStdString(c.id));
         object_->setCurrentIndex(connector?object_->findData(QString::fromStdString(connector->id)):0);
     }
+    const auto laneName=context_.text("editorLaneNumber");
     for (auto* box : {from_,to_}) {
         const auto selected=connector?QString::fromStdString(box==from_?connector->from.laneId:connector->to.laneId):box->currentData().toString();
         const QSignalBlocker block(box);box->clear();box->addItem(context_.text("editorChooseLane"),QString());
-        for (const auto& link : network.links) for (const auto& lane : link.lanes) {
-            box->addItem(QString::fromStdString(link.id+" / "+lane.id),QString::fromStdString(lane.id));
+        for (const auto& link : network.links) for (std::size_t i=0;i<link.lanes.size();++i) { // D863: named as on the canvas, not by id
+            const auto& lane=link.lanes[i];
+            box->addItem(QString::fromStdString(link.name.empty()?link.id:link.name)+" · "+laneName.arg(i+1),QString::fromStdString(lane.id));
             box->setItemData(box->count()-1,QString::fromStdString(link.id),Qt::UserRole+1);
         }
         const int index=box->findData(selected);box->setCurrentIndex(index<0?0:index);
@@ -272,9 +277,14 @@ void ConnectorPanel::refresh() {
     if (connector) {
         // Say how many lanes each end carries. A connector that drops or gains lanes is legal
         // to author, and seeing 3 -> 2 on the canvas is how the author notices it is a merge.
-        hooks_.selectionInfo(context_.text("editorConnectorLength").arg(editorDesign::formatValue(polylineLength(connector->geometry),2))+"   "+
+        hooks_.selectionInfo(context_.text("editorConnectorLength").arg(editorDesign::formatValue(polylineLength(connector->geometry),2))+" · "+
             context_.text("editorConnectorLanes").arg(connector->fromLaneCount).arg(connector->toLaneCount));
     }
+    laneForm_->setRowVisible(object_,!connector);
+    showPropertiesButton(actions_.at("editorCreateConnector"),!connector);
+    for (const auto* key : {"editorApplyConnector","editorResetCurve","editorStraightConnector","editorDeleteConnector"})showPropertiesButton(actions_.at(key),connector);
+    attachments_->setValue(connector?context_.text("editorConnectorLanes").arg(connector->fromLaneCount).arg(connector->toLaneCount):QString());
+    shape_->setValue(connector?context_.text("editorPointCount").arg(connector->geometry.size()):QString());
     updateHint();
 }
 }

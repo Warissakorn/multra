@@ -1,6 +1,7 @@
 #pragma once
 #include "object_tab_context.hpp"
 #include "properties_page.hpp"
+#include "properties_section.hpp"
 #include "../model/network/network.hpp"
 #include <QWidget>
 #include <functional>
@@ -10,6 +11,7 @@
 class QAction;
 class QComboBox;
 class QDoubleSpinBox;
+class QFormLayout;
 class QLabel;
 class QLineEdit;
 class QSpinBox;
@@ -23,6 +25,10 @@ public:
     ConnectorPanel(QWidget* parent, ObjectTabContext, PropertiesHooks, std::function<std::string()> hintKey);
     // Shows the selected connector, or the empty creation form; also the hint and selection summary.
     void refresh();
+    // D863: the page's sections, and the actions and help below them.
+    PropertiesSection* attachments() const { return attachments_; }
+    PropertiesSection* shape() const { return shape_; }
+    QWidget* commands() const { return commands_; }
     void updateHint();
     // One History step that adds lanes `from` to `to`, clamped to the lanes each Link has from there;
     // the new connector becomes the selection.
@@ -43,5 +49,8 @@ private:
     QDoubleSpinBox *fromPosition_{}, *toPosition_{};
     QLineEdit *widths_{}, *markings_{};
     QLabel* hint_{};
+    PropertiesSection *attachments_{}, *shape_{};
+    QWidget* commands_{};
+    QFormLayout* laneForm_{};
 };
 }

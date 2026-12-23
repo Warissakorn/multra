@@ -66,7 +66,7 @@ void InputsPanel::edit(const std::string& id,const std::string& preselectedRoute
                                             :"decision:"+QString::fromStdString(value.routingDecisionId);
         if(const int at=route->findData(current);at>=0)route->setCurrentIndex(at);
     }
-    form->addRow(text("editorInputRoute"),route);
+    form->addRow(text("editorInputRoute"),route);form->labelForField(route)->setToolTip("routeId"); // D863
     // D142: the volume is the entry decision's turning counts, typed once in the decision. Offered
     // only where there is one to read: a decision named here, or one placed on the chosen Link.
     auto* fromCounts=new QCheckBox(text("editorInputFromCounts"),&dialog);fromCounts->setObjectName("editorInputFromCounts");
@@ -102,7 +102,7 @@ void InputsPanel::edit(const std::string& id,const std::string& preselectedRoute
     const auto current=value.compositionId.empty()?"type:"+QString::fromStdString(value.vehicleTypeId)
                                                   :"composition:"+QString::fromStdString(value.compositionId);
     if(const int at=type->findData(current);at>=0)type->setCurrentIndex(at);
-    form->addRow(text("editorInputType"),type);
+    form->addRow(text("editorInputType"),type);form->labelForField(type)->setToolTip("vehicleTypeId"); // D863
     const auto number=[&](const char* key,double v){
         auto* field=new QDoubleSpinBox(&dialog);field->setObjectName(key);field->setRange(0,10000000);field->setDecimals(3);setFormNumber(field,v);
         form->addRow(text(key),field);return field;

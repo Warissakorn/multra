@@ -127,6 +127,15 @@ void alignFormLabels(QWidget* root) {
     }
     column->refresh();
 }
+ElidedLabel::ElidedLabel(QWidget* parent):QLabel(parent) { setTextFormat(Qt::PlainText);setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed); }
+QSize ElidedLabel::sizeHint() const { return QLabel::minimumSizeHint(); }
+void ElidedLabel::paintEvent(QPaintEvent*) {
+    QStylePainter painter(this);QStyleOption option;option.initFrom(this);
+    painter.drawPrimitive(QStyle::PE_Widget,option); // the style sheet's background, border and padding
+    const auto area=contentsRect();
+    painter.setPen(palette().color(foregroundRole()));painter.setFont(font());
+    painter.drawText(area,Qt::AlignLeft|Qt::AlignVCenter,fontMetrics().elidedText(text(),Qt::ElideRight,area.width()));
+}
 ElidingToolButton::ElidingToolButton(QWidget* parent):QToolButton(parent) {
     auto policy=sizePolicy();policy.setHorizontalPolicy(QSizePolicy::Preferred);setSizePolicy(policy); // QToolButton's is Fixed
 }

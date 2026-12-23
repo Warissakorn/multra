@@ -209,7 +209,6 @@ private:
     // M3.2.4: the Conflict areas tab, its own panel (conflicts_panel.hpp, D523); editor_conflicts.cpp
     // builds it and keeps the run-protection note and the canvas gestures.
     ConflictsPanel* conflicts_{};
-    QLabel* runProtection_{};
     void buildConflicts(); void translateConflicts(); void showConflicts();
     PriorityDefaults priorityDefaults() const; // data/priority-rules, as Run reads them
     bool automaticShown() const; // the automatic areas are derived only while this holds (D68)
@@ -260,7 +259,6 @@ private:
     SelectionSummary* summary_{}; // D692
     AppearancePanel* appearance_{}; // D693
     RoadBehaviourPanel* roadBehaviour_{}; // D695
-    QWidget* buildConnectorPanel();
     PropertiesHooks propertiesHooks(); // D689: the Properties pages' rows, labels, checks, selection
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to
     // S1.2 (STUDY_PERIODS §8, D269): the Modes tab -- installed modes read-only, owned ones edited.
@@ -323,7 +321,7 @@ private:
     std::vector<std::function<void()>> validationRefresh_;
     EditorCanvas* canvas_{};
     QComboBox *language_{}, *tool_{};
-    QTabWidget *properties_{};
+    class PlacedObjectPanel* placed_{}; // D863: a signal head's or detector's Properties (placed_object_panel.hpp)
     // Page identity is registered once at construction; tab order is presentation only.
     std::map<std::string,QWidget*> resultPages_;
     // D709: one dock per task group (object_docks.hpp); a page is registered there by its key.
@@ -343,13 +341,16 @@ private:
     class MessageLabel* error_{}; QLabel *coordinates_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
     QString text(const std::string& key) const;
     void buildInspector();
+    void showProperties(); // D863: the sections of what is selected, or of the tool in hand
+    void buildSignalStatus();
+    void placeSignalStatus(); // D863: opens or closes the status panel as the run and the layout have it
     void buildWorkspace();
     void resetWorkspace();
     void setWorkspacePreset(int preset);
     void layoutToolbars();
     void focusCanvas(bool enabled);
     QByteArray workspaceBeforeFocus_;
-    bool changingWorkspace_{};
+    bool changingWorkspace_{}, signalStatusOn_{}, statusClosed_{}; // statusClosed_: by hand
     void buildObjectTables();
     void buildDiagnostics();
     void refreshDiagnostics();

@@ -68,13 +68,21 @@ QString editorStyleSheet() {
         QToolBar[editorLastRow="true"] { border-bottom: @panelGappx solid palette(midlight); }
         QToolButton, QPushButton { min-height: @fieldContentpx; max-height: @fieldContentpx; padding: 0 @space2px; border: 1px solid palette(dark); border-radius: @radiuspx; background: palette(button); }
         QToolBar QToolButton { min-width: @toolbarIconpx; min-height: @iconpx; border-color: transparent; background: transparent; padding: 2px 1px 1px 2px; }
+        /* Icons are flat until pointed at. A toolbar inside a panel or dialog has words: its buttons keep the frame, or an
+           enabled one reads as bare text beside a framed disabled one (D863). */
+        QDockWidget QToolBar QToolButton, QDialog QToolBar QToolButton { min-width: 0; min-height: @fieldContentpx; border-color: palette(dark); background: palette(button); padding: 0 @space2px; }
         QToolButton:hover, QPushButton:hover { background: palette(midlight); }
         QToolButton:pressed, QPushButton:pressed { background: palette(mid); }
         QToolButton:checked, QPushButton:checked { background: palette(mid); border-bottom-color: palette(highlight); }
         QToolBar QToolButton:checked { border-color: transparent; border-bottom: 2px solid palette(highlight); padding-bottom: 0; }
         QToolButton:focus, QPushButton:focus { border: 2px solid palette(highlight); padding: 0 7px; min-height: @fieldFocuspx; max-height: @fieldFocuspx; }
         QToolBar QToolButton:focus { padding: 1px 0 0 1px; }
+        QDockWidget QToolBar QToolButton:focus, QDialog QToolBar QToolButton:focus { padding: 0 7px; min-height: @fieldFocuspx; }
         QToolButton:disabled, QPushButton:disabled { color: palette(window-text); background: palette(midlight); border-color: palette(mid); }
+        /* D863: a Properties heading, a band across the panel; it draws its own title, value and arrow. */
+        QToolButton[editorSectionHeader="true"] { background: palette(window); border: 1px solid palette(mid); border-width: 1px 0 1px 0; border-radius: 0; }
+        QToolButton[editorSectionHeader="true"]:hover { background: palette(midlight); }
+        QToolButton[editorSectionHeader="true"]:focus { border: 2px solid palette(highlight); }
         QToolButton#editorRunButton { background: palette(midlight); border-color: palette(highlight); color: palette(text); font-weight: 600; }
         QToolButton#editorRunButton:hover, QToolButton#editorRunButton:pressed { background: palette(mid); }
         QToolBar QToolButton#editorRunButton, QToolBar QToolButton#editorRunButton:focus { padding: 0 @space2px; }

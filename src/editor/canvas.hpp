@@ -70,7 +70,7 @@ public:
     void setRunNetwork(const Network&);
     void setRunFrame(const SimState&);
     // A3: words drawn beside the heads of an actuated controller's phases, from the next frame.
-    struct RunPhaseTag { std::vector<std::string> headIds; QString text; bool green{}; };
+    struct RunPhaseTag { std::vector<std::string> headIds; QString text; bool green{}; QString brief{}; }; // brief: the number alone, where the words do not fit
     void setRunPhaseTags(std::vector<RunPhaseTag> tags) { runPhaseTags_=std::move(tags); }
     // How long a zone the Detector tool offers; the one placed last.
     void setNewDetectorLength(double metres) { newDetectorLength_=metres; }

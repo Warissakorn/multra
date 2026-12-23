@@ -87,7 +87,7 @@ void run(const std::filesystem::path& data,const QString& lang){
     check(w.history().document().network.links[0].name==unicodeName.toStdString(),"Name field truncated non-BMP characters");
     auto* links=child<QTableWidget>(w,"editorLinkTable");links->setColumnWidth(1,290);w.canvas()->select(b);settle();check(links->columnWidth(1)==290,"Selection reset user column width");
     w.openFile(file);w.canvas()->select(a);widths->setText("4,,4");check(widths->property("validationState")=="invalid","Malformed-width forcing");trigger(w,"editorApplyLanes");check(w.history().document()==original,"Invalid widths were accepted");
-    w.openFile(file);check(child<QTableWidget>(w,"editorProblemTable")->item(0,1)->text().isEmpty(),"Open retained rejected diagnostics");
+    w.openFile(file);check(child<QTableWidget>(w,"editorProblemTable")->rowCount()==0,"Open retained rejected diagnostics");
     auto other=d;other.zones.zones[0].name="Changed zone";other.zones.studyPeriods[0].name="Changed period";other.definition->speedDecisions[0].name="Changed speed";
     check(other.revision==d.revision,"Equal-revision forcing");const auto second=temp.filePath("second.traffic.json");write(second,other);w.openFile(second);
     for(const auto& pair:{std::pair{"editorZoneTable","Changed zone"},{"editorPeriodTable","Changed period"},{"editorSpeedDecisionTable","Changed speed"}})

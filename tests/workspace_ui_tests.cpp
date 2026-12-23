@@ -351,8 +351,7 @@ int main(int argc,char** argv) {
         require(window.dockWidgetArea(inspector)==Qt::RightDockWidgetArea&&!history->isFloating(),"Reset left custom docking behind");
         require(palette->isVisible()&&!objects->isVisible()&&!history->isVisible(),"Reset did not restore Drawing defaults");
         require(window.history().revision()==revision&&canvas->selected()==selection,"Layout changed the document or selection");
-        auto* tabs=item<QTabWidget>(window,"editorPropertyTabs");
-        for(int i=0;i<tabs->count();++i)require(qobject_cast<QScrollArea*>(tabs->widget(i)),"Property page is not scrollable");
+        require(item<QScrollArea>(window,"editorPropertiesScroll")->isVisible(),"Properties is not scrollable");
         auto* language=item<QComboBox>(window,"editorLanguage");
         for(int lang:{0,1}) {
             language->setCurrentIndex(lang);window.resize(1024,768);settle();
@@ -363,23 +362,22 @@ int main(int argc,char** argv) {
             require(language->isVisible()&&window.rect().contains(QRect(language->mapTo(&window,QPoint()),language->size())),"Language selector outside window");
             require(item<QMenu>(window,"language")->actions().size()==2,"Language fallback missing");
             auto* scope=item<QLabel>(window,"editorScope");
-            require(scope->wordWrap()&&scope->isVisible()&&!scope->text().isEmpty(),"Scope marker lost");
+            require(!scope->toolTip().isEmpty()&&scope->isVisible()&&!scope->text().isEmpty(),"Scope marker lost");
             auto* menu=item<QMenu>(window,"editorViewMenu");require(!menu->title().isEmpty(),"Workspace menu untranslated");
             require(menu->actions().contains(item<QAction>(window,"editorFocusCanvas")),"Focus missing from menu");
             require(item<QMenu>(window,"editorSimulationMenu")->actions().contains(item<QAction>(window,"editorRunSettings")),"Run settings unreachable");
-            for(int i=0;i<tabs->count();++i){tabs->setCurrentIndex(i);settle();require(tabs->isVisible(),"Tab navigation disappeared");}
         }
         require(item<QAction>(window,"editorFocusCanvas")->text().contains(QString::fromUtf8("แผนที่")),"Thai focus label missing");
         for(int i=0;i<100;++i)item<QAction>(window,"editorStep")->trigger();
         settle();
         auto* info=item<QLabel>(window,"editorRunInfo");
-        require(info->wordWrap()&&info->isVisible()&&window.runState().tick==100,"Run summary or stepping regressed");
+        require(info->toolTip()==info->text()&&info->isVisible()&&window.runState().tick==100,"Run summary or stepping regressed");
         const auto tick=window.runState().tick;
         trigger(window,"editorFocusCanvas");window.resize(1360,860);settle();trigger(window,"editorFocusCanvas");
         require(!window.toolBarBreak(item<QToolBar>(window,"editorRunToolbar")),"Focus restored a stale toolbar breakpoint");
         require(window.runState().tick==tick,"Layout reset the run");
         if(argc>2) {
-            tabs->setCurrentIndex(0);language->setCurrentIndex(0);settle();
+            language->setCurrentIndex(0);settle();
             std::cout<<"English canvas: "<<canvas->viewport()->width()<<" x "<<canvas->viewport()->height()<<'\n';
             require(window.grab().save(QString::fromUtf8(argv[2])+"-en.png"),"English screenshot failed");
             language->setCurrentIndex(1);window.resize(1024,768);settle();

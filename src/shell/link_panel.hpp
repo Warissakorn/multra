@@ -1,6 +1,7 @@
 #pragma once
 #include "object_tab_context.hpp"
 #include "properties_page.hpp"
+#include "properties_section.hpp"
 #include "../model/network/network.hpp"
 #include <QWidget>
 #include <functional>
@@ -28,6 +29,12 @@ public:
     LinkPanel(QWidget* parent, ObjectTabContext, PropertiesHooks, LinkPanelHooks);
     // Shows the selected Link's lanes and markings, or clears them; also the selection summary.
     void refresh();
+    // D863: the page's sections, which Properties sets among those a Link shares with a Connector.
+    PropertiesSection *lanes() const { return lanes_; }
+    PropertiesSection *type() const { return typeSection_; }
+    PropertiesSection *geometry() const { return geometry_; }
+    PropertiesSection *split() const { return splitSection_; }
+    QWidget* markings() const { return markingRows_; } // rows for the shared display section
     // The Link the page shows: the context's last selected object, when it is a Link.
     const Link* shown() const;
     // The lanes a newly drawn Link gets (D433), and the creation dialog's way to set them.
@@ -50,5 +57,7 @@ private:
     QDoubleSpinBox *width_{}, *pointStation_{}, *split_{}, *gap_{};
     QLineEdit *widths_{}, *markings_{}, *speed_{};
     QComboBox* type_{};
+    PropertiesSection *lanes_{}, *typeSection_{}, *geometry_{}, *splitSection_{};
+    QWidget* markingRows_{};
 };
 }

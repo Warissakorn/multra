@@ -26,9 +26,8 @@ void setStatus(QWidget* w,const QString& status) {
 SignalStatusPanel::SignalStatusPanel(QWidget* parent,ShellText text,std::function<const ProjectDocument&()> document)
     : QWidget(parent),text_(std::move(text)),document_(std::move(document)) {
     setObjectName("editorSignalStatus");
-    auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,editorDesign::space1,editorDesign::space2); // clear of the scroll bar
+    auto* layout=new QVBoxLayout(this);layout->setContentsMargins(editorDesign::space2,editorDesign::space1,editorDesign::space2,editorDesign::space2);
     layout->setSpacing(editorDesign::space1);
-    title_=new QLabel(this);layout->addWidget(title_);
     controllers_=new QComboBox(this);controllers_->setObjectName("editorSignalStatusController");layout->addWidget(controllers_);
     controllers_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     connect(controllers_,qOverload<int>(&QComboBox::currentIndexChanged),this,[this]{if(chosen)chosen();});
@@ -64,7 +63,7 @@ SignalStatusPanel::Ring SignalStatusPanel::makeRing(const QString& name,bool com
     return ring;
 }
 void SignalStatusPanel::translate() {
-    title_->setText(text_("editorSignalStatus"));controllers_->setAccessibleName(text_("editorSignalStatus"));
+    controllers_->setAccessibleName(text_("editorSignalStatus"));
     one_.minimum.name->setText(text_("editorMinGreen"));one_.passage.name->setText(text_("editorPassage"));one_.maximum.name->setText(text_("editorMaxGreen"));
     for(auto& r:two_){r.minimum.name->setText(text_("editorRingMinimum"));r.passage.name->setText(text_("editorRingPassage"));r.maximum.name->setText(text_("editorRingMaximum"));}
     phases_->setHorizontalHeaderLabels({text_("editorActuatedPhase"),text_("editorPhaseState"),text_("editorPhaseOccupied")});
@@ -167,6 +166,7 @@ void SignalStatusPanel::show(const SimState& state) {
         if(two)cells.push_back({source && p<source->groups.size()?source->groups[p].number:c.phases[p].ring*4+c.phases[p].side*2+1,name(p),words,
             text_("editorRingOccupied").arg(rows.back().cells.back()),colour,follows(p)});
         EditorCanvas::RunPhaseTag tag;tag.text=name(p)+" · "+(shows(p)?words.section(" · ",0,0):words.section(" · ",-1));tag.green=colour==SignalColor::green;
+        tag.brief=source && p<source->groups.size()?QString::number(source->groups[p].number):QString::fromStdString(c.phases[p].id);
         for(const auto& h:scenario->signalHeads)if(h.programId==c.phases[p].id)tag.headIds.push_back(h.id);
         tags_.push_back(std::move(tag));
     }

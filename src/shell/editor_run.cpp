@@ -43,23 +43,22 @@ std::optional<MovementReport> EditorWindow::runReport() const {
     return runSession_->run ? std::optional(runSession_->run->report()) : std::nullopt;
 }
 namespace {
-// D282: the run status changes every Step. Inside the central layout its label invalidated the
-// whole window's layout each time; in a host without a layout a new text posts a LayoutRequest the
-// host ignores, and the host's own height changes only when the wrapped line count does.
+// D282: the run status changes every Step. Inside the central layout its label invalidated the whole window's layout each
+// time; in a host without a layout a new text posts a LayoutRequest the host ignores. D863: one line always, elided with
+// the whole of it in the tooltip, so starting a run or a longer figure moves nothing on the canvas.
 class RunInfoHost : public QWidget {
 public:
     RunInfoHost(QLabel* label, QWidget* parent) : QWidget(parent), label_(label) {
         label_->setParent(this);setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
     }
     void refit() {
-        const int height=label_->heightForWidth(std::max(1,width()));
-        label_->setGeometry(0,0,width(),height);
-        if(height!=this->height() || height!=minimumHeight())setFixedHeight(height);
+        label_->setGeometry(0,0,width(),label_->sizeHint().height());
+        if(const int height=label_->height();height!=this->height() || height!=minimumHeight())setFixedHeight(height);
     }
 protected:
     void resizeEvent(QResizeEvent*) override { refit(); }
     bool event(QEvent* e) override {
-        if(e->type()==QEvent::LayoutRequest)refit(); // the label's text or font changed
+        if(e->type()==QEvent::LayoutRequest)refit(); // the label's font changed
         return QWidget::event(e);
     }
 private:
@@ -84,9 +83,8 @@ void EditorWindow::buildRunControls() {
     auto* faster=action("editorFaster",QKeySequence(Qt::Key_Plus),[this]{runSpeed_->setCurrentIndex(std::min(runSpeed_->count()-1,runSpeed_->currentIndex()+1));});
     auto* slower=action("editorSlower",QKeySequence(Qt::Key_Minus),[this]{runSpeed_->setCurrentIndex(std::max(0,runSpeed_->currentIndex()-1));});
     for(auto* a:{faster,slower}){a->setShortcutContext(Qt::WidgetWithChildrenShortcut);canvas_->addAction(a);}
-    runInfo_=new ReflowLabel(canvasHost_);runInfo_->setObjectName("editorRunInfo");
+    runInfo_=new ElidedLabel(canvasHost_);runInfo_->setObjectName("editorRunInfo");
     runInfo_->setFont(editorDesign::numericFont());runInfo_->setProperty("numeric",true);
-    runInfo_->setWordWrap(true);setReflowPolicy(runInfo_,QSizePolicy::Ignored);
     qobject_cast<QVBoxLayout*>(canvasHost_->layout())->insertWidget(0,new RunInfoHost(runInfo_,canvasHost_));
     canvas_->hooks.stopRequested=[this]{pauseRun();};
     connect(runSeed_,&QLineEdit::textChanged,this,[this]{clearRun("seedChanged");});
@@ -100,7 +98,7 @@ void EditorWindow::buildDetectors() {
     signalStatus_->chosen=[this]{if(runSession_->run)showRunFrame(runSession_->run->state());};
 }
 void EditorWindow::showRunFrame(const SimState& state) {
-    signalStatus_->show(state);canvas_->setRunPhaseTags(signalStatus_->tags());canvas_->setRunFrame(state);
+    signalStatus_->show(state);placeSignalStatus();canvas_->setRunPhaseTags(signalStatus_->tags());canvas_->setRunFrame(state);
 }
 void EditorWindow::pauseRun(){endRunUntil("paused");runSession_->timer.stop();runSession_->credit=0;refreshRun();}
 void EditorWindow::clearRun(const char* reason){
@@ -109,7 +107,7 @@ void EditorWindow::clearRun(const char* reason){
         runSession_->identity.lastId=runSession_->identity.id;runSession_->identity.lastEndReason=QString::fromLatin1(reason);runSession_->identity.id.clear();
     }
     cancelBatch(); // every edit, Undo, Open and Reset passes here, so it also ends a batch (M5.6)
-    runSession_->timer.stop();runSession_->credit=0;runSession_->run.reset();canvas_->clearRunFrame();if(signalStatus_)signalStatus_->show({});refreshRun();
+    runSession_->timer.stop();runSession_->credit=0;runSession_->run.reset();canvas_->clearRunFrame();if(signalStatus_){signalStatus_->show({});placeSignalStatus();}refreshRun();
 }
 bool EditorWindow::prepareRun(const std::function<void(const RunSnapshot&)>& check) {
     if(runSession_->run){if(check)check(runSession_->run->snapshot());return true;}
@@ -234,7 +232,13 @@ void EditorWindow::tickRun(){
 void EditorWindow::refreshRun(){
     if(!runInfo_)return;
     refreshResults(); refreshNodeProposals(); // S4.4: a new result proposes
-    if(runProtection_)runProtection_->setVisible(runSession_->run.has_value()); // M3.2.4: shown with every run
+    // M3.2.4: what the run protects, beside the validation marker while there is one (D863).
+    auto* scope=static_cast<QLabel*>(texts_.at("editorScopeCompact"));const bool running=runSession_->run.has_value();
+    const auto limits=running?text("editorScopeCompact")+" · "+text("editorRunProtectionShort"):text("editorScopeCompact");
+    if(scope->text()!=limits) {
+        const auto whole=running?text("editorScope")+"\n\n"+text("editorRunProtection"):text("editorScope");
+        scope->setText(limits);scope->setToolTip(whole);scope->setAccessibleDescription(whole);
+    }
     // D487: only when Run/Pause changes (or translate() reset the text). Setting the same text
     // and a new icon every Step relaid out the whole window, half of a Run view Step.
     if(auto* run=actions_.at("editorRun");run->text()!=text(runSession_->timer.isActive()?"editorPause":"editorRun")
@@ -270,13 +274,14 @@ void EditorWindow::refreshRun(){
     if(const auto e=actions_.find("editorCancelSeeds");e!=actions_.end())e->second->setEnabled(batchRunning());
     runSpeed_->setEnabled(!runSession_->identity.until.active);
     runSeed_->setAccessibleName(text("seed"));runSpeed_->setAccessibleName(text("speed"));
-    if(!runSession_->run){runInfo_->setText(text(history_.document().network.links.empty()?(hasRecentFiles()?"editorEmptyHintRecent":"editorEmptyHint"):"editorRunReady"));runInfo_->setAccessibleDescription({});return;}
+    if(!runSession_->run){runInfo_->setText(text(history_.document().network.links.empty()?(hasRecentFiles()?"editorEmptyHintRecent":"editorEmptyHint"):"editorRunReady"));runInfo_->setToolTip(runInfo_->text());runInfo_->setAccessibleDescription({});return;}
     // All diagnostic figures wrap above the canvas; their interpretation is in the Shortcuts dialog (F1).
     runInfo_->setAccessibleDescription(text("editorRunStatusNote"));
     const auto& run=*runSession_->run;const auto& state=run.state();const auto summary=run.summary();
     runInfo_->setText((runSession_->identity.until.active?text("editorRunUntilTarget").arg(runSession_->identity.until.targetTick*state.scenario->timeStep,0,'f',1):QString())+text("editorRunStatus").arg(run.snapshot().revision).arg(state.seed)
         .arg(state.time,0,'f',1).arg(state.vehicles.size()).arg(pendingCount(state)).arg(state.completed)
         .arg(summary.meanDelay?QString::number(*summary.meanDelay,'f',2):text("empty")).arg(summary.safetyClamps)
-        +(state.lots.empty()?QString():text("editorRunParked").arg(parkedCount(state)))); // M8.6b: closes the count
+        .arg(state.lots.empty()?QString():text("editorRunParked").arg(parkedCount(state)))); // M8.6b: closes the count
+    runInfo_->setToolTip(runInfo_->text());
 }
 }

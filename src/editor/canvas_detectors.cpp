@@ -47,7 +47,6 @@ public:
         p->setPen(editorDesign::role(QPalette::Base));p->setFont(editorDesign::numericFont());
         p->drawText(box_,Qt::AlignCenter,text_);
     }
-    const QString& text() const { return text_; }
 private:
     QString text_; bool green_{}; QRectF box_;
 };
@@ -179,6 +178,9 @@ void EditorCanvas::drawRunDetectors() {
         const double x=a.at.x-a.other.x,y=a.at.y-a.other.y,length=std::hypot(x,y),dx=b.at.x-a.at.x,dy=b.at.y-a.at.y;
         return b.best>=0 && a.best>=0 && a.level==b.level && length>0 && std::abs(dx*y-dy*x)/length<2 && std::hypot(dx,dy)<25;
     };
+    // D863: with the whole network in view the words of one approach cover another's; then every tag is its number alone.
+    std::vector<QRectF> taken;std::vector<QGraphicsItem*> placed;
+    for(const bool brief:{false,true}) {
     for(std::size_t i=0;i<places.size();++i) {
         const auto& tag=runPhaseTags_[i];auto shown=places[i];int stack=0;
         if(shown.best<0 || !levelVisible(shown.level))continue;
@@ -187,9 +189,17 @@ void EditorCanvas::drawRunDetectors() {
             stack+=j<i;
         }
         const auto& [best,at,other,level]=shown;
-        auto* item=new PhaseTagItem(tag.text,tag.green,QPointF(at.x-other.x,at.y-other.y),stack,at.y>centre.y());
+        auto* item=new PhaseTagItem(brief&&!tag.brief.isEmpty()?tag.brief:tag.text,tag.green,QPointF(at.x-other.x,at.y-other.y),stack,at.y>centre.y());
         scene_.addItem(item);item->setPos(at.x,at.y);item->setZValue(200007);
-        item->setData(0,QStringLiteral("run-phase"));item->setData(1,tag.text);runItems_.push_back(item);
+        item->setData(0,QStringLiteral("run-phase"));item->setData(1,tag.text);placed.push_back(item);
+        taken.push_back(item->boundingRect().translated(transform().map(item->pos())));
     }
+    bool covered=false;
+    for(std::size_t i=0;i<taken.size();++i)for(std::size_t j=0;j<i;++j)covered=covered||taken[i].intersects(taken[j]);
+    if(brief||!covered)break;
+    for(auto* item:placed){scene_.removeItem(item);delete item;}
+    placed.clear();taken.clear();
+    }
+    runItems_.insert(runItems_.end(),placed.begin(),placed.end());
 }
 }

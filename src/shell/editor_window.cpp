@@ -67,7 +67,6 @@
 #include <QVBoxLayout>
 #include <QFileDialog>
 #include <QAbstractButton>
-#include <QTabWidget>
 #include <QStyle>
 #include <cmath>
 
@@ -98,8 +97,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     auto* central=new QWidget(this); auto* layout=new QVBoxLayout(central);
     layout->setContentsMargins(editorDesign::space1,editorDesign::space1,editorDesign::space1,editorDesign::space1);
     layout->setSpacing(editorDesign::space1);
-    auto* scope=new ReflowLabel(central); scope->setWordWrap(true); scope->setObjectName("editorScope"); texts_["editorScopeCompact"]=scope;
-    setReflowPolicy(scope,QSizePolicy::Ignored);
+    auto* scope=new ElidedLabel(central); scope->setObjectName("editorScope"); texts_["editorScopeCompact"]=scope;
     canvas_=new EditorCanvas(central);canvas_->setDisplayCatalog(displayCatalog_); layout->addWidget(canvas_,1);
     error_=new MessageLabel(central); error_->setObjectName("editorError"); // D429: one row, closable
     layout->addWidget(error_);
@@ -148,10 +146,8 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     connect(language_,&QComboBox::currentIndexChanged,this,[this]{translate();});
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int index){
         canvas_->setTool(static_cast<EditorCanvas::Tool>(index));
-        if (index==5) properties_->setCurrentIndex(1);
-        else if (index==4) properties_->setCurrentIndex(2);
-        else if (index==1 || index==2) properties_->setCurrentIndex(0);
-        else if (index==9 || index==15) showConflicts(); // the tool edits what that tab lists
+        showProperties();
+        if (index==9 || index==15) showConflicts(); // the tool edits what that tab lists
         else if (index==16) showObjectPage(detectors_);
         else if (index==10) showObjectPage(counters_);
         else if (index==11) showObjectPage(sections_);
@@ -160,10 +156,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         else if (index==14) showObjectPage(streetSegments_); // S3.3b
     });
     connect(grid_,&QDoubleSpinBox::valueChanged,this,[this](double n){canvas_->grid=n;canvas_->redraw();});
-    canvas_->hooks.selectionChanged=[this]{
-        refresh(false);
-        if (!canvas_->selected().empty()) properties_->setCurrentIndex(canvas_->selectedConnector()?1:0);
-    };
+    canvas_->hooks.selectionChanged=[this]{refresh(false);};
     canvas_->hooks.cursorMoved=[this](Point p){coordinates_->setText(QString("x %1 m   y %2 m").arg(editorDesign::formatValue(p.x,2),9).arg(editorDesign::formatValue(p.y,2),9));};
     canvas_->hooks.createLink=[this](const auto& points){
         std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,linkPanel_->laneCount(),linkPanel_->defaultWidth());
@@ -253,8 +246,6 @@ void EditorWindow::translate() {
     for(const auto& refreshValidation:validationRefresh_)refreshValidation();
     const char* modes[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect","editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool","editorDetectorTool"};
     for(int i=0;i<17;++i) tool_->setItemText(i,text(modes[i]));
-    const char* tabs[]={"editorLinksTab","editorConnectorsTab","editorBackgroundTab"};
-    for (int i=0;i<3;++i) properties_->setTabText(i,text(tabs[i]));
     appearance_->translate();
     translateObjectPages();retranslateTables();
     const bool english=language_->currentData().toString()=="en";
@@ -330,16 +321,15 @@ void EditorWindow::refresh(bool modelChanged) {
     summary_->refresh(); // D692
     actions_.at("editorDeleteLink")->setEnabled(link);
     actions_.at("editorDeleteVertex")->setEnabled(link || canvas_->selectedConnector());
-    linkPanel_->refresh(); // D689: the Link page, and the summary a connector's page may replace below
+    linkPanel_->refresh();connectorPanel_->refresh();appearance_->refresh();roadBehaviour_->refresh();
+    backgroundPanel_->refresh();showProperties(); // D863: a page of the kind selected writes the summary's line
     // Property edits always act on the primary object, so say so rather than letting a
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)
         summary_->setInfo(text("editorSelectionCount").arg(canvas_->selection().size()));
-    connectorPanel_->refresh();appearance_->refresh();roadBehaviour_->refresh();
     // D589: a spin box sets its own text with its editor's signals blocked, so a value the
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.
     for(const auto& validate:validationRefresh_)validate();
-    backgroundPanel_->refresh(); // D691
     actions_.at("editorDeleteSelected")->setEnabled(!canvas_->selection().empty());
     actions_.at("editorRotate")->setEnabled(canvas_->rotationPivot().has_value());
     networkTables_->refresh(modelChanged);
