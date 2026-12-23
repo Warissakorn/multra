@@ -97,6 +97,9 @@ void fromOneRing(const std::filesystem::path& data) {
 }
 // RNG15, the way the gate's exercise goes: the fixed four-leg's controller becomes the eight phases in one dialog. The heads
 // of three lanes of an approach follow it to its through phase, so only the four right-turn heads are left to change.
+// The times are a real junction's sheet, D867: docs/evidence/l2-timing-sheet.md.
+constexpr std::array<std::array<double, 5>, 8> sheet{{{5, 15, 3, 4, 1}, {10, 40, 6, 4, 2}, {5, 15, 3, 4, 1}, {8, 40, 3, 4, 2},
+    {5, 15, 3, 4, 1}, {10, 40, 6, 4, 2}, {5, 15, 3, 4, 1}, {8, 25, 3, 4, 2}}};
 void fromFixedToEight(const std::filesystem::path& data) {
     const auto d = fixture(data); FakeObjectTabContext fake(d, data); bool ran = false;
     ControllersPanel panel(nullptr, fake.context()); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh();
@@ -111,12 +114,16 @@ void fromFixedToEight(const std::filesystem::path& data) {
         require(f.table->rowCount() == 8 && !field<QPushButton>(dialog, "editorAddActuatedPhase")->isEnabled(), "Four added phases do not fill 1 to 8");
         for (int r = 0; r < 8; ++r) {
             require(f.list(r)->currentData().toInt() == r + 1 && f.box(r, dual)->isChecked() == (r % 2 == 1), "The eight are not in order, dual entry on the through phases");
-            for (int column : {minimum, maximum, passage, allRed}) f.seconds(r, column)->setValue(column == minimum ? 5 : column == maximum ? 20 : 2);
+            for (std::size_t k = 0; k < 5; ++k) f.seconds(r, std::array{minimum, maximum, passage, amber, allRed}[k])->setValue(sheet[r][k]);
+            qobject_cast<QComboBox*>(f.table->cellWidget(r, recall))->setCurrentIndex(r == 1 || r == 5); f.box(r, lock)->setChecked(r == 1 || r == 5);
         }
         require(f.ok()->isEnabled(), "Eight whole phases cannot be saved"); f.ok()->click();
     }, ran);
     panel.edit(d.definition->signalControllers[0].id); auto now = fake.history.document(); const auto sound = eight(data);
     require(ran && control(now).groups.size() == 8, "The eight phases were not saved");
+    for (std::size_t r = 0; r < 8; ++r) { const auto& g = control(now).groups[r]; const auto& a = *g.actuation; const bool main = r == 1 || r == 5;
+        require(std::array{a.minGreen, a.maxGreen, a.passage, g.amber, a.allRed} == sheet[r] && a.lockCalls == main && a.dualEntry == (r % 2 == 1)
+            && a.recall == (main ? PhaseRecall::minimum : PhaseRecall::none), "The saved plan is not the sheet's"); }
     int changed = 0;
     for (std::size_t h = 0; h < now.network.signalHeads.size(); ++h) if (now.network.signalHeads[h].groupNumber != sound.network.signalHeads[h].groupNumber) {
         ++changed; now.network.signalHeads[h].groupNumber = sound.network.signalHeads[h].groupNumber; }

@@ -38,7 +38,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-On package #195: L2 (needs the timing sheet), I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
+On package #195: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
 (2026-12-09). J1, F13 and F14 closed by the owner on 2026-12-22.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
@@ -60,7 +60,8 @@ On package #195: L2 (needs the timing sheet), I.5, B48, F15. Then G1, H1, C12 (o
 - Windows package #195 (built 2026-12-23, passed) holds D857–D866. The owner passed L1 on #192, 2026-12-23
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).
-- The M4 gate needs a real eight-phase timing sheet from the owner (B4 too).
+- The M4 gate's timing sheet is [found](evidence/l2-timing-sheet.md) (D867); the owner builds and times it. B4 still needs a study's own.
+- The sheet showed three things with no setting: detector delay, a second maximum, protected-permitted turns. Not booked.
 
 ## Editor and tests
 

@@ -15,7 +15,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 `6fae7118` on `claude/funny-sagan-9gvs2d`; built 2026-12-23, both jobs passed;
 artifact `multra-windows-x64`, kept until 2027-01-06): #194 plus D865–D866 (a steady run, lower rows, centred text; the controller dialog).
 *Owner, 2026-12-23, on #195*, asked for those four: "ผ่านทั้ง 4 ข้อ". Still open, in order:
-[L2](#l--detectors-and-actuated-signals-m41-d853d861) (needs the owner's timing sheet; the others do not wait) → I.5 → B48 → F15.
+[L2](#l--detectors-and-actuated-signals-m41-d853d861) (its timing sheet is found, D867) → I.5 → B48 → F15.
 **Previous: #194** ([run](https://github.com/Warissakorn/multra/actions/runs/51286131495), `5eed571d`; built 2026-12-23,
 both jobs passed): #193 plus D862–D864 (the window, Properties, a review's faults).
 **Previous: #193** ([run](https://github.com/Warissakorn/multra/actions/runs/51256059176), `231bc689`; built 2026-12-23,
@@ -386,8 +386,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    phase. In an open list the lit row follows the pointer, so it is not the chosen lane until it is clicked. Where
    two Connectors cross, the click can take the other one (4 of 84); the preview shows which before the click.
    **Passed** 2026-12-23, after this answer: "L1 ผ่าน เริ่ม B1".
-2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #193,
-   and **your timing sheet** of an eight-phase, two-ring junction). It closes M4 with M4.1.
+2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #195,
+   and [a real sheet](../evidence/l2-timing-sheet.md), or one of your own). It closes M4 with M4.1.
    - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
    - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
      Operation: Actuated by detectors → Two rings.* Give each approach the number of its through phase; its signal heads
