@@ -13,7 +13,8 @@ E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
 **Package for the next sitting: #195** ([run](https://github.com/Warissakorn/multra/actions/runs/51307387787),
 `6fae7118` on `claude/funny-sagan-9gvs2d`; built 2026-12-23, both jobs passed;
-artifact `multra-windows-x64`, kept until 2027-01-06): #194 plus D865–D866 (a steady run, lower rows, centred text; the controller dialog). In order:
+artifact `multra-windows-x64`, kept until 2027-01-06): #194 plus D865–D866 (a steady run, lower rows, centred text; the controller dialog).
+*Owner, 2026-12-23, on #195*, asked for those four: "ผ่านทั้ง 4 ข้อ". Still open, in order:
 [L2](#l--detectors-and-actuated-signals-m41-d853d861) (needs the owner's timing sheet; the others do not wait) → I.5 → B48 → F15.
 **Previous: #194** ([run](https://github.com/Warissakorn/multra/actions/runs/51286131495), `5eed571d`; built 2026-12-23,
 both jobs passed): #193 plus D862–D864 (the window, Properties, a review's faults).
