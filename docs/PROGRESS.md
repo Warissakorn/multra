@@ -28,7 +28,8 @@ Newest entry at the top: what changed and why. The rules are in [AGENTS](../AGEN
   - Minimum green and passage time stay blank until entered: the fixed plan does not say them.
 - **Slice A4, the outputs (D856).** Greens, gap-outs, max-outs, skips and green share per phase, by run and by seed.
 - **Windows package #192** passed on both systems and the owner passed L1 ("L1 ผ่าน เริ่ม B1"); B1's contract is
-  [SIGNAL_RINGS](reference/SIGNAL_RINGS.md) (D857). **B1.1, the engine, is in (D858):** "ตามแนะนำ เริ่ม B1.1". The owner closed three older
+  [SIGNAL_RINGS](reference/SIGNAL_RINGS.md) (D857). **B1.1, the engine (D858), and B1.2, schema 92
+  (D859), are in:** "ตามแนะนำ เริ่ม B1.1", "เริ่ม B1.2". The owner closed three older
   sheet items already passed or replaced: "ปิด J1 F13 F14 ได้เลย".
 - **`types.hpp` split** as NEXT asked of the first slice that edits `SimState`: the run's state is `state_types.hpp`
   (498 → 385 lines). `types.hpp` includes it, so rebuild time is not improved and was not measured.

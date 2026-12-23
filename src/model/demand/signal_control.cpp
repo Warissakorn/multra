@@ -27,6 +27,7 @@ void actuationIssues(const SignalController& c, const std::string& p, const Netw
         const auto& g = c.groups[j];
         const auto q = p + ".groups[" + std::to_string(j) + "]";
         if (g.number <= 0 || !numbers.insert(g.number).second) add("DUPLICATE_SIGNAL_GROUP", q + ".number");
+        else if (c.rings == 2 && g.number > 8) add("INVALID_SIGNAL_RING", q + ".number");
         const auto seconds = [&](double v, double least, const std::string& path) {
             if (!std::isfinite(v) || v < least || !onGrid(v, step)) add("INVALID_SIGNAL_TIMING", path);
         };
@@ -107,6 +108,10 @@ ActuatedController actuatedController(const SignalController& c) {
         const auto a = g.actuation.value_or(PhaseActuation{}); // a missing one is refused by signalControlIssues
         out.phases.push_back({signalGroupProgramId(c.id, g.number), a.minGreen, a.maxGreen, a.passage, g.amber, a.allRed,
                               a.recall, a.detectorIds, a.lockCalls});
+        if (c.rings != 2) continue; // one ring has no barrier: the engine's defaults
+        auto& phase = out.phases.back(); // SIGNAL_RINGS §2: 1-4 | 5-8 are the rings, 1 2 5 6 | 3 4 7 8 the sides
+        phase.ring = static_cast<std::uint8_t>((g.number - 1) / 4); phase.side = static_cast<std::uint8_t>((g.number - 1) % 4 / 2);
+        phase.dualEntry = a.dualEntry; phase.simultaneousGapOut = a.simultaneousGapOut;
     }
     return out;
 }
@@ -143,6 +148,7 @@ std::vector<ValidationIssue> signalControlIssues(const Network& network, const A
         const auto& c = d.signalControllers[i];
         const auto p = "signalControllers[" + std::to_string(i) + "]";
         if (isBlank(c.id) || !ids.insert(c.id).second) add("INVALID_ID", p + ".id");
+        if (c.rings != 1 && c.rings != 2) add("INVALID_SIGNAL_RING", p + ".rings");
         if (c.actuated) { actuationIssues(c, p, network, d.timeStep, issues); continue; }
         const bool cycleOk = std::isfinite(c.cycle) && c.cycle > 0 && onGrid(c.cycle, d.timeStep);
         if (!cycleOk) { add("INVALID_SIGNAL_TIMING", p + ".cycle"); continue; }

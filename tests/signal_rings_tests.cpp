@@ -1,5 +1,6 @@
 #include "test.hpp"
 #include "../src/core/signal_actuation.hpp"
+#include "../src/eval/signal_phases.hpp"
 #include <cstdio>
 #include <functional>
 #include <map>
@@ -186,4 +187,33 @@ TEST(signalrings, rng11_a_run_replays_and_its_checkpoint_carries_both_rings) { /
     s.actuatedControllers[0].phases[1].side = 2; bool told = false;
     for (const auto& i : validateScenario(s)) told = told || (i.code == "INVALID_SIGNAL_RING" && i.path == "actuatedControllers[0].phases[1]");
     CHECK(told);
+}
+TEST(signalrings, rng14_what_each_ring_did_worked_by_hand) { // RNG14
+    const auto rows = [](const ActuatedController& c, double run, const Spans& spans) {
+        auto scenario = test::straight(); scenario.actuatedControllers = {c};
+        SimState s; s.scenario = std::make_shared<const Scenario>(scenario); s.actuated = {startActuated(c)};
+        SignalPhaseSpec spec{"c", "Junction", {}}; for (const auto& p : c.phases) spec.phases.push_back(p.id);
+        SignalPhaseAccumulator counted(std::vector<SignalPhaseSpec>{spec}, 0, std::nullopt); counted.observe(s);
+        while (s.tick < static_cast<std::uint64_t>(std::llround(run / 0.1))) {
+            ++s.tick; s.time = static_cast<double>(s.tick) * 0.1;
+            std::vector<char> present; for (const auto& p : c.phases) present.push_back(on(spans, p.id, s.time));
+            advanceActuated(c, 0.1, present, s.tick, s.actuated[0]); counted.observe(s);
+        }
+        std::map<std::string, SignalPhaseRow> out; for (auto& r : counted.report(s)) out[r.phase] = r;
+        return out;
+    };
+    // RNG8's second case for 44 s: 1 and 5 to 5.0; 2 and 6 from 9.0 to 30.1; 4 and 8 from 34.1 to 39.1, passing 3 and 7;
+    // 1 and 6 from 43.1, passing 5.
+    for (const double clearance : {1., 0.}) {
+        auto c = plan(eight); if (!clearance) for (auto& p : c.phases) p.amber = p.allRed = 0;
+        auto r = rows(c, clearance ? 44 : 36, {{2, {brief}}, {6, {brief}}, {1, {{30, 30.1}}}, {4, {{30, 30.1}}}});
+        for (const auto& [id, skipped] : std::map<std::string, std::size_t>{{"1", 0}, {"2", 0}, {"3", 1}, {"4", 0}, {"5", 1}, {"6", 0}, {"7", 1}, {"8", 0}})
+            CHECK(static_cast<std::size_t>(r[id].skipped) == skipped && static_cast<std::size_t>(r[id].greens) == (id == "3" || id == "7" ? 0u : 1u));
+        if (!clearance) continue;
+        test::near(*r["2"].greenMean, 21.1); test::near(*r["8"].greenMean, 5); test::near(*r["6"].greenShare, (21.1 + 0.9) / 44); // both rings' shares
+    }
+    auto c = plan(throughs); of(c, 8).dualEntry = false; // its ring enters nothing: 8 is passed
+    CHECK(rows(c, 12, {{4, {brief}}})["8"].skipped == 1);
+    c = plan({1, 2, 5, 6, 7, 8, 3, 4}); of(c, 2).dualEntry = false; // 2 is left behind at the barrier
+    CHECK(rows(c, 12, {{4, {brief}}})["2"].skipped == 1);
 }

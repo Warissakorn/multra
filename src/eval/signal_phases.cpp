@@ -35,6 +35,8 @@ void SignalPhaseAccumulator::observe(const SimState& state) {
         if (slot_[k] == npos) continue;
         const auto& now = state.actuated[slot_[k]];
         auto& last = last_[k];
+        const auto& phases = bound_->actuatedControllers[slot_[k]].phases;
+        const bool crosses = !last.crossing && (now.crossing || now.side != last.side); // without a clearance, already across
         // A green lasts at least one tick, so a ring ends at most one in each; without a clearance the next has begun.
         for (std::size_t r = 0; r < last.rings.size(); ++r) {
             const auto& was = last.rings[r]; const auto& is = now.rings[r];
@@ -47,12 +49,20 @@ void SignalPhaseAccumulator::observe(const SimState& state) {
             sum_[k][was.phase] += length;
             row.greenMin = std::min(row.greenMin.value_or(length), length);
             row.greenMax = std::max(row.greenMax.value_or(length), length);
-            // What the ring passes over: the phases listed between, round the list, that are its own. Two rings'
-            // skips are SIGNAL_RINGS slice B1.4.
+            // One ring passes over what is listed between, round the list.
             const auto count = rows_[k].size();
-            if (last.rings.size() == 1)
+            if (last.rings.size() == 1 && !crosses)
                 for (auto p = (was.phase + 1) % count; p != is.next; p = (p + 1) % count) ++rows_[k][p].skipped;
+            else if (!crosses)
+                for (auto p = was.phase + 1; p < is.next; ++p) if (phases[p].ring == r && phases[p].side == last.side) ++rows_[k][p].skipped;
         }
+        // SIGNAL_RINGS §4: at the barrier a ring passes what it had left on its side, and on the other what is listed
+        // before the phase it enters -- all of it when it enters none.
+        if (crosses && state.time >= warmup_ - slack && (!periodEnd_ || state.time <= *periodEnd_ + slack))
+            for (std::size_t p = 0; p < phases.size(); ++p) {
+                const auto& was = last.rings[phases[p].ring]; const auto entered = now.rings[phases[p].ring].next;
+                if (phases[p].side == last.side ? was.phase != noPhase && p > was.phase : p < entered) ++rows_[k][p].skipped;
+            }
         last = now;
     }
 }

@@ -312,7 +312,7 @@ Controllers, signal groups, programs, fixed-time and actuated, detectors, ring-b
 
 ### M4.1 — Detectors and controller integration
 
-**Open.** **Slices A1–A4 implemented (D853–D856, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md), ACT1–ACT44):** detectors and single-ring actuated control in the engine, as project objects (schema 91), in the editor and in the outputs; two rings: engine in (B1.1, D858, [SIGNAL_RINGS](reference/SIGNAL_RINGS.md)), B1.2–B1.4 remain. Scope: detectors/DCP authoring and events, signal groups/controllers beyond M2.7b's fixed-time ones (D48), actuated/adaptive logic, phase validation and external-control interfaces. External integrations need explicit protocols and deterministic recorded inputs; no wall-clock dependency in core. **Gate:** passage/occupancy/aggregation fixtures, controller state-transition tests, dangling- reference cleanup and the M4 real timing-sheet exercise.
+**Open.** **Slices A1–A4 implemented (D853–D856, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md), ACT1–ACT44):** detectors and single-ring actuated control in the engine, as project objects (schema 91), in the editor and in the outputs; two rings: engine and project file in (B1.1–B1.2, D858, D859, [SIGNAL_RINGS](reference/SIGNAL_RINGS.md)), B1.3–B1.4 remain. Scope: detectors/DCP authoring and events, signal groups/controllers beyond M2.7b's fixed-time ones (D48), actuated/adaptive logic, phase validation and external-control interfaces. External integrations need explicit protocols and deterministic recorded inputs; no wall-clock dependency in core. **Gate:** passage/occupancy/aggregation fixtures, controller state-transition tests, dangling- reference cleanup and the M4 real timing-sheet exercise.
 
 ---
 

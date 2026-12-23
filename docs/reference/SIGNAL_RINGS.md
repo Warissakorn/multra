@@ -1,7 +1,7 @@
-# Two rings with a barrier (M4.1 slice B1, D857, D858)
+# Two rings with a barrier (M4.1 slice B1, D857–D859)
 
-Written 2026-12-23. **The engine is implemented (B1.1, D858); no project file or editor can make two rings
-yet (§7).** It extends
+Written 2026-12-23. **The engine (B1.1, D858) and the project file (B1.2, D859) are implemented; the editor
+cannot make two rings yet (§7).** It extends
 [SIGNAL_ACTUATION](SIGNAL_ACTUATION.md) from one phase at a time to two rings timing side by side, for the M4 gate's
 eight-phase, two-ring, two-barrier plan. Everything there holds unless §3 changes it. Rule 4 applies: no result is
 validated.
@@ -72,13 +72,22 @@ One ring is the same rules with one side: today's results must come out byte-ide
 |---|---|
 | Heads, amber, red running, conflict areas | Unchanged: they read a head's colour |
 | Checkpoint | `side`, `crossing` and one state a ring in `rings`. One-ring checkpoints keep their bytes |
-| Outputs (SIGNAL_ACTUATION §12) | The same figures; two phases can be green at once, so shares add up to more than 100 %. A phase counts as skipped each time its ring passes it |
+| Outputs (SIGNAL_ACTUATION §12) | The same figures; two phases can be green at once, so shares add up to more than 100 %. A phase counts as skipped each time its ring passes it: listed between two it serves on a side, left over on a side at the barrier, or listed before the one entered on the other side (all of them when none is) |
 | Run status in the editor | A row of timers a ring, and the reason both wait at a barrier |
 | Meso, Node analysis, NEMA, UTDF | Refuse, as for one ring (§10.5 there) |
 
-The next schema version adds `rings` on the controller (absent is one) and the two phase keys. A file without them keeps its version and
-bytes; an older file with one is refused at its path. Two rings refuse a number outside 1–8 or used twice
-(`INVALID_SIGNAL_RING`).
+### 4.1 In the project file (B1.2, schema 92)
+
+- **`rings`** on a Signal Controller: 1 or 2; absent is one. **`dualEntry`** and **`simultaneousGapOut`** in a group's
+  `actuation`: booleans; absent is off and on, the HCM's defaults (Exhibit 19-12). §8's choice 2 is what the editor
+  proposes for a new plan (B1.3), not what a file without the key means.
+- Each is written only when it is not that default. Such a file is written at 92; every other file keeps its version and
+  bytes. An older file with one is refused at its path, even null (`EDIT_UNSUPPORTED_FIELD`).
+- One ring, or fixed time, keeps the settings it does not use, so changing over and back loses nothing.
+- An actuated controller of two rings refuses a number above 8 (`INVALID_SIGNAL_RING` at the group's `number`); any
+  controller refuses a count other than 1 or 2 (at `rings`). A number used twice is `DUPLICATE_SIGNAL_GROUP`, as before.
+- Whether each head shows the phase its movement should have is **not** checked: two heads whose movements cross, on
+  phases that may run together, are the author's error.
 
 ## 5. Acceptance rows
 
@@ -98,9 +107,9 @@ are in the core, the rest with their slice.
 | RNG9 | An unlocked call that leaves during the amber | The chosen side is entered; no hang |
 | RNG10 | Maximum recall on all eight phases | Equal at every tick to the fixed eight-phase program |
 | RNG11 | Random plans and presences, fixed seeds | Never two phases lit that one ring or the barrier keeps apart; no call waits longer than twice the sum of every phase's maximum and clearance |
-| RNG12 | Save, reopen, schema 91 file with each key, each fault | Equal document at the new version; refused at its path |
+| RNG12 | Save, reopen, a schema 91 file with each key, each fault, compile and run | Equal document at schema 92; refused at its path; ring and side from the number; two phases lit at once |
 | RNG13 | The controller dialog and the run status with eight phases | With the mockup |
-| RNG14 | Outputs of two rings | Equal to greens read from the heads' events |
+| RNG14 | Outputs of two rings: RNG8's second case, with and without clearance; a ring that enters nothing | Greens, shares and skips worked by hand (in with B1.2) |
 | RNG15 | The four-leg example as an eight-phase project | Runs; each phase served; no Problems |
 
 A throwaway prototype of §3 gave RNG2, RNG3, RNG5, RNG6 and RNG8 their times, and over 80 random plans of 400 s no conflict
@@ -116,9 +125,9 @@ coordination and force-off, volume-density, conditional reservice, more than two
 | Slice | Content | State |
 |---|---|---|
 | B1.1 | The engine: §3, RNG1–RNG11 | **Implemented** (D858, [evidence](../evidence/signal-actuation.md)) |
-| B1.2 | The project: the next schema version, compile, checks, RNG12 | Next |
-| B1.3 | The editor, mockup first: choosing two rings, the plan drawn as two rings with its barriers, the run status (it shows ring 1 only until then), RNG13 | |
-| B1.4 | Outputs (skips are not counted for two rings until then), the eight-phase example, RNG14–RNG15, then the M4 gate on the owner's timing sheet | |
+| B1.2 | The project: schema 92, compile, checks, RNG12: §4.1 | **Implemented** (D859, [evidence](../evidence/signal-actuation.md)) |
+| B1.3 | The editor, mockup first: choosing two rings, the plan drawn as two rings with its barriers, the run status (it shows ring 1 only until then), RNG13 | Next |
+| B1.4 | Outputs, the eight-phase example, RNG15, then the M4 gate on the owner's timing sheet | |
 
 ## 8. Owner choices
 

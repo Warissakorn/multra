@@ -1,4 +1,4 @@
-# Actuated signal control, slices A1 to A4 and B1.1 (D853–D858) — 2026-12-22
+# Actuated signal control, slices A1 to A4 and B1.2 (D853–D859) — 2026-12-22
 
 Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC. Slice A1 is measured against
 `432b613`; slice A2 is at the end.
@@ -99,3 +99,17 @@ Contract: [SIGNAL_RINGS](../reference/SIGNAL_RINGS.md). Measured against `fbe7c4
   (`macro-four-step` refuses on both). Eight whole checkpoints of that actuated project, over 400 s, are byte-identical.
 - `ctest` 411/411 (Linux, Debug, with the desktop). Windows is CI's.
 - **Not measured:** cost, and any behaviour against observed data. No project can use two rings yet.
+
+## Slice B1.2: two rings in the project file (D859) — 2026-12-23
+
+- **Rows.** RNG12 passes, and RNG14 (figures of two rings worked by hand), brought forward from B1.4: a file can now
+  reach the outputs, and they printed 0 skips for every phase of two rings. Both were written after the code;
+  eight mutations test them, each caught. ctest `schema-labels` compares the labelled cases at every schema.
+- **From a file.** `four-leg-signalised` made an eight-phase plan (lanes 1–2 of an approach its through phase, lane 3 its
+  right-turn phase; minimum 5 s, maximum 30 and 15 s, passage 2 s, all-red 2 s, an 11.5 m zone at each line) runs in
+  `multra-cli` at seed 42: 494 trips complete, no safety clamp, every phase served, every green a gap-out. Mean delay
+  20.7 s against 47.1 s fixed-time. One seed and invented timing: it shows that the path works, not a benefit. The same
+  file marked schema 91 is refused at `definition.signalControllers[0].rings`.
+- **Unchanged.** `multra-cli 42`, 13 shipped projects and the one-ring actuated project of slice B1.1 give the same bytes
+  as before two rings.
+- `ctest` 411/411 (Linux, Debug, with the desktop). Windows is CI's.

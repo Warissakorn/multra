@@ -295,7 +295,7 @@ catalogs and runs are unchanged.
 
 Three keys start at schema 91 ([SIGNAL_ACTUATION §10.1](SIGNAL_ACTUATION.md), `actuation_codec.cpp`): `network.detectors`,
 a Signal Controller's `actuated` and a signal group's `actuation`. Each is false below 91, even null, and
-`rejectActuationBefore91` refuses it at its path before the network is read, because schemas below 7 leave unknown
+`rejectActuationFields` refuses it at its path before the network is read, because schemas below 7 leave unknown
 network keys open.
 
 - A detector is a closed row: text `id`, optional nullable `name`, numeric `position` and `length`, and exactly one of
@@ -304,4 +304,7 @@ network keys open.
   array `detectorIds` are required; `recall` (`none`, `minimum`, `maximum`) and boolean `lockCalls` are optional.
 - Ranges, the time grid, lane and detector references stay with validation. `parseSignalControllers` still has no file
   version and accepts the new keys.
+- **Schema 92 (D859, [SIGNAL_RINGS §4.1](SIGNAL_RINGS.md)):** numeric `rings` on a Signal Controller, and booleans
+  `dualEntry` and `simultaneousGapOut` in `actuation`; all optional and false below 92, even null. The count is
+  validation's: 3 or 1.5 is schema-accepted and refused as `INVALID_SIGNAL_RING`.
 - `tests/detector_schema_cases.hpp` labels the cases; ctest `schema-labels` compares them with the emitted schema.

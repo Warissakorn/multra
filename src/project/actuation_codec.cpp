@@ -11,23 +11,36 @@ bool usesActuation(const ProjectDocument& d) {
     return d.definition && std::any_of(d.definition->signalControllers.begin(), d.definition->signalControllers.end(), [](const auto& c) {
         return c.actuated || std::any_of(c.groups.begin(), c.groups.end(), [](const auto& g) { return g.actuation.has_value(); }); });
 }
-void rejectActuationBefore91(const Json& file) {
-    const auto refuse = [](const std::string& path) { throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", path}}); };
+bool usesSignalRings(const ProjectDocument& d) {
+    return d.definition && std::any_of(d.definition->signalControllers.begin(), d.definition->signalControllers.end(), [](const auto& c) {
+        return c.rings != 1 || std::any_of(c.groups.begin(), c.groups.end(), [](const auto& g) {
+            return g.actuation && (g.actuation->dualEntry || !g.actuation->simultaneousGapOut); }); });
+}
+void rejectActuationFields(const Json& file, int version) {
+    if (version >= networkCodec::signalRingsVersion || !file.is_object()) return;
+    const bool actuation = version >= networkCodec::actuationVersion;
+    const auto refuse = [](const Json& owner, const char* key, const std::string& path) {
+        if (owner.is_object() && owner.contains(key)) throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", path + "." + key}});
+    };
     const auto rows = [](const Json& owner, const char* key) -> const Json* {
         return owner.is_object() && owner.contains(key) && owner.at(key).is_array() ? &owner.at(key) : nullptr;
     };
-    if (!file.is_object()) return;
-    if (file.contains("network") && file.at("network").is_object() && file.at("network").contains("detectors")) refuse("network.detectors");
+    if (!actuation && file.contains("network")) refuse(file.at("network"), "detectors", "network");
     if (!file.contains("definition")) return;
     const auto* controllers = rows(file.at("definition"), "signalControllers");
     if (!controllers) return;
     for (std::size_t i = 0; i < controllers->size(); ++i) {
         const auto& c = (*controllers)[i];
         const auto path = "definition.signalControllers[" + std::to_string(i) + "]";
-        if (c.is_object() && c.contains("actuated")) refuse(path + ".actuated");
+        if (!actuation) refuse(c, "actuated", path);
+        refuse(c, "rings", path);
         const auto* groups = rows(c, "groups");
-        if (groups) for (std::size_t j = 0; j < groups->size(); ++j)
-            if ((*groups)[j].is_object() && (*groups)[j].contains("actuation")) refuse(path + ".groups[" + std::to_string(j) + "].actuation");
+        if (groups) for (std::size_t j = 0; j < groups->size(); ++j) {
+            const auto& g = (*groups)[j]; const auto group = path + ".groups[" + std::to_string(j) + "]";
+            if (!actuation) refuse(g, "actuation", group);
+            else if (g.is_object() && g.contains("actuation"))
+                for (const char* key : {"dualEntry", "simultaneousGapOut"}) refuse(g.at("actuation"), key, group + ".actuation");
+        }
     }
 }
 void addDetectorsJson(const Network& n, Json& network) {
@@ -45,8 +58,11 @@ void addDetectorsJson(const Network& n, Json& network) {
 Json phaseActuationJson(const PhaseActuation& a) {
     const char* recall = "none";
     for (const auto& [name, value] : networkCodec::phaseRecalls) if (value == a.recall) recall = name;
-    return {{"minGreen", a.minGreen}, {"maxGreen", a.maxGreen}, {"passage", a.passage}, {"allRed", a.allRed},
-            {"recall", recall}, {"lockCalls", a.lockCalls}, {"detectorIds", a.detectorIds}};
+    Json row{{"minGreen", a.minGreen}, {"maxGreen", a.maxGreen}, {"passage", a.passage}, {"allRed", a.allRed},
+             {"recall", recall}, {"lockCalls", a.lockCalls}, {"detectorIds", a.detectorIds}};
+    if (a.dualEntry) row["dualEntry"] = true; // each only when it is not the default, so other files keep their bytes
+    if (!a.simultaneousGapOut) row["simultaneousGapOut"] = false;
+    return row;
 }
 namespace networkCodec {
 std::vector<NetworkDetector> readDetectors(const Json& network, int version) {
@@ -72,7 +88,7 @@ std::vector<NetworkDetector> readDetectors(const Json& network, int version) {
     return result;
 }
 PhaseActuation readPhaseActuation(const Json& row, const std::string& path) {
-    knownFields(row, Object::phaseActuation, path, actuationVersion);
+    knownFields(row, Object::phaseActuation, path, signalRingsVersion);
     const auto field = [&](const char* key) -> const Json& { return value(row, Object::phaseActuation, key); };
     PhaseActuation a{field("minGreen").get<double>(), field("maxGreen").get<double>(), field("passage").get<double>(),
                      field("allRed").get<double>()};
@@ -83,6 +99,8 @@ PhaseActuation readPhaseActuation(const Json& row, const std::string& path) {
         a.recall = it->second;
     }
     if (row.contains("lockCalls")) a.lockCalls = field("lockCalls").get<bool>();
+    if (row.contains("dualEntry")) a.dualEntry = field("dualEntry").get<bool>();
+    if (row.contains("simultaneousGapOut")) a.simultaneousGapOut = field("simultaneousGapOut").get<bool>();
     for (const auto& id : field("detectorIds")) {
         if (!id.is_string()) throw std::invalid_argument("Expected text: detectorIds");
         a.detectorIds.push_back(id.get<std::string>());

@@ -134,6 +134,7 @@ inline std::vector<double> decisionBreakpoints(const std::vector<const RoutingDe
 struct PhaseActuation {
     double minGreen{}, maxGreen{}, passage{}, allRed{}; PhaseRecall recall{PhaseRecall::none};
     bool lockCalls{true}; std::vector<std::string> detectorIds;
+    bool dualEntry{}, simultaneousGapOut{true}; // of two rings only (SIGNAL_RINGS §2, D859, schema 92)
     bool operator==(const PhaseActuation&) const = default;
 };
 struct SignalGroup {
@@ -144,8 +145,9 @@ struct SignalGroup {
 struct SignalController {
     std::string id, name; double cycle{90}, offset{}; std::vector<SignalGroup> groups;
     bool generated{}; // S4.5c (D325), schema 54: F4 drew it; cleared by the first edit of it
-    // M4.1: the groups are the phases of one ring, in order; the fixed plan is kept but not used.
+    // M4.1: the groups are the phases, in order; the fixed plan is kept but not used.
     bool actuated{};
+    int rings{1}; // 2: a phase's number, 1-8, gives its ring and its side of the barrier (SIGNAL_RINGS §2)
     bool operator==(const SignalController&) const = default;
 };
 // M3.3.2a (D126, DRIVING_BEHAVIOUR.md §1). Authoring only: nothing here reaches the engine until
