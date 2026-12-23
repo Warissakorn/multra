@@ -4,6 +4,7 @@
 #include <compare>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace multra {
@@ -35,6 +36,10 @@ struct PhaseSeed { double maxGreen{}; std::optional<double> allRed; };
 PhaseSeed phaseSeed(const SignalController&, std::size_t group);
 // Whether two groups are green at once in the fixed plan: one ring would serve them one after the other.
 bool plansOverlap(const SignalController&);
+// SIGNAL_RINGS §4.2: the pairs of phases (ring 1's number first) that two rings may show green together though traffic
+// behind their `heads` crosses, or merges into one lane. A turn that waits for a gap is a wanted one, so it is told,
+// never refused. Empty for one ring and for fixed time.
+std::vector<std::pair<int, int>> crossingPhases(const Network&, const SignalController&, const std::vector<NetworkSignalHead>& heads);
 struct PhaseRef { std::string controllerId; int groupNumber{}; auto operator<=>(const PhaseRef&) const = default; };
 // The phases the signal heads of a detector's lane show: on that lane or path, else on the Connector
 // paths that leave the lane. In controller and group order; empty when no head stands there.

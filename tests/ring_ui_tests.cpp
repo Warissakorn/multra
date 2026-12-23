@@ -1,0 +1,189 @@
+// M4.1 slice B1.3 (docs/reference/SIGNAL_RINGS.md §4.2, D860): two rings in the editor, row RNG13. The controller dialog
+// over the fake context, the drawn plan's waits, then a run and Problems in the real window.
+#include "panel_test_support.hpp"
+#include "ui_test_storage.hpp"
+#include "../src/commands/demand_commands.hpp"
+#include "../src/commands/detector_commands.hpp"
+#include "../src/core/signal_actuation.hpp"
+#include "../src/model/demand/signal_control.hpp"
+#include "../src/shell/controllers_panel.hpp"
+#include "../src/shell/editor_window.hpp"
+#include "../src/shell/ring_views.hpp"
+#include <QCheckBox>
+#include <QComboBox>
+#include <QDialogButtonBox>
+#include <QDoubleSpinBox>
+#include <QGraphicsItem>
+#include <QLabel>
+#include <QLineEdit>
+#include <QListWidget>
+#include <QTemporaryDir>
+#include <QTest>
+#include <algorithm>
+#include <cmath>
+using namespace multra;
+using namespace multra::test;
+namespace {
+enum Column { number, place, name, minimum, maximum, passage, amber, allRed, recall, lock, dual, together, detectors };
+template <class T> T* field(QWidget* in, const QString& name) { auto* out = in->findChild<T*>(name); require(out, qPrintable(name)); return out; }
+void settle(int ms = 20) { QApplication::processEvents(); QTest::qWait(ms); }
+SignalController& control(ProjectDocument& d) { return d.definition->signalControllers[0]; }
+// The shipped four-leg example as an eight-phase plan: the rightmost lane of an approach is its turn, the others its
+// through phase. West is 1 and 6, East 5 and 2, South 3 and 8, North 7 and 4. A zone before each line.
+ProjectDocument eight(const std::filesystem::path& data) {
+    auto d = fixture(data); auto& c = control(d);
+    const std::map<int, std::pair<int, int>> phases{{1, {6, 1}}, {2, {2, 5}}, {3, {8, 3}}, {4, {4, 7}}}; // a fixed group's through and turn
+    std::map<int, std::vector<std::string>> zones;
+    for (auto& h : d.network.signalHeads) {
+        const auto& lanes = std::find_if(d.network.links.begin(), d.network.links.end(), [&](const auto& l) { return l.id == h.lane.linkId; })->lanes;
+        h.groupNumber = lanes.back().id == h.lane.laneId ? phases.at(h.groupNumber).second : phases.at(h.groupNumber).first;
+        zones[h.groupNumber].push_back(putDetector(d, {"", "", h.lane, h.connectorId, h.position - 12, 11.5}));
+    }
+    c.groups.clear(); c.actuated = true; c.rings = 2;
+    for (int n = 1; n <= 8; ++n) {
+        PhaseActuation a{5, n % 2 ? 15. : 30., 2, 2, PhaseRecall::none, true, zones[n]}; a.dualEntry = n % 2 == 0;
+        c.groups.push_back({n, "P" + std::to_string(n), 0, 10, 3, a});
+    }
+    return parseDocument(documentJson(d));
+}
+struct Form {
+    QDialog* d; QTableWidget* table; QLabel* status;
+    explicit Form(QDialog* dialog) : d(dialog), table(field<QTableWidget>(dialog, "editorActuatedPhases")), status(field<QLabel>(dialog, "editorControllerStatus")) {}
+    QComboBox* list(int row) const { auto* out = qobject_cast<QComboBox*>(table->cellWidget(row, number)); require(out, "A phase number is not a list"); return out; }
+    void renumber(int row, int to) { list(row)->setCurrentIndex(list(row)->findData(to)); settle(); }
+    QCheckBox* box(int row, int column) const { return table->cellWidget(row, column)->findChild<QCheckBox*>(); }
+    QDoubleSpinBox* seconds(int row, int column) const { return qobject_cast<QDoubleSpinBox*>(table->cellWidget(row, column)); }
+    QString phases() const { // number:name of every row, in table order
+        QStringList out; for (int r = 0; r < table->rowCount(); ++r) out << list(r)->currentText() + ":" + qobject_cast<QLineEdit*>(table->cellWidget(r, name))->text();
+        return out.join(" ");
+    }
+    void rings(int count) { field<QComboBox>(d, "editorControllerRings")->setCurrentIndex(count - 1); settle(); }
+    QPushButton* ok() const { return d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok); }
+};
+// Heads by the name of the phase they show: what must not change when phases are renumbered.
+std::map<std::string, std::string> shown(ProjectDocument d) {
+    std::map<std::string, std::string> out;
+    for (const auto& h : d.network.signalHeads) for (const auto& g : control(d).groups) if (g.number == h.groupNumber) out[h.id] = g.name;
+    return out;
+}
+void fromOneRing(const std::filesystem::path& data) {
+    auto d = fixture(data); auto& c = control(d); c.actuated = true;
+    for (auto& g : c.groups) { g.name = std::string(1, "WESN"[g.number - 1]); g.actuation = PhaseActuation{5, 20, 2, 2, PhaseRecall::minimum, true, {}}; }
+    const auto before = shown(d); FakeObjectTabContext fake(d, data); bool ran = false;
+    ControllersPanel panel(nullptr, fake.context()); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh();
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        Form f(dialog); auto* up = field<QPushButton>(dialog, "editorActuatedPhaseUp"); auto* add = field<QPushButton>(dialog, "editorAddActuatedPhase");
+        for (int column : {place, dual, together}) require(f.table->isColumnHidden(column), "One ring shows the settings of two");
+        require(up->isVisible() && !field<QWidget>(dialog, "editorRingPlan")->isVisible() && f.status->text() == "editorActuatedOk", "One ring changed");
+        f.rings(2);
+        require(f.phases() == "1:W 2:E 3:S 4:N" && !up->isVisible() && field<QWidget>(dialog, "editorRingPlan")->isVisible(), "Two rings lost the phases or kept one ring's form");
+        for (int r = 0; r < 4; ++r) require(f.box(r, dual)->isChecked() == (r % 2 == 1) && f.box(r, together)->isChecked(), "Dual entry is not proposed on 2 and 4 alone");
+        require(f.table->item(1, place)->text() == QString::fromUtf8("1 · A") && f.table->item(2, place)->text() == QString::fromUtf8("1 · B"), "The number does not place the phase");
+        require(f.ok()->isEnabled() && f.status->text() == "editorRingEmpty" && f.status->property("status") == "warning", "An empty ring is not told, or refused");
+        // East joins ring 2 on side A: green with West, whose turn crosses it.
+        f.renumber(1, 6);
+        require(f.phases() == "1:W 3:S 4:N 6:E" && f.table->item(3, place)->text() == QString::fromUtf8("2 · A"), "A new number did not move the phase to its place");
+        require(f.status->text() == "editorPhasesCross" && f.ok()->isEnabled(), "Crossing traffic of two phases is not told");
+        // Across the barrier it is never green with West; with South and North's ring, it may meet both.
+        f.renumber(0, 6); require(f.phases() == "1:E 3:S 4:N 6:W", "A number in use did not swap the two");
+        f.renumber(0, 4); require(f.phases() == "1:N 3:S 4:E 6:W", "The second swap is wrong");
+        // A tick taken off stays off over one ring and back; the first free number is given, in its place.
+        f.box(2, dual)->setChecked(false); f.box(3, dual)->setChecked(true); f.rings(1); f.rings(2);
+        require(!f.box(2, dual)->isChecked() && f.box(3, dual)->isChecked(), "One ring and back changed dual entry");
+        add->click(); settle();
+        require(f.phases().startsWith("1:N 2:") && f.table->rowCount() == 5 && f.box(1, dual)->isChecked() && !f.ok()->isEnabled(), "The added phase is not the first free number with blank times");
+        for (int column : {minimum, maximum, passage, allRed}) f.seconds(1, column)->setValue(5);
+        qobject_cast<QComboBox*>(f.table->cellWidget(1, recall))->setCurrentIndex(1);
+        // Over the fixed plan and back, the heads still follow.
+        auto* mode = field<QComboBox>(dialog, "editorControllerMode"); mode->setCurrentIndex(0); mode->setCurrentIndex(1); settle();
+        require(f.phases().startsWith("1:N 2:") && f.ok()->isEnabled(), "The fixed plan's form lost the phases"); f.ok()->click();
+    }, ran);
+    panel.edit(c.id); auto saved = fake.history.document();
+    require(ran && control(saved).rings == 2 && control(saved).groups.size() == 5 && control(saved).groups[2].number == 3, "Two rings were not saved in number order");
+    require(shown(saved) == before, "A signal head does not show the phase it showed");
+    require(crossingPhases(saved.network, control(saved), saved.network.signalHeads) == std::vector<std::pair<int, int>>{{1, 6}}, "The model and the drawing disagree");
+    fake.history.undo(); require(fake.history.document() == d, "One Undo does not take back the phases and the heads");
+}
+void eightPhases(const std::filesystem::path& data) {
+    auto d = eight(data); std::swap(control(d).groups[0], control(d).groups[1]); // ring 1 serves 2 before 1: a lagging turn
+    FakeObjectTabContext fake(d, data); bool ran = false;
+    ControllersPanel panel(nullptr, fake.context()); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh();
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        Form f(dialog);
+        require(f.status->text() == "editorActuatedOk", "A sound eight-phase plan is told to cross");
+        require(!field<QPushButton>(dialog, "editorAddActuatedPhase")->isEnabled(), "A ninth phase is offered");
+        require(f.phases().startsWith("2:P2 1:P1 3:P3"), "The dialog reordered the file");
+        f.table->selectRow(1); settle(); require(field<QLabel>(dialog, "editorRingPartners")->text() == "editorRingPartners", "The partners are not told");
+        f.ok()->click();
+    }, ran);
+    panel.edit(control(d).id); require(ran && fake.history.document().definition->signalControllers == d.definition->signalControllers, "Opening and confirming changed the plan");
+    ran = false;
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        Form f(dialog); f.renumber(0, 6); require(f.phases() == "6:P2 1:P1 3:P3 4:P4 5:P5 2:P6 7:P7 8:P8", "A lagging order was lost to a renumbering"); f.ok()->click();
+    }, ran);
+    panel.edit(control(d).id); require(ran && shown(fake.history.document()) == shown(d), "The heads did not follow a swap");
+}
+void plan() { // worked by hand: ring 1 is 15+5+30 = 50 s to its last green's end, ring 2 20+5+30 = 55 s; side B 30 s and none
+    RingPlanView view(nullptr, {});
+    view.setPhases({{1, "", 5, 15, 3, 2}, {2, "", 5, 30, 3, 2}, {5, "", 5, 20, 3, 2}, {6, "", 5, 30, 4, 1}, {4, "", 5, 30, 3, 2}}, 2);
+    const auto waits = view.waits();
+    require(waits[0][0] && std::abs(*waits[0][0] - 5) < 1e-9 && waits[1][0] && std::abs(*waits[1][0]) < 1e-9, "The shorter ring does not wait for the other");
+    require(waits[0][1] && std::abs(*waits[0][1]) < 1e-9 && !waits[1][1], "A side without a phase has a wait");
+    view.resize(view.sizeHint()); require(!view.grab().isNull(), "The plan does not draw");
+}
+void running(const std::filesystem::path& data) {
+    const auto d = eight(data); QTemporaryDir dir; const auto path = dir.filePath("eight.traffic.json");
+    { std::ofstream out(path.toStdString()); out << documentJson(d).dump(); }
+    EditorWindow w(data, "en"); w.resize(1440, 900); w.show(); w.openFile(path); settle();
+    auto* step = field<QAction>(&w, "editorStep"); auto* why1 = field<QLabel>(&w, "editorSignalStatusRing1Why"); auto* why2 = field<QLabel>(&w, "editorSignalStatusRing2Why");
+    auto* head1 = field<QLabel>(&w, "editorSignalStatusRing1Phase"); auto* head2 = field<QLabel>(&w, "editorSignalStatusRing2Phase"); auto* cross = field<QLabel>(&w, "editorSignalStatusCross");
+    RingPhaseGrid* grid = nullptr; for (auto* x : w.findChildren<QWidget*>("editorSignalStatusGrid")) grid = dynamic_cast<RingPhaseGrid*>(x);
+    w.canvas()->resetTransform(); w.canvas()->scale(6, -6); w.canvas()->centerOn(0, 0); // near enough that the four approaches are apart
+    step->trigger();
+    require(grid && grid->isVisible() && !field<QTableWidget>(&w, "editorSignalStatusPhases")->isVisible() && grid->cells().size() == 8, "Two rings are not shown as two rows of cells");
+    bool held = false, pair = false, entered = false, stacked = false; std::string promised;
+    for (int i = 0; i < 2500 && !(held && pair && entered); ++i) {
+        step->trigger(); const auto& s = w.runState(); const auto& a = s.actuated[0]; const auto& c = s.scenario->actuatedControllers[0];
+        for (std::size_t p = 0; p < 8; ++p) require(grid->cells()[p].color == phaseColor(a, p) && grid->cells()[p].number == static_cast<int>(p) + 1, "A cell is not the run's colour");
+        const auto& r1 = a.rings[0]; const auto& r2 = a.rings[1];
+        if (r1.interval == PhaseInterval::green && r2.interval == PhaseInterval::green) {
+            pair = pair || (head1->text().startsWith(QString::fromUtf8("Ring 1 · %1 P").arg(r1.phase + 1)) && head2->text().startsWith(QString::fromUtf8("Ring 2 · %1 P").arg(r2.phase + 1)));
+            const auto done = [&](const RingState& r) { const auto& p = c.phases[r.phase]; const auto t = [&](double x) { return static_cast<std::uint64_t>(std::llround(x / .1)); };
+                return r.conflictSince && s.tick - r.since >= t(p.minGreen) && (s.tick - r.lastPresence >= t(p.passage) || s.tick - *r.conflictSince >= t(p.maxGreen)); };
+            const bool leaving = [&] { for (std::size_t r : {0, 1}) { const auto n = nextCalled(c, a, r); if (n != noPhase && c.phases[n].side == a.side) return false; } return true; }();
+            if (leaving && done(r1) != done(r2)) { // one is done and stays green for the other
+                const auto& waits = done(r1) ? *why1 : *why2; const auto& other = done(r1) ? r2 : r1;
+                require(waits.text() == "Ready to end. Waits for phase " + QString("%1 P%1").arg(other.phase + 1) + " at the barrier.", "The ring that is done does not say what it waits for");
+                require((done(r1) ? why2 : why1)->text().startsWith("Ends in "), "The other ring does not say when it ends"); held = true;
+            }
+            if (leaving) require(cross->text().startsWith("Both rings cross the barrier together."), "The crossing is not told");
+        }
+        if (a.crossing) for (std::size_t r : {0, 1}) if (a.rings[r].next != noPhase) { entered = true; require(grid->cells()[a.rings[r].next].next, "The phase after the barrier is not marked"); }
+        if (!stacked) { // two phases of an approach never cover each other
+            std::vector<QRectF> tags; for (auto* item : w.canvas()->scene()->items()) if (item->data(0).toString() == "run-phase")
+                tags.push_back(item->deviceTransform(w.canvas()->viewportTransform()).mapRect(item->boundingRect()));
+            require(tags.size() == 8, "Not every phase is named on the canvas");
+            for (std::size_t k = 0; k < tags.size(); k += 1) for (std::size_t m = k + 1; m < tags.size(); ++m) {
+                const auto over = tags[k].intersected(tags[m]); require(over.width() < 3 || over.height() < 3, "Two phase names cover each other"); }
+            stacked = true;
+        }
+    }
+    require(pair && held && entered, "The run never showed a pair, a wait at the barrier or a crossing"); // forcing
+    // Problems: none for the sound plan; swapping the through phases of East and North makes them meet.
+    const auto told = [&] { field<QAction>(&w, "editorRecheck")->trigger(); settle(); int n = 0; auto* t = field<QTableWidget>(&w, "editorProblemTable");
+        for (int r = 0; r < t->rowCount(); ++r) for (int k = 0; k < t->columnCount(); ++k) if (t->item(r, k) && t->item(r, k)->text().contains("two-ring signal")) ++n;
+        return n; };
+    require(told() == 0, "Problems names a crossing in a sound plan");
+    auto wrong = d; for (auto& h : wrong.network.signalHeads) if (h.groupNumber == 2 || h.groupNumber == 4) h.groupNumber = 6 - h.groupNumber;
+    { std::ofstream out(path.toStdString()); out << documentJson(wrong).dump(); }
+    w.openFile(path); settle(); require(told() >= 1, "Problems does not name phases whose traffic meets");
+}
+}
+int main(int argc, char** argv) {
+    QApplication app(argc, argv); useTestStorage();
+    try {
+        require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
+        plan(); fromOneRing(data); eightPhases(data); running(data);
+        std::cout << "ring ui tests passed\n"; return 0;
+    } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
+}

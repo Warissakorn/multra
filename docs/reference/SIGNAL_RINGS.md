@@ -1,7 +1,7 @@
-# Two rings with a barrier (M4.1 slice B1, D857–D859)
+# Two rings with a barrier (M4.1 slice B1, D857–D860)
 
-Written 2026-12-23. **The engine (B1.1, D858) and the project file (B1.2, D859) are implemented; the editor
-cannot make two rings yet (§7).** It extends
+Written 2026-12-23. **The engine (B1.1, D858), the project file (B1.2, D859) and the editor (B1.3, D860) are
+implemented; the M4 gate waits for a real timing sheet (§8).** It extends
 [SIGNAL_ACTUATION](SIGNAL_ACTUATION.md) from one phase at a time to two rings timing side by side, for the M4 gate's
 eight-phase, two-ring, two-barrier plan. Everything there holds unless §3 changes it. Rule 4 applies: no result is
 validated.
@@ -73,7 +73,7 @@ One ring is the same rules with one side: today's results must come out byte-ide
 | Heads, amber, red running, conflict areas | Unchanged: they read a head's colour |
 | Checkpoint | `side`, `crossing` and one state a ring in `rings`. One-ring checkpoints keep their bytes |
 | Outputs (SIGNAL_ACTUATION §12) | The same figures; two phases can be green at once, so shares add up to more than 100 %. A phase counts as skipped each time its ring passes it: listed between two it serves on a side, left over on a side at the barrier, or listed before the one entered on the other side (all of them when none is) |
-| Run status in the editor | A row of timers a ring, and the reason both wait at a barrier |
+| Run status in the editor | §4.2 |
 | Meso, Node analysis, NEMA, UTDF | Refuse, as for one ring (§10.5 there) |
 
 ### 4.1 In the project file (B1.2, schema 92)
@@ -86,8 +86,31 @@ One ring is the same rules with one side: today's results must come out byte-ide
 - One ring, or fixed time, keeps the settings it does not use, so changing over and back loses nothing.
 - An actuated controller of two rings refuses a number above 8 (`INVALID_SIGNAL_RING` at the group's `number`); any
   controller refuses a count other than 1 or 2 (at `rings`). A number used twice is `DUPLICATE_SIGNAL_GROUP`, as before.
-- Whether each head shows the phase its movement should have is **not** checked: two heads whose movements cross, on
-  phases that may run together, are the author's error.
+- Two heads whose movements cross, on phases that may run together, are **not refused**: the editor names them (§4.2).
+
+### 4.2 The editor (B1.3)
+
+The owner accepted the mockup and its two recommendations ("ตามแนะนำ เขียน B1.3"): numbers are edited in the table, a
+number in use swaps, and crossing traffic is told, not refused.
+
+**The controller dialog** offers *Rings* when the controller is actuated. With two:
+- rows stand in number order, so *Move up* and *Move down* are gone. A file that lists a ring the other way (2 before 1, a
+  lagging turn) keeps its order. To serve a turn last otherwise, give it the higher number of its pair;
+- changing a number to one in use swaps the two phases. **Signal heads and detectors follow their phase**, in the same
+  Undo step. This holds for one ring too, where a changed number was refused before if a head showed it;
+- *Add phase* gives the first free number. Going from one ring to two proposes dual entry on 2, 4, 6 and 8 (§8, choice 2),
+  unless the plan already has it on some phase;
+- the plan is drawn as two rings with every phase at its maximum green. The ring that would end first waits in green, as §3
+  has it. Under it: which phases the chosen one may be green with.
+
+**Told, and allowed:** a ring without a phase; and each pair of phases that may be green together though traffic behind
+their heads crosses or merges into one lane (`crossingPhases`). A turn that waits for a gap is a wanted one, so it cannot be
+an error. The check looks at the head's lane and the Connectors that leave it, **not at a lane beyond them**, and
+not at whether a priority is set. *Check runnability* lists the same pairs (`SIGNAL_PHASES_CROSS`).
+
+**During a run** each ring has its phase, timers and reason; a line says what both enter across the barrier, and which
+phase enters by dual entry alone. The phases are two rows of cells with the barrier between. On the canvas, phases that
+share a stop line stand in a stack beside it.
 
 ## 5. Acceptance rows
 
@@ -108,7 +131,7 @@ are in the core, the rest with their slice.
 | RNG10 | Maximum recall on all eight phases | Equal at every tick to the fixed eight-phase program |
 | RNG11 | Random plans and presences, fixed seeds | Never two phases lit that one ring or the barrier keeps apart; no call waits longer than twice the sum of every phase's maximum and clearance |
 | RNG12 | Save, reopen, a schema 91 file with each key, each fault, compile and run | Equal document at schema 92; refused at its path; ring and side from the number; two phases lit at once |
-| RNG13 | The controller dialog and the run status with eight phases | With the mockup |
+| RNG13 | The controller dialog, the drawn plan, the run status and Problems, on the four-leg example with eight phases; crossing and merging pairs | §4.2: seeds, swap, heads follow, one Undo step; cells equal the run's colours at every tick; a held green names what it waits for; a sound plan has no crossing |
 | RNG14 | Outputs of two rings: RNG8's second case, with and without clearance; a ring that enters nothing | Greens, shares and skips worked by hand (in with B1.2) |
 | RNG15 | The four-leg example as an eight-phase project | Runs; each phase served; no Problems |
 
@@ -126,8 +149,8 @@ coordination and force-off, volume-density, conditional reservice, more than two
 |---|---|---|
 | B1.1 | The engine: §3, RNG1–RNG11 | **Implemented** (D858, [evidence](../evidence/signal-actuation.md)) |
 | B1.2 | The project: schema 92, compile, checks, RNG12: §4.1 | **Implemented** (D859, [evidence](../evidence/signal-actuation.md)) |
-| B1.3 | The editor, mockup first: choosing two rings, the plan drawn as two rings with its barriers, the run status (it shows ring 1 only until then), RNG13 | Next |
-| B1.4 | Outputs, the eight-phase example, RNG15, then the M4 gate on the owner's timing sheet | |
+| B1.3 | The editor, mockup first: §4.2, RNG13 | **Implemented** (D860, [evidence](../evidence/signal-actuation.md)) |
+| B1.4 | The eight-phase example, RNG15, then the M4 gate on the owner's timing sheet | Next |
 
 ## 8. Owner choices
 

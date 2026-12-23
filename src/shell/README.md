@@ -73,6 +73,7 @@ The other headers:
 | `detectors_panel.*` | `DetectorsPanel`: the Detectors object tab and its dialog, with the phases to tick (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `actuated_form.*` | `ActuatedForm`: the actuated half of the controller dialog (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `phase_range_view.*` | `PhaseRangeView`: each phase's possible green, drawn to time (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
+| `ring_views.*` | `RingPlanView`, a two-ring plan drawn to time with its barrier; `RingPhaseGrid`, its phases during a run (D860) | [SIGNAL_RINGS §4.2](../../docs/reference/SIGNAL_RINGS.md) |
 | `signal_status_panel.*` | `SignalStatusPanel`: phase, timers, calls and occupancy above Properties during a run (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `lane_slots.*` | The lane or Connector-path list the head and detector dialogs share (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `network_tables.*` | `NetworkTables`: the Links, Connectors and Signal heads tables and the canvas selection sync they share (D701) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |

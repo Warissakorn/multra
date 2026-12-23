@@ -1,5 +1,6 @@
 // M4.1 slice B1.2 (docs/reference/SIGNAL_RINGS.md §5, D859): two rings in a project file, row RNG12.
 #include "test.hpp"
+#include "../src/commands/connector_commands.hpp"
 #include "../src/commands/demand_commands.hpp"
 #include "../src/commands/detector_commands.hpp"
 #include "../src/commands/network_commands.hpp"
@@ -107,4 +108,25 @@ TEST(signalrings, rng12_a_saved_project_runs_two_phases_at_once) { // RNG12
         if (lit.size() == 2) CHECK((lit[0] - 1) / 4 != (lit[1] - 1) / 4 && (lit[0] - 1) % 4 / 2 == (lit[1] - 1) % 4 / 2);
     }
     CHECK(both && served.size() == 8);
+}
+TEST(signalrings, rng13_phases_whose_traffic_meets_are_named) { // RNG13
+    ProjectDocument d; d.definition = AuthoringDefinition{};
+    const auto main = addLink(d, {{0, 0}, {200, 0}}, 1, 3.5), side = addLink(d, {{100, -100}, {100, 100}}, 1, 3.5);
+    SignalController c; c.actuated = true; c.rings = 2; for (const int n : {1, 2, 4, 6}) c.groups.push_back({n, "", 0, 0, 3, PhaseActuation{5, 20, 2, 1}});
+    const auto id = putSignalController(d, c);
+    putSignalHead(d, {"", {main, editableLink(d, main).lanes[0].id}, 90, "", "", "", id, 2});
+    putSignalHead(d, {"", {side, editableLink(d, side).lanes[0].id}, 90, "", "", "", id, 6});
+    const auto named = [&](int first, int second, double at = 90, int rings = 2) {
+        auto heads = d.network.signalHeads; heads[0].groupNumber = first; heads[1].groupNumber = second; heads[1].position = at;
+        auto now = controller(d); now.rings = rings; return crossingPhases(d.network, now, heads);
+    };
+    using Pairs = std::vector<std::pair<int, int>>;
+    CHECK(named(2, 6) == (Pairs{{2, 6}}) && named(6, 1) == (Pairs{{1, 6}}));
+    CHECK(named(1, 2).empty() && named(4, 6).empty()); // one ring; across the barrier
+    CHECK(named(2, 6, 150).empty() && named(2, 6, 90, 1).empty()); // the crossing is behind the head; one ring only
+    // Apart, but into one lane: a merge is told as well.
+    const auto a = addLink(d, {{0, 200}, {100, 200}}, 1, 3.5), b = addLink(d, {{0, 230}, {100, 230}}, 1, 3.5), out = addLink(d, {{140, 215}, {300, 215}}, 1, 3.5);
+    for (const auto& from : {a, b}) addConnector(d, {from, editableLink(d, from).lanes[0].id}, {out, editableLink(d, out).lanes[0].id});
+    d.network.signalHeads[0].lane = {a, editableLink(d, a).lanes[0].id}; d.network.signalHeads[1].lane = {b, editableLink(d, b).lanes[0].id};
+    CHECK(named(2, 6) == (Pairs{{2, 6}}));
 }

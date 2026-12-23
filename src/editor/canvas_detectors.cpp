@@ -30,14 +30,15 @@ double stationAt(const HeadSlot& slot,Point p) {
 // Fixed-size words beside a road, clear of it: `outward` points from the road to them, in the scene.
 class PhaseTagItem : public QGraphicsItem {
 public:
-    PhaseTagItem(QString text,bool green,QPointF outward) : text_(std::move(text)),green_(green) {
+    PhaseTagItem(QString text,bool green,QPointF outward,int stack,bool up) : text_(std::move(text)),green_(green) {
         setFlag(ItemIgnoresTransformations);
         const QFontMetricsF metrics(editorDesign::numericFont());
         const QSizeF size(metrics.horizontalAdvance(text_)+2*editorDesign::space2,metrics.height()+editorDesign::space1);
         const double length=std::hypot(outward.x(),outward.y());
         const QPointF way=length>0?QPointF(outward.x()/length,-outward.y()/length):QPointF(0,-1); // the scene's y is up
         const double reach=std::abs(way.x())*size.width()/2+std::abs(way.y())*size.height()/2+editorDesign::space4;
-        box_=QRectF(way*reach-QPointF(size.width()/2,size.height()/2),size);
+        const double down=std::abs(way.y())>.3?(way.y()>0?1:-1):up?-1:1; // away from the junction, so nothing covers the road
+        box_=QRectF(way*reach-QPointF(size.width()/2,size.height()/2)+QPointF(0,down*stack*(size.height()+editorDesign::space1)),size);
     }
     QRectF boundingRect() const override { return box_.adjusted(-1,-1,1,1); }
     void paint(QPainter* p,const QStyleOptionGraphicsItem*,QWidget*) override {
@@ -165,13 +166,28 @@ void EditorCanvas::drawRunDetectors() {
     if(!count)return;
     centre/=count;
     // Beside the phase's stop line, at its end farthest from the middle of the junction: the kerb side.
+    // Phases that share an approach (two rings: its turn and its through lanes) share the place and stand in a stack.
+    struct Placed { double best{-1}; Point at{},other{}; int level{}; };
+    std::vector<Placed> places;
     for(const auto& tag:runPhaseTags_) {
-        double best=-1;Point at{},other{};int level=0;
+        auto& [best,at,other,level]=places.emplace_back();
         for(const auto& id:tag.headIds)if(const auto bar=runHeadBars_.find(id);bar!=runHeadBars_.end())
             for(const auto& [a,b]:{std::pair{bar->second.first,bar->second.second},std::pair{bar->second.second,bar->second.first}})
                 if(const double d=std::hypot(a.x-centre.x(),a.y-centre.y());d>best){best=d;at=a;other=b;level=bar->second.level;}
-        if(best<0 || !levelVisible(level))continue;
-        auto* item=new PhaseTagItem(tag.text,tag.green,QPointF(at.x-other.x,at.y-other.y));
+    }
+    const auto together=[](const Placed& a,const Placed& b) { // one stop line: b's end is on a's line, and near
+        const double x=a.at.x-a.other.x,y=a.at.y-a.other.y,length=std::hypot(x,y),dx=b.at.x-a.at.x,dy=b.at.y-a.at.y;
+        return b.best>=0 && a.best>=0 && a.level==b.level && length>0 && std::abs(dx*y-dy*x)/length<2 && std::hypot(dx,dy)<25;
+    };
+    for(std::size_t i=0;i<places.size();++i) {
+        const auto& tag=runPhaseTags_[i];auto shown=places[i];int stack=0;
+        if(shown.best<0 || !levelVisible(shown.level))continue;
+        for(std::size_t j=0;j<places.size();++j)if(j!=i && together(places[i],places[j])) {
+            if(places[j].best>shown.best)shown=places[j];
+            stack+=j<i;
+        }
+        const auto& [best,at,other,level]=shown;
+        auto* item=new PhaseTagItem(tag.text,tag.green,QPointF(at.x-other.x,at.y-other.y),stack,at.y>centre.y());
         scene_.addItem(item);item->setPos(at.x,at.y);item->setZValue(200007);
         item->setData(0,QStringLiteral("run-phase"));item->setData(1,tag.text);runItems_.push_back(item);
     }

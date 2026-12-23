@@ -1,4 +1,4 @@
-# Actuated signal control, slices A1 to A4 and B1.2 (D853–D859) — 2026-12-22
+# Actuated signal control, slices A1 to A4 and B1.3 (D853–D860) — 2026-12-22
 
 Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC. Slice A1 is measured against
 `432b613`; slice A2 is at the end.
@@ -113,3 +113,17 @@ Contract: [SIGNAL_RINGS](../reference/SIGNAL_RINGS.md). Measured against `fbe7c4
 - **Unchanged.** `multra-cli 42`, 13 shipped projects and the one-ring actuated project of slice B1.1 give the same bytes
   as before two rings.
 - `ctest` 411/411 (Linux, Debug, with the desktop). Windows is CI's.
+
+## Slice B1.3: two rings in the editor (D860) — 2026-12-23
+
+- **Rows.** RNG13: ctest `ring-ui` (the controller dialog over the fake context, the drawn plan's waits worked by hand,
+  then a run and Problems in the real window) and `signalrings` (crossing, merging, behind the head, across the barrier).
+  ACT36's column numbers moved by the new columns; its checks are unchanged.
+- **On the four-leg example with eight phases** (slice B1.2's file, invented timing): no pair is told to cross. Swapping
+  East's and West's through phases tells 1 + 6 and 2 + 5, each turn against the through it opposes.
+- **Drawn and read** offscreen in both languages: the dialog at 720 and 1180 px, one ring turned into two, and the run at
+  1440 px. Three faults seen there and mended: phase names of one approach covered each other on the canvas (now a
+  stack, asserted), headers of thirteen columns crushed the phase's name, and a cell cut its detector count.
+- Tests were written after the code; ten mutations test them, each caught.
+- `ctest` 412/412 (Linux, Debug, with the desktop). The simulation is untouched: no file under `src/core` or `src/project`
+  changed. Windows, with its fonts and screen scaling, is CI's and the owner's.

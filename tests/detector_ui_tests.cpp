@@ -120,24 +120,24 @@ void controllerDialog(const std::filesystem::path& data) { // ACT36
         mode->setCurrentIndex(1);
         require(!field<QWidget>(d, "editorSignalGroups")->isVisible() && field<QWidget>(d, "editorPhaseRanges")->isVisible(), "The other form did not take over");
         for (int row : {0, 1}) {
-            require(seconds(d, row, 3)->value() == (row ? 25 : 30) && seconds(d, row, 5)->value() == 3 && seconds(d, row, 6)->value() == 2, "Maximum, amber or all-red is not the plan's");
-            for (int column : {2, 4}) require(seconds(d, row, column)->value() < 0 && seconds(d, row, column)->text() == "editorEnterValue", "A minimum or a passage time was guessed");
+            require(seconds(d, row, 4)->value() == (row ? 25 : 30) && seconds(d, row, 6)->value() == 3 && seconds(d, row, 7)->value() == 2, "Maximum, amber or all-red is not the plan's");
+            for (int column : {3, 5}) require(seconds(d, row, column)->value() < 0 && seconds(d, row, column)->text() == "editorEnterValue", "A minimum or a passage time was guessed");
         }
         require(!ok(d)->isEnabled() && status->text().count("editorPhaseMissing") == 2, "Blank times could be saved");
-        for (int row : {0, 1}) { seconds(d, row, 2)->setValue(5); seconds(d, row, 4)->setValue(0); }
+        for (int row : {0, 1}) { seconds(d, row, 3)->setValue(5); seconds(d, row, 5)->setValue(0); }
         // Nothing calls either phase yet: said, and allowed.
         require(ok(d)->isEnabled() && status->text().count("editorPhaseUncalled") == 2 && status->property("status") == "warning", "A phase nothing calls is not a warning");
         auto* table = field<QTableWidget>(d, "editorActuatedPhases"); auto* list = field<QListWidget>(d, "editorPhaseDetectorList");
-        qobject_cast<QComboBox*>(table->cellWidget(0, 7))->setCurrentIndex(1); // minimum recall
+        qobject_cast<QComboBox*>(table->cellWidget(0, 8))->setCurrentIndex(1); // minimum recall
         table->selectRow(1);
         for (int i = 0; i < list->count(); ++i) if (list->item(i)->data(Qt::UserRole).toString().toStdString() == side) list->item(i)->setCheckState(Qt::Checked);
-        require(status->text() == "editorActuatedOk" && table->item(1, 9)->text() == "1", "A whole plan is not told as one");
+        require(status->text() == "editorActuatedOk" && table->item(1, 12)->text() == "1", "A whole plan is not told as one");
         // Fixed time and back keeps what was typed.
         mode->setCurrentIndex(0); require(ok(d)->isEnabled() && status->text() == "editorTimingOk", "The fixed plan came back changed");
-        mode->setCurrentIndex(1); require(seconds(d, 1, 2)->value() == 5 && seconds(d, 1, 4)->value() == 0 && table->item(1, 9)->text() == "1", "A mode change lost the times");
+        mode->setCurrentIndex(1); require(seconds(d, 1, 3)->value() == 5 && seconds(d, 1, 5)->value() == 0 && table->item(1, 12)->text() == "1", "A mode change lost the times");
         // A minimum over the maximum is the model's refusal, in the dialog.
-        seconds(d, 0, 2)->setValue(40); require(!ok(d)->isEnabled() && status->property("status") == "error", "A minimum over the maximum could be saved");
-        seconds(d, 0, 2)->setValue(6); ok(d)->click();
+        seconds(d, 0, 3)->setValue(40); require(!ok(d)->isEnabled() && status->property("status") == "error", "A minimum over the maximum could be saved");
+        seconds(d, 0, 3)->setValue(6); ok(d)->click();
     }, ran);
     panel.edit(c.controller);
     const auto saved = fake.history.document().definition->signalControllers[0];
@@ -147,7 +147,7 @@ void controllerDialog(const std::filesystem::path& data) { // ACT36
     // It opens as it was saved; the order of the rows is the order of service.
     ran = false;
     onDialog("editorControllerDialog", [&](QDialog* d) {
-        require(field<QComboBox>(d, "editorControllerMode")->currentIndex() == 1 && seconds(d, 0, 2)->value() == 6, "It does not open on its phases");
+        require(field<QComboBox>(d, "editorControllerMode")->currentIndex() == 1 && seconds(d, 0, 3)->value() == 6, "It does not open on its phases");
         field<QTableWidget>(d, "editorActuatedPhases")->selectRow(1); field<QPushButton>(d, "editorActuatedPhaseUp")->click(); ok(d)->click();
     }, ran);
     panel.edit(c.controller);

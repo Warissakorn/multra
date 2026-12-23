@@ -6,6 +6,7 @@
 #include "controllers_panel.hpp"
 #include "../commands/demand_commands.hpp"
 #include "form_values.hpp"
+#include "dialog_fit.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "signal_timing_view.hpp"
 #include "../model/demand/signal_control.hpp"
@@ -19,6 +20,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
+#include <QScreen>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStyle>
@@ -63,7 +65,9 @@ std::string ControllersPanel::editController(const std::string& id) {
     // SIGNAL_ACTUATION §11.2: one controller, run by its fixed plan or by its detectors; both are kept.
     auto* mode=new QComboBox(&dialog);mode->setObjectName("editorControllerMode");
     mode->addItem(text("editorControllerFixed"));mode->addItem(text("editorControllerByDetectors"));
-    form->addRow(text("editorControllerName"),title);form->addRow(text("editorControllerMode"),mode);form->addRow(text("editorControllerCycle"),cycle);
+    auto* rings=new QComboBox(&dialog);rings->setObjectName("editorControllerRings"); // SIGNAL_RINGS §4.2
+    rings->addItem(text("editorOneRing"));rings->addItem(text("editorTwoRings"));
+    form->addRow(text("editorControllerName"),title);form->addRow(text("editorControllerMode"),mode);form->addRow(text("editorControllerRings"),rings);form->addRow(text("editorControllerCycle"),cycle);
     form->addRow(text("editorControllerOffset"),offset);
     auto* fixed=new QWidget(&dialog);layout->addWidget(fixed);
     auto* actuated=new ActuatedForm(&dialog,[this](const char* key){return text(key);},context_.document());layout->addWidget(actuated);
@@ -91,7 +95,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     };
     // What the table says, read back into a controller. The dialog never keeps a second copy.
     const auto read=[&]{
-        auto c=value;c.actuated=mode->currentIndex()==1;c.name=title->text().toStdString();c.cycle=formNumber(cycle);c.offset=formNumber(offset);
+        auto c=value;c.actuated=mode->currentIndex()==1;c.rings=rings->currentIndex()+1;c.name=title->text().toStdString();c.cycle=formNumber(cycle);c.offset=formNumber(offset);
         if(c.actuated){c.groups=actuated->groups();return c;}
         c.groups.clear();
         const auto kept=[&](int number){for(const auto& g:value.groups)if(g.number==number)return g.actuation;return std::optional<PhaseActuation>{};};
@@ -119,20 +123,25 @@ std::string ControllersPanel::editController(const std::string& id) {
     };
     const auto load=[&](const SignalController& c){
         loading=true;value.groups=c.groups;groups->setRowCount(0);setFormNumber(cycle,c.cycle);setFormNumber(offset,c.offset);
-        const QSignalBlocker block(mode);mode->setCurrentIndex(c.actuated?1:0);
+        const QSignalBlocker block(mode),other(rings);mode->setCurrentIndex(c.actuated?1:0);rings->setCurrentIndex(c.rings==2?1:0);
+        form->setRowVisible(rings,c.actuated);
         for(auto* field:{cycle,offset})form->setRowVisible(field,!c.actuated);
         fixed->setVisible(!c.actuated);actuated->setVisible(c.actuated);
         if(c.actuated)actuated->load(c);else for(const auto& g:c.groups)append(g);
         loading=false;update();
     };
-    const QSize actuatedSize(1040,620);
+    const QSize actuatedSize(1040,620),ringsSize(1180,760); // ten columns and the detector list; thirteen and eight phases
+    const auto grow=[&](const QSize& wanted){dialog.resize(dialog.size().expandedTo(wanted.boundedTo(dialog.screen()->availableGeometry().size()*0.9)));};
     actuated->changed=[&]{update();};
     // The other form takes over what this one shows. The fixed plan's own times stay with each group.
     connect(mode,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int chosen){
         const bool now=chosen==1;SignalController c;
         {const QSignalBlocker block(mode);mode->setCurrentIndex(now?0:1);c=read();mode->setCurrentIndex(chosen);}
         c.actuated=now;load(c);
-        if(now)dialog.resize(dialog.size().expandedTo(actuatedSize)); // ten columns and the detector list
+        if(now)grow(c.rings==2?ringsSize:actuatedSize);
+    });
+    connect(rings,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int chosen){
+        actuated->setRings(chosen+1);update();if(chosen==1)grow(ringsSize);
     });
     // Every change redraws the bars and re-checks the timing, so a group that does not fit the
     // cycle is named before OK, not after.
@@ -162,7 +171,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     connect(title,&QLineEdit::textChanged,&dialog,[&]{update();});
     connect(templates,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int index){
         auto c=index==0?fromTemplate(2,25,label):index==1?fromTemplate(4,25,label):SignalController{{},{},90,0,{}};
-        c.actuated=mode->currentIndex()==1;load(c);
+        c.actuated=mode->currentIndex()==1;c.rings=rings->currentIndex()+1;load(c);
     });
     connect(add,&QPushButton::clicked,&dialog,[&]{
         // The next free number, green right after the last group's amber and 2 s all-red.
@@ -172,9 +181,9 @@ std::string ControllersPanel::editController(const std::string& id) {
     });
     removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
-    dialog.resize(value.actuated?actuatedSize:QSize(640,480));
+    dialog.resize(!value.actuated?QSize(640,480):value.rings==2?ringsSize:actuatedSize);fitToScreen(dialog);
     std::string created;
-    validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){created=putSignalController(d,result);});},[this](const char* key){return text(key);});
+    validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){if(result.actuated)renumberSignalGroups(d,result.id,actuated->renumbered());created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};
     context_.show(this);selectRow(created);return created;
 }

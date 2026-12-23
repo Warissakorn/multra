@@ -146,6 +146,10 @@ std::string putSignalController(ProjectDocument& d, SignalController value) {
     if (value.id.empty()) value.id=allocateId(d,"controller");
     const auto id=value.id; put(demand(d).signalControllers,std::move(value)); return id;
 }
+void renumberSignalGroups(ProjectDocument& d, const std::string& id, const std::map<int,int>& numbers) {
+    for (auto& h:d.network.signalHeads) if (!id.empty() && h.controllerId==id)
+        if (const auto to=numbers.find(h.groupNumber); to!=numbers.end()) { h.groupNumber=to->second; h.generated=false; }
+}
 void deleteSignalController(ProjectDocument& d, const std::string& id) {
     for (const auto& h:d.network.signalHeads) if (h.controllerId==id)
         throw std::invalid_argument("EDIT_REFERENCED_CONTROLLER");

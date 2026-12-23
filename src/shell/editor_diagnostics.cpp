@@ -7,6 +7,7 @@
 #include "../editor/ui_design_tokens.hpp"
 #include "../project/macro_run.hpp"
 #include "../model/network/right_of_way.hpp"
+#include "../model/demand/signal_control.hpp"
 #include <set>
 #include <QComboBox>
 #include <QToolButton>
@@ -68,6 +69,9 @@ void EditorWindow::recheck() {
         for (const auto& area : n.rightOfWay.conflictAreas)
             if (area.kind==ConflictKind::crossing && belowConflictMinimum(area.first.exitStation-area.first.entryStation,area.second.exitStation-area.second.entryStation))
                 diagnostics_.push_back({"CONFLICT_BELOW_MINIMUM",area.id,area.name.empty()?area.id:area.name,{},DiagnosticSeverity::advisory});
+        // SIGNAL_RINGS §4.2: two phases that may be green together though their traffic meets.
+        if (const auto& def=history_.document().definition) for (const auto& c : def->signalControllers) for (const auto& [a,b] : crossingPhases(n,c,n.signalHeads))
+            diagnostics_.push_back({"SIGNAL_PHASES_CROSS",c.id,(c.name.empty()?c.id:c.name)+": "+std::to_string(a)+" + "+std::to_string(b),c.id,DiagnosticSeverity::advisory});
     } else diagnostics_.clear();
     readiness_.clear();
     for (auto& r : readiness(history_.document(),data_,level,readinessPeriod_->currentData().toString().toStdString(),&sources))
