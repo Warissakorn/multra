@@ -96,7 +96,7 @@ acceptance records live in [plans](../plans/README.md); milestone status lives i
 | [SIMULATION.md](SIMULATION.md) | Simulation core and network model |
 | [ENGINEERING_NOTES.md](ENGINEERING_NOTES.md) | Dated measurements, recipes, labs, test notes and the do-not-retry list (moved from NEXT 2026-10-15) |
 | [SIGNAL_ACTUATION.md](SIGNAL_ACTUATION.md) | Detectors and actuated signal control, one ring: the HCM terms, the rules, the project objects at schema 91 and what each edit does to them, the editor and its run view, the outputs per phase, rows ACT1–ACT44 (M4.1, D853–D856) |
-| [SIGNAL_RINGS.md](SIGNAL_RINGS.md) | Two rings with a barrier (M4.1 B1): crossing, dual entry and simultaneous gap-out from the HCM, MULTRA's own rules, rows RNG1–RNG15 and the owner's choices. Contract only |
+| [SIGNAL_RINGS.md](SIGNAL_RINGS.md) | Two rings with a barrier (M4.1 B1): crossing, dual entry and simultaneous gap-out from the HCM, MULTRA's own rules, rows RNG1–RNG15 and the owner's choices. The engine is in; files and the editor are not |
 | [AMBER.md](AMBER.md) | Amber stop-or-go: the continuous check, `amberDeceleration`, M0 legacy and acceptance rows (M4.2) |
 | [VEHICLE_POSE.md](VEHICLE_POSE.md) | Vehicle pose — rear axle reference and continuous lane changes |
 | [PROJECT_SCHEMA.md](PROJECT_SCHEMA.md) | Project schema inventory and partial formal envelope/background/Network/Link/Lane/Connector/reference/SignalHead and signal/right-of-way control measurement and base Route/VehicleInput/RoutingDecision coverage, with version rules |

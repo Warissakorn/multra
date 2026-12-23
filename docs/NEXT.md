@@ -49,8 +49,10 @@ On package #192: I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. 
 
 - **Slices A1–A4 are in (D853–D856, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)):** single-ring actuated control
   in the engine, the project (schema 91), the editor and the outputs per phase.
-- **Next: slice B1,** two rings with a barrier. Contract [SIGNAL_RINGS](reference/SIGNAL_RINGS.md) (D857); its §8 has three
-  owner choices open. After choices 1 and 2: B1.1, the engine, rows RNG1–RNG11 failing first.
+- **Slice B1.1 is in (D858, [SIGNAL_RINGS](reference/SIGNAL_RINGS.md)):** two rings with a barrier, in the engine only.
+  **Next: B1.2,** the project: the next schema version (`rings`, `dualEntry`, `simultaneousGapOut`), ring and side
+  from the number, checks, row RNG12. Then B1.3, the editor, mockup first. The run status shows ring 1 only and skips are
+  not counted for two rings until B1.3 and B1.4.
 - Windows package #192 (built 2026-12-22, passed) holds D846–D856. The owner passed L1 on 2026-12-23
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).

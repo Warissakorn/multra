@@ -582,6 +582,7 @@
   "editorControllerSummary": "Cycle %1 s · offset %2 s · %3 groups",
   "editorControllerActuated": "Actuated by detectors · %1 phases",
   "UNKNOWN_DETECTOR": "A signal phase names a detector that does not exist.",
+  "INVALID_SIGNAL_RING": "A phase of this actuated signal is on a ring or a side of the barrier that does not exist. Two rings and two sides are supported.",
   "UNCALLED_SIGNAL_PHASE": "This actuated signal has a phase with no detector and no recall, so it would never turn green. Give the phase a detector or a recall.",
   "editorDetectorTool": "Detectors",
   "editorDetectorTable": "Detectors",

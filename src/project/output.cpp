@@ -1,5 +1,6 @@
 #include "json.hpp"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <type_traits>
 
 namespace multra {
@@ -120,7 +121,8 @@ Json checkpointJson(const SimState& state) {
     }
     // SIGNAL_ACTUATION §5: only with an actuated controller, so other checkpoints keep their bytes.
     if (!state.actuated.empty()) {
-        static constexpr const char* intervals[] = {"green", "amber", "allRed"};
+        static constexpr const char* intervals[] = {"green", "amber", "allRed", "red"};
+        const auto phase = [](std::size_t p) { return p == noPhase ? Json(nullptr) : Json(p); };
         const auto ticks = [](const std::optional<std::uint64_t>& t) { return t ? Json(*t) : Json(nullptr); };
         Json controllers = Json::array();
         for (std::size_t i = 0; i < state.actuated.size(); ++i) {
@@ -128,10 +130,20 @@ Json checkpointJson(const SimState& state) {
             Json calls = Json::array(), redSince = Json::array();
             for (const char call : a.calls) calls.push_back(call != 0);
             for (const auto& since : a.redSince) redSince.push_back(ticks(since));
-            controllers.push_back({{"id", scenario.actuatedControllers[i].id}, {"phase", a.phase}, {"next", a.next},
-                {"interval", intervals[static_cast<int>(a.interval)]}, {"since", a.since}, {"lastPresence", a.lastPresence},
-                {"conflictSince", ticks(a.conflictSince)}, {"calls", calls}, {"redSince", redSince},
-                {"maxedOut", a.maxedOut}});
+            const auto ringJson = [&](const RingState& r) {
+                return Json{{"phase", phase(r.phase)}, {"next", phase(r.next)}, {"interval", intervals[static_cast<int>(r.interval)]},
+                    {"since", r.since}, {"lastPresence", r.lastPresence}, {"conflictSince", ticks(r.conflictSince)}, {"maxedOut", r.maxedOut}};
+            };
+            // One ring on one side is written flat, as before two rings existed (SIGNAL_RINGS §4).
+            const auto& phases = scenario.actuatedControllers[i].phases;
+            const bool flat = std::all_of(phases.begin(), phases.end(), [](const auto& p) { return p.ring == 0 && p.side == 0; });
+            Json controller = flat ? ringJson(a.rings.front()) : Json::object();
+            controller["id"] = scenario.actuatedControllers[i].id; controller["calls"] = calls; controller["redSince"] = redSince;
+            if (!flat) {
+                controller["side"] = a.side; controller["crossing"] = a.crossing;
+                for (const auto& r : a.rings) { controller["rings"].push_back(ringJson(r)); controller["rings"].back()["ready"] = r.ready; }
+            }
+            controllers.push_back(std::move(controller));
         }
         result["actuated"] = std::move(controllers);
     }

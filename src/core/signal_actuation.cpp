@@ -15,17 +15,42 @@ std::uint64_t ticksOf(double seconds, double timeStep) { return static_cast<std:
 bool called(const ActuatedController& c, const ActuatedState& s, std::size_t phase) {
     return s.calls[phase] || c.phases[phase].recall != PhaseRecall::none;
 }
+// The first called phase of `ring` on `side`, among the phases listed after `after` or before it.
+std::size_t calledPhase(const ActuatedController& c, const ActuatedState& s, std::size_t ring, std::uint8_t side,
+                        std::size_t after, bool later) {
+    const auto from = later ? (after == noPhase ? 0 : after + 1) : 0, to = later ? c.phases.size() : after;
+    for (auto p = from; p < to; ++p)
+        if (c.phases[p].ring == ring && c.phases[p].side == side && called(c, s, p)) return p;
+    return noPhase;
+}
+bool calledAcross(const ActuatedController& c, const ActuatedState& s) {
+    for (std::size_t p = 0; p < c.phases.size(); ++p) if (c.phases[p].side != s.side && called(c, s, p)) return true;
+    return false;
+}
+// The phase after ring `r`'s on this side of the barrier; an earlier one only when nothing calls across.
+std::size_t nextOnSide(const ActuatedController& c, const ActuatedState& s, std::size_t r, bool across) {
+    const auto next = calledPhase(c, s, r, s.side, s.rings[r].phase, true);
+    if (next != noPhase || across || s.rings[r].phase == noPhase) return next;
+    return calledPhase(c, s, r, s.side, s.rings[r].phase, false);
+}
+std::uint8_t otherSide(const ActuatedState& s) { return static_cast<std::uint8_t>(1 - s.side); }
+// HCM 7 Ch. 19 "Dual Entry": the ring's first call there, else its first dual-entry phase, else nothing.
+std::size_t entry(const ActuatedController& c, const ActuatedState& s, std::size_t r) {
+    if (const auto p = calledPhase(c, s, r, otherSide(s), noPhase, true); p != noPhase) return p;
+    for (std::size_t p = 0; p < c.phases.size(); ++p)
+        if (c.phases[p].ring == r && c.phases[p].side == otherSide(s) && c.phases[p].dualEntry) return p;
+    return noPhase;
+}
+void startGreen(ActuatedState& s, std::size_t r, std::size_t phase, std::uint64_t tick) {
+    auto& ring = s.rings[r];
+    ring.phase = phase; ring.interval = PhaseInterval::green; ring.since = ring.lastPresence = tick;
+    ring.conflictSince.reset(); ring.ready = false;
+    s.calls[phase] = 0;
+}
 void occupy(const std::vector<RouteDetector>& zones, double front, double rear, std::vector<char>& occupied) {
     for (const auto& zone : zones)
         if (front > zone.from + 1e-9 && rear < zone.to - 1e-9) occupied[zone.detector] = 1;
 }
-}
-std::size_t nextCalled(const ActuatedController& c, const ActuatedState& s) {
-    for (std::size_t step = 1; step < c.phases.size(); ++step) {
-        const auto p = (s.phase + step) % c.phases.size();
-        if (called(c, s, p)) return p;
-    }
-    return s.phase;
 }
 std::vector<ValidationIssue> actuationIssues(const Scenario& s) {
     std::vector<ValidationIssue> issues;
@@ -65,6 +90,7 @@ std::vector<ValidationIssue> actuationIssues(const Scenario& s) {
                 if (!detectors.contains(id)) add("UNKNOWN_DETECTOR", q + ".detectorIds");
                 if (!own.insert(id).second) add("DUPLICATE_ID", q + ".detectorIds");
             }
+            if (phase.ring > 1 || phase.side > 1) add("INVALID_SIGNAL_RING", q);
             // Nothing could ever call it, so its traffic would wait for the whole run.
             if (phase.detectorIds.empty() && phase.recall == PhaseRecall::none) add("UNCALLED_SIGNAL_PHASE", q);
         }
@@ -87,49 +113,102 @@ void indexActuation(const Scenario& s, ScenarioIndex& index) {
                     if (s.detectors[d].segmentId == part.segmentId)
                         index.routeDetectors[r].push_back({d, part.start + s.detectors[d].from, part.start + s.detectors[d].to});
 }
+std::size_t nextCalled(const ActuatedController& c, const ActuatedState& s, std::size_t r) {
+    const bool across = calledAcross(c, s);
+    const auto next = nextOnSide(c, s, r, across);
+    return next != noPhase ? next : across ? entry(c, s, r) : s.rings[r].phase;
+}
 ActuatedState startActuated(const ActuatedController& c) {
     ActuatedState s;
     s.calls.resize(c.phases.size());
     s.redSince.resize(c.phases.size());
-    if (!c.phases.empty() && nextCalled(c, s) != s.phase) s.conflictSince = 0; // a recall calls from the start
+    s.side = !c.phases.empty() && std::all_of(c.phases.begin(), c.phases.end(), [](const auto& p) { return p.side == 1; });
+    std::size_t rings = 1;
+    for (const auto& p : c.phases) rings = std::max<std::size_t>(rings, p.ring + 1u);
+    s.rings.resize(rings);
+    for (std::size_t r = 0; r < rings; ++r) {
+        const auto first = std::find_if(c.phases.begin(), c.phases.end(), [&](const auto& p) { return p.ring == r && p.side == s.side; });
+        if (first != c.phases.end()) s.rings[r].phase = s.rings[r].next = static_cast<std::size_t>(first - c.phases.begin());
+        else { s.rings[r].phase = s.rings[r].next = noPhase; s.rings[r].interval = PhaseInterval::red; }
+    }
+    const bool across = calledAcross(c, s); // a recall calls from the start
+    for (std::size_t r = 0; r < rings; ++r)
+        if (s.rings[r].phase != noPhase && (across || nextOnSide(c, s, r, across) != noPhase)) s.rings[r].conflictSince = 0;
     return s;
 }
 void advanceActuated(const ActuatedController& c, double timeStep, const std::vector<char>& present,
                      std::uint64_t tick, ActuatedState& s) {
     const auto ticks = [&](double seconds) { return ticksOf(seconds, timeStep); };
     for (std::size_t p = 0; p < c.phases.size(); ++p) {
-        if (p == s.phase && s.interval == PhaseInterval::green) { if (present[p]) s.lastPresence = tick; }
-        else s.calls[p] = present[p] || (c.phases[p].lockCalls && s.calls[p]);
+        if (auto& ring = s.rings[c.phases[p].ring]; p == ring.phase && ring.interval == PhaseInterval::green) {
+            if (present[p]) ring.lastPresence = tick;
+        } else s.calls[p] = present[p] || (c.phases[p].lockCalls && s.calls[p]);
     }
+    const auto gapped = [&](const RingState& ring) {
+        const auto& phase = c.phases[ring.phase];
+        return phase.recall != PhaseRecall::maximum && tick - ring.lastPresence >= ticks(phase.passage);
+    };
+    const auto end = [&](RingState& ring, std::size_t next) {
+        const auto& phase = c.phases[ring.phase];
+        const bool gapOut = gapped(ring);
+        // Ending with vehicles still extending it (at its maximum, or committed before they came): they keep their call.
+        if (!gapOut && phase.lockCalls && phase.recall != PhaseRecall::maximum) s.calls[ring.phase] = 1;
+        if (!ring.ready) ring.maxedOut = !gapOut;
+        ring.next = next; ring.interval = PhaseInterval::amber; ring.since = tick;
+    };
     // An interval of 0 s passes within the tick; a green lasts at least one, so this ends.
-    for (;;) {
-        const auto& phase = c.phases[s.phase];
-        const auto elapsed = tick - s.since;
-        if (s.interval == PhaseInterval::green) {
-            const auto next = nextCalled(c, s);
-            if (next == s.phase) { s.conflictSince.reset(); return; } // rests in green
-            if (!s.conflictSince) s.conflictSince = tick;
-            if (elapsed < ticks(phase.minGreen)) return;
-            const bool gapOut = phase.recall != PhaseRecall::maximum && tick - s.lastPresence >= ticks(phase.passage);
-            if (!gapOut && tick - *s.conflictSince < ticks(phase.maxGreen)) return;
-            // Maxed out with vehicles still extending it: they keep their call for the next cycle.
-            if (!gapOut && phase.lockCalls && phase.recall != PhaseRecall::maximum) s.calls[s.phase] = 1;
-            s.next = next;
-            s.maxedOut = !gapOut;
-            s.interval = PhaseInterval::amber;
-        } else if (s.interval == PhaseInterval::amber) {
-            if (elapsed < ticks(phase.amber)) return;
-            s.redSince[s.phase] = tick;
-            s.interval = PhaseInterval::allRed;
-        } else {
-            if (elapsed < ticks(phase.allRed)) return;
-            s.phase = s.next;
-            s.calls[s.phase] = 0;
-            s.lastPresence = tick;
-            s.conflictSince.reset();
-            s.interval = PhaseInterval::green;
+    for (bool moved = true; moved;) {
+        moved = false;
+        bool cleared = true;
+        for (std::size_t r = 0; r < s.rings.size(); ++r) {
+            auto& ring = s.rings[r];
+            if (ring.interval == PhaseInterval::amber && tick - ring.since >= ticks(c.phases[ring.phase].amber)) {
+                s.redSince[ring.phase] = tick;
+                ring.interval = PhaseInterval::allRed; ring.since = tick; moved = true;
+            }
+            if (ring.interval == PhaseInterval::allRed && tick - ring.since >= ticks(c.phases[ring.phase].allRed)) {
+                if (s.crossing) { ring.interval = PhaseInterval::red; ring.since = tick; }
+                else startGreen(s, r, ring.next, tick);
+                moved = true;
+            }
+            cleared = cleared && ring.interval == PhaseInterval::red;
         }
-        s.since = tick;
+        if (s.crossing) {
+            if (!cleared) continue;
+            s.side = otherSide(s); s.crossing = false; moved = true;
+            for (std::size_t r = 0; r < s.rings.size(); ++r)
+                if (s.rings[r].next != noPhase) startGreen(s, r, s.rings[r].next, tick); else s.rings[r].phase = noPhase;
+        }
+        const bool across = calledAcross(c, s);
+        bool allReady = across;
+        for (std::size_t r = 0; r < s.rings.size(); ++r) {
+            auto& ring = s.rings[r];
+            const auto next = nextOnSide(c, s, r, across);
+            if (ring.interval == PhaseInterval::red) { // nothing to clear, so a call is served at once
+                if (next != noPhase) { startGreen(s, r, next, tick); moved = true; allReady = false; }
+                continue;
+            }
+            if (ring.interval != PhaseInterval::green) { allReady = false; continue; }
+            if (!across && next == noPhase) { ring.conflictSince.reset(); ring.ready = false; continue; } // rests in green
+            if (!ring.conflictSince) ring.conflictSince = tick;
+            const auto& phase = c.phases[ring.phase];
+            const bool gapOut = gapped(ring);
+            const bool done = ring.ready || (tick - ring.since >= ticks(phase.minGreen) &&
+                                             (gapOut || tick - *ring.conflictSince >= ticks(phase.maxGreen)));
+            if (next != noPhase) {
+                allReady = false;
+                if (done) { end(ring, next); moved = true; }
+            } else {
+                if (done && !ring.ready && !phase.simultaneousGapOut) { ring.ready = true; ring.maxedOut = !gapOut; }
+                allReady = allReady && done;
+            }
+        }
+        if (!allReady) continue;
+        s.crossing = moved = true; // the barrier: every green ends in this tick, on the calls of now
+        std::vector<std::size_t> entered;
+        for (std::size_t r = 0; r < s.rings.size(); ++r) entered.push_back(entry(c, s, r));
+        for (std::size_t r = 0; r < s.rings.size(); ++r)
+            if (s.rings[r].interval == PhaseInterval::green) end(s.rings[r], entered[r]); else s.rings[r].next = entered[r];
     }
 }
 std::vector<char> occupiedDetectors(const SimState& state) {
@@ -161,8 +240,9 @@ void advanceControllers(const Scenario& s, const ScenarioIndex& index, const std
     }
 }
 SignalColor phaseColor(const ActuatedState& s, std::size_t phase) {
-    if (phase != s.phase || s.interval == PhaseInterval::allRed) return SignalColor::red;
-    return s.interval == PhaseInterval::green ? SignalColor::green : SignalColor::amber;
+    for (const auto& ring : s.rings) if (ring.phase == phase)
+        return ring.interval == PhaseInterval::green ? SignalColor::green : ring.interval == PhaseInterval::amber ? SignalColor::amber : SignalColor::red;
+    return SignalColor::red;
 }
 SignalColor headColor(const Scenario& s, const ScenarioIndex& index, const std::vector<ActuatedState>& actuated,
                       std::size_t head, double time) {

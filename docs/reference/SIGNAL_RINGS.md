@@ -1,6 +1,7 @@
-# Two rings with a barrier (M4.1 slice B1, D857)
+# Two rings with a barrier (M4.1 slice B1, D857, D858)
 
-Written 2026-12-23. **Contract only: nothing here is implemented, and §8 waits for the owner.** It extends
+Written 2026-12-23. **The engine is implemented (B1.1, D858); no project file or editor can make two rings
+yet (§7).** It extends
 [SIGNAL_ACTUATION](SIGNAL_ACTUATION.md) from one phase at a time to two rings timing side by side, for the M4 gate's
 eight-phase, two-ring, two-barrier plan. Everything there holds unless §3 changes it. Rule 4 applies: no result is
 validated.
@@ -57,6 +58,8 @@ first with dual entry, else none, and the ring stays red.
 - a ring standing red starts a phase of the open side as soon as that phase has a call, unless a crossing has begun;
 - with no call across the barrier, a ring may go **back** to an earlier phase of its pair (2 to 1) while the other
   ring stays green. With one, the barrier comes first;
+- a green that was committed (ready, without simultaneous gap-out) and ends with a vehicle inside its passage time keeps
+  its call, as a max-out does. Its end is counted by how it was committed;
 - a run starts with the first phase of each ring on the side of 1, 2, 5 and 6 (or on the other side when it has none);
 - entry is chosen at the end of green, not of the clearance. A prototype that chose later hung when an unlocked call
   went away during the amber.
@@ -68,7 +71,7 @@ One ring is the same rules with one side: today's results must come out byte-ide
 | Reader | With two rings |
 |---|---|
 | Heads, amber, red running, conflict areas | Unchanged: they read a head's colour |
-| Checkpoint | One state a ring. One-ring checkpoints keep their bytes |
+| Checkpoint | `side`, `crossing` and one state a ring in `rings`. One-ring checkpoints keep their bytes |
 | Outputs (SIGNAL_ACTUATION §12) | The same figures; two phases can be green at once, so shares add up to more than 100 %. A phase counts as skipped each time its ring passes it |
 | Run status in the editor | A row of timers a ring, and the reason both wait at a barrier |
 | Meso, Node analysis, NEMA, UTDF | Refuse, as for one ring (§10.5 there) |
@@ -94,7 +97,7 @@ are in the core, the rest with their slice.
 | RNG8 | 2 and 6 resting, call on 1; the same with a call on 4 | 6 stays green and 1 follows 2; or the barrier first |
 | RNG9 | An unlocked call that leaves during the amber | The chosen side is entered; no hang |
 | RNG10 | Maximum recall on all eight phases | Equal at every tick to the fixed eight-phase program |
-| RNG11 | Random plans and presences, fixed seeds | Never two phases lit that one ring or the barrier keeps apart; every locked call is served within a bound worked from the plan |
+| RNG11 | Random plans and presences, fixed seeds | Never two phases lit that one ring or the barrier keeps apart; no call waits longer than twice the sum of every phase's maximum and clearance |
 | RNG12 | Save, reopen, schema 91 file with each key, each fault | Equal document at the new version; refused at its path |
 | RNG13 | The controller dialog and the run status with eight phases | With the mockup |
 | RNG14 | Outputs of two rings | Equal to greens read from the heads' events |
@@ -110,14 +113,16 @@ coordination and force-off, volume-density, conditional reservice, more than two
 
 ## 7. Slices
 
-| Slice | Content |
-|---|---|
-| B1.1 | The engine: §3, RNG1–RNG11 |
-| B1.2 | The project: the next schema version, compile, checks, RNG12 |
-| B1.3 | The editor, mockup first: choosing two rings, the plan drawn as two rings with its barriers, the run status, RNG13 |
-| B1.4 | Outputs, the eight-phase example, RNG14–RNG15, then the M4 gate on the owner's timing sheet |
+| Slice | Content | State |
+|---|---|---|
+| B1.1 | The engine: §3, RNG1–RNG11 | **Implemented** (D858, [evidence](../evidence/signal-actuation.md)) |
+| B1.2 | The project: the next schema version, compile, checks, RNG12 | Next |
+| B1.3 | The editor, mockup first: choosing two rings, the plan drawn as two rings with its barriers, the run status (it shows ring 1 only until then), RNG13 | |
+| B1.4 | Outputs (skips are not counted for two rings until then), the eight-phase example, RNG14–RNG15, then the M4 gate on the owner's timing sheet | |
 
-## 8. Owner choices, open
+## 8. Owner choices
+
+Answered 2026-12-23: "ตามแนะนำ เริ่ม B1.1" takes the recommendation on 1 and 2. **3 is open.**
 
 1. **How two rings are entered.** (a) By phase number: 1–8 fix the ring and the barrier, as a timing sheet lists them
    and as the NEMA check already reads them. (b) Free *ring* and *side* columns for any numbering. Recommended: **a**.

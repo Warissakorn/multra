@@ -226,7 +226,7 @@ void running(const std::filesystem::path& data) { // ACT39
     require(items(canvas, "run-phase") == 2, "The canvas does not name both phases");
     bool waited = false, occupied = false, served = false;
     for (int i = 0; i < 1500 && !(waited && occupied && served); ++i) {
-        step->trigger(); const auto& s = w.runState(); const auto& now = s.actuated[0];
+        step->trigger(); const auto& s = w.runState(); const auto& now = s.actuated[0].rings[0];
         const bool on = items(canvas, "run-detector", side) == 1;
         require(on == (phases->item(1, 2)->text() == "1 / 1"), "The canvas and the table disagree on the detector");
         occupied = occupied || on;

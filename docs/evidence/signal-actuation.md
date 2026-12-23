@@ -1,4 +1,4 @@
-# Actuated signal control, slices A1 to A4 (D853–D856) — 2026-12-22
+# Actuated signal control, slices A1 to A4 and B1.1 (D853–D858) — 2026-12-22
 
 Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC. Slice A1 is measured against
 `432b613`; slice A2 is at the end.
@@ -82,3 +82,20 @@ The cost with actuated control on, and any behaviour against observed data. `che
   a mean green of 15.3 ± 1.7 s, 14.5 greens a run and no max-out. It shows the output, not a finding about the junction.
   The Results tab at seed 42 agrees with the command line.
 - **Not checked:** Windows, and the figures against a real controller's log.
+
+## Slice B1.1: two rings in the engine (D858) — 2026-12-23
+
+Contract: [SIGNAL_RINGS](../reference/SIGNAL_RINGS.md). Measured against `fbe7c43d`'s code (the docs commits after it change none).
+
+- **Forced first.** With a two-ring controller that never advances, all 11 tests of `signalrings` fail.
+- **Rows.** RNG1–RNG11 pass. The hand times of RNG2, RNG3, RNG5, RNG6 and RNG8 were also given by a Python prototype
+  written before the engine. RNG10 compares eight phases at maximum recall with eight fixed programs at each of
+  3,000 ticks. RNG11 runs 200 random plans of 600 s: no two phases lit that a ring or the barrier keeps apart, no call
+  left waiting past its bound.
+- **Mutations.** Nine; seven caught at once. Choosing the entry after the clearance and relabelling a committed end
+  survived; RNG9 and RNG3 each gained a case and now catch them.
+- **One ring unchanged.** ACT1–ACT15 and ACT40–ACT42 pass unedited. `multra-cli 42`, 13 shipped projects and
+  `four-leg-signalised` made actuated, at seed 42 with `--stop-lines --segment-times --lane-changes`, give the same bytes
+  (`macro-four-step` refuses on both). Eight whole checkpoints of that actuated project, over 400 s, are byte-identical.
+- `ctest` 411/411 (Linux, Debug, with the desktop). Windows is CI's.
+- **Not measured:** cost, and any behaviour against observed data. No project can use two rings yet.

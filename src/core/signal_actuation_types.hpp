@@ -4,8 +4,8 @@
 #include <string>
 #include <vector>
 
-// M4.1 slice 1 (docs/reference/SIGNAL_ACTUATION.md): detectors and single-ring actuated controllers as
-// the engine runs them, and the controller's state between ticks.
+// M4.1 (docs/reference/SIGNAL_ACTUATION.md; SIGNAL_RINGS.md for two rings): detectors and actuated controllers
+// as the engine runs them, and the controller's state between ticks.
 namespace multra {
 // A presence detection zone [from, to] in metres along one compiled segment.
 struct Detector {
@@ -21,23 +21,36 @@ struct ActuatedPhase {
     PhaseRecall recall{PhaseRecall::none};
     std::vector<std::string> detectorIds;
     bool lockCalls{true}; // a call made while not green is kept until the phase is served
+    // Two rings (docs/reference/SIGNAL_RINGS.md §2): which ring times it, and on which side of the barrier. Both 0 with one ring.
+    std::uint8_t ring{}, side{};
+    bool dualEntry{};              // shown at a crossing though its ring has no call
+    bool simultaneousGapOut{true}; // at the barrier: must be ready when the other ring is, not only once before
     bool operator==(const ActuatedPhase&) const = default;
 };
-// Phases are served one at a time, in this order, skipping those without a call.
+// Each ring serves its phases one at a time, in this order, skipping those without a call.
 struct ActuatedController {
     std::string id; std::vector<ActuatedPhase> phases;
     bool operator==(const ActuatedController&) const = default;
 };
-enum class PhaseInterval : std::uint8_t { green, amber, allRed };
-// All times are ticks. `phase` is the one timing `interval` since `since`; `next` follows it.
-struct ActuatedState {
+// `red`: the ring times nothing. It waits for the other ring's clearance, or its side has no phase to show.
+enum class PhaseInterval : std::uint8_t { green, amber, allRed, red };
+inline constexpr std::size_t noPhase = SIZE_MAX;
+// All times are ticks. `phase` is the one timing `interval` since `since`; `next` follows it (noPhase: none does).
+struct RingState {
     std::size_t phase{}, next{};
     PhaseInterval interval{PhaseInterval::green};
     std::uint64_t since{}, lastPresence{};
     std::optional<std::uint64_t> conflictSince;          // the running maximum-green timer
+    bool maxedOut{};                                     // how the last green to end did: at its maximum, or gapped out
+    bool ready{};                                        // committed to end at the barrier, without simultaneous gap-out
+    bool operator==(const RingState&) const = default;
+};
+struct ActuatedState {
+    std::vector<RingState> rings;
     std::vector<char> calls;                             // per phase
     std::vector<std::optional<std::uint64_t>> redSince;  // per phase; empty: red since before the run
-    bool maxedOut{};                                     // how the last green to end did: at its maximum, or gapped out
+    std::uint8_t side{};                                 // of the barrier; while crossing, the one being left
+    bool crossing{};
     bool operator==(const ActuatedState&) const = default;
 };
 // Index rows: the phase a head shows (controller SIZE_MAX: a signal program), and a detector zone in

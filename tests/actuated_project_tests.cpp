@@ -303,7 +303,7 @@ TEST(actuatedproject, act27_a_saved_project_runs_and_serves_the_side_street) { /
             crossedOnRed = crossedOnRed || (side == SignalColor::red && was->second < kHead && v.distance > kHead);
     }
     CHECK(sideGreens > 0 && !crossedOnRed && s.completed > 0 && s.vehicles.empty());
-    CHECK(headColorNow(s, 0) == SignalColor::green && s.actuated[0].phase == 0); // back, and resting
+    CHECK(headColorNow(s, 0) == SignalColor::green && s.actuated[0].rings[0].phase == 0); // back, and resting
 }
 TEST(actuatedproject, act28_switching_to_fixed_time_and_back_loses_nothing) { // ACT28
     auto d = shipped("signalised-node-analysis.traffic.json");

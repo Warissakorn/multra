@@ -35,20 +35,23 @@ void SignalPhaseAccumulator::observe(const SimState& state) {
         if (slot_[k] == npos) continue;
         const auto& now = state.actuated[slot_[k]];
         auto& last = last_[k];
-        // A green lasts at least one tick, so at most one ends in each; without a clearance the next has begun.
-        if (last.interval == PhaseInterval::green && now.since != last.since) {
-            const double from = static_cast<double>(last.since) * bound_->timeStep;
-            inside_[k][last.phase] += inPeriod(from, state.time);
-            if (state.time >= warmup_ - slack && (!periodEnd_ || state.time <= *periodEnd_ + slack)) {
-                auto& row = rows_[k][last.phase];
-                const double length = static_cast<double>(state.tick - last.since) * bound_->timeStep;
-                ++row.greens; ++(now.maxedOut ? row.maxOuts : row.gapOuts);
-                sum_[k][last.phase] += length;
-                row.greenMin = std::min(row.greenMin.value_or(length), length);
-                row.greenMax = std::max(row.greenMax.value_or(length), length);
-                const auto count = rows_[k].size();
-                for (auto p = (last.phase + 1) % count; p != now.next; p = (p + 1) % count) ++rows_[k][p].skipped;
-            }
+        // A green lasts at least one tick, so a ring ends at most one in each; without a clearance the next has begun.
+        for (std::size_t r = 0; r < last.rings.size(); ++r) {
+            const auto& was = last.rings[r]; const auto& is = now.rings[r];
+            if (was.interval != PhaseInterval::green || is.since == was.since) continue;
+            inside_[k][was.phase] += inPeriod(static_cast<double>(was.since) * bound_->timeStep, state.time);
+            if (state.time < warmup_ - slack || (periodEnd_ && state.time > *periodEnd_ + slack)) continue;
+            auto& row = rows_[k][was.phase];
+            const double length = static_cast<double>(state.tick - was.since) * bound_->timeStep;
+            ++row.greens; ++(is.maxedOut ? row.maxOuts : row.gapOuts);
+            sum_[k][was.phase] += length;
+            row.greenMin = std::min(row.greenMin.value_or(length), length);
+            row.greenMax = std::max(row.greenMax.value_or(length), length);
+            // What the ring passes over: the phases listed between, round the list, that are its own. Two rings'
+            // skips are SIGNAL_RINGS slice B1.4.
+            const auto count = rows_[k].size();
+            if (last.rings.size() == 1)
+                for (auto p = (was.phase + 1) % count; p != is.next; p = (p + 1) % count) ++rows_[k][p].skipped;
         }
         last = now;
     }
@@ -62,8 +65,8 @@ std::vector<SignalPhaseRow> SignalPhaseAccumulator::report(const SimState& end) 
             if (row.greens) row.greenMean = sum_[k][p] / static_cast<double>(row.greens);
             if (time > slack && slot_[k] != npos) {
                 double green = inside_[k][p];
-                if (last_[k].phase == p && last_[k].interval == PhaseInterval::green)
-                    green += inPeriod(static_cast<double>(last_[k].since) * bound_->timeStep, end.time);
+                for (const auto& ring : last_[k].rings) if (ring.phase == p && ring.interval == PhaseInterval::green)
+                    green += inPeriod(static_cast<double>(ring.since) * bound_->timeStep, end.time);
                 row.greenShare = green / time;
             }
             out.push_back(std::move(row));

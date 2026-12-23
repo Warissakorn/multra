@@ -76,7 +76,8 @@ void SignalStatusPanel::show(const SimState& state) {
     }
     setVisible(true);
     const auto at=static_cast<std::size_t>(std::max(0,controllers_->currentIndex()));
-    const auto& c=scenario->actuatedControllers[at];const auto& s=state.actuated[at];const auto& phase=c.phases[s.phase];
+    const auto& c=scenario->actuatedControllers[at];const auto& all=state.actuated[at];
+    const auto& s=all.rings.front();const auto& phase=c.phases[s.phase]; // two rings: SIGNAL_RINGS slice B1.3
     const SignalController* source=nullptr;for(const auto& a:authored)if(a.id==c.id)source=&a;
     const auto name=[&](std::size_t p) {
         if(!source || p>=source->groups.size())return QString::fromStdString(c.phases[p].id);
@@ -85,7 +86,7 @@ void SignalStatusPanel::show(const SimState& state) {
     const auto seconds=[&](std::uint64_t ticks){return static_cast<double>(ticks)*scenario->timeStep;};
     const auto of=[&](double value,double limit){return text_("editorSecondsOf").arg(editorDesign::formatValue(value,1),editorDesign::formatValue(limit,1));};
     const bool green=s.interval==PhaseInterval::green;
-    const double elapsed=seconds(state.tick-s.since);const auto next=green?nextCalled(c,s):s.next;
+    const double elapsed=seconds(state.tick-s.since);const auto next=green?nextCalled(c,all,0):s.next;
     setWords(phase_,name(s.phase)+" · "+text_(green?"editorSignalGreen":s.interval==PhaseInterval::amber?"editorSignalAmber":"editorAllRed")+
         " "+text_("editorSeconds").arg(editorDesign::formatValue(elapsed,1)));
     setStatus(phase_,green?"ok":s.interval==PhaseInterval::amber?"warning":"error");
@@ -111,8 +112,8 @@ void SignalStatusPanel::show(const SimState& state) {
         if(source && p<source->groups.size() && source->groups[p].actuation)
             own.insert(source->groups[p].actuation->detectorIds.begin(),source->groups[p].actuation->detectorIds.end());
         const auto on=std::count_if(own.begin(),own.end(),[&](const auto& id){return occupied.contains(id);});
-        const auto colour=phaseColor(s,p);
-        const bool calls=!(green && p==s.phase) && (s.calls[p] || c.phases[p].recall!=PhaseRecall::none);
+        const auto colour=phaseColor(all,p);
+        const bool calls=!(green && p==s.phase) && (all.calls[p] || c.phases[p].recall!=PhaseRecall::none);
         QString words=text_(colour==SignalColor::green?"editorSignalGreen":colour==SignalColor::amber?"editorSignalAmber":"editorSignalRed");
         if(p==next && p!=s.phase)words+=" · "+text_("editorPhaseNext");else if(calls)words+=" · "+text_("editorPhaseCalls");
         rows.push_back({c.phases[p].id,{name(p),words,QString::number(on)+" / "+QString::number(own.size())}});

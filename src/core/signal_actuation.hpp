@@ -3,15 +3,16 @@
 #include "types.hpp"
 #include <vector>
 
-// The actuated controller's rules (docs/reference/SIGNAL_ACTUATION.md §3-§4). Every function is free
+// The actuated controller's rules (docs/reference/SIGNAL_ACTUATION.md §3-§4, SIGNAL_RINGS.md §3). Every function is free
 // of cost and effect in a scenario without an actuated controller.
 namespace multra {
 std::vector<ValidationIssue> actuationIssues(const Scenario&);
 void indexActuation(const Scenario&, ScenarioIndex&);
-// The first phase green, every other red, at tick 0.
+// The first phase of each ring green, every other red, at tick 0.
 ActuatedState startActuated(const ActuatedController&);
-// The next phase in sequence with a call, or the green phase itself when no other has one.
-std::size_t nextCalled(const ActuatedController&, const ActuatedState&);
+// What follows the ring's green on the calls of now: its next phase, the one it would enter across the barrier
+// (noPhase: none), or the green phase itself when it rests.
+std::size_t nextCalled(const ActuatedController&, const ActuatedState&, std::size_t ring);
 // One controller at the end of tick `tick`: `present[p]` is whether a vehicle was in a zone of phase p
 // at any moment of that tick. Changes the state to the colours the next tick runs under.
 void advanceActuated(const ActuatedController&, double timeStep, const std::vector<char>& present,
