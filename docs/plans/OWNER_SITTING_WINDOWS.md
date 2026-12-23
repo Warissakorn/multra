@@ -368,4 +368,14 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    - **Results → Micro → Signal phases,** then *Run seeds*. Are these the figures you would report, and is one missing?
 
    *Session note (Linux, no verdict):* `detector-ui` places, drags, switches, runs, undoes and reads the figures; the
-   values equal the engine's. How it feels, and whether the words and figures are right, only you can say. *Owner:*
+   values equal the engine's. How it feels, and whether the words and figures are right, only you can say. *Owner:* 2026-12-23, on package #192, two
+   screenshots (the open *Lane* list with "West exit · lane 1" lit and phase 2 East ticked; the Detectors tab with 12
+   rows, three a leg): "เลือกเฟสได้ถูกต้อง ใช้ Select ลากตัวตรวจจับกับปลายได้ถนัด" / "การเลือกเลน ถูกต้องหรือไม่
+   ช่วยตรวจสอบ" / "ชื่อช่อง ลำดับ และข้อความ ตรง สามารถเข้าใจได้" / "จบเพราะรถที่จอดรออยู่แต่ละรอบหมด" / "ไม่ขาด".
+
+   *Session, on the lane question (Linux, the shipped project, no verdict):* Ctrl+right-click at three stations of each of
+   the 28 Link lanes opened the dialog on that lane 84 times of 84, with that lane lit in the list and its own leg's phase
+   ticked (none on a lane without a stop line). The 12 rows are the 12 lanes that have a stop line, each with its leg's
+   phase. In an open list the lit row follows the pointer, so it is not the chosen lane until it is clicked. Where
+   two Connectors cross, the click can take the other one (4 of 84); the preview shows which before the click.
+   Open: the owner's yes on the lanes.
