@@ -26,7 +26,8 @@ void setStatus(QWidget* w,const QString& status) {
 SignalStatusPanel::SignalStatusPanel(QWidget* parent,ShellText text,std::function<const ProjectDocument&()> document)
     : QWidget(parent),text_(std::move(text)),document_(std::move(document)) {
     setObjectName("editorSignalStatus");
-    auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,0,editorDesign::space2);layout->setSpacing(editorDesign::space1);
+    auto* layout=new QVBoxLayout(this);layout->setContentsMargins(0,0,editorDesign::space1,editorDesign::space2); // clear of the scroll bar
+    layout->setSpacing(editorDesign::space1);
     title_=new QLabel(this);layout->addWidget(title_);
     controllers_=new QComboBox(this);controllers_->setObjectName("editorSignalStatusController");layout->addWidget(controllers_);
     controllers_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);

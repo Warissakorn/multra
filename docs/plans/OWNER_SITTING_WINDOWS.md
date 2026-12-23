@@ -393,3 +393,6 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    *Session note (Linux, no verdict):* `ring-ui` makes this plan in the same dialog, and four heads are left to change. The
    sheet's own geometry may differ from the example's; the exercise is the plan. *Owner:*
+   *Owner, 2026-12-23, on #193 (the example, not the timing sheet):* "เมื่อเปิดโปรแกรมใหม่ เปิดไฟล์ สี่แยกสัญญาณแปดเฟสสอง
+   ring แล้วกดเริ่มจำลอง มีการเปลี่ยนสถานะ window จากเป็นจอ เป็นไม่เต็ม และขยายใหญ่ขึ้น"; "panel object เมื่อขยายให้สูงขึ้น
+   ไม่สามารถย่อกลับได้". Both fixed after #193 (D862). On the next package: maximise, Run, and drag the lower panel down again.

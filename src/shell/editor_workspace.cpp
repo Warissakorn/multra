@@ -78,16 +78,7 @@ void sizeTables(multra::EditorWindow& window,const multra::ObjectDocks& docks) {
     const int wanted=chrome+row*21/2;
     const int tableHeight=std::max(180,std::min(wanted,available-overhead-preview));
     window.setProperty("editorApplyingLayout",true);
-    // Qt splits a two-dock request against the space it hands back while no central widget is
-    // shown, landing short of the target; a few passes reach it (measured: 232, 283, then 333).
-    // The group docks' own tab row (D709) sits inside the area but outside the dock, so each pass
-    // asks for what the last one fell short by as well.
-    int request=tableHeight;
-    for(int pass=0;pass<6&&std::abs(objects->height()-tableHeight)>2;++pass) {
-        window.resizeDocks({view,objects},{std::max(100,available-request),request},Qt::Vertical);
-        window.layout()->activate();
-        request+=tableHeight-objects->height();
-    }
+    multra::resizeDockHeight(window,view,objects,tableHeight);
     objects->setProperty("multraPanelSize",QSize(1,tableHeight));window.setProperty("editorApplyingLayout",false);
 }
 }
@@ -249,6 +240,7 @@ void EditorWindow::buildWorkspace() {
     alignFormLabels(findChild<QDockWidget*>("editorInspectorDock")->widget()); // after every Properties page exists
     auto* keep=new KeepPanelSizes(this); // D431
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))dock->installEventFilter(keep);
+    dragEdgeDocks(*this); // D862
     resetWorkspace();
 }
 void EditorWindow::layoutToolbars() {
@@ -282,17 +274,17 @@ void EditorWindow::resizeEvent(QResizeEvent* event) {
             // Side panels keep their width and top/bottom panels their height. Qt hands space taken
             // from a panel straight back to the panels while no central widget is shown, so the
             // canvas is sized instead: it gains whatever the panels give back.
-            QList<QDockWidget*> sides{view},ends{view};QList<int> widths{view->width()},heights{view->height()};
+            QList<QDockWidget*> sides{view};QList<int> widths{view->width()};std::vector<std::pair<QDockWidget*,int>> ends;
             for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly)) {
                 const auto kept=dock->property("multraPanelSize").toSize();
                 if(dock==view || dock->isFloating() || !dockInFront(dock) || !kept.isValid())continue; // D712
                 const auto area=dockWidgetArea(dock);
                 if(area==Qt::LeftDockWidgetArea || area==Qt::RightDockWidgetArea) {
                     sides.push_back(dock);widths.push_back(kept.width());widths[0]+=dock->width()-kept.width();
-                } else {ends.push_back(dock);heights.push_back(kept.height());heights[0]+=dock->height()-kept.height();}
+                } else ends.emplace_back(dock,kept.height());
             }
             if(sides.size()>1)resizeDocks(sides,widths,Qt::Horizontal);
-            if(ends.size()>1)resizeDocks(ends,heights,Qt::Vertical);
+            for(const auto& [dock,height]:ends)resizeDockHeight(*this,view,dock,height); // D862: in one request it fell short
         }
         setProperty("multraLaidOutSize",size());
         if(property("editorWorkspacePreset").toInt()==0&&property("editorAutoPalette").toBool()&&actions_.at("editorPaletteIconsOnly")->isChecked()!=(width()<editorDesign::namedPaletteMinWindowWidth)) {

@@ -52,6 +52,8 @@ On package #193: L2 (needs the timing sheet), I.5, B48, F15. Then G1, H1, C12 (o
 - **Slices B1.1–B1.4 are in (D858–D861, [SIGNAL_RINGS](reference/SIGNAL_RINGS.md)):** two rings with a barrier in the
   engine, the project file (schema 92), the editor and an example.
   **Next: the M4 gate** ([L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)).
+- **Owner on #193:** two layout faults, fixed after it (D862). Open: Properties as separate headings, (a) recommended, and which of
+  the eight findings to fix ([the review](evidence/ui-review-2026-12-23.md)).
 - Windows package #193 (built 2026-12-23, passed) holds D857–D861. The owner passed L1 on #192, 2026-12-23
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).

@@ -193,12 +193,28 @@ void running(const std::filesystem::path& data) {
     { std::ofstream out(path.toStdString()); out << documentJson(wrong).dump(); }
     w.openFile(path); settle(); require(told() >= 1, "Problems does not name phases whose traffic meets");
 }
+// Owner on package 193: "กดเริ่มจำลอง มีการเปลี่ยนสถานะ window จากเต็มจอ เป็นไม่เต็ม และขยายใหญ่ขึ้น" (D862). The status asked the
+// window for its whole height; it now scrolls in the panel. Both kinds of controller, on a laptop's height.
+void windowKeepsItsSize(const std::filesystem::path& data) {
+    for (const bool two : {true, false}) {
+        EditorWindow w(data, "th"); w.resize(1366, 700); w.show(); settle();
+        auto d = eight(data); if (!two) { auto& c = control(d); c.rings = 1; for (auto& g : c.groups) g.actuation->dualEntry = false; }
+        const auto path = QDir::temp().filePath("multra-ring-window.traffic.json"); { std::ofstream out(path.toStdString()); out << documentJson(d).dump(); }
+        w.openFile(path); settle(); const auto size = w.size();
+        for (int i = 0; i < 30; ++i) field<QAction>(&w, "editorStep")->trigger();
+        settle(); auto* scroll = field<QWidget>(&w, "editorSignalStatusScroll"); auto* status = field<QWidget>(&w, "editorSignalStatus");
+        require(scroll->isVisible() && status->isVisible(), "The run status is not shown");
+        require(w.size() == size && w.minimumSizeHint().height() <= 560, "Starting a run changed the window's size");
+        require(field<QTabWidget>(&w, "editorPropertyTabs")->height() > 40, "The status leaves the property tabs no room");
+        w.openFile(path); settle(); require(!scroll->isVisible(), "The empty status keeps its place after the run");
+    }
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); fromFixedToEight(data); eightPhases(data); running(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); eightPhases(data); running(data); windowKeepsItsSize(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

@@ -5,6 +5,7 @@
 #include "../src/model/network/right_of_way.hpp"
 #include <QAction>
 #include <QApplication>
+#include <QMouseEvent>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFile>
@@ -83,6 +84,29 @@ int main(int argc,char** argv) {
             require(smallest<=140,"A task group cannot be made short");
             require(tabs->tabBar()->isVisible()&&control->rect().contains(bar),"A short task group hides its page tabs");
             trigger(window,"editorWorkspaceTables");
+        }
+        { // Owner on package 193: "panel object เมื่อขยายให้สูงขึ้น ไม่สามารถย่อกลับได้". The separator itself is dragged, up
+          // and down again (D862): resizeDocks above always could, Qt's own drag only made a bottom dock taller.
+            auto* network=dock(window,"editorObjectGroupNetwork");raise(window,"editorObjectGroupNetwork");
+            auto* view=window.findChild<QDockWidget*>("editorCanvasDock");const int whole=window.height();
+            const auto drag=[&](int by) {
+                const QPoint from=network->mapTo(&window,QPoint(network->width()/2,-2));
+                const auto move=[&](QEvent::Type type,QPoint at,Qt::MouseButton button,Qt::MouseButtons held) {
+                    QMouseEvent e(type,QPointF(at),window.mapToGlobal(QPointF(at)),button,held,{});QApplication::sendEvent(&window,&e);};
+                move(QEvent::MouseButtonPress,from,Qt::LeftButton,Qt::LeftButton);
+                for(int i=1;i<=5;++i){move(QEvent::MouseMove,from+QPoint(0,by*i/5),Qt::NoButton,Qt::LeftButton);settle();}
+                move(QEvent::MouseButtonRelease,from+QPoint(0,by),Qt::LeftButton,Qt::NoButton);settle();
+            };
+            const int first=network->height();drag(-120);const int tall=network->height();
+            require(std::abs(tall-first-120)<=3,"The separator does not make the object panel taller");
+            drag(60);require(std::abs(tall-60-network->height())<=3,"The separator does not make the object panel shorter");
+            drag(2000);require(network->height()<=140&&window.height()==whole,"The object panel does not go as short as it can");
+            const int low=network->height();drag(-100);
+            require(std::abs(network->height()-low-100)<=8,"A short panel does not grow again");
+            // The canvas alone gives and takes; a later window resize keeps the height chosen (D431).
+            const int kept=network->height();window.resize(window.width(),whole-60);settle();
+            require(std::abs(network->height()-kept)<=8&&view->height()>0,"A window resize lost the height dragged to");
+            window.resize(window.width(),whole);settle();trigger(window,"editorWorkspaceTables");
         }
         auto* language=item<QComboBox>(window,"editorLanguage");auto* canvas=window.canvas();
         require(!window.findChild<QComboBox*>("editorObjectGroup")&&!window.findChild<QDockWidget*>("editorObjectsDock"),

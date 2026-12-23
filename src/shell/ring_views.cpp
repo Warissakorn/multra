@@ -123,7 +123,9 @@ void RingPhaseGrid::paintEvent(QPaintEvent*) {
         p.drawText(QRectF(text.left(),text.top(),text.width(),2*cellLine),Qt::AlignLeft|Qt::AlignVCenter|Qt::TextWordWrap,c.name);
         p.setFont(editorDesign::numericFont());int line=2;
         const bool fits=p.fontMetrics().horizontalAdvance(c.state)<=text.width(); // "Red · called" is "called" in a narrow panel
-        for(const auto& s:{fits?c.state:c.state.section(" · ",-1),c.occupied}) {
+        const bool room=p.fontMetrics().horizontalAdvance(c.occupied)<=text.width(); // else the figures alone: "0 / 2"
+        const auto figures=std::find_if(c.occupied.begin(),c.occupied.end(),[](QChar x){return x.isDigit();})-c.occupied.begin();
+        for(const auto& s:{fits?c.state:c.state.section(" · ",-1),room?c.occupied:c.occupied.mid(figures)}) {
             p.drawText(QRectF(text.left(),text.top()+line++*cellLine,text.width(),cellLine),Qt::AlignLeft|Qt::AlignVCenter,p.fontMetrics().elidedText(s,Qt::ElideRight,static_cast<int>(text.width())));
         }
     }

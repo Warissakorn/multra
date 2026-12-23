@@ -31,6 +31,24 @@
 
 namespace multra {
 namespace {
+// D862: the run status asks for its whole height but scrolls when the panel has less. In the panel's layout directly, two
+// rings asked for 756 px of it, and starting a run made the window taller than the screen.
+class StatusScroll : public QScrollArea {
+public:
+    StatusScroll(QWidget* content,QWidget* parent):QScrollArea(parent) {
+        setObjectName("editorSignalStatusScroll");setWidgetResizable(true);setFrameShape(QFrame::NoFrame);setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);content->installEventFilter(this);setWidget(content);hide();
+    }
+    QSize sizeHint() const override {return {QScrollArea::sizeHint().width(),widget()->sizeHint().height()};}
+    QSize minimumSizeHint() const override {return {0,4*editorDesign::controlHeight};}
+    bool eventFilter(QObject* watched,QEvent* event) override {
+        if(watched==widget()) {
+            if(event->type()==QEvent::ShowToParent || event->type()==QEvent::HideToParent)setVisible(event->type()==QEvent::ShowToParent);
+            if(event->type()==QEvent::LayoutRequest)updateGeometry();
+        }
+        return QScrollArea::eventFilter(watched,event);
+    }
+};
 class SummaryScroll : public QScrollArea {
 public:
     SummaryScroll(QWidget* content,QWidget* parent):QScrollArea(parent) {
@@ -124,7 +142,7 @@ void EditorWindow::buildInspector() {
     outer->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);outer->setSpacing(editorDesign::space1);
     // M4.1 A3: shown only while a run has an actuated controller.
     signalStatus_=new SignalStatusPanel(body,[this](const char* key){return text(key);},[this]()->const ProjectDocument&{return history_.document();});
-    outer->addWidget(signalStatus_);
+    outer->addWidget(new StatusScroll(signalStatus_,body));
     auto* summary=new QWidget(body);auto* layout=new QVBoxLayout(summary);
     auto* summaryScroll=new SummaryScroll(summary,body);summaryScroll->setObjectName("editorInspectorSummaryScroll");summaryScroll->setWidgetResizable(true);
     summaryScroll->setFrameShape(QFrame::NoFrame);summaryScroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);outer->addWidget(summaryScroll);
