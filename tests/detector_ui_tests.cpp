@@ -239,7 +239,7 @@ void running(const std::filesystem::path& data) { // ACT39
     auto* phase = field<QLabel>(&w, "editorSignalStatusPhase"); auto* why = field<QLabel>(&w, "editorSignalStatusWhy"); auto* maximum = field<QLabel>(&w, "editorSignalStatusMaximum");
     step->trigger();
     require(!status->isHidden() && phases->rowCount() == 2 && phase->text().startsWith("1 Main"), "A run does not show its controller");
-    require(why->text() == "No other phase is called, so this green stays." && maximum->text() == QString::fromUtf8("–"), "A green nobody ends is not told so");
+    require(why->toolTip() == "No other phase is called, so this green stays." && maximum->text() == QString::fromUtf8("–"), "A green nobody ends is not told so");
     require(items(canvas, "run-phase") == 2, "The canvas does not name both phases");
     bool waited = false, occupied = false, served = false;
     for (int i = 0; i < 1500 && !(waited && occupied && served); ++i) {

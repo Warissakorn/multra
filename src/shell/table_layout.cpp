@@ -75,7 +75,7 @@ private:
 };
 }
 void fitTableColumns(QTableWidget* table) {
-    if(table->rowCount()==0)return;
+    if(table->rowCount()==0){fitHeaderWidths(table);return;} // an empty table shows its whole headers too (D865)
     // Fit again when rows, language (header text) or density change; otherwise keep user-dragged widths.
     QString key=QString::number(table->rowCount())+'|'+QString::number(qApp->property("editorDensity").toInt());
     for(int column=0;column<table->columnCount();++column)if(auto* header=table->horizontalHeaderItem(column))key+='|'+header->text();

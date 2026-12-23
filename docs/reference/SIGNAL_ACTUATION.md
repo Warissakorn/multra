@@ -266,7 +266,8 @@ them one after the other. Saving on fixed time with unfinished phases keeps only
 
 ### 11.3 During a run
 
-With an actuated controller in the run, a status stands in its own panel above Properties (D863): the phase and interval; minimum, passage and
+With an actuated controller in the run, a status stands in its own panel above Properties (D863), each line of a fixed height
+with its whole sentence as the tooltip (D865): the phase and interval; minimum, passage and
 maximum as elapsed of limit; when the green ends and what follows; and for each phase its call and how many of its
 detectors are occupied. The maximum counts only while another phase waits (§3). On the canvas an occupied zone is
 filled, and each phase of the **chosen** controller is named beside its stop line, by its number

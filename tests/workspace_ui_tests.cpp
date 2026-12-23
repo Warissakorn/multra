@@ -198,8 +198,8 @@ void paletteViews(EditorWindow& window,const std::filesystem::path& data) {
         require(tree->hasFocus(),"Palette lost keyboard focus");
     }
     auto* toggle=item<QToolButton>(window,"editorPaletteViewButton");
-    toggle->setFocus();QTest::keyClick(toggle,Qt::Key_Tab);settle();
-    require(tree->hasFocus(),"Tab order: the view toggle does not lead into the palette");
+    toggle->setFocus();QTest::keyClick(toggle,Qt::Key_Backtab);settle(); // it stands under the tools (D865)
+    require(tree->hasFocus(),"Tab order: the palette does not lead to the view toggle");
     require(window.findChild<QMenu*>("editorViewMenu")->actions().contains(item<QAction>(window,"editorPaletteIconsOnly")),"Palette view has no menu fallback");
     trigger(window,"editorResetLayout");
     require(item<QAction>(window,"editorPaletteIconsOnly")->isChecked()==(window.width()<editorDesign::namedPaletteMinWindowWidth),
@@ -298,6 +298,8 @@ int main(int argc,char** argv) {
             widthRangeShown=widthRangeShown||(hint->isVisible()&&hint->text().contains("> 0 m"));
         require(widthRangeShown,"Invalid lane width did not explain its valid range");laneWidths->clear();
         toolTree->setFocus();QTest::keyClick(toolTree,Qt::Key_Tab);settle();
+        auto* viewButton=item<QToolButton>(window,"editorPaletteViewButton");require(viewButton->hasFocus(),"Tab order skipped the palette's view button"); // D865
+        QTest::keyClick(viewButton,Qt::Key_Tab);settle();
         require(item<QComboBox>(window,"editorVisibleLevel")->hasFocus(),"Tab order skipped the level filter");
         QTest::keyClick(item<QComboBox>(window,"editorVisibleLevel"),Qt::Key_Tab);settle();
         require(item<QToolButton>(window,"editorBackgroundButton")->hasFocus(),"Tab order skipped the background toggle");

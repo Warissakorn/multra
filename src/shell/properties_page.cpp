@@ -9,7 +9,7 @@
 namespace multra {
 QFormLayout* propertiesForm(QWidget* page) {
     auto* form=new QFormLayout(page);
-    form->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
+    form->setContentsMargins(editorDesign::space2,editorDesign::space1,editorDesign::space2,editorDesign::space1);
     form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     return form;

@@ -121,7 +121,9 @@ void alignFormLabels(QWidget* root) {
         for(int row=0;row<form->rowCount();++row)
             if(auto* cell=form->itemAt(row,QFormLayout::LabelRole))
                 if(auto* label=dynamic_cast<ReflowLabel*>(cell->widget())) {
-                    label->setProperty("editorFormLabel",true);label->column_=column;column->labels.emplace_back(label);
+                    label->setProperty("editorFormLabel",true);
+                    label->setContentsMargins(0,2,0,2); // a field's height for one line, so the first of two lines level with the field's text (D865)
+                    label->column_=column;column->labels.emplace_back(label);
                 }
         if(auto* host=form->parentWidget()){new FormReflow(form,host,column);column->hosts.emplace_back(host);}
     }

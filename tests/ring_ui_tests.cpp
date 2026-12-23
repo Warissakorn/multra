@@ -207,10 +207,10 @@ void running(const std::filesystem::path& data) {
             const bool leaving = [&] { for (std::size_t r : {0, 1}) { const auto n = nextCalled(c, a, r); if (n != noPhase && c.phases[n].side == a.side) return false; } return true; }();
             if (leaving && done(r1) != done(r2)) { // one is done and stays green for the other
                 const auto& waits = done(r1) ? *why1 : *why2; const auto& other = done(r1) ? r2 : r1;
-                require(waits.text() == "Ready to end. Waits for phase " + QString("%1 P%1").arg(other.phase + 1) + " at the barrier.", "The ring that is done does not say what it waits for");
-                require((done(r1) ? why2 : why1)->text().startsWith("Ends in "), "The other ring does not say when it ends"); held = true;
+                require(waits.toolTip() == "Ready to end. Waits for phase " + QString("%1 P%1").arg(other.phase + 1) + " at the barrier.", "The ring that is done does not say what it waits for");
+                require((done(r1) ? why2 : why1)->toolTip().startsWith("Ends in "), "The other ring does not say when it ends"); held = true;
             }
-            if (leaving) require(cross->text().startsWith("Both rings cross the barrier together."), "The crossing is not told");
+            if (leaving) require(cross->toolTip().startsWith("Both rings cross the barrier together."), "The crossing is not told");
         }
         if (a.crossing) for (std::size_t r : {0, 1}) if (a.rings[r].next != noPhase) { entered = true; require(grid->cells()[a.rings[r].next].next, "The phase after the barrier is not marked"); }
         if (!stacked) { // two phases of an approach never cover each other

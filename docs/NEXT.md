@@ -54,6 +54,7 @@ On package #194: L2 (needs the timing sheet), I.5, B48, F15. Then G1, H1, C12 (o
   **Next: the M4 gate** ([L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)).
 - **Owner on #193:** two layout faults (D862), Properties as folding headings and the review's eight findings (D863) are
   fixed after it ([the review](evidence/ui-review-2026-12-23.md)); so are a code review's seven and a crash (D864).
+- **Owner on #194:** the signal status moved in a run, UI density and text off its middle: fixed after it (D865).
 - Windows package #194 (built 2026-12-23, passed) holds D857–D864. The owner passed L1 on #192, 2026-12-23
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).

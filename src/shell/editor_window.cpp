@@ -95,8 +95,8 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     applyEditorStyle(this);
     setAnimated(false); // Docks and toolbars snap into place; the editor has no motion (D81).
     auto* central=new QWidget(this); auto* layout=new QVBoxLayout(central);
-    layout->setContentsMargins(editorDesign::space1,editorDesign::space1,editorDesign::space1,editorDesign::space1);
-    layout->setSpacing(editorDesign::space1);
+    layout->setContentsMargins(editorDesign::space1,0,editorDesign::space1,editorDesign::space1);
+    layout->setSpacing(2);
     auto* scope=new ElidedLabel(central); scope->setObjectName("editorScope"); texts_["editorScopeCompact"]=scope;
     canvas_=new EditorCanvas(central);canvas_->setDisplayCatalog(displayCatalog_); layout->addWidget(canvas_,1);
     error_=new MessageLabel(central); error_->setObjectName("editorError"); // D429: one row, closable

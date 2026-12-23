@@ -8,7 +8,6 @@
 namespace multra {
 SignalTimingView::SignalTimingView(QWidget* parent) : QWidget(parent) {
     setObjectName("editorSignalTiming");
-    setMinimumHeight(60);
 }
 void SignalTimingView::setController(SignalController controller) {
     controller_ = std::move(controller);

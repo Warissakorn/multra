@@ -223,7 +223,7 @@ void EditorWindow::buildWorkspace() {
     for(auto* number:findChildren<QAbstractSpinBox*>()) {
         number->setFont(editorDesign::numericFont());number->setProperty("numeric",true);
     }
-    setTabOrder(findChild<QToolButton*>("editorPaletteViewButton"),palette_);setTabOrder(palette_,visibleLevel_);
+    setTabOrder(palette_,findChild<QToolButton*>("editorPaletteViewButton"));setTabOrder(findChild<QToolButton*>("editorPaletteViewButton"),visibleLevel_);
     setTabOrder(visibleLevel_,findChild<QToolButton*>("editorBackgroundButton"));
     setTabOrder(findChild<QToolButton*>("editorBackgroundButton"),canvas_);
     setTabOrder(canvas_,summary_->idField());setTabOrder(summary_->idField(),summary_->nameField());

@@ -26,14 +26,12 @@ void EditorWindow::buildPalette() {
     auto* dock=new QDockWidget(this);dock->setObjectName("editorPaletteDock");texts_["editorNetworkObjects"]=dock;
     dock->setFeatures(QDockWidget::DockWidgetMovable|QDockWidget::DockWidgetFloatable);
     auto* body=new QWidget(dock);auto* layout=new QVBoxLayout(body);
-    layout->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
+    layout->setContentsMargins(editorDesign::space2,editorDesign::space1,editorDesign::space2,editorDesign::space1);
     layout->setSpacing(editorDesign::space1);
     // B17: a transient view toggle. Its checked state is the only record of the view; nothing saves it.
     auto* iconsOnly=action("editorPaletteIconsOnly",{},[this]{setProperty("editorAutoPalette",false);showPaletteView();});iconsOnly->setCheckable(true);
     auto* view=new QToolButton(body);view->setObjectName("editorPaletteViewButton");view->setDefaultAction(iconsOnly);
     view->setToolButtonStyle(Qt::ToolButtonIconOnly);view->setArrowType(Qt::LeftArrow);
-    auto* header=new QHBoxLayout;header->setContentsMargins(0,0,0,0);header->addStretch(1);header->addWidget(view);
-    layout->addLayout(header);
     palette_=new QTreeWidget(body);palette_->setObjectName("editorObjectPalette");
     palette_->setHeaderHidden(true);palette_->setRootIsDecorated(true);palette_->setIndentation(editorDesign::space3);
     palette_->setColumnCount(2);
@@ -47,7 +45,7 @@ void EditorWindow::buildPalette() {
             else { // a centred icon keeps the named row's height, or less so that every tool shows without scrolling (D863)
                 const auto* tree=static_cast<QTreeWidget*>(parent());int tools=0;const int groups=tree->topLevelItemCount();
                 for(int i=0;i<groups;++i)tools+=tree->topLevelItem(i)->childCount();
-                const int most=editorDesign::controlHeight+editorDesign::space1,room=(tree->viewport()->height()-4*groups)/std::max(1,tools);
+                const int most=editorDesign::controlHeight,room=(tree->viewport()->height()-4*groups)/std::max(1,tools);
                 size.setHeight(std::clamp(room,editorDesign::iconSize+editorDesign::space1,most));
             }
             return size;
@@ -108,7 +106,9 @@ void EditorWindow::buildPalette() {
         }
     }
     visibleLevel_=new QComboBox(body);visibleLevel_->setObjectName("editorVisibleLevel");
-    auto* label=new QLabel(body);label->setObjectName("editorVisibleLevelLabel");label->setProperty("editorEyebrow",true);texts_["editorVisibleLevel"]=label;layout->addWidget(label);layout->addWidget(visibleLevel_);
+    auto* label=new QLabel(body);label->setObjectName("editorVisibleLevelLabel");label->setProperty("editorEyebrow",true);texts_["editorVisibleLevel"]=label;
+    auto* footer=new QHBoxLayout;footer->setContentsMargins(0,0,0,0);footer->addWidget(label,1);footer->addWidget(view); // the tools take the row it had (D865)
+    layout->addLayout(footer);layout->addWidget(visibleLevel_);
     connect(palette_,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem* current){
         if(!current||current->data(0,Qt::UserRole+1).toBool())return;
         tool_->setCurrentIndex(current->data(0,Qt::UserRole).toInt());
