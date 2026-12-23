@@ -11,10 +11,12 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #194** ([run](https://github.com/Warissakorn/multra/actions/runs/51286131495),
-`5eed571d` on `claude/funny-sagan-9gvs2d`; built 2026-12-23, both jobs passed;
-artifact `multra-windows-x64`, kept until 2027-01-06): #193 plus D862–D864 (the window, Properties, a review's faults). In order:
+**Package for the next sitting: #195** ([run](https://github.com/Warissakorn/multra/actions/runs/51307387787),
+`6fae7118` on `claude/funny-sagan-9gvs2d`; built 2026-12-23, both jobs passed;
+artifact `multra-windows-x64`, kept until 2027-01-06): #194 plus D865–D866 (a steady run, lower rows, centred text; the controller dialog). In order:
 [L2](#l--detectors-and-actuated-signals-m41-d853d861) (needs the owner's timing sheet; the others do not wait) → I.5 → B48 → F15.
+**Previous: #194** ([run](https://github.com/Warissakorn/multra/actions/runs/51286131495), `5eed571d`; built 2026-12-23,
+both jobs passed): #193 plus D862–D864 (the window, Properties, a review's faults).
 **Previous: #193** ([run](https://github.com/Warissakorn/multra/actions/runs/51256059176), `231bc689`; built 2026-12-23,
 both jobs passed): #192 plus D857–D861 (two rings with a barrier). Removing a phase in its actuated form crashes (D864).
 **Previous: #192** ([run](https://github.com/Warissakorn/multra/actions/runs/51074071499), `7ad46b85`; built 2026-12-22,
@@ -397,5 +399,5 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    sheet's own geometry may differ from the example's; the exercise is the plan. *Owner:*
    *Owner, 2026-12-23, on #193 (the example, not the timing sheet):* "เมื่อเปิดโปรแกรมใหม่ เปิดไฟล์ สี่แยกสัญญาณแปดเฟสสอง
    ring แล้วกดเริ่มจำลอง มีการเปลี่ยนสถานะ window จากเป็นจอ เป็นไม่เต็ม และขยายใหญ่ขึ้น"; "panel object เมื่อขยายให้สูงขึ้น
-   ไม่สามารถย่อกลับได้". Both fixed after #193 (D862). On #194: maximise, Run, and drag the lower panel down again.
+   ไม่สามารถย่อกลับได้". Both fixed after #193 (D862). On #195: maximise, Run, and drag the lower panel down again.
    Properties is new there too (D863): select a Link, a Connector and a signal head. Is what you need under the first headings?
