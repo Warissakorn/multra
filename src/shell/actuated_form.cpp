@@ -167,10 +167,7 @@ std::vector<SignalGroup> ActuatedForm::groups() const {
     for(int r=0;r<phases_->rowCount();++r)out.push_back(group(r,false));
     return out;
 }
-void ActuatedForm::load(const SignalController& c) {
-    if(c.id!=id_)origins_.clear();
-    if(phases_->rowCount())for(const auto& r:rows())origins_[r.group.number]=r.origin; // another mode shown between: heads still follow
-    const auto known=origins_;origins_.clear();
+void ActuatedForm::load(const SignalController& c,const std::vector<int>& origins) {
     loading_=true;phases_->setRowCount(0);overlap_=false;id_=c.id;crossingKnown_=false;rings_=c.rings==2?2:1;showRings();
     for(std::size_t i=0;i<c.groups.size();++i) {
         auto g=c.groups[i];auto a=g.actuation.value_or(PhaseActuation{});
@@ -178,8 +175,7 @@ void ActuatedForm::load(const SignalController& c) {
             const auto seed=phaseSeed(c,i);
             a.maxGreen=seed.maxGreen;a.allRed=seed.allRed.value_or(std::nan(""));overlap_=overlap_ || plansOverlap(c);
         }
-        const auto from=known.find(g.number);
-        g.actuation=a;append(g,false,from==known.end()?g.number:from->second);
+        g.actuation=a;append(g,false,i<origins.size()?origins[i]:g.number);
         if(std::isnan(a.allRed)) { // not a value to keep: the field is blank
             g.actuation->allRed=0;phases_->item(phases_->rowCount()-1,count)->setData(Qt::UserRole,QVariant::fromValue(g));
         }
@@ -274,6 +270,11 @@ void ActuatedForm::showRings() {
     phases_->horizontalHeader()->setMinimumHeight(two?2*phases_->horizontalHeader()->fontMetrics().lineSpacing()+editorDesign::space2:0);fitHeaderWidths(phases_);
     for(const int column:{place,dual,together})phases_->setColumnHidden(column,!two);
     up_->setVisible(!two);down_->setVisible(!two);ranges_->setVisible(!two);plan_->setVisible(two);partners_->setVisible(two);
+}
+std::vector<int> ActuatedForm::origins() const {
+    std::vector<int> out;
+    for(int r=0;r<phases_->rowCount();++r)out.push_back(phases_->item(r,count)->data(Qt::UserRole+1).toInt());
+    return out;
 }
 std::map<int,int> ActuatedForm::renumbered() const {
     std::map<int,int> out;

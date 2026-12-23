@@ -163,6 +163,29 @@ void numbersKeepTheirPhase(const std::filesystem::path& data) {
         number(0)->setValue(99); number(1)->setValue(1); number(0)->setValue(2); settle(); Form(dialog).ok()->click(); });
     const auto& now = after.definition->signalControllers[0].groups; const auto& was = control(fixed).groups;
     require(now[0].number == 2 && now[0].actuation == was[0].actuation && now[1].number == 1 && now[1].actuation == was[1].actuation, "A changed number lost or swapped the detector times");
+    require(after.network.signalHeads != fixed.network.signalHeads && shown(after) == shown(fixed), "Heads did not follow a number changed on fixed time");
+    // D866: each form goes on from what the other did. A swap by detectors, undone on fixed time, leaves the heads alone.
+    const auto swapBack = [](QDialog* dialog) {
+        Form f(dialog); f.renumber(0, 2); auto* mode = field<QComboBox>(dialog, "editorControllerMode"); mode->setCurrentIndex(0); settle();
+        auto* groups = field<QTableWidget>(dialog, "editorSignalGroups"); std::vector<QSpinBox*> two;
+        for (int r = 0; r < groups->rowCount(); ++r) if (auto* n = qobject_cast<QSpinBox*>(groups->cellWidget(r, 0)); n->value() < 3) two.push_back(n);
+        const int a = two[0]->value(), b = two[1]->value(); two[0]->setValue(99); two[1]->setValue(a); two[0]->setValue(b); settle(); return mode; };
+    const auto undone = edit(d, [&](QDialog* dialog) { swapBack(dialog); Form(dialog).ok()->click(); });
+    require(!undone.definition->signalControllers[0].actuated && undone.network.signalHeads == d.network.signalHeads, "A swap undone on fixed time still moved the heads");
+    const auto returned = edit(d, [&](QDialog* dialog) { swapBack(dialog)->setCurrentIndex(1); settle(); Form(dialog).ok()->click(); });
+    require(returned.network.signalHeads == d.network.signalHeads && shown(returned) == shown(d), "A swap undone on fixed time came back by detectors");
+}
+void manyGroupsFit(const std::filesystem::path& data) { // D866: OK stays on a laptop's screen however many groups there are
+    auto d = eight(data); auto& c = control(d); c.actuated = false; c.cycle = 200; c.groups.clear();
+    for (int k = 0; k < 24; ++k) c.groups.push_back({k + 1, "G", k * 8., k * 8. + 3, 3});
+    for (auto& h : d.network.signalHeads) h.groupNumber = 1;
+    FakeObjectTabContext fake(d, data); ControllersPanel panel(nullptr, fake.context()); panel.translate(); panel.refresh(); bool ran = false;
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        settle(); require(dialog->minimumSizeHint().height() <= 660, ("The dialog asks for " + std::to_string(dialog->minimumSizeHint().height())).c_str());
+        dialog->resize(dialog->width(), 660); settle(); auto* ok = Form(dialog).ok();
+        require(dialog->height() <= 660 && dialog->rect().contains(QRect(ok->mapTo(dialog, QPoint()), ok->size())), "OK is off the dialog"); dialog->reject();
+    }, ran);
+    panel.edit(c.id); require(ran, "The dialog did not open");
 }
 void pasteKeepsRows(const std::filesystem::path& data) { // D864: rows a paste adds are ordered after it, not under it
     auto d = eight(data); auto& all = control(d).groups; std::erase_if(all, [](const auto& g) { return g.number != 1 && g.number != 2 && g.number != 6; });
@@ -283,7 +306,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

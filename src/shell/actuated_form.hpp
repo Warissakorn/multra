@@ -21,14 +21,14 @@ class ActuatedForm final : public QWidget {
 public:
     ActuatedForm(QWidget* parent, ShellText, const ProjectDocument&);
     // A group whose actuation holds no times yet takes what its fixed plan says (phaseSeed); the rest is blank.
-    void load(const SignalController&);
+    // `origins`: per group, the number its heads show, 0 for an added one; without them, each group's own number.
+    void load(const SignalController&, const std::vector<int>& origins);
     // The rows as groups: numbers, names, ambers and actuations edited here, fixed green times as loaded. A phase
     // with a time still blank keeps only its detectors.
     std::vector<SignalGroup> groups() const;
     // One ring or two. Two for the first time proposes dual entry on phases 2, 4, 6 and 8.
     void setRings(int);
-    // The heads' numbers that moved with their phase since the first load: old to new.
-    std::map<int,int> renumbered() const;
+    std::vector<int> origins() const; // per row, as load() takes them: the fixed form carries them on (D866)
     QStringList missing() const;  // one line per phase with a blank time
     QStringList warnings() const; // allowed, but Run refuses or the plan changes meaning
     std::function<void()> changed;
@@ -41,6 +41,7 @@ private:
     void numberChosen(QWidget* field, int number);
     void showRings();
     int numberAt(int row) const;
+    std::map<int,int> renumbered() const; // the heads' numbers that moved with their phase: old to new
     const std::vector<std::pair<int,int>>& crossing() const;
     SignalGroup group(int row, bool blanks) const;
     void move(int by);
@@ -59,7 +60,6 @@ private:
     QPushButton *add_{}, *up_{}, *down_{};
     int rings_{1};
     std::string id_;
-    std::map<int,int> origins_; // the number a phase had when last read back, to its heads'
     mutable std::map<int,int> crossingFor_; mutable std::vector<std::pair<int,int>> crossing_; mutable bool crossingKnown_{};
     bool loading_{}, overlap_{}, pasted_{};
 };

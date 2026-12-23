@@ -21,12 +21,15 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QScreen>
+#include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStyle>
 #include <QTableWidget>
 #include <QVBoxLayout>
+#include <algorithm>
 #include <cmath>
+#include <map>
 #include <optional>
 
 namespace multra {
@@ -36,6 +39,18 @@ namespace multra {
 // both follow signalGroupColorAt. An actuated controller shows ActuatedForm in their place (D855).
 namespace {
 enum Column { number, name, start, end, amber, green, columns };
+// The bars at their full height while the dialog has it, else eight groups of them and a scroll bar: a plan of twenty
+// pushed OK off a laptop's screen (D866).
+class TimingScroll final : public QScrollArea {
+public:
+    TimingScroll(SignalTimingView* view,QWidget* parent) : QScrollArea(parent) {
+        setObjectName("editorTimingScroll");setFrameShape(QFrame::NoFrame);setWidgetResizable(true);setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Maximum);setWidget(view);
+    }
+    void show(const SignalController& c) { static_cast<SignalTimingView*>(widget())->setController(c);updateGeometry(); }
+    QSize sizeHint() const override { return widget()->sizeHint(); }
+    QSize minimumSizeHint() const override { return {200,std::min(sizeHint().height(),224)}; }
+};
 // Green, 3 s amber and 2 s all-red per phase, one after another round the cycle.
 SignalController fromTemplate(int phases, double green, const std::function<std::string(int)>& label) {
     SignalController c{{}, {}, phases * (green + 5), 0, {}};
@@ -83,7 +98,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     auto* remove=new QPushButton(text("editorRemoveGroup"),&dialog);remove->setObjectName("editorRemoveGroup");
     buttonsRow->addWidget(add);buttonsRow->addWidget(remove);buttonsRow->addStretch();
     fixedLayout->addWidget(new ReflowLabel(text("editorTimingDiagram"),&dialog));
-    auto* diagram=new SignalTimingView(&dialog);diagram->setStatusLabels(text("editorSignalGreen"),text("editorSignalAmber"),text("editorSignalRed"));fixedLayout->addWidget(diagram);
+    auto* diagram=new SignalTimingView(&dialog);diagram->setStatusLabels(text("editorSignalGreen"),text("editorSignalAmber"),text("editorSignalRed"));auto* bars=new TimingScroll(diagram,&dialog);fixedLayout->addWidget(bars);
     auto* status=new ReflowLabel(&dialog);status->setObjectName("editorControllerStatus");status->setWordWrap(true);layout->addWidget(status);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
@@ -109,10 +124,21 @@ std::string ControllersPanel::editController(const std::string& id) {
             kept(r)});
         return c;
     };
+    // Per group of the form on show, the number its heads show; 0 for an added one. Both forms carry it (D866).
+    const auto origins=[&]{
+        if(mode->currentIndex()==1)return actuated->origins();
+        std::vector<int> out;for(int r=0;r<groups->rowCount();++r)out.push_back(groups->cellWidget(r,number)->property("origin").toInt());
+        return out;
+    };
+    const auto renumbered=[&](const SignalController& c){
+        std::map<int,int> out;const auto from=origins();
+        for(std::size_t i=0;i<from.size();++i)if(from[i]>0 && from[i]!=c.groups[i].number)out[from[i]]=c.groups[i].number;
+        return out;
+    };
     std::function<void()> update;
-    const auto append=[&](const SignalGroup& g,int from){ // `from`: its place in value.groups; -1 for an added one
+    const auto append=[&](const SignalGroup& g,int from,int origin){ // `from`: its place in value.groups; -1 for an added one
         const int r=groups->rowCount();groups->insertRow(r);
-        auto* n=new QSpinBox(groups);n->setRange(1,999);n->setValue(g.number);n->setProperty("group",from);groups->setCellWidget(r,number,n);
+        auto* n=new QSpinBox(groups);n->setRange(1,999);n->setValue(g.number);n->setProperty("group",from);n->setProperty("origin",origin);groups->setCellWidget(r,number,n);
         auto* title=new QLineEdit(QString::fromStdString(g.name),groups);groups->setCellWidget(r,name,title);
         groups->setCellWidget(r,start,second(g.greenStart));groups->setCellWidget(r,end,second(g.greenEnd));
         groups->setCellWidget(r,amber,second(g.amber));
@@ -122,13 +148,13 @@ std::string ControllersPanel::editController(const std::string& id) {
         for(int col:{start,end,amber})
             connect(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,col)),qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{update();});
     };
-    const auto load=[&](const SignalController& c){
+    const auto load=[&](const SignalController& c,const std::vector<int>& known={}){
         loading=true;value.groups=c.groups;groups->setRowCount(0);setFormNumber(cycle,c.cycle);setFormNumber(offset,c.offset);
         const QSignalBlocker block(mode),other(rings);mode->setCurrentIndex(c.actuated?1:0);rings->setCurrentIndex(c.rings==2?1:0);
         form->setRowVisible(rings,c.actuated);
         for(auto* field:{cycle,offset})form->setRowVisible(field,!c.actuated);
         fixed->setVisible(!c.actuated);actuated->setVisible(c.actuated);
-        if(c.actuated)actuated->load(c);else for(std::size_t i=0;i<c.groups.size();++i)append(c.groups[i],static_cast<int>(i));
+        if(c.actuated)actuated->load(c,known);else for(std::size_t i=0;i<c.groups.size();++i)append(c.groups[i],static_cast<int>(i),i<known.size()?known[i]:c.groups[i].number);
         loading=false;update();
     };
     const QSize actuatedSize(1040,620),ringsSize(1180,760); // ten columns and the detector list; thirteen and eight phases
@@ -136,9 +162,9 @@ std::string ControllersPanel::editController(const std::string& id) {
     actuated->changed=[&]{update();};
     // The other form takes over what this one shows. The fixed plan's own times stay with each group.
     connect(mode,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int chosen){
-        const bool now=chosen==1;SignalController c;
-        {const QSignalBlocker block(mode);mode->setCurrentIndex(now?0:1);c=read();mode->setCurrentIndex(chosen);}
-        c.actuated=now;load(c);
+        const bool now=chosen==1;SignalController c;std::vector<int> known;
+        {const QSignalBlocker block(mode);mode->setCurrentIndex(now?0:1);c=read();known=origins();mode->setCurrentIndex(chosen);}
+        c.actuated=now;load(c,known);
         if(now)grow(c.rings==2?ringsSize:actuatedSize);
     });
     connect(rings,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int chosen){
@@ -154,7 +180,7 @@ std::string ControllersPanel::editController(const std::string& id) {
         else {
         for(int r=0;r<groups->rowCount();++r)
             groups->item(r,green)->setText(QString::number(signalGroupGreen(c,c.groups[static_cast<std::size_t>(r)]),'f',1));
-        diagram->setController(c);
+        bars->show(c);
         }
         AuthoringDefinition probe;probe.timeStep=def?def->timeStep:0.1;probe.signalControllers={c};
         if(probe.signalControllers[0].id.empty())probe.signalControllers[0].id="new";
@@ -178,13 +204,13 @@ std::string ControllersPanel::editController(const std::string& id) {
         // The next free number, green right after the last group's amber and 2 s all-red.
         const auto c=read();int next=1;double from=0;
         for(const auto& g:c.groups){next=std::max(next,g.number+1);from=std::fmod(g.greenEnd+g.amber+2,c.cycle);}
-        append({next,label(next),from,std::fmod(from+10,c.cycle),3},-1);update();
+        append({next,label(next),from,std::fmod(from+10,c.cycle),3},-1,0);update();
     });
     removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
     dialog.resize(!value.actuated?QSize(640,480):value.rings==2?ringsSize:actuatedSize);fitToScreen(dialog);
     std::string created;
-    validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){renumberSignalGroups(d,result.id,actuated->renumbered());created=putSignalController(d,result);});},[this](const char* key){return text(key);});
+    validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){renumberSignalGroups(d,result.id,renumbered(result));created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};
     context_.show(this);selectRow(created);return created;
 }
