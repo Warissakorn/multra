@@ -307,4 +307,6 @@ network keys open.
 - **Schema 92 (D859, [SIGNAL_RINGS §4.1](SIGNAL_RINGS.md)):** numeric `rings` on a Signal Controller, and booleans
   `dualEntry` and `simultaneousGapOut` in `actuation`; all optional and false below 92, even null. The count is
   validation's: 3 or 1.5 is schema-accepted and refused as `INVALID_SIGNAL_RING`.
+- **Schema 93 (D868, [SIGNAL_ACTUATION §13](SIGNAL_ACTUATION.md)):** optional number `delay` on a detector, false below 93, even
+  null. Its range is validation's: -1 is schema-accepted and refused as `INVALID_SIGNAL_TIMING`.
 - `tests/detector_schema_cases.hpp` labels the cases; ctest `schema-labels` compares them with the emitted schema.

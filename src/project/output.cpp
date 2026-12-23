@@ -146,6 +146,8 @@ Json checkpointJson(const SimState& state) {
             controllers.push_back(std::move(controller));
         }
         result["actuated"] = std::move(controllers);
+        for (std::size_t d = 0; d < state.detectorSince.size(); ++d) // §13: only where a detector has a delay
+            if (state.detectorSince[d]) result["detectorSince"][scenario.detectors[d].id] = *state.detectorSince[d];
     }
     return result;
 }

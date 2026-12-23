@@ -8,6 +8,7 @@
 #include <limits>
 #include <map>
 #include <set>
+#include <stdexcept>
 
 namespace multra {
 namespace {
@@ -68,6 +69,9 @@ std::vector<ValidationIssue> actuationIssues(const Scenario& s) {
         if (segment == segments.end()) { add("UNKNOWN_SEGMENT", p + ".segmentId"); continue; }
         if (!std::isfinite(d.from) || !std::isfinite(d.to) || d.from < 0 || d.to <= d.from || d.to > segment->second->length)
             add("INVALID_POSITION", p);
+        if (!std::isfinite(d.delay) || d.delay < 0 || !onTimeGrid(d.delay, s.timeStep)) add("INVALID_SIGNAL_TIMING", p + ".delay");
+        if (!d.whole.empty() && std::none_of(s.detectors.begin(), s.detectors.end(), [&](const auto& x) { return x.id == d.whole; }))
+            add("UNKNOWN_DETECTOR", p + ".whole");
     }
     for (std::size_t i = 0; i < s.actuatedControllers.size(); ++i) {
         const auto& c = s.actuatedControllers[i];
@@ -104,6 +108,12 @@ void indexActuation(const Scenario& s, ScenarioIndex& index) {
         for (std::size_t c = 0; c < s.actuatedControllers.size(); ++c)
             for (std::size_t p = 0; p < s.actuatedControllers[c].phases.size(); ++p)
                 if (s.actuatedControllers[c].phases[p].id == s.signalHeads[h].programId) index.actuatedOfHead[h] = {c, p};
+    if (std::any_of(s.detectors.begin(), s.detectors.end(), [](const auto& d) { return d.delay > 0; }))
+        for (std::size_t d = 0; d < s.detectors.size(); ++d) {
+            index.detectorWhole.push_back(d);
+            if (!s.detectors[d].whole.empty())
+                for (std::size_t w = 0; w < s.detectors.size(); ++w) if (s.detectors[w].id == s.detectors[d].whole) index.detectorWhole[d] = w;
+        }
     index.routeDetectors.resize(s.routes.size());
     // Once per pass over the segment, as a head is, and behind a joined route's start for its rear.
     for (std::size_t r = 0; r < s.routes.size(); ++r)
@@ -137,12 +147,14 @@ ActuatedState startActuated(const ActuatedController& c) {
     return s;
 }
 void advanceActuated(const ActuatedController& c, double timeStep, const std::vector<char>& present,
-                     std::uint64_t tick, ActuatedState& s) {
+                     std::uint64_t tick, ActuatedState& s) { advanceActuated(c, timeStep, present, present, tick, s); }
+void advanceActuated(const ActuatedController& c, double timeStep, const std::vector<char>& present,
+                     const std::vector<char>& calling, std::uint64_t tick, ActuatedState& s) {
     const auto ticks = [&](double seconds) { return ticksOf(seconds, timeStep); };
     for (std::size_t p = 0; p < c.phases.size(); ++p) {
         if (auto& ring = s.rings[c.phases[p].ring]; p == ring.phase && ring.interval == PhaseInterval::green) {
             if (present[p]) ring.lastPresence = tick;
-        } else s.calls[p] = present[p] || (c.phases[p].lockCalls && s.calls[p]);
+        } else s.calls[p] = calling[p] || (c.phases[p].lockCalls && s.calls[p]);
     }
     const auto gapped = [&](const RingState& ring) {
         const auto& phase = c.phases[ring.phase];
@@ -221,23 +233,33 @@ std::vector<char> occupiedDetectors(const SimState& state) {
 }
 void advanceControllers(const Scenario& s, const ScenarioIndex& index, const std::vector<Vehicle>& vehicles,
                         const std::vector<VehicleRefs>& refs, const std::vector<detail::Move>& moves,
-                        std::uint64_t tick, std::vector<ActuatedState>& states) {
+                        std::uint64_t tick, std::vector<ActuatedState>& states, std::vector<std::optional<std::uint64_t>>& since) {
+    if (since.size() != index.detectorWhole.size()) throw std::invalid_argument("state.detectorSince must be parallel to scenario.detectors");
     std::vector<char> occupied(s.detectors.size());
     for (std::size_t v = 0; v < vehicles.size(); ++v) {
         const double front = vehicles[v].distance + moves[v].distance;
         const double rear = vehicles[v].distance - s.vehicleTypes[refs[v].type].length;
         occupy(index.routeDetectors[refs[v].route], front, rear, occupied);
     }
+    // §13: a delayed zone calls once it has been occupied for its delay without a break; the parts of one zone are one.
+    auto calls = occupied;
+    if (!since.empty()) {
+        std::vector<char> whole(occupied.size());
+        for (std::size_t d = 0; d < occupied.size(); ++d) if (occupied[d]) whole[index.detectorWhole[d]] = 1;
+        for (std::size_t d = 0; d < whole.size(); ++d) if (!whole[d]) since[d].reset(); else if (!since[d]) since[d] = tick;
+        for (std::size_t d = 0; d < occupied.size(); ++d)
+            if (occupied[d]) calls[d] = tick - *since[index.detectorWhole[d]] >= ticksOf(s.detectors[d].delay, s.timeStep);
+    }
     for (std::size_t c = 0; c < states.size(); ++c) {
         const auto& controller = s.actuatedControllers[c];
-        std::vector<char> present(controller.phases.size());
+        std::vector<char> present(controller.phases.size()), calling(controller.phases.size());
         for (std::size_t d = 0; d < s.detectors.size(); ++d)
             if (occupied[d])
                 for (std::size_t p = 0; p < controller.phases.size(); ++p) {
                     const auto& ids = controller.phases[p].detectorIds;
-                    if (std::find(ids.begin(), ids.end(), s.detectors[d].id) != ids.end()) present[p] = 1;
+                    if (std::find(ids.begin(), ids.end(), s.detectors[d].id) != ids.end()) { present[p] = 1; calling[p] |= calls[d]; }
                 }
-        advanceActuated(controller, s.timeStep, present, tick, states[c]);
+        advanceActuated(controller, s.timeStep, present, calling, tick, states[c]);
     }
 }
 SignalColor phaseColor(const ActuatedState& s, std::size_t phase) {

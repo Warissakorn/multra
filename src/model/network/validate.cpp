@@ -149,6 +149,7 @@ std::vector<ValidationIssue> validateNetwork(const Network& network) {
         if (!std::isfinite(d.position) || d.position < 0) add("INVALID_POSITION", p + ".position");
         else if (!std::isfinite(d.length) || d.length <= 0 || (length>=0 && d.position + d.length > length + detectorTolerance))
             add("INVALID_POSITION", p + ".length");
+        if (!std::isfinite(d.delay) || d.delay < 0) add("INVALID_SIGNAL_TIMING", p + ".delay"); // its grid needs a time step: signal_control.cpp
     }
     // M3.2.2: authored controls. Structural only; what cannot run yet is a runtime issue.
     for (auto& issue : rightOfWayStructuralIssues(network)) issues.push_back(std::move(issue));

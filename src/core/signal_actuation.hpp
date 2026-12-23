@@ -17,10 +17,13 @@ std::size_t nextCalled(const ActuatedController&, const ActuatedState&, std::siz
 // at any moment of that tick. Changes the state to the colours the next tick runs under.
 void advanceActuated(const ActuatedController&, double timeStep, const std::vector<char>& present,
                      std::uint64_t tick, ActuatedState&);
-// Every controller: presence from this tick's swept moves, then advanceActuated.
+// The same where detectors have a delay (§13): `calling[p]` is whether a zone of phase p has been occupied for its delay.
+void advanceActuated(const ActuatedController&, double timeStep, const std::vector<char>& present,
+                     const std::vector<char>& calling, std::uint64_t tick, ActuatedState&);
+// Every controller: presence from this tick's swept moves, then advanceActuated. `since` is SimState::detectorSince.
 void advanceControllers(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
                         const std::vector<VehicleRefs>&, const std::vector<detail::Move>&,
-                        std::uint64_t tick, std::vector<ActuatedState>&);
+                        std::uint64_t tick, std::vector<ActuatedState>&, std::vector<std::optional<std::uint64_t>>& since);
 // Per Scenario::detectors: whether a vehicle stands in the zone at the state's own time. For showing a
 // run; the controllers use the whole tick's movement instead (§3). Empty without an actuated controller.
 std::vector<char> occupiedDetectors(const SimState&);

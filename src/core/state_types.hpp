@@ -135,5 +135,6 @@ struct SimState {
     std::vector<LotState> lots;           // parallel to scenario->parkingLots
     std::vector<RedRelease> redReleases;  // sorted by vehicle id; empty without red-running keys
     std::vector<ActuatedState> actuated;  // parallel to scenario->actuatedControllers (SIGNAL_ACTUATION §3)
+    std::vector<std::optional<std::uint64_t>> detectorSince; // §13: occupied since this tick, parallel to scenario->detectors; empty without a delay
 };
 }

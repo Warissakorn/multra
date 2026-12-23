@@ -130,6 +130,7 @@ phases, not detectors).
 | A2 | The authored objects: §10 | **Implemented** (D854, [evidence](../evidence/signal-actuation.md)) |
 | A3 | The editor: §11 | **Implemented** (D855, [evidence](../evidence/signal-actuation.md)) |
 | A4 | Outputs: green lengths, gap-outs, max-outs and skips per phase, by seed: §12 | **Implemented** (D856, [evidence](../evidence/signal-actuation.md)) |
+| D1 | Detector delay: §13 | **Implemented** (D868) |
 | B1 | Two rings with a barrier, NEMA numbering as [JUNCTION_SIGNALS](JUNCTION_SIGNALS.md); the M4 gate's eight-phase plan | Contract: [SIGNAL_RINGS](SIGNAL_RINGS.md) (D857) |
 
 ## 9. Owner choices, answered 2026-12-22
@@ -344,3 +345,40 @@ ACT40–ACT42 are in `signalactuation`, ACT43 in `actuatedproject`, ACT44 in cte
 | ACT42 | No amber or all-red; maximum recall | The right reason for each end |
 | ACT43 | A project's run and three seeds | Equal to the greens read from the heads' colour events; JSON, CSV and per-seed rows; none of it on fixed time |
 | ACT44 | The Results tab in a run, a batch and a fixed-time project | The rows; no tab |
+
+## 13. Detector delay (D868, schema 93)
+
+The timing sheet of the M4 gate ([l2-timing-sheet](../evidence/l2-timing-sheet.md)) has it, and MULTRA had no setting for it.
+
+**Definition.** "Delay requires a vehicle to remain within the detection zone for a preset period of time before the call is
+placed in the traffic signal controller"; it is set for each detector (Maryland State Highway Administration, *Traffic Signal
+Timing Guidelines and Training Manual*, interim edition, p. 5-6,
+[PDF](https://transops.s3.amazonaws.com/uploaded_files/MDSHA%20Signal%20Timing%20Manual.pdf) p. 57). Its use is a turn that may
+go without its phase: the call is not made when the vehicle has left in time. The page's typical values are the agency's own;
+the editor suggests none.
+
+**Rules.** `delay` is a time in seconds on the time grid, 0 or more, of one detector; 0 is the behaviour before D868.
+- A phase that is not green is called by a zone once the zone has been occupied for `delay` without a break, counted from the
+  end of the first tick with a vehicle in it. From then on §4 holds: with `lockCalls` the call stays.
+- A break of one whole tick starts the clock again. A zone cannot tell vehicles apart, as a loop cannot: a second one that
+  enters before the first has left continues the time.
+
+MULTRA's own, where the source is silent:
+- **the delay holds back calls only.** While its phase is green, presence extends the green at once;
+- the clock runs whatever the colour, so a vehicle left in the zone at the end of green calls when its whole stay reaches the
+  delay. A max-out keeps its call (§4) with no delay;
+- a zone cut into parts (§10.2) has one clock.
+
+**In a file:** optional number `delay` on a detector, written only when it is not 0; such a file is schema 93, every other keeps
+its version and bytes. An older file with the key is refused at its path, even null. Splitting and duplicating keep it.
+**In the editor:** *Delay (s)* in the detector dialog, and a column of the Detectors tab. In a run the zone is drawn filled when
+occupied; the phase's call shows only after the delay. **Checkpoint:** `detectorSince`, only when a detector has a delay.
+
+| Row (`detectordelay`) | Case | Asserts |
+|---|---|---|
+| ACT45 | A vehicle standing from the first tick; delay 0, 3 and 7 s; minimum 5 s | Amber at 5.0, 5.0 and 7.1 s; the called phase green at 11.1 s |
+| ACT46 | One vehicle that drives over the zone in about 1.5 s; two with a break between them | No call at 2 s, a call at 0 and 1 s |
+| ACT47 | The same delay on the green phase's own detector | The green ends when it does without |
+| ACT48 | A zone cut in two, 6 s over the whole and under 4 s over each part; delay 5 s | A call; none when each part has its own clock |
+| ACT49 | Resumed from a copied state; a delay off the grid, below 0, not a number | Identical; refused at its path; no new state without a delay |
+| ACT50 | Save, reopen, schema 91 and 92 files with the key, compile, duplicate | §13 above |

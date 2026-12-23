@@ -4,7 +4,8 @@
 #include <nlohmann/json.hpp>
 
 // D854 (SIGNAL_ACTUATION §10.1): network.detectors, a controller's `actuated` and a group's `actuation`;
-// D859 (SIGNAL_RINGS §2): `rings`, `dualEntry` and `simultaneousGapOut` from schema 92.
+// D859 (SIGNAL_RINGS §2): `rings`, `dualEntry` and `simultaneousGapOut` from schema 92;
+// D868 (SIGNAL_ACTUATION §13): a detector's `delay` from schema 93.
 namespace detectorCases {
 struct Case {std::string name;multra::Json document;bool schemaAccepts;};
 // Structurally complete, so the native codec opens it too at schema 91.
@@ -41,6 +42,8 @@ inline std::vector<Case> cases() {
         for(const auto& [path,value]:std::vector<std::pair<std::string,Json>>{{c+"/rings",2},{a+"/dualEntry",true},{a+"/simultaneousGapOut",false}}) {
             set(path,value,v>=92);set(path,nullptr,false);set(path,"2",false);
         }
+        set(x+"/delay",5,v>=93);set(x+"/delay",nullptr,false);set(x+"/delay","5",false);
+        if(v>=93)set(x+"/delay",-1,true); // its range is validation's
         if(v>=92) {set(c+"/rings",1,true);set(c+"/rings",3,true);} // the count itself is validation's
         const auto missing=[&](const std::string& parent,const char* key,bool valid) {
             auto j=base;j[Json::json_pointer(parent)].erase(key);result.push_back({parent+" missing "+key,std::move(j),valid});

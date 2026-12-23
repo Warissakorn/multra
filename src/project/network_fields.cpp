@@ -77,7 +77,8 @@ constexpr Field phaseActuationFields[]={
     {"dualEntry",Kind::boolean,false,0,signalRingsVersion},{"simultaneousGapOut",Kind::boolean,false,0,signalRingsVersion}};
 constexpr Field detectorFields[]={
     {"id",Kind::text,true},{"name",Kind::text,false,0,0,true},{.name="lane",.kind=Kind::reference,.required=true,.unless="connectorId"},
-    {.name="connectorId",.kind=Kind::text,.required=true,.unless="lane"},{"position",Kind::number,true},{"length",Kind::number,true}};
+    {.name="connectorId",.kind=Kind::text,.required=true,.unless="lane"},{"position",Kind::number,true},{"length",Kind::number,true},
+    {"delay",Kind::number,false,0,detectorDelayVersion}};
 constexpr Field programFields[]={
     {"id",Kind::text,true},{"offset",Kind::number,true},{"phases",Kind::phases,true}};
 constexpr Field phaseFields[]={{"duration",Kind::number,true},{"color",Kind::color,true}};

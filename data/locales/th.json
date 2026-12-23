@@ -589,6 +589,8 @@
   "editorMoveDetector": "เลื่อนเครื่องตรวจจับ",
   "editorDetectorPosition": "ขอบต้นน้ำ (ม.)",
   "editorDetectorLength": "ความยาว (ม.)",
+  "editorDetectorDelay": "หน่วงเวลา (วิ)",
+  "editorDetectorDelayHelp": "เรียกเฟสเมื่อมีรถอยู่ในโซนต่อเนื่องครบเวลานี้เท่านั้น ถ้าเฟสเขียวอยู่แล้วจะต่อเขียวทันที ค่า 0 คือเรียกทันที",
   "editorDetectorPhases": "เฟสที่ใช้",
   "editorDetectorUnused": "ยังไม่มีเฟสใช้",
   "editorDetectorCalls": "เรียกและต่อเขียวให้เฟส",

@@ -10,6 +10,8 @@ namespace multra {
 // A presence detection zone [from, to] in metres along one compiled segment.
 struct Detector {
     std::string id, segmentId; double from{}, to{};
+    double delay{};    // seconds the zone must stay occupied before it calls a phase; it extends a green at once
+    std::string whole; // an authored zone cut into parts: the id of its first, whose clock they share. Empty: its own
     bool operator==(const Detector&) const = default;
 };
 // HCM 7 Ch. 19 "Phase Recall": a call placed for the phase whenever it is not green.

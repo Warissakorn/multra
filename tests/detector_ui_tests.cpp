@@ -68,13 +68,14 @@ void detectorDialog(const std::filesystem::path& data) { // ACT35
         require(ticked(list).size() == 2, "Changing the lane undid the user's own ticks");
         list->item(1)->setCheckState(Qt::Unchecked);
         field<QLineEdit>(d, "editorDetectorName")->setText("Main"); field<QDoubleSpinBox>(d, "editorDetectorLength")->setValue(6);
+        require(field<QDoubleSpinBox>(d, "editorDetectorDelay")->value() == 0, "A new detector has a delay nobody entered"); field<QDoubleSpinBox>(d, "editorDetectorDelay")->setValue(5);
         every->setChecked(true); ok(d)->click();
     }, ran);
     const auto before = fake.history.revision(); panel.place(here);
     const auto& n = network(fake);
     require(ran && n.detectors.size() == 2 && fake.history.revision() == before + 1, "Every lane did not make one detector a lane in one step");
     require(n.detectors[0].name == "Main 1" && n.detectors[1].name == "Main 2" && n.detectors[0].lane.laneId != n.detectors[1].lane.laneId, "The two are not one a lane");
-    for (const auto& x : n.detectors) require(std::abs(x.position - 80) < 1e-6 && x.length == 6, "A detector is elsewhere");
+    for (const auto& x : n.detectors) require(std::abs(x.position - 80) < 1e-6 && x.length == 6 && x.delay == 5, "A detector is elsewhere, or lost its delay");
     require(groups(fake.history.document())[0].actuation->detectorIds.size() == 2 && !groups(fake.history.document())[1].actuation, "The ticked phase does not hold both");
     require(offered == 6 && selected.size() == 2 && panel.table()->rowCount() == 2, "The length, the selection or the rows did not follow");
     // Editing: unticking takes it from the phase; Cancel writes nothing.

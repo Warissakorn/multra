@@ -12,7 +12,7 @@ void appendDetectors(const Network& network, const RuntimeSections& table, Scena
         auto& ids = parts[d.id];
         const auto add = [&](const std::string& segment, double from, double to) {
             ids.push_back(ids.empty() ? d.id : d.id + "/part-" + std::to_string(ids.size() + 1));
-            scenario.detectors.push_back({ids.back(), segment, from, to});
+            scenario.detectors.push_back({ids.back(), segment, from, to, d.delay, ids.size() > 1 ? d.id : std::string{}});
         };
         const double end = d.position + d.length;
         if (!d.connectorId.empty()) { // a path is never sectioned

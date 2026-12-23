@@ -128,6 +128,7 @@ struct NetworkSignalHead {
 // M4.1 (SIGNAL_ACTUATION §10, D854): a presence zone [position, position + length] on a lane, or on the path `connectorId`.
 struct NetworkDetector {
     std::string id, name; LaneReference lane; std::string connectorId; double position{}, length{};
+    double delay{}; // D868, schema 93: seconds occupied before it calls (SIGNAL_ACTUATION §13)
     bool operator==(const NetworkDetector&) const = default;
 };
 // S3.3 (STREET_SEGMENTS §3, D305): a StreetSegment is a centreline with a cross-section template. *Apply template*

@@ -143,6 +143,9 @@ SignalColor signalGroupColorAt(const SignalController& c, const SignalGroup& g, 
 std::vector<ValidationIssue> signalControlIssues(const Network& network, const AuthoringDefinition& d) {
     std::vector<ValidationIssue> issues;
     const auto add = [&](const char* code, std::string path) { issues.push_back({code, std::move(path)}); };
+    for (std::size_t i = 0; i < network.detectors.size(); ++i) // §13; below 0 is validateNetwork's
+        if (const double delay = network.detectors[i].delay; delay > 0 && !onGrid(delay, d.timeStep))
+            add("INVALID_SIGNAL_TIMING", "detectors[" + std::to_string(i) + "].delay");
     std::set<std::string> ids;
     for (std::size_t i = 0; i < d.signalControllers.size(); ++i) {
         const auto& c = d.signalControllers[i];

@@ -28,7 +28,7 @@ keeps its schema and bytes.
 | `junction_template_codec.*` | Strict structural loader, installed/owned catalog resolution in filename order, field paths and schema-61/63 guards | [JUNCTION_TEMPLATES §3–§4](../../docs/reference/JUNCTION_TEMPLATES.md) |
 | `junction_recipe_codec.*` | Partial Node recipe and independent compass-direction codec, without site defaults | [JUNCTION_TEMPLATES §4](../../docs/reference/JUNCTION_TEMPLATES.md) |
 | `node_codec.*` | `network.nodes` and each Node's `analysis` (an approach `speedLimit` only below 60, D390) | [NODES §2](../../docs/reference/NODES.md), [NODE_ANALYSIS §4](../../docs/reference/NODE_ANALYSIS.md) |
-| `actuation_codec.*` | `network.detectors`, a controller's `actuated` and a group's `actuation`, schema 91 (D854); two rings, schema 92 (D859) | [SIGNAL_ACTUATION §10.1](../../docs/reference/SIGNAL_ACTUATION.md), [SIGNAL_RINGS §4.1](../../docs/reference/SIGNAL_RINGS.md) |
+| `actuation_codec.*` | `network.detectors`, a controller's `actuated` and a group's `actuation`, schema 91 (D854); two rings, schema 92 (D859); a detector's `delay`, schema 93 (D868) | [SIGNAL_ACTUATION §10.1](../../docs/reference/SIGNAL_ACTUATION.md), [SIGNAL_RINGS §4.1](../../docs/reference/SIGNAL_RINGS.md) |
 | `street_segment_codec.*` | `network.streetSegments`, a Link's `streetSegmentId`, owned `definition.crossSections` | [STREET_SEGMENTS §3, §4](../../docs/reference/STREET_SEGMENTS.md) |
 | `zone_codec.*` | The zone layer: zones, zone connectors (with direct Street segment targets), OD matrices, parking lots, and their structural checks | [ZONES_AND_PARKING](../../docs/reference/ZONES_AND_PARKING.md) |
 | `study_area_codec.*` | `studyArea` at the root | [STUDY_AREA §3, §5](../../docs/reference/STUDY_AREA.md) |

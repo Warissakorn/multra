@@ -76,6 +76,7 @@ SimState createSimulation(const Scenario& scenario, std::uint32_t seed, SeedStar
     detail::initializeInputs(state);
     initializeLots(state); // M8.4a: no draw without a lot
     for (const auto& controller : state.scenario->actuatedControllers) state.actuated.push_back(startActuated(controller));
+    state.detectorSince.resize(state.index->detectorWhole.size());
     for (std::size_t h = 0; h < state.scenario->signalHeads.size(); ++h)
         state.events.emplace_back(SignalEvent{0, state.scenario->signalHeads[h].id,
             headColor(*state.scenario, *state.index, state.actuated, h, 0)});
@@ -450,7 +451,7 @@ SimState stepSimulation(SimState&& state, double dt) {
         }
     }
     // SIGNAL_ACTUATION §3: from the moves as resolved, before publication consumes the vehicles.
-    if (!next.actuated.empty()) advanceControllers(scenario, index, vehicles, refs, moves, tick, next.actuated);
+    if (!next.actuated.empty()) advanceControllers(scenario, index, vehicles, refs, moves, tick, next.actuated, next.detectorSince);
     // Phase 3: publish, in vehicle order, exactly the events one pass always emitted.
     detail::publishMoves(next, vehicles, index, refs, moves, decisions, ran, gateHeld, speedAreas, time, dt, events); // publish.cpp
     // LATERAL §7 (D189) and MOTORCYCLES §4 (D749): sideways moves after the longitudinal step, against the

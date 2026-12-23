@@ -29,7 +29,7 @@ DetectorsPanel::DetectorsPanel(QWidget* parent,ObjectTabContext context,Detector
     auto* layout=new QVBoxLayout(this);
     layout->setContentsMargins(0,0,0,0);layout->setSpacing(editorDesign::space1);
     auto* bar=new QToolBar(this);layout->addWidget(bar);
-    layout->addWidget(rowTable("editorDetectorTable",{CellKind::id,CellKind::text,CellKind::text,CellKind::number,CellKind::number,CellKind::text}));
+    layout->addWidget(rowTable("editorDetectorTable",{CellKind::id,CellKind::text,CellKind::text,CellKind::number,CellKind::number,CellKind::number,CellKind::text}));
     bar->addAction(action("editorAddDetector",[this]{add();}));
     bar->addAction(editAction("editorEditDetector",[this](const auto& id){edit(id);}));
     bar->addAction(deleteEach("editorDeleteDetector",[](auto& d,const auto& id){deleteDetector(d,id);}));
@@ -37,7 +37,7 @@ DetectorsPanel::DetectorsPanel(QWidget* parent,ObjectTabContext context,Detector
 }
 void DetectorsPanel::translate() {
     tab_.table->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorColumnLane"),
-        text("editorDetectorPosition"),text("editorDetectorLength"),text("editorDetectorPhases")});
+        text("editorDetectorPosition"),text("editorDetectorLength"),text("editorDetectorDelay"),text("editorDetectorPhases")});
     tab_.invalidate();
 }
 std::vector<std::string> DetectorsPanel::namesOfPhases(const std::string& id) const {
@@ -57,7 +57,7 @@ void DetectorsPanel::refresh() {
             QStringList phases;for(const auto& name:namesOfPhases(d.id))phases<<QString::fromStdString(name);
             rows.push_back({d.id,{QString::fromStdString(d.id),QString::fromStdString(d.name),
                 laneSlotLabel(n,d.lane,d.connectorId,[this](const char* key){return text(key);}),
-                editorDesign::formatValue(d.position,2),editorDesign::formatValue(d.length,2),
+                editorDesign::formatValue(d.position,2),editorDesign::formatValue(d.length,2),editorDesign::formatValue(d.delay,1),
                 phases.isEmpty()?text("editorDetectorUnused"):phases.join(", ")}});
         }
         showRows(rows);
@@ -96,10 +96,13 @@ void DetectorsPanel::open(NetworkDetector value,bool existing) {
         setFormNumber(field,initial);return field;
     };
     auto* position=metres("editorDetectorPosition",value.position);auto* length=metres("editorDetectorLength",value.length);
+    auto* delay=new QDoubleSpinBox(&dialog);delay->setObjectName("editorDetectorDelay");delay->setDecimals(1);delay->setRange(0,3600);
+    setFormNumber(delay,value.delay);delay->setToolTip(text("editorDetectorDelayHelp"));
     auto* distance=new QLabel(&dialog);distance->setObjectName("editorDetectorDistance");
     auto* every=new QCheckBox(&dialog);every->setObjectName("editorDetectorEveryLane");
     form->addRow(text("editorColumnName"),name);form->addRow(text("editorColumnLane"),lane);
     form->addRow(text("editorDetectorPosition"),position);form->addRow(text("editorDetectorLength"),length);
+    form->addRow(text("editorDetectorDelay"),delay);form->labelForField(delay)->setToolTip(delay->toolTip());
     form->addRow(QString(),distance);form->addRow(QString(),every);
 
     const AuthoringDefinition none;const auto& def=document.definition?*document.definition:none;
@@ -108,7 +111,7 @@ void DetectorsPanel::open(NetworkDetector value,bool existing) {
     const auto candidate=[&] {
         auto out=value;const auto chosen=chosenLaneSlot(lane);
         out.name=name->text().toStdString();out.lane=chosen.lane;out.connectorId=chosen.connectorId;
-        out.position=formNumber(position);out.length=formNumber(length);
+        out.position=formNumber(position);out.length=formNumber(length);out.delay=formNumber(delay);
         // The fields show millimetres: a zone typed to the lane's end may pass it by less than one.
         if(const double over=out.position+out.length-chosen.length;over>0 && over<2*displayed && out.length>over)out.length-=over;
         return out;

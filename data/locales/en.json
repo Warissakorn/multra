@@ -589,6 +589,8 @@
   "editorMoveDetector": "Move detector",
   "editorDetectorPosition": "Upstream edge (m)",
   "editorDetectorLength": "Length (m)",
+  "editorDetectorDelay": "Delay (s)",
+  "editorDetectorDelayHelp": "A vehicle calls the phase only after the zone has been occupied this long without a break. A phase that is already green is extended at once. 0 calls at once.",
   "editorDetectorPhases": "Phases",
   "editorDetectorUnused": "No phase uses it",
   "editorDetectorCalls": "Calls and extends these phases",

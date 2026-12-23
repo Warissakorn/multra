@@ -316,6 +316,7 @@ struct ScenarioIndex {
     std::vector<std::size_t> programOfHead;          // parallel to Scenario::signalHeads; SIZE_MAX for an actuated phase
     std::vector<ActuatedHead> actuatedOfHead;        // parallel likewise; empty without an actuated controller
     std::vector<std::vector<RouteDetector>> routeDetectors; // parallel to Scenario::routes; empty likewise
+    std::vector<std::size_t> detectorWhole;          // the detector whose clock each uses; empty when none has a delay
     std::vector<std::vector<RouteHead>> routeHeads;  // parallel to Scenario::routes, in signalHeads order
     std::vector<std::vector<RouteSpeedDecision>> routeSpeedDecisions; std::vector<std::vector<RouteSpeedArea>> routeSpeedAreas; // by route distance (B-6, D223, D225)
     std::vector<std::vector<RouteRule>> routeRules;  // parallel to Scenario::routes, in priorityRules order
