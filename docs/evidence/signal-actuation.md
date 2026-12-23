@@ -1,4 +1,4 @@
-# Actuated signal control, slices A1 to A4 and B1.3 (D853–D860) — 2026-12-22
+# Actuated signal control, slices A1 to A4 and B1.4 (D853–D861) — 2026-12-22
 
 Contract: [SIGNAL_ACTUATION](../reference/SIGNAL_ACTUATION.md). Linux, GCC. Slice A1 is measured against
 `432b613`; slice A2 is at the end.
@@ -127,3 +127,27 @@ Contract: [SIGNAL_RINGS](../reference/SIGNAL_RINGS.md). Measured against `fbe7c4
 - Tests were written after the code; ten mutations test them, each caught.
 - `ctest` 412/412 (Linux, Debug, with the desktop). The simulation is untouched: no file under `src/core` or `src/project`
   changed. Windows, with its fonts and screen scaling, is CI's and the owner's.
+
+## Slice B1.4: the eight-phase example (D861) — 2026-12-23
+
+- **Row.** RNG15 passes: the file is its builder's, seeds 42–44 serve all eight phases with no safety clamp, and `ring-ui`
+  makes the same phases from the fixed plan in one dialog with four heads left to change.
+- **Found by that walk:** a phase renumbered from 1 to 6 kept dual entry off, so a through phase with no vehicle would have
+  stayed red beside the opposing one. The proposal now follows the number unless the tick was changed by hand.
+- **Against the fixed four-leg,** same roads and demand, seeds 42–51, `--compare` (difference, 95 % CI):
+
+| Movement | Fixed, s | Eight phases, s | Difference, s |
+|---|---|---|---|
+| West through | 47.7 | 18.9 | −28.8 ± 2.0 |
+| East through | 45.7 | 18.8 | −26.9 ± 1.6 |
+| South through | 48.4 | 21.1 | −27.3 ± 2.2 |
+| North through | 50.7 | 20.9 | −29.8 ± 3.1 |
+| West right | 41.7 | 30.6 | −11.1 ± 4.7 |
+| East right | 38.8 | 30.1 | −8.7 ± 4.7 |
+| South right | 50.4 | 32.1 | −18.3 ± 6.9 |
+| North right | 50.8 | 34.5 | −16.2 ± 6.1 |
+
+  Every seed finishes its trips. **This is not a finding about actuated control:** the fixed plan is a split phasing of 120 s
+  chosen before MULTRA had conflict areas, not an optimised one; both sets of times are invented; and nothing is
+  validated (rule 4).
+- `ctest` 412/412 (Linux, Debug, with the desktop).

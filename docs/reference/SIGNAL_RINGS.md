@@ -1,7 +1,7 @@
-# Two rings with a barrier (M4.1 slice B1, D857–D860)
+# Two rings with a barrier (M4.1 slice B1, D857–D861)
 
-Written 2026-12-23. **The engine (B1.1, D858), the project file (B1.2, D859) and the editor (B1.3, D860) are
-implemented; the M4 gate waits for a real timing sheet (§8).** It extends
+Written 2026-12-23. **The engine (B1.1, D858), the project file (B1.2, D859) the editor (B1.3, D860) and an example
+project (B1.4, D861) are implemented; the M4 gate waits for a real timing sheet (§8).** It extends
 [SIGNAL_ACTUATION](SIGNAL_ACTUATION.md) from one phase at a time to two rings timing side by side, for the M4 gate's
 eight-phase, two-ring, two-barrier plan. Everything there holds unless §3 changes it. Rule 4 applies: no result is
 validated.
@@ -99,7 +99,8 @@ number in use swaps, and crossing traffic is told, not refused.
 - changing a number to one in use swaps the two phases. **Signal heads and detectors follow their phase**, in the same
   Undo step. This holds for one ring too, where a changed number was refused before if a head showed it;
 - *Add phase* gives the first free number. Going from one ring to two proposes dual entry on 2, 4, 6 and 8 (§8, choice 2),
-  unless the plan already has it on some phase;
+  unless the plan already has it on some phase. A changed number brings its own proposal, unless the tick was changed by
+  hand (D861);
 - the plan is drawn as two rings with every phase at its maximum green. The ring that would end first waits in green, as §3
   has it. Under it: which phases the chosen one may be green with.
 
@@ -133,7 +134,7 @@ are in the core, the rest with their slice.
 | RNG12 | Save, reopen, a schema 91 file with each key, each fault, compile and run | Equal document at schema 92; refused at its path; ring and side from the number; two phases lit at once |
 | RNG13 | The controller dialog, the drawn plan, the run status and Problems, on the four-leg example with eight phases; crossing and merging pairs | §4.2: seeds, swap, heads follow, one Undo step; cells equal the run's colours at every tick; a held green names what it waits for; a sound plan has no crossing |
 | RNG14 | Outputs of two rings: RNG8's second case, with and without clearance; a ring that enters nothing | Greens, shares and skips worked by hand (in with B1.2) |
-| RNG15 | The four-leg example as an eight-phase project | Runs; each phase served; no Problems |
+| RNG15 | `four-leg-eight-phase`, the four-leg example with eight phases; the same plan made in the dialog from the fixed one | The file is its builder's; seeds 42–44 serve each phase with no safety clamp; no refusal or advisory the fixed project lacks, no crossing pair; from the fixed plan, four signal heads are left to change |
 
 A throwaway prototype of §3 gave RNG2, RNG3, RNG5, RNG6 and RNG8 their times, and over 80 random plans of 400 s no conflict
 and no call left waiting for good. It checks the rules, not the engine; it is not in the repository.
@@ -150,7 +151,8 @@ coordination and force-off, volume-density, conditional reservice, more than two
 | B1.1 | The engine: §3, RNG1–RNG11 | **Implemented** (D858, [evidence](../evidence/signal-actuation.md)) |
 | B1.2 | The project: schema 92, compile, checks, RNG12: §4.1 | **Implemented** (D859, [evidence](../evidence/signal-actuation.md)) |
 | B1.3 | The editor, mockup first: §4.2, RNG13 | **Implemented** (D860, [evidence](../evidence/signal-actuation.md)) |
-| B1.4 | The eight-phase example, RNG15, then the M4 gate on the owner's timing sheet | Next |
+| B1.4 | The eight-phase example, RNG15 | **Implemented** (D861, [evidence](../evidence/signal-actuation.md)) |
+| Gate | M4: the owner builds a plan from a real timing sheet in under 8 minutes ([L2](../plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)) | Waits for the sheet and a package |
 
 ## 8. Owner choices
 

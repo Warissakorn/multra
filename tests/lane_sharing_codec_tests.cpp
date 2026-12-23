@@ -150,8 +150,8 @@ TEST(lanesharingcodec, ba288_no_shipped_project_carries_a_key_and_the_four_leg_c
         if (entry.path().filename() == "motorcycle-lab.traffic.json") continue; // D751: the one lab that carries them (BA300)
         std::ifstream file(entry.path()); Json project; file >> project;
         const auto text = project.dump();
-        // D841: an owned copy of the default carries LC2013's keys (90); the lane-sharing keys are checked below.
-        CHECK(project.value("schemaVersion", 0) < 89 || text.find("speedGainEagerness") != std::string::npos);
+        // D841: an owned copy of the default carries LC2013's keys (90); D861: actuated phases (91, 92). The lane-sharing keys are checked below.
+        CHECK(project.value("schemaVersion", 0) < 89 || text.find("speedGainEagerness") != std::string::npos || text.find("\"actuation\"") != std::string::npos);
         for (const auto* key : {"filterBelowSpeed", "filterStartGap", "desiredLateralPosition"})
             CHECK(text.find(key) == std::string::npos);
     }

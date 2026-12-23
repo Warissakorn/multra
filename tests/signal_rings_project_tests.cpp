@@ -6,7 +6,11 @@
 #include "../src/commands/network_commands.hpp"
 #include "../src/model/demand/signal_control.hpp"
 #include "../src/project/document_schema.hpp"
+#include "../src/project/evaluation.hpp"
 #include "../src/project/run.hpp"
+#include "../tools/eight_phase_network.hpp"
+#include "../src/runner/batch.hpp"
+#include <fstream>
 #include <algorithm>
 #include <set>
 #include <string>
@@ -129,4 +133,20 @@ TEST(signalrings, rng13_phases_whose_traffic_meets_are_named) { // RNG13
     for (const auto& from : {a, b}) addConnector(d, {from, editableLink(d, from).lanes[0].id}, {out, editableLink(d, out).lanes[0].id});
     d.network.signalHeads[0].lane = {a, editableLink(d, a).lanes[0].id}; d.network.signalHeads[1].lane = {b, editableLink(d, b).lanes[0].id};
     CHECK(named(2, 6) == (Pairs{{2, 6}}));
+}
+TEST(signalrings, rng15_the_eight_phase_example_is_its_builder) { // RNG15
+    std::ifstream file(test::root() / "data/projects/four-leg-eight-phase.traffic.json"); Json j; file >> j;
+    CHECK(j == documentJson(fixture::eightPhaseFourLeg()) && parseDocument(j) == fixture::eightPhaseFourLeg());
+}
+TEST(signalrings, rng15_the_eight_phase_example_runs_and_serves_every_phase) { // RNG15
+    auto d = fixture::eightPhaseFourLeg(); const auto fixed = fixture::shippedFourLeg();
+    CHECK(runDiagnostics(d, test::root() / "data").size() == runDiagnostics(fixed, test::root() / "data").size());
+    CHECK(crossingPhases(d.network, controller(d), d.network.signalHeads).empty());
+    CHECK(d.definition->inputs == fixed.definition->inputs && d.network.links == fixed.network.links); // one demand, one drawing
+    const auto snapshot = compileDocument(d, test::root() / "data"); const auto spec = evaluationSpec(d, snapshot, test::root() / "data");
+    for (const std::uint32_t seed : {42, 43, 44}) {
+        const auto run = runSeed(snapshot.scenario, spec, seed); const auto& phases = run.report.signalPhases;
+        CHECK(!run.overloaded && run.report.safetyClamps == 0 && phases.size() == 8 && !run.report.movements.empty());
+        for (const auto& p : phases) CHECK(p.greens > 3 && p.greens == p.gapOuts + p.maxOuts);
+    }
 }

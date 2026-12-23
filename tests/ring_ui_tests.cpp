@@ -3,7 +3,6 @@
 #include "panel_test_support.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/commands/demand_commands.hpp"
-#include "../src/commands/detector_commands.hpp"
 #include "../src/core/signal_actuation.hpp"
 #include "../src/model/demand/signal_control.hpp"
 #include "../src/shell/controllers_panel.hpp"
@@ -28,23 +27,11 @@ enum Column { number, place, name, minimum, maximum, passage, amber, allRed, rec
 template <class T> T* field(QWidget* in, const QString& name) { auto* out = in->findChild<T*>(name); require(out, qPrintable(name)); return out; }
 void settle(int ms = 20) { QApplication::processEvents(); QTest::qWait(ms); }
 SignalController& control(ProjectDocument& d) { return d.definition->signalControllers[0]; }
-// The shipped four-leg example as an eight-phase plan: the rightmost lane of an approach is its turn, the others its
-// through phase. West is 1 and 6, East 5 and 2, South 3 and 8, North 7 and 4. A zone before each line.
+// The shipped eight-phase example, its phases renamed P1-P8. West is 1 and 6, East 5 and 2, South 3 and 8, North 7 and 4.
 ProjectDocument eight(const std::filesystem::path& data) {
-    auto d = fixture(data); auto& c = control(d);
-    const std::map<int, std::pair<int, int>> phases{{1, {6, 1}}, {2, {2, 5}}, {3, {8, 3}}, {4, {4, 7}}}; // a fixed group's through and turn
-    std::map<int, std::vector<std::string>> zones;
-    for (auto& h : d.network.signalHeads) {
-        const auto& lanes = std::find_if(d.network.links.begin(), d.network.links.end(), [&](const auto& l) { return l.id == h.lane.linkId; })->lanes;
-        h.groupNumber = lanes.back().id == h.lane.laneId ? phases.at(h.groupNumber).second : phases.at(h.groupNumber).first;
-        zones[h.groupNumber].push_back(putDetector(d, {"", "", h.lane, h.connectorId, h.position - 12, 11.5}));
-    }
-    c.groups.clear(); c.actuated = true; c.rings = 2;
-    for (int n = 1; n <= 8; ++n) {
-        PhaseActuation a{5, n % 2 ? 15. : 30., 2, 2, PhaseRecall::none, true, zones[n]}; a.dualEntry = n % 2 == 0;
-        c.groups.push_back({n, "P" + std::to_string(n), 0, 10, 3, a});
-    }
-    return parseDocument(documentJson(d));
+    auto d = fixture(data, "four-leg-eight-phase");
+    for (auto& g : control(d).groups) g.name = "P" + std::to_string(g.number);
+    return d;
 }
 struct Form {
     QDialog* d; QTableWidget* table; QLabel* status;
@@ -103,6 +90,34 @@ void fromOneRing(const std::filesystem::path& data) {
     require(shown(saved) == before, "A signal head does not show the phase it showed");
     require(crossingPhases(saved.network, control(saved), saved.network.signalHeads) == std::vector<std::pair<int, int>>{{1, 6}}, "The model and the drawing disagree");
     fake.history.undo(); require(fake.history.document() == d, "One Undo does not take back the phases and the heads");
+}
+// RNG15, the way the gate's exercise goes: the fixed four-leg's controller becomes the eight phases in one dialog. The heads
+// of three lanes of an approach follow it to its through phase, so only the four right-turn heads are left to change.
+void fromFixedToEight(const std::filesystem::path& data) {
+    const auto d = fixture(data); FakeObjectTabContext fake(d, data); bool ran = false;
+    ControllersPanel panel(nullptr, fake.context()); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh();
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        field<QComboBox>(dialog, "editorControllerMode")->setCurrentIndex(1); Form f(dialog); f.rings(2);
+        const auto rowOf = [&](int n) { for (int r = 0; r < f.table->rowCount(); ++r) if (f.list(r)->currentData().toInt() == n) return r; return -1; };
+        f.renumber(rowOf(1), 6); f.renumber(rowOf(3), 8);
+        require(f.box(rowOf(6), dual)->isChecked() && f.box(rowOf(8), dual)->isChecked(), "Dual entry did not follow the new numbers");
+        f.box(rowOf(6), dual)->setChecked(false); f.renumber(rowOf(6), 5); f.renumber(rowOf(5), 6); // by hand: off for 6 stays off for 5, then is 5's own
+        require(f.box(rowOf(6), dual)->isChecked(), "The tick is not the number's again");
+        for (int k = 0; k < 4; ++k) { field<QPushButton>(dialog, "editorAddActuatedPhase")->click(); settle(); }
+        require(f.table->rowCount() == 8 && !field<QPushButton>(dialog, "editorAddActuatedPhase")->isEnabled(), "Four added phases do not fill 1 to 8");
+        for (int r = 0; r < 8; ++r) {
+            require(f.list(r)->currentData().toInt() == r + 1 && f.box(r, dual)->isChecked() == (r % 2 == 1), "The eight are not in order, dual entry on the through phases");
+            for (int column : {minimum, maximum, passage, allRed}) f.seconds(r, column)->setValue(column == minimum ? 5 : column == maximum ? 20 : 2);
+        }
+        require(f.ok()->isEnabled(), "Eight whole phases cannot be saved"); f.ok()->click();
+    }, ran);
+    panel.edit(d.definition->signalControllers[0].id); auto now = fake.history.document(); const auto sound = eight(data);
+    require(ran && control(now).groups.size() == 8, "The eight phases were not saved");
+    int changed = 0;
+    for (std::size_t h = 0; h < now.network.signalHeads.size(); ++h) if (now.network.signalHeads[h].groupNumber != sound.network.signalHeads[h].groupNumber) {
+        ++changed; now.network.signalHeads[h].groupNumber = sound.network.signalHeads[h].groupNumber; }
+    require(changed == 4, "More than the four right-turn heads are left to change");
+    require(signalControlIssues(now.network, *now.definition).empty() && crossingPhases(now.network, control(now), now.network.signalHeads).empty(), "The plan is not sound");
 }
 void eightPhases(const std::filesystem::path& data) {
     auto d = eight(data); std::swap(control(d).groups[0], control(d).groups[1]); // ring 1 serves 2 before 1: a lagging turn
@@ -183,7 +198,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); eightPhases(data); running(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); eightPhases(data); running(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

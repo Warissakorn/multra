@@ -14,7 +14,7 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 **Package for the next sitting: #192** ([run](https://github.com/Warissakorn/multra/actions/runs/51074071499),
 `7ad46b85` on `claude/funny-sagan-9gvs2d`; built 2026-12-22, both jobs passed;
 artifact `multra-windows-x64`, kept until 2027-01-05): #191 plus D846–D856. In order:
-[L1](#l--detectors-and-actuated-signals-m41-d853d856) (passed 2026-12-23) → I.5 → B48 → F15.
+[L1](#l--detectors-and-actuated-signals-m41-d853d861) (passed 2026-12-23) → I.5 → B48 → F15.
 **Previous: #191** ([run](https://github.com/Warissakorn/multra/actions/runs/50254435026),
 `4cdb89b`; built 2026-12-18, both jobs passed): #190 plus D843–D845 (Help → About MULTRA with the licences, the incentive
 conflict's message, `view.zoom`). No item waited on it: the About dialog is checked by `about-dialog-ui` in both languages.
@@ -353,7 +353,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    lanes, "ผ่าน". On #188 with `k12-loop-one-lane-ca` (2026-12-17): "ผ่าน รถวนรอบ และราวครึ่งหนึ่งออกทุกครั้งที่ผ่านทางออก
    และรถที่อยู่ในวงรอ". Item 12 passed; D796 closed (D832).
 
-## L — Detectors and actuated signals (M4.1, D853–D856)
+## L — Detectors and actuated signals (M4.1, D853–D861)
 
 1. **From a fixed plan to an actuated one** (listed 2026-12-22, D855, D856; package #192). *File → Open example →
    Four-leg signalised junction*, saved under a new name. B1 (two rings) extends this tool and this dialog, so what you want
@@ -379,3 +379,15 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    phase. In an open list the lit row follows the pointer, so it is not the chosen lane until it is clicked. Where
    two Connectors cross, the click can take the other one (4 of 84); the preview shows which before the click.
    **Passed** 2026-12-23, after this answer: "L1 ผ่าน เริ่ม B1".
+2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; needs a package after
+   #192, and **your timing sheet** of an eight-phase, two-ring junction). It closes M4 with M4.1.
+   - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
+   - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
+     Operation: Actuated by detectors → Two rings.* Give each approach the number of its through phase; its signal heads
+     follow. *Add phase* for the turns. Enter the sheet's times and confirm.
+   - Give each right-turn signal head its turn's phase, then place a detector on each lane at the line. Is anything left in
+     orange or red? Run. **How many minutes?** The gate is under 8, with no error.
+   - Do the numbers, the drawn rings and the words match how you read the sheet?
+
+   *Session note (Linux, no verdict):* `ring-ui` makes this plan in the same dialog, and four heads are left to change. The
+   sheet's own geometry may differ from the example's; the exercise is the plan. *Owner:*

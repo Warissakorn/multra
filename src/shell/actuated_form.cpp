@@ -207,9 +207,16 @@ void ActuatedForm::rebuild(const std::vector<Row>& all,int chosen) {
 void ActuatedForm::numberChosen(QWidget* field,int to) {
     const int was=field->property("was").toInt();if(loading_ || to==was)return;
     std::vector<int> before;
+    // Dual entry is proposed by number: a tick still as its old number proposed it follows the new one (D861).
+    const auto propose=[&](int r,int from,int now) {
+        auto* tick=phases_->cellWidget(r,dual)->findChild<QCheckBox*>();
+        if(rings_==2 && tick->isChecked()==(from%2==0))tick->setChecked(now%2==0);
+    };
     for(int r=0;r<phases_->rowCount();++r) {
         auto* list=cell<QComboBox>(phases_,r,number);before.push_back(list->property("was").toInt());
+        if(list==field)propose(r,was,to);
         if(list==field || list->currentData().toInt()!=to)continue;
+        propose(r,to,was);
         const QSignalBlocker block(list);
         if(list->findData(was)<0)list->addItem(QString::number(was),was);
         list->setCurrentIndex(list->findData(was));list->setProperty("was",was);
