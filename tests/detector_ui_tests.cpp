@@ -165,6 +165,10 @@ int items(EditorCanvas& c, const char* tag, const std::string& id = {}) {
     int n = 0; for (auto* i : c.scene()->items()) if (i->data(0).toString() == tag && (id.empty() || i->data(1).toString().toStdString() == id)) ++n;
     return n;
 }
+void execute(EditorWindow& w, const std::string& id, double position) {
+    for (const auto& x : w.history().document().network.detectors) if (x.id == id) { w.canvas()->hooks.detectorChanged(id, position, x.length); break; }
+    settle();
+}
 void window(const std::filesystem::path& data) { // ACT37-ACT39
     const auto c = crossing(); QTemporaryDir dir; const auto path = dir.filePath("a.traffic.json");
     { std::ofstream out(path.toStdString()); out << documentJson(c.d).dump(); }
@@ -199,6 +203,19 @@ void window(const std::filesystem::path& data) { // ACT37-ACT39
     drag(at(longer.position + 5, y), at(longer.position + 10, y));
     require(std::abs(detectors()[0].position - longer.position - 5) < .3 && detectors()[0].length == longer.length, "Dragging the zone did not slide it");
     field<QAction>(&w, "editorUndo")->trigger(); require(detectors()[0] == longer, "One Undo did not take the slide back");
+    // D864: a zone a few pixels long slides by its middle; a click beside its end chooses what is there.
+    canvas.select(id); canvas.resetTransform(); canvas.scale(1.2, -1.2); canvas.centerOn(85, 0); settle();
+    const auto small = detectors()[0]; const auto middle = at(small.position + small.length / 2, y);
+    drag(middle, middle + QPoint(24, 0));
+    require(std::abs(detectors()[0].position - small.position - 20) < 1.5 && detectors()[0].length == small.length, "A small zone changed length instead of sliding");
+    field<QAction>(&w, "editorUndo")->trigger(); settle();
+    const auto& heads = w.history().document().network.signalHeads; const auto head = std::find_if(heads.begin(), heads.end(), [&](const auto& h) { return h.lane == small.lane; });
+    require(head != heads.end(), "No head on the zone's lane");
+    execute(w, id, head->position - small.length - 1); look(); canvas.resetTransform(); canvas.scale(4, -4); canvas.centerOn(85, 0); settle();
+    canvas.select(id); settle(); QTest::mouseClick(canvas.viewport(), Qt::LeftButton, Qt::ShiftModifier, at(head->position, y)); settle();
+    require(canvas.selection().size() == 2, "Shift-click beside a zone's end added nothing");
+    canvas.select(id); settle(); QTest::mouseClick(canvas.viewport(), Qt::LeftButton, {}, at(head->position, y)); settle();
+    require(canvas.selection() == std::vector<std::string>{head->id}, "A click beside a zone's end did not choose the head");
     // A row and the canvas are one selection, both ways.
     canvas.clearSelection(); settle(); auto* table = field<QTableWidget>(&w, "editorDetectorTable");
     require(table->rowCount() == 1 && table->selectedItems().isEmpty(), "The row outlived the canvas selection");

@@ -67,7 +67,7 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
         return;
     }
     if(tool_==Tool::select && startDecisionDrag(e->pos()))return;
-    if(tool_==Tool::select && startDetectorGrip(e->pos())){redraw();return;}
+    if(tool_==Tool::select && !(e->modifiers()&Qt::ShiftModifier) && startDetectorGrip(e->pos())){redraw();return;}
     if(tool_==Tool::select && startLaneResize(e->pos()))return;
     // Measuring changes nothing in the network, so it keeps plain clicks (the one exception).
     if (tool_==Tool::measure || tool_==Tool::calibrate) {

@@ -30,6 +30,7 @@ namespace multra {
 namespace {
 enum Column { number, place, name, minimum, maximum, passage, amber, allRed, recall, lock, dual, together, count, columns };
 constexpr double blank=-.1; // the spin box's lowest value, shown as "enter a value"
+constexpr auto byNumber=[](const auto& a,const auto& b){return a.group.number<b.group.number;};
 template<class T> T* cell(const QTableWidget* t,int row,int column) { return qobject_cast<T*>(t->cellWidget(row,column)); }
 }
 ActuatedForm::ActuatedForm(QWidget* parent,ShellText text,const ProjectDocument& document)
@@ -53,9 +54,15 @@ ActuatedForm::ActuatedForm(QWidget* parent,ShellText text,const ProjectDocument&
         else for(const auto all=groups();std::any_of(all.begin(),all.end(),[&](const auto& g){return g.number==next;});)++next;
         SignalGroup g{next,text_("editorGroupDefaultName").arg(next).toStdString(),0,0,3};
         if(rings_==2){if(next>8)return;g.actuation.emplace();g.actuation->dualEntry=next%2==0;}
+        const bool pasting=add_->property("multraPasting").toBool();
+        if(pasting && rings_==2 && !pasted_) { // the paste fills rows by place, so they are ordered when it is done
+            pasted_=true;
+            const auto all=rows();const bool ordered=std::is_sorted(all.begin(),all.end(),byNumber);const auto before=all.size();
+            QMetaObject::invokeMethod(this,[this,ordered,before]{pasted_=false;placeAdded(ordered,before);},Qt::QueuedConnection);
+        }
         append(g,true,0);
         int at=phases_->rowCount()-1;
-        if(rings_==2) { // to its place in number order, before the first higher number
+        if(rings_==2 && !pasting) { // to its place in number order, before the first higher number
             auto all=rows();const auto added=all.back();all.pop_back();
             const auto before=std::find_if(all.begin(),all.end(),[&](const auto& r){return r.group.number>next;});
             at=static_cast<int>(before-all.begin());all.insert(before,added);rebuild(all,at);
@@ -204,6 +211,17 @@ void ActuatedForm::rebuild(const std::vector<Row>& all,int chosen) {
     loading_=false;if(chosen>=0 && chosen<phases_->rowCount())selectOneRow(phases_,chosen);
     showDetectors();refresh();
 }
+void ActuatedForm::placeAdded(bool ordered,std::size_t before) {
+    auto all=rows();if(rings_!=2 || before>=all.size())return;
+    const int chosen=current()<0?0:numberAt(current());
+    if(ordered)std::stable_sort(all.begin(),all.end(),byNumber);
+    else { // a lagging order stays; each added phase goes before the first higher number
+        const std::vector<Row> added(all.begin()+static_cast<std::ptrdiff_t>(before),all.end());all.resize(before);
+        for(const auto& row:added)all.insert(std::find_if(all.begin(),all.end(),[&](const auto& r){return r.group.number>row.group.number;}),row);
+    }
+    const auto at=std::find_if(all.begin(),all.end(),[&](const auto& r){return r.group.number==chosen;});
+    rebuild(all,at==all.end()?0:static_cast<int>(at-all.begin()));
+}
 void ActuatedForm::numberChosen(QWidget* field,int to) {
     const int was=field->property("was").toInt();if(loading_ || to==was)return;
     std::vector<int> before;
@@ -226,7 +244,7 @@ void ActuatedForm::numberChosen(QWidget* field,int to) {
     if(!std::is_sorted(before.begin(),before.end()))return;
     // Not from inside the list's own signal: the rows, this list among them, are made anew.
     QMetaObject::invokeMethod(this,[this,to] {
-        auto all=rows();std::stable_sort(all.begin(),all.end(),[](const auto& a,const auto& b){return a.group.number<b.group.number;});
+        auto all=rows();std::stable_sort(all.begin(),all.end(),byNumber);
         const auto at=static_cast<int>(std::find_if(all.begin(),all.end(),[&](const auto& r){return r.group.number==to;})-all.begin());
         rebuild(all,at);if(auto* list=phases_->cellWidget(at,number))list->setFocus();
     },Qt::QueuedConnection);

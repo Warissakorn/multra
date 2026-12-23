@@ -97,8 +97,10 @@ number in use swaps, and crossing traffic is told, not refused.
 - rows stand in number order, so *Move up* and *Move down* are gone. A file that lists a ring the other way (2 before 1, a
   lagging turn) keeps its order. To serve a turn last otherwise, give it the higher number of its pair;
 - changing a number to one in use swaps the two phases. **Signal heads and detectors follow their phase**, in the same
-  Undo step. This holds for one ring too, where a changed number was refused before if a head showed it;
-- *Add phase* gives the first free number. Going from one ring to two proposes dual entry on 2, 4, 6 and 8 (§8, choice 2),
+  Undo step. This holds for one ring too, where a changed number was refused before if a head showed it,
+  and when the dialog is confirmed on fixed time. A number whose own phase was removed is refused for another phase while
+  heads still show it (`EDIT_SIGNAL_GROUP_TAKEN`, D864);
+- *Add phase* gives the first free number. Rows that a paste adds are put in number order after it. Going from one ring to two proposes dual entry on 2, 4, 6 and 8 (§8, choice 2),
   unless the plan already has it on some phase. A changed number brings its own proposal, unless the tick was changed by
   hand (D861);
 - the plan is drawn as two rings with every phase at its maximum green. The ring that would end first waits in green, as §3

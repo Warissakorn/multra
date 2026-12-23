@@ -78,6 +78,12 @@ TEST(signalactuation, act3_green_gaps_out_one_passage_after_the_last_presence) {
     const auto extended = changes(two(), 14, [](std::size_t p, double t) { return p == 1 || t < 7.35 || within(t, 9.1, 9.2); });
     CHECK((extended == Log{"11.2 a amber"}));
 }
+// D864: a passage of 0 s ends the green when the zone clears, never while a vehicle stands on it.
+TEST(signalactuation, act3_a_passage_of_zero_holds_while_the_zone_is_occupied) {
+    auto c = two(); c.phases[0].passage = 0;
+    CHECK((changes(c, 9, [](std::size_t p, double t) { return p == 1 || t < 7.35; }) == Log{"7.4 a amber"}));
+    CHECK((changes(c, 21, [](std::size_t, double) { return true; }) == Log{"20.1 a amber"})); // its maximum, from b's call at 0.1
+}
 TEST(signalactuation, act4_maximum_green_counts_from_the_conflicting_call) { // ACT4
     // a never clears; b is called first at 30.0 s, so a ends at 50.0, not at 20.0.
     const auto log = changes(two(), 80, [](std::size_t p, double t) { return p == 0 || within(t, 29.9, 30.0); });

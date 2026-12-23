@@ -274,7 +274,8 @@ A manual choice remains through task switches and window resizing (D432, amendin
   - drivingSide applies at once; level and display type wait for their Apply button. Labels share one column and wrap; a
     narrow panel puts every field under its label (D195). A label is the author's word; the project file's key is its tooltip.
 - **A run with an actuated controller opens the signal status in its own panel above Properties** and closes it when the run
-  is cleared. Closed by hand it stays closed until *View* opens it. Neither changes the window's size or the canvas's width.
+  is cleared. Closed by hand it stays closed until *View* opens it. Results and focus hide it; opened there from *View* it stays until
+  the layout changes (D864). Neither changes the window's size or the canvas's width.
 - Above the canvas stand two lines of one row each: what the model's limits are, with what a run protects, and the run's
   figures. A line too long ends in "…" and is whole in its tooltip, so a run moves nothing on the canvas (D863).
 - In code, `PropertiesSection` (`properties_section.*`) is a heading and its rows. `SelectionSummary` (D692), `AppearancePanel`

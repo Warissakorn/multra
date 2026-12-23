@@ -241,7 +241,7 @@ void pasteIntoTable(QTableView* table, const QMimeData* data) {
         const auto grow = [&] {
             const int before = model->rowCount();
             if (before) table->selectionModel()->setCurrentIndex(model->index(before - 1, columns.front()), QItemSelectionModel::NoUpdate);
-            add->click(); rows = shownFrom(table, top, true);
+            add->setProperty("multraPasting", true); add->click(); add->setProperty("multraPasting", false); rows = shownFrom(table, top, true);
             return model->rowCount() == before + 1;
         };
         if (rows.empty() && !grow()) return; // an empty table needs a row to know its cells

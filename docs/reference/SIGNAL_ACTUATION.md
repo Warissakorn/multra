@@ -65,7 +65,7 @@ minimum or maximum, or, with `lockCalls`, when it had one before. Being served c
 **Green** lasts at least `minGreen`. It rests in green while no other phase has a call. With one, it ends at the
 first of:
 - **gap-out:** `passage` seconds since the last presence, or since green began when there was none. Never under
-  maximum recall;
+  maximum recall, nor in a step that saw a vehicle: a passage of 0 s ends the green one step after the zone clears (D864);
 - **max-out:** `maxGreen` seconds since the other call was first seen *in this green*. When that call goes away
   (unlocked), the maximum starts again.
 
@@ -261,7 +261,7 @@ fixed plan cannot say, the lane's own phase ticked for a new detector, and *ever
 | Minimum green, passage time | **Blank.** The plan does not say them; nothing is suggested |
 
 *Confirm* waits until each blank is entered, and names them. A phase with no detector and no recall is a warning: it
-saves, and Run refuses it (§10.3). When groups of the plan are green together, the dialog says that one ring serves
+saves, and Run refuses it (§10.3). A row's detector times stay with it when its number changes on fixed time (D864). When groups of the plan are green together, the dialog says that one ring serves
 them one after the other. Saving on fixed time with unfinished phases keeps only their detectors.
 
 ### 11.3 During a run

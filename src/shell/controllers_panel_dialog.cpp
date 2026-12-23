@@ -98,20 +98,21 @@ std::string ControllersPanel::editController(const std::string& id) {
         auto c=value;c.actuated=mode->currentIndex()==1;c.rings=rings->currentIndex()+1;c.name=title->text().toStdString();c.cycle=formNumber(cycle);c.offset=formNumber(offset);
         if(c.actuated){c.groups=actuated->groups();return c;}
         c.groups.clear();
-        const auto kept=[&](int number){for(const auto& g:value.groups)if(g.number==number)return g.actuation;return std::optional<PhaseActuation>{};};
+        // The unused actuated timing stays with the row it came with, whatever number the row has now (D864).
+        const auto kept=[&](int r){const int at=groups->cellWidget(r,number)->property("group").toInt();return at<0?std::optional<PhaseActuation>{}:value.groups[static_cast<std::size_t>(at)].actuation;};
         for(int r=0;r<groups->rowCount();++r)c.groups.push_back({
             qobject_cast<QSpinBox*>(groups->cellWidget(r,number))->value(),
             qobject_cast<QLineEdit*>(groups->cellWidget(r,name))->text().toStdString(),
             formNumber(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,start))),
             formNumber(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,end))),
             formNumber(qobject_cast<QDoubleSpinBox*>(groups->cellWidget(r,amber))),
-            kept(qobject_cast<QSpinBox*>(groups->cellWidget(r,number))->value())}); // the unused actuated timing stays
+            kept(r)});
         return c;
     };
     std::function<void()> update;
-    const auto append=[&](const SignalGroup& g){
+    const auto append=[&](const SignalGroup& g,int from){ // `from`: its place in value.groups; -1 for an added one
         const int r=groups->rowCount();groups->insertRow(r);
-        auto* n=new QSpinBox(groups);n->setRange(1,999);n->setValue(g.number);groups->setCellWidget(r,number,n);
+        auto* n=new QSpinBox(groups);n->setRange(1,999);n->setValue(g.number);n->setProperty("group",from);groups->setCellWidget(r,number,n);
         auto* title=new QLineEdit(QString::fromStdString(g.name),groups);groups->setCellWidget(r,name,title);
         groups->setCellWidget(r,start,second(g.greenStart));groups->setCellWidget(r,end,second(g.greenEnd));
         groups->setCellWidget(r,amber,second(g.amber));
@@ -127,7 +128,7 @@ std::string ControllersPanel::editController(const std::string& id) {
         form->setRowVisible(rings,c.actuated);
         for(auto* field:{cycle,offset})form->setRowVisible(field,!c.actuated);
         fixed->setVisible(!c.actuated);actuated->setVisible(c.actuated);
-        if(c.actuated)actuated->load(c);else for(const auto& g:c.groups)append(g);
+        if(c.actuated)actuated->load(c);else for(std::size_t i=0;i<c.groups.size();++i)append(c.groups[i],static_cast<int>(i));
         loading=false;update();
     };
     const QSize actuatedSize(1040,620),ringsSize(1180,760); // ten columns and the detector list; thirteen and eight phases
@@ -177,13 +178,13 @@ std::string ControllersPanel::editController(const std::string& id) {
         // The next free number, green right after the last group's amber and 2 s all-red.
         const auto c=read();int next=1;double from=0;
         for(const auto& g:c.groups){next=std::max(next,g.number+1);from=std::fmod(g.greenEnd+g.amber+2,c.cycle);}
-        append({next,label(next),from,std::fmod(from+10,c.cycle),3});update();
+        append({next,label(next),from,std::fmod(from+10,c.cycle),3},-1);update();
     });
     removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
     dialog.resize(!value.actuated?QSize(640,480):value.rings==2?ringsSize:actuatedSize);fitToScreen(dialog);
     std::string created;
-    validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){if(result.actuated)renumberSignalGroups(d,result.id,actuated->renumbered());created=putSignalController(d,result);});},[this](const char* key){return text(key);});
+    validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){renumberSignalGroups(d,result.id,actuated->renumbered());created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};
     context_.show(this);selectRow(created);return created;
 }

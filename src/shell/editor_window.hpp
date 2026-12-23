@@ -350,7 +350,7 @@ private:
     void layoutToolbars();
     void focusCanvas(bool enabled);
     QByteArray workspaceBeforeFocus_;
-    bool changingWorkspace_{}, signalStatusOn_{}, statusClosed_{}; // statusClosed_: by hand
+    bool changingWorkspace_{}, signalStatusOn_{}, statusClosed_{}, statusOpened_{}; // by hand; opened: also in Results and focus, until the layout changes
     void buildObjectTables();
     void buildDiagnostics();
     void refreshDiagnostics();

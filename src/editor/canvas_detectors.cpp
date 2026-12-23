@@ -82,12 +82,16 @@ bool EditorCanvas::startDetectorGrip(QPoint press) {
     for(const auto& d:document_->network.detectors)if(d.id==selection_.front()) {
         const auto zone=detectorShape(d);
         if(!zone)return false;
-        int grip=0,best=9;
+        const auto screen=[&](double station) {
+            const auto at=zone->first.equation?equationPoint(*zone->first.equation,equationParameter(*zone->first.equation,station)):pointAlong(zone->first.geometry,station);
+            return mapFromScene(at.x,at.y);
+        };
+        // On the zone itself a grip takes at most a third of it, so a short one still slides by its middle (D864).
+        const double station=stationAt(zone->first,world(press,false));
+        const bool on=station>d.position && station<d.position+d.length;
+        int grip=0,best=on?std::min(9,(screen(d.position)-screen(d.position+d.length)).manhattanLength()/3+1):9;
         for(int end:{1,2}) {
-            const auto at=zone->first.equation
-                ?equationPoint(*zone->first.equation,equationParameter(*zone->first.equation,end==1?d.position:d.position+d.length))
-                :pointAlong(zone->first.geometry,end==1?d.position:d.position+d.length);
-            const int distance=(mapFromScene(at.x,at.y)-press).manhattanLength();
+            const int distance=(screen(end==1?d.position:d.position+d.length)-press).manhattanLength();
             if(distance<best){best=distance;grip=end;}
         }
         if(!grip)return false;
@@ -124,6 +128,10 @@ void EditorCanvas::finishDetectorDrag(QPoint position) {
     if(!detectorDrag_)return;
     updateDetectorDrag(position); // the release is authoritative: the last move may be coalesced
     const auto drag=*detectorDrag_;detectorDrag_.reset();redraw();
+    if(drag.grip && !drag.moved) { // a click beside an end: it chooses what is under it
+        if(const auto under=hit(world(dragPress_,false)).first;!under.empty() && under!=drag.value.id)select(under);
+        return;
+    }
     if(drag.moved && !(drag.value==drag.original) && hooks.detectorChanged)
         hooks.detectorChanged(drag.value.id,drag.value.position,drag.value.length);
 }

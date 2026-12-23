@@ -139,8 +139,9 @@ void removeRowsOn(QAbstractButton* button, QTableWidget* table, std::function<vo
     followRows(table, {}, {button});
     QObject::connect(button, &QAbstractButton::clicked, table, [table, after] {
         const auto rows = selectedTableRows(table); if (rows.empty()) return;
-        for (auto row = rows.rbegin(); row != rows.rend(); ++row) table->removeRow(*row);
+        // Unselected first: a row on its way out has lost its fields already, and a listener would read them (D864).
         table->clearSelection();
+        { const QSignalBlocker quiet(table); for (auto row = rows.rbegin(); row != rows.rend(); ++row) table->removeRow(*row); }
         if (table->rowCount()) selectOneRow(table, std::min(rows.front(), table->rowCount() - 1));
         if (after) after();
     });

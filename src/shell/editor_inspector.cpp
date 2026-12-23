@@ -171,7 +171,7 @@ void EditorWindow::buildSignalStatus() {
     signalStatus_=new SignalStatusPanel(dock,[this](const char* key){return text(key);},[this]()->const ProjectDocument&{return history_.document();});
     dock->setWidget(new StatusScroll(signalStatus_,dock));addDockWidget(Qt::RightDockWidgetArea,dock);dock->hide();
     auto* view=dock->toggleViewAction();actions_["editorSignalStatus"]=view;view->setEnabled(false);
-    connect(view,&QAction::triggered,this,[this](bool open){statusClosed_=!open;});
+    connect(view,&QAction::triggered,this,[this](bool open){statusClosed_=!open;statusOpened_=open;placeSignalStatus();});
     connect(dock,&QDockWidget::visibilityChanged,this,[this,dock]{ // the title bar's close button, not a layout change of ours
         if(dock->isHidden()&&!changingWorkspace_&&signalStatusOn_)statusClosed_=true;});
 }
@@ -179,7 +179,7 @@ void EditorWindow::placeSignalStatus() {
     auto* dock=findChild<QDockWidget*>("editorSignalStatusDock",Qt::FindDirectChildrenOnly); // every Step passes here
     signalStatusOn_=runSession_->run&&!runSession_->run->state().actuated.empty();
     actions_.at("editorSignalStatus")->setEnabled(signalStatusOn_);
-    const bool shown=signalStatusOn_&&!statusClosed_&&!actions_.at("editorFocusCanvas")->isChecked()&&property("editorWorkspacePreset").toInt()!=2;
+    const bool shown=signalStatusOn_&&!statusClosed_&&(statusOpened_||(!actions_.at("editorFocusCanvas")->isChecked()&&property("editorWorkspacePreset").toInt()!=2));
     if(shown!=dock->isHidden())return;
     const bool changing=std::exchange(changingWorkspace_,true);setProperty("editorApplyingLayout",true);
     dock->setVisible(shown);

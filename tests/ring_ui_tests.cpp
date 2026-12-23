@@ -8,6 +8,7 @@
 #include "../src/shell/controllers_panel.hpp"
 #include "../src/shell/editor_window.hpp"
 #include "../src/shell/ring_views.hpp"
+#include "../src/shell/table_paste.hpp"
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
@@ -17,6 +18,8 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMimeData>
+#include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
 #include <algorithm>
@@ -139,6 +142,41 @@ void eightPhases(const std::filesystem::path& data) {
     }, ran);
     panel.edit(control(d).id); require(ran && shown(fake.history.document()) == shown(d), "The heads did not follow a swap");
 }
+// D864, a session's review: numbers changed in either form keep heads, times and detectors with their phase.
+void numbersKeepTheirPhase(const std::filesystem::path& data) {
+    const auto d = eight(data); const auto id = d.definition->signalControllers[0].id;
+    const auto edit = [&](const ProjectDocument& from, const std::function<void(QDialog*)>& act) {
+        FakeObjectTabContext fake(from, data); ControllersPanel panel(nullptr, fake.context()); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh();
+        bool ran = false; onDialog("editorControllerDialog", act, ran); panel.edit(id); require(ran, "The dialog did not open"); return fake.history.document(); };
+    // Swapped by detectors, then confirmed on fixed time.
+    const auto swapped = edit(d, [](QDialog* dialog) { Form f(dialog); f.renumber(0, 2); field<QComboBox>(dialog, "editorControllerMode")->setCurrentIndex(0); settle(); f.ok()->click(); });
+    require(!swapped.definition->signalControllers[0].actuated && swapped != d && shown(swapped) == shown(d), "Heads did not follow a swap confirmed on fixed time");
+    // Phase 2 removed and its number given to 6: its heads must not join 6's.
+    const auto taken = edit(d, [](QDialog* dialog) {
+        Form f(dialog); f.table->selectRow(1); field<QPushButton>(dialog, "editorRemoveActuatedPhase")->click(); settle(); f.renumber(4, 2); require(f.phases().contains("2:P6"), "The number was not given");
+        f.ok()->click(); require(dialog->isVisible() && field<QLabel>(dialog, "editorFormError")->text().startsWith("EDIT_SIGNAL_GROUP_TAKEN"), "Heads of a removed phase joined another"); dialog->reject(); });
+    require(taken == d, "A refused change was written");
+    // The fixed form: a swap of two numbers takes each row's own detector times along.
+    auto fixed = d; control(fixed).actuated = false; control(fixed).groups[0].actuation->minGreen = 7;
+    const auto after = edit(fixed, [](QDialog* dialog) {
+        auto* groups = field<QTableWidget>(dialog, "editorSignalGroups"); const auto number = [&](int r) { return qobject_cast<QSpinBox*>(groups->cellWidget(r, 0)); };
+        number(0)->setValue(99); number(1)->setValue(1); number(0)->setValue(2); settle(); Form(dialog).ok()->click(); });
+    const auto& now = after.definition->signalControllers[0].groups; const auto& was = control(fixed).groups;
+    require(now[0].number == 2 && now[0].actuation == was[0].actuation && now[1].number == 1 && now[1].actuation == was[1].actuation, "A changed number lost or swapped the detector times");
+}
+void pasteKeepsRows(const std::filesystem::path& data) { // D864: rows a paste adds are ordered after it, not under it
+    auto d = eight(data); auto& all = control(d).groups; std::erase_if(all, [](const auto& g) { return g.number != 1 && g.number != 2 && g.number != 6; });
+    for (auto& h : d.network.signalHeads) h.groupNumber = 1;
+    FakeObjectTabContext fake(d, data); bool ran = false; ControllersPanel panel(nullptr, fake.context()); panel.translate(); panel.refresh();
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        Form f(dialog); f.table->clearSelection(); f.table->setCurrentCell(0, minimum); f.table->selectionModel()->select(f.table->model()->index(0, minimum), QItemSelectionModel::ClearAndSelect);
+        QMimeData sheet; sheet.setText("11\t31\n12\t32\n16\t36\n13\t33\n"); pasteIntoTable(f.table, &sheet); settle();
+        require(f.table->rowCount() == 4 && f.phases().startsWith("1:P1 2:P2 3:") && f.phases().endsWith("6:P6"), "The added phase is not in its place");
+        const double wanted[] = {11, 12, 13, 16}; for (int r = 0; r < 4; ++r) require(f.seconds(r, minimum)->value() == wanted[r] && f.seconds(r, maximum)->value() == wanted[r] + 20, "Pasted times are on another phase");
+        dialog->reject();
+    }, ran);
+    panel.edit(control(d).id); require(ran, "The dialog did not open");
+}
 void plan() { // worked by hand: ring 1 is 15+5+30 = 50 s to its last green's end, ring 2 20+5+30 = 55 s; side B 30 s and none
     RingPlanView view(nullptr, {});
     view.setPhases({{1, "", 5, 15, 3, 2}, {2, "", 5, 30, 3, 2}, {5, "", 5, 20, 3, 2}, {6, "", 5, 30, 4, 1}, {4, "", 5, 30, 3, 2}}, 2);
@@ -229,6 +267,11 @@ void windowKeepsItsSize(const std::filesystem::path& data) {
         auto* view = dock->toggleViewAction(); require(view->isEnabled(), "View cannot open the status"); view->trigger(); settle(); require(scroll->isVisible(), "View did not open the status");
         w.openFile(path); settle(); require(!dock->isVisible() && !view->isEnabled(), "The empty status keeps its place after the run");
         field<QAction>(&w, "editorStep")->trigger(); settle(); require(dock->isVisible() && w.size() == size, "The next run does not show the status");
+        // D864: Results hides it, and View opens it there for as long as that layout is kept.
+        field<QAction>(&w, "editorWorkspaceResults")->trigger(); settle(); require(!dock->isVisible(), "Results shows the status unasked");
+        view->trigger(); settle(); field<QAction>(&w, "editorStep")->trigger(); settle(); require(dock->isVisible(), "The status opened in Results closed at the next step");
+        dock->close(); settle(); field<QAction>(&w, "editorStep")->trigger(); settle(); require(!dock->isVisible(), "The status closed in Results came back"); view->trigger(); settle();
+        field<QAction>(&w, "editorWorkspaceDrawing")->trigger(); settle(); require(dock->isVisible(), "Drawing lost the status");
         // Selected objects, by kind: a head says its signal.
         const auto& head = w.history().document().network.signalHeads.front(); w.canvas()->select(head.id); settle();
         auto* shows = field<QLabel>(&w, "editorPlacedSignal"); require(shows->isVisible() && shows->text().contains(QString::number(head.groupNumber)), "A selected head does not say its signal");
@@ -240,7 +283,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); fromFixedToEight(data); eightPhases(data); running(data); windowKeepsItsSize(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

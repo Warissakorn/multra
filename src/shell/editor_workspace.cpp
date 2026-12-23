@@ -295,7 +295,7 @@ void EditorWindow::resizeEvent(QResizeEvent* event) {
     });
 }
 void EditorWindow::focusCanvas(bool enabled) {
-    changingWorkspace_=true;
+    changingWorkspace_=true;statusOpened_=false;
     if(enabled) {
         workspaceBeforeFocus_=saveState();
         for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))
@@ -329,7 +329,7 @@ void EditorWindow::resetWorkspace() {
 void EditorWindow::setWorkspacePreset(int preset) {
     if(changingWorkspace_)return;
     if(actions_.at("editorFocusCanvas")->isChecked())actions_.at("editorFocusCanvas")->setChecked(false);
-    changingWorkspace_=true;setProperty("editorApplyingLayout",true);setProperty("editorWorkspacePreset",preset);
+    changingWorkspace_=true;setProperty("editorApplyingLayout",true);setProperty("editorWorkspacePreset",preset);statusOpened_=false;
     auto* palette=findChild<QDockWidget*>("editorPaletteDock");auto* inspector=findChild<QDockWidget*>("editorInspectorDock");
     auto* view=findChild<QDockWidget*>("editorCanvasDock");
     const bool results=preset==2,compact=property("editorAutoPalette").toBool()?width()<editorDesign::namedPaletteMinWindowWidth:actions_.at("editorPaletteIconsOnly")->isChecked();

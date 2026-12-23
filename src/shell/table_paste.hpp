@@ -20,7 +20,8 @@ void pasteIntoTable(QTableView*, const QMimeData*);
 // What Ctrl+C puts on the clipboard: tableSelectionText() for Excel, and the cells alone for a table here.
 QMimeData* tableSelectionData(const QTableView*);
 
-// Rows past the table's end are made with its own Add button, so a new row is the one the author would add.
+// Rows past the table's end are made with its own Add button, so a new row is the one the author would add. The row must
+// come last: a table that orders its rows reads the button's "multraPasting" and orders them after the paste (D864).
 void pasteAddsRows(QTableView*, QAbstractButton* add);
 // A table whose cells commit to the document takes a paste as one change (one Undo step) instead of cell by cell.
 struct PastedCell { int row{}, column{}; QString text; };

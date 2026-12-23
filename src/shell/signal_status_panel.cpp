@@ -98,7 +98,7 @@ void SignalStatusPanel::showRing(Ring& view,const SimState& state,std::size_t co
     setTimer(view.passage,extends?empty:0,phase.passage,extends?of(std::min(empty,phase.passage),phase.passage):idle);
     setTimer(view.maximum,waited,phase.maxGreen,s.conflictSince?of(std::min(waited,phase.maxGreen),phase.maxGreen):idle);
     const double toMax=std::max({0.,phase.maxGreen-waited,phase.minGreen-elapsed});
-    const double toGap=std::max({0.,phase.passage-empty,phase.minGreen-elapsed});
+    const double toGap=std::max({0.,std::max(phase.passage,seconds(1))-empty,phase.minGreen-elapsed});
     const bool gaps=extends && toGap<toMax,across=two && (next==noPhase || c.phases[next].side!=all.side);
     if(next==s.phase)setWords(view.why,text_("editorPhaseRests"));
     else if(!across)setWords(view.why,gaps?text_("editorPhaseGapsOut").arg(figure(toGap),name(next),figure(toMax)):text_("editorPhaseMaxesOut").arg(figure(toMax),name(next)));

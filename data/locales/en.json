@@ -686,6 +686,7 @@
   "INVALID_SIGNAL_TIMING": "A signal time is not valid. Every time must lie on the time step. Fixed-time: green start and green end must be different seconds of the cycle, and green plus amber must not exceed the cycle. Actuated: the minimum green must be above 0 and the maximum at least the minimum.",
   "DUPLICATE_SIGNAL_GROUP": "Each signal group needs its own whole number, 1 or more.",
   "UNKNOWN_SIGNAL_GROUP": "A signal head shows a signal group that does not exist. Choose another group for the head first.",
+  "EDIT_SIGNAL_GROUP_TAKEN": "Signal heads still show a phase you removed, and another phase now has its number. Give those heads another phase first, or choose another number.",
   "EMPTY_SIGNAL_CONTROLLER": "A signal controller needs at least one signal group.",
   "EDIT_REFERENCED_CONTROLLER": "Signal heads still show this controller's groups. Reassign or delete those heads first.",
   "editorConflictTable": "Conflict areas",

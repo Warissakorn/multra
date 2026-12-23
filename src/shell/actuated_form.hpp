@@ -37,6 +37,7 @@ private:
     void append(const SignalGroup&, bool drawn, int origin);
     std::vector<Row> rows() const;
     void rebuild(const std::vector<Row>&, int chosen); // every field shows exactly what it showed
+    void placeAdded(bool ordered, std::size_t before); // the rows a paste added, from `before` on, to their number's place
     void numberChosen(QWidget* field, int number);
     void showRings();
     int numberAt(int row) const;
@@ -60,6 +61,6 @@ private:
     std::string id_;
     std::map<int,int> origins_; // the number a phase had when last read back, to its heads'
     mutable std::map<int,int> crossingFor_; mutable std::vector<std::pair<int,int>> crossing_; mutable bool crossingKnown_{};
-    bool loading_{}, overlap_{};
+    bool loading_{}, overlap_{}, pasted_{};
 };
 }

@@ -146,7 +146,8 @@ void advanceActuated(const ActuatedController& c, double timeStep, const std::ve
     }
     const auto gapped = [&](const RingState& ring) {
         const auto& phase = c.phases[ring.phase];
-        return phase.recall != PhaseRecall::maximum && tick - ring.lastPresence >= ticks(phase.passage);
+        // A vehicle on the zone in this very tick holds the green, also with a passage of 0 s (D864).
+        return phase.recall != PhaseRecall::maximum && tick - ring.lastPresence >= std::max<std::uint64_t>(1, ticks(phase.passage));
     };
     const auto end = [&](RingState& ring, std::size_t next) {
         const auto& phase = c.phases[ring.phase];
