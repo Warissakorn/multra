@@ -151,10 +151,10 @@ TEST(nodeanalysis, na39_turns_that_wait_for_a_gap) { // NA39
 }
 TEST(nodeanalysis, na35_a_fixed_plan_says_nothing_new) { // NA35
     auto d = eight(); auto& c = d.definition->signalControllers[0]; c.actuated = false; // its fixed plan: the approaches one after another
-    const auto j = nodeAnalysisJson(run(d)).dump(); const auto csv = nodeAnalysisCsv(run(d));
-    CHECK(run(d).nodes[0].groups.size() == 12 && j.find("average") == std::string::npos && j.find("incrementalFactor") == std::string::npos && csv.find("Average") == std::string::npos);
+    const auto r = run(d); const auto j = nodeAnalysisJson(r).dump(); const auto csv = nodeAnalysisCsv(r);
+    CHECK(r.nodes[0].groups.size() == 12 && j.find("average") == std::string::npos && j.find("incrementalFactor") == std::string::npos && csv.find("Average") == std::string::npos);
     CHECK(j.find("Ch. 31: pretimed; protected, permitted and protected-permitted lane groups)") != std::string::npos);
-    for (const auto& g : run(d).nodes[0].groups) CHECK(!g.delayFactor);
+    for (const auto& g : r.nodes[0].groups) CHECK(!g.delayFactor);
 }
 TEST(nodeanalysis, na36_one_ring_and_two) { // NA36
     auto d = eight(); const auto id = d.definition->signalControllers[0].id;
