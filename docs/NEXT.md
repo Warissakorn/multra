@@ -38,7 +38,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-On package #196: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
+On package #197: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
 (2026-12-09). J1, F13 and F14 closed by the owner on 2026-12-22.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
@@ -57,13 +57,13 @@ On package #196: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (option
 - **Owner on #194:** the signal status moved in a run, UI density and text off its middle: fixed after it (D865).
   A second review's two in the controller dialog, too: heads through both forms, OK off a low screen (D866).
   Both passed on #195, 2026-12-23: "ผ่านทั้ง 4 ข้อ".
-- Windows package #196 (built 2026-12-24, passed) holds D857–D869. The owner passed L1 on #192, 2026-12-23
+- Windows package #197 (built 2026-12-24, passed) holds D857–D870. The owner passed L1 on #192, 2026-12-23
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso and UTDF refuse an actuated controller (§10.5).
   Node analysis takes one now ([NODE_ANALYSIS_A8](reference/NODE_ANALYSIS_A8.md), A8.1–A8.3, D872–D874). **Next: A8.4, the panel.**
 - The M4 gate's timing sheet is [found](evidence/l2-timing-sheet.md) (D867); the owner builds and times it. B4 still needs a study's own.
 - The sheet showed three things with no setting; all are in now. Detector delay ([SIGNAL_ACTUATION §13](reference/SIGNAL_ACTUATION.md), schema 93, D868) and
-  protected-permitted turns ([PERMITTED_TURNS](reference/PERMITTED_TURNS.md), schema 94, D869) are in package #196; a second maximum by time of day (§14, schema 95, D870) is in no package yet.
+  protected-permitted turns ([PERMITTED_TURNS](reference/PERMITTED_TURNS.md), schema 94, D869) are in package #196; a second maximum by time of day (§14, schema 95, D870) is in #197.
 
 ## Editor and tests
 
