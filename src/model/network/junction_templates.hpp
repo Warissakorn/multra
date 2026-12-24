@@ -45,6 +45,7 @@ struct NodeJunction {
     std::vector<std::string> major; // Street segment ids, empty = by rank
     std::map<std::string, JunctionLeg> legs; // Street segment ids, as NodeCoarse
     std::optional<JunctionSignal> signal{};
+    std::optional<double> cornerRadius{}; // metres, of the kerb; absent: stop lines at the crossing pavement (D879)
     bool operator==(const NodeJunction&) const = default;
 };
 std::vector<ValidationIssue> junctionLaneIssues(const std::vector<JunctionLane>&, const std::string& path);

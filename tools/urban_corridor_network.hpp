@@ -36,6 +36,7 @@ namespace multra::fixture {
 inline constexpr const char* kUrbanCitation =
     "Illustrative values for the shipped urban corridor example only (data/projects/README.md); not a survey, not a study";
 inline constexpr double kUrbanStorage = 45, kUrbanTaper = 15; // each right-turn pocket, metres
+inline constexpr double kUrbanCorner = 6; // m, kerb radius at every corner; an example value, not a design (D879)
 inline constexpr double kUrbanFlare = 20, kUrbanFlareTaper = 10;  // the left-turn lane at a Soi's mouth
 
 // A junction by number: where it is, what it is called, its template, the road that has priority (or the major phases)
@@ -150,6 +151,7 @@ inline ProjectDocument urbanNetwork(const std::filesystem::path& data) {
         putNode(d, {nodes[k], j.name, {{x - j.half, y - j.half}, {x + j.half, y - j.half}, {x + j.half, y + j.half}, {x - j.half, y + j.half}}, false});
         NodeJunction recipe;
         recipe.templateId = j.recipe;
+        recipe.cornerRadius = kUrbanCorner;
         const std::string kind = j.recipe;
         for (const auto& s : d.network.streetSegments) {
             const bool start = std::hypot(s.centreline.front().x - x, s.centreline.front().y - y) < 1;

@@ -155,7 +155,7 @@ full-width when not a pocket; `TK` remains shared. Rows and role shapes share th
   1. **Pockets (D391):** the in-leg ends storage + taper before the intended stop line; a widening
      Connector spans the taper, and a downstream Link carries the full-width lane over the
      storage. The side is far or kerb; Thailand's exclusive left-turn lanes are kerb-side.
-  2. **Cuts** by `nodeLegCuts`.
+  2. **Cuts** by `nodeLegCuts`; a recipe's `cornerRadius` moves them back ([JUNCTION_CORNERS](JUNCTION_CORNERS.md), D879).
   3. **Connectors:** one per (lane row, movement), adjacent rows with the same movement merged into
      one multi-lane Connector; the far turn lands on the out-leg's far lanes, the others from the
      kerb (§13.3's out-end rule). This replaces §13.3's share when a template is present.

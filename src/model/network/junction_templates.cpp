@@ -76,6 +76,7 @@ std::vector<ValidationIssue> junctionRecipeIssues(const NodeJunction& r, const s
         }
         if (leg.lanes) for (auto issue : junctionLaneIssues(*leg.lanes,at+".lanes")) { issue.code = "EDIT_NODE_INVALID"; issues.push_back(issue); }
     }
+    if (r.cornerRadius && !positive(*r.cornerRadius)) bad(path+".cornerRadius");
     if (r.signal) {
         const auto at = path+".signal";
         if (r.signal->cycle && !positive(*r.signal->cycle)) bad(at+".cycle");

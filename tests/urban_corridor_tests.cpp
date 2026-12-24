@@ -117,6 +117,10 @@ TEST(urbancorridor, traffic_flows) {
     for (const auto& i : end.inputs) waiting += i.queue.size();
     CHECK(waiting < 10); // no road end backs up
 }
+TEST(urbancorridor, no_turn_is_tighter_than_its_lane) { // D879: each corner has a kerb radius
+    const auto issues = connectorShapeIssues(corridor().network);
+    CHECK(std::none_of(issues.begin(), issues.end(), [](const auto& i) { return i.code == "TIGHT_CONNECTOR_RADIUS"; }));
+}
 TEST(urbancorridor, every_signalised_junction_is_analysed_below_capacity) {
     const auto& d = corridor();
     CHECK(d.network.travelTimeSections.size() == 6);

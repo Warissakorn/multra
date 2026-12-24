@@ -129,7 +129,7 @@ target_precompile_headers(multra_project PRIVATE <nlohmann/json.hpp>)
 target_sources(multra_model PRIVATE src/model/demand/junction_seams.cpp src/model/demand/nema_site.cpp)
 add_library(multra_commands ${MULTRA_LIBRARY_TYPE} src/commands/history.cpp src/commands/network_commands.cpp
     src/commands/junction_fill.cpp src/commands/junction_fill_polygon.cpp src/commands/transition_fill.cpp src/commands/junction_edit_commands.cpp
-    src/commands/junction_fill_restore.cpp src/commands/junction_fill_geometry.cpp src/commands/junction_fill_t_cuts.cpp src/commands/junction_fill_references.cpp src/commands/junction_fill_signals.cpp src/commands/node_detail_priority.cpp
+    src/commands/junction_fill_restore.cpp src/commands/junction_fill_geometry.cpp src/commands/junction_fill_t_cuts.cpp src/commands/junction_fill_corners.cpp src/commands/junction_fill_references.cpp src/commands/junction_fill_signals.cpp src/commands/node_detail_priority.cpp
     src/commands/split_link.cpp src/commands/connector_commands.cpp src/commands/delete_objects.cpp
     src/commands/demand_commands.cpp src/commands/detector_commands.cpp src/commands/catalog_commands.cpp src/commands/street_segment_commands.cpp src/commands/behaviour_commands.cpp src/commands/appearance_commands.cpp src/commands/link_geometry_commands.cpp
     src/commands/right_of_way_commands.cpp src/commands/priority_marker_commands.cpp src/commands/conflict_authoring.cpp

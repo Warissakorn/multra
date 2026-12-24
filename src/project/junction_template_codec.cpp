@@ -127,6 +127,9 @@ bool usesJunctionFields(const ProjectDocument& d) {
     return (d.definition && !d.definition->externalJunctionTemplates) ||
         std::any_of(d.network.nodes.begin(),d.network.nodes.end(),[](const auto& n) { return n.junction || !n.approachDirections.empty(); });
 }
+bool usesCornerRadius(const ProjectDocument& d) {
+    return std::any_of(d.network.nodes.begin(),d.network.nodes.end(),[](const auto& n) { return n.junction && n.junction->cornerRadius; });
+}
 bool usesTransitionFields(const ProjectDocument& d) {
     return d.definition&&!d.definition->externalJunctionTemplates&&
         std::any_of(d.definition->junctionTemplates.begin(),d.definition->junctionTemplates.end(),[](const auto& t){return t.kind=="transition"||!t.directions.empty();});
