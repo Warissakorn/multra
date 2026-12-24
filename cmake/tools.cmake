@@ -102,6 +102,10 @@ target_precompile_headers(multra-study-area-example REUSE_FROM multra-four-leg-f
 add_executable(multra-node-example tools/node_example.cpp)
 target_link_libraries(multra-node-example PRIVATE multra_commands multra_options)
 target_precompile_headers(multra-node-example REUSE_FROM multra-four-leg-fixture)
+# D876: the urban corridor example, eight junctions, built by tools/urban_corridor_network.hpp.
+add_executable(multra-urban-corridor tools/urban_corridor.cpp)
+target_link_libraries(multra-urban-corridor PRIVATE multra_commands multra_options)
+target_precompile_headers(multra-urban-corridor REUSE_FROM multra-four-leg-fixture)
 # D457: the lateral lab, regenerated from tools/lateral_lab_network.hpp (it reads data/ for the catalogs).
 add_executable(multra-lateral-fixture tools/lateral_lab_fixture.cpp)
 target_link_libraries(multra-lateral-fixture PRIVATE multra_commands multra_options)

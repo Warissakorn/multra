@@ -45,6 +45,11 @@ On package #197: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (option
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
 - A session prepares the build and records the owner's words. Linux tests close none of these (rule 3).
 
+## Urban corridor example (D876)
+
+- `tools/urban_corridor_network.hpp`: eight junctions; step 1, roads and junctions, is in. **Next: step 2**, signal times,
+  coordination and demand; then measurements and the shipped file.
+
 ## Signals (M4.1, the current milestone)
 
 - **Slices A1–A4 are in (D853–D856, [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)):** single-ring actuated control

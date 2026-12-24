@@ -11,7 +11,7 @@ and their evidence before reopening a choice. IDs remain stable even when record
 | Macro assignment (S2, M10.1) and four-step (M10.2) | D485, D484, D483, D482, D481, D480, D479, D478, D477, D476, D475, D474, D473, D472, D471, D470, D469, D468, D277, D276, D275, D274, D273, D272, D271 |
 | Meso engine (M11) | D293, D292, D291, D158 |
 | Formats, validation and diagnostics | D18a–D18d, D19a–D19d, D21, D54–D56 |
-| Link/Connector geometry and lifecycle | D20–D23, D26, D55, D72–D80, D86, D106–D110, D114–D118 |
+| Link/Connector geometry and lifecycle | D876, D20–D23, D26, D55, D72–D80, D86, D106–D110, D114–D118 |
 | Demand and routing | D501, D234, D233, D229, D228, D162, D161, D160, D158, D157, D156, D155, D154, D153, D142, D25, D32–D33, D37, D42–D46, D71, D93–D94, D111–D113 |
 | Signals, conflicts, Stop/Yield and queues | D875, D874, D873, D872, D871, D870, D869, D868, D861, D860, D859, D858, D857, D856, D855, D854, D853, D607, D443, D442, D441, D440, D439, D438, D437, D436, D258, D257, D256, D255, D254, D253, D251, D250, D249, D248, D247, D246, D241, D240, D239, D238, D237, D232, D231, D230, D227, D147 (supersedes D36 for projects), D35–D36, D40, D47–D48, D50, D57–D69 |
 | Following, commitment and lane changes | D619, D618, D613, D609, D608, D459, D458, D457, D456, D455, D454, D453, D452, D451, D450, D449, D448, D447, D446, D445, D444, D258, D257, D256, D255, D254, D253, D252, D251, D250, D249, D248, D247, D246, D241, D240, D239, D238, D237, D236, D235, D234, D233, D232, D231, D230, D229, D228, D227, D226, D225, D224, D223, D222, D221, D220, D219, D218, D217, D216, D215, D214, D213, D212, D211, D210, D209, D208, D207, D206, D204, D203, D202, D189, D188, D187, D186, D185, D184, D183, D182, D181, D180, D179, D178, D177, D176, D166, D165, D138, D137, D136, D135, D129, D127, D126, D125, D124, D123, D122, D121, D120, D69, D71, D87–D95, D98, D101–D102, D105, D108 |
@@ -333,6 +333,7 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D862](RECORD.md#d862) — a run keeps the window's size; a bottom panel drags shorter too; UI review
 - [D863](RECORD.md#d863) — Properties as folding headings for the selected object; the signal status its own panel; the UI review's eight findings
 - [D864](RECORD.md#d864) — seven faults of M4.1's code, and a crash on removing a phase
+- [D876](RECORD.md#d876) — the urban corridor example: design agreed, roads and eight junctions built
 - [D875](RECORD.md#d875) — A8.4, average phases in the panel; the eight-phase example beside its run
 - [D874](RECORD.md#d874) — A8.3, permitted and protected-permitted turns under an actuated controller
 - [D873](RECORD.md#d873) — A8.2, the Node run on the average plan of an actuated controller
