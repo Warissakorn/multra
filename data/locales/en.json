@@ -1639,7 +1639,7 @@
   "NODE_ANALYSIS_NOT_SIGNALISED": "This method requires a signalised Node. Stop/give-way capacity is a separate method.",
   "NODE_ANALYSIS_UNSIGNALISED": "This movement passes no signal head and cannot be analysed by this method.",
   "NODE_ANALYSIS_SIGNAL": "Check this movement’s signal programs, green intervals and common cycle.",
-  "NODE_ANALYSIS_ACTUATED": "This movement gives way while its signal is green, or goes in two phases, under a controller with detectors. Such a Node is not analysed yet.",
+  "NODE_ANALYSIS_ACTUATED": "This movement goes in two phases of a controller with detectors. Such a movement is analysed only as a turn across the opposing traffic, from lanes of its own, that gives way to that traffic in the second phase.",
   "NODE_ANALYSIS_ACTUATED_SPEED": "This Link has no posted speed. The average green of a controller with detectors needs it, so the Node is not analysed.",
   "NODE_ANALYSIS_ACTUATED_DETECTOR": "Each lane of this movement needs exactly one detector that calls its phase. The Node is not analysed.",
   "NODE_ANALYSIS_ACTUATED_SHARED": "The Node must have all the signal heads of one controller with detectors, and no other signal. The Node is not analysed.",

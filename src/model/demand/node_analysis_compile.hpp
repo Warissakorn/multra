@@ -47,6 +47,7 @@ struct PermittedTiming {
     double protectedGreen{}, protectedStart{}; // displayed protected part (0: permitted only), its cycle time
     bool leading{}, protectedOpens{}, protectedEnds{};
     double gap{};                       // red between a leading protected part and the window, s
+    double extension{2};                // e_p when the window ends the display, s (Exhibit 31-12 note c)
     bool operator==(const PermittedTiming&) const = default;
 };
 struct AnalysisLaneGroup {

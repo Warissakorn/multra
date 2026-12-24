@@ -69,6 +69,86 @@ void consistent(const AnalysedNode& n, const std::string& controller) {
     }
 }
 }
+namespace {
+// The four right (far) turns give way to the opposing through movement: in its green alone (`permitted`), or also in their own phase.
+void giveWay(ProjectDocument& d, bool permitted) {
+    const char* pairs[][2]{{"connector-51", "connector-52"}, {"connector-54", "connector-49"}, {"connector-57", "connector-58"}, {"connector-60", "connector-55"}};
+    for (const auto& p : pairs) addCrossingAreas(d, p[0], p[1], p[0], {3.0, 5.0});
+    const std::map<int, int> beside{{1, 6}, {5, 2}, {3, 8}, {7, 4}}; auto& c = d.definition->signalControllers[0];
+    for (auto& h : d.network.signalHeads) if (beside.contains(h.groupNumber)) {
+        if (!permitted) { h.permittedGroup = beside.at(h.groupNumber); continue; }
+        auto& from = c.groups[static_cast<std::size_t>(h.groupNumber - 1)].actuation->detectorIds; auto& to = c.groups[static_cast<std::size_t>(beside.at(h.groupNumber) - 1)].actuation->detectorIds;
+        to.insert(to.end(), from.begin(), from.end()); from.clear(); h.groupNumber = beside.at(h.groupNumber);
+    }
+}
+}
+TEST(nodeanalysis, na39_turns_that_wait_for_a_gap) { // NA39
+    const double zone = 2 + (11.5 / .3048 + 17.6) / (1.47 * approachSpeed(50 / 1.609344)); // MAH of a through vehicle
+    const auto apart = [](ProjectDocument& d) { for (auto& g : d.definition->signalControllers[0].groups) g.actuation->simultaneousGapOut = false; }; // each phase by its own lane groups
+    const auto far = [](const AnalysedNode& n, const std::string& in) -> const AnalysedLaneGroup& { return *std::find_if(n.groups.begin(), n.groups.end(), [&](const auto& g) { return g.group.inLink == in && g.permitted; }); };
+    const auto served = [](const AnalysedNode& n) { CHECK(n.average && n.average->plan.converged && count(n, "NODE_ANALYSIS_NO_QUEUE") == static_cast<int>(n.advisories.size())); };
+    const auto demand = [](ProjectDocument& d, const std::string& in, const std::string& out, double v) { auto a = *d.network.nodes[0].analysis; for (auto& t : a.turns) if (t.in == in && t.out == out) t.vehiclesPerHour = v; setNodeAnalysis(d, d.network.nodes[0].id, a); };
+    const auto factor = [](double x) { return std::clamp((1 - 2 * .04012) * (x - .5) + .04012, .04012, .5); };
+    const auto most = [](ProjectDocument& d, int number, double green) { d.definition->signalControllers[0].groups[static_cast<std::size_t>(number - 1)].actuation->maxGreen = green; };
+    // In the through green alone: West, 240 veh/h against 420 + 60.
+    auto d = eight(); apart(d); giveWay(d, true); demand(d, "link-4", "link-32", 240); most(d, 6, 14); const auto n = run(d).nodes[0]; served(n); CHECK(n.groups.size() == 12);
+    {
+        const auto& g = far(n, "link-4"); const auto& r = *g.permitted; const auto& p = phase(n, 6); const double cycle = n.average->plan.cycle, q = g.flowRate / 3600, s = r.laneSaturation / 3600;
+        CHECK(r.operation == "permitted" && phase(n, 1).duration == 0); test::near(g.group.permitted->window, std::min(p.green, phase(n, 2).green), .02);
+        // Its queue waits for the opposing one to clear, and is timed from the start of the phase: longer than the through queue.
+        test::near(p.serviceTime, r.green.effective - r.green.unblocked + q * (cycle - r.green.unblocked) / (s - q), .1); CHECK(p.serviceTime > r.green.effective - r.green.unblocked + 3);
+        std::vector<ExtensionGroup> west; for (const auto& x : n.groups) if (x.group.inLink == "link-4") west.push_back({x.flowRate, 1, zone + (x.permitted ? 1 / s - 2.5 : x.kerbTurns * .18 / x.flowRate * 3600 / 1900)});
+        test::near(p.headway, extensionRate(west).headway, .01);
+        test::near(*g.delayFactor, factor(g.flowRate / (r.result.capacity + (14 - r.green.effective) * r.laneSaturation / cycle)), 1e-9); CHECK(*g.delayFactor > .05);
+        // The windows are those of the average plan: a fixed plan with its greens gives the same turn.
+        auto fixed = d; auto& f = fixed.definition->signalControllers[0]; f.actuated = false; f.rings = 1; f.cycle = cycle; f.offset = 0; std::erase_if(f.groups, [](const auto& x) { return x.number % 2; });
+        for (auto& x : f.groups) { x.greenStart = phase(n, x.number).start; x.greenEnd = x.greenStart + phase(n, x.number).green; }
+        const auto plan = run(fixed).nodes[0]; const auto& same = *far(plan, "link-4").permitted; test::near(same.result.capacity, r.result.capacity, 1e-6); test::near(same.result.uniformDelay, r.result.uniformDelay, 1e-6);
+    }
+    // Also in its own phase, which leads: West far is the long one, so its through phase starts while it still runs.
+    d = eight(); apart(d); giveWay(d, false); demand(d, "link-4", "link-32", 330); demand(d, "link-16", "link-44", 40); most(d, 1, 10);
+    {
+        const auto both = run(d).nodes[0]; served(both); CHECK(both.groups.size() == 12); const auto& plan = both.average->plan; const auto &own = phase(both, 1), &with = phase(both, 6), &against = phase(both, 2);
+        const auto& g = far(both, "link-4"); const auto& r = *g.permitted; const auto& t = *g.group.permitted; const double q = g.flowRate / 3600, s = r.protectedSaturation / 3600;
+        CHECK(r.operation == "protected-permitted" && t.leading && with.start < own.start + own.green); test::near(t.window, with.start + with.green - against.start, .02);
+        test::near(r.protectedGreen, own.green, 1e-9); test::near(r.green.startupLost, 0); test::near(r.green.extension, 2); // Exhibit 31-12 note b
+        test::near(own.headway, zone + .05 * 3600 / 1900, 1e-9); test::near(own.serviceTime, q * (plan.cycle - with.start - with.green) / (s - q), .1); // what comes after the last permitted green
+        test::near(*g.delayFactor, factor(g.flowRate / (r.result.capacity + (10 - own.green) * r.protectedSaturation / plan.cycle)), 1e-9); CHECK(*g.delayFactor > .05); // Eq. 31-125
+        const auto& e = *far(both, "link-16").permitted; test::near(e.green.startupLost, 2); // East's through phase starts long after its own ends
+        std::vector<ExtensionGroup> west; for (const auto& x : both.groups) if (x.group.inLink == "link-4" && !x.permitted) west.push_back({x.flowRate, 1, zone + x.kerbTurns * .18 / x.flowRate * 3600 / 1900});
+        test::near(with.headway, extensionRate(west).headway, 1e-9); // the turn does not hold its second phase
+        auto alone = d; for (auto& h : alone.network.signalHeads) h.permittedGroup = 0;
+        const auto guarded = run(alone).nodes[0]; const auto w = std::find_if(guarded.groups.begin(), guarded.groups.end(), [](const auto& x) { return x.group.inLink == "link-4" && x.farTurns > 0; });
+        CHECK(guarded.average && !w->permitted && phase(guarded, 1).duration > own.duration && w->result->delay > g.result->delay); // less to serve in its own phase
+    }
+    // Almost alike: a through phase that starts just before the opposing one gives no permitted time until that one starts.
+    demand(d, "link-4", "link-32", 100); demand(d, "link-16", "link-44", 90);
+    {
+        const auto near = run(d).nodes[0]; served(near); const auto &own = phase(near, 1), &with = phase(near, 6), &against = phase(near, 2);
+        CHECK(near.groups.size() == 12 && with.start > own.start + own.green && with.start < against.start); test::near(far(near, "link-4").group.permitted->window, against.green, .02);
+    }
+    // In a through phase that outlasts the opposing one (5 is held for its minimum, after 6): the rest of the maximum green is at the protected rate.
+    d = eight(); apart(d); giveWay(d, true); demand(d, "link-16", "link-44", 300); most(d, 2, 15); std::swap(d.definition->signalControllers[0].groups[4], d.definition->signalControllers[0].groups[5]);
+    d.definition->signalControllers[0].groups[5].actuation->recall = PhaseRecall::minimum;
+    {
+        const auto tail = run(d).nodes[0]; served(tail); const auto& g = far(tail, "link-16"); const auto& r = *g.permitted;
+        CHECK(r.operation == "protected-permitted" && !g.group.permitted->leading && !g.group.permitted->endsDisplay && phase(tail, 5).start > phase(tail, 6).start);
+        test::near(*g.delayFactor, factor(g.flowRate / (r.result.capacity + (15 - r.green.effective - r.protectedGreen) * r.protectedSaturation / tail.average->plan.cycle)), 1e-9); CHECK(*g.delayFactor > .05);
+    }
+    // West's own phase last in its pair: the window opens the display, and note c gives its extension.
+    d = eight(); apart(d); giveWay(d, false); std::swap(d.definition->signalControllers[0].groups[0], d.definition->signalControllers[0].groups[1]); demand(d, "link-16", "link-44", 40);
+    {
+        const auto lag = run(d).nodes[0]; served(lag); const auto& r = *far(lag, "link-4").permitted; const auto &own = phase(lag, 1), &with = phase(lag, 6);
+        CHECK(own.start > phase(lag, 2).start && !far(lag, "link-4").group.permitted->leading); test::near(r.green.startupLost, 2); test::near(r.green.extension, std::clamp(own.start - with.start - with.green, 0., 2.)); test::near(r.green.extension, 0);
+    }
+    // From a lane it shares with the through movement (Eqs. 31-18 and 31-20).
+    d = eight(); apart(d); giveWay(d, true); for (auto& c : d.network.connectors) if (c.id == "connector-51") c.from.laneId = "lane-6";
+    {
+        const auto shared = run(d).nodes[0]; served(shared); const auto& g = far(shared, "link-4"); CHECK(g.group.turns.size() == 2 && g.flowRate > g.farTurns);
+        std::vector<ExtensionGroup> west; for (const auto& x : shared.groups) if (x.group.inLink == "link-4") west.push_back({x.flowRate, 1, zone + (x.permitted ? x.farTurns * (3600 / x.permitted->turnSaturation - 2.5) : x.kerbTurns * .18 * 3600 / 1900) / x.flowRate});
+        test::near(phase(shared, 6).headway, extensionRate(west).headway, .01); test::near(g.permitted->turnSaturation, 1900 * g.permitted->result.factors.fw * g.permitted->result.factors.fHVg * g.permitted->permittedSaturation / 1900, 1e-6);
+    }
+}
 TEST(nodeanalysis, na35_a_fixed_plan_says_nothing_new) { // NA35
     auto d = eight(); auto& c = d.definition->signalControllers[0]; c.actuated = false; // its fixed plan: the approaches one after another
     const auto j = nodeAnalysisJson(run(d)).dump(); const auto csv = nodeAnalysisCsv(run(d));
@@ -131,8 +211,9 @@ TEST(nodeanalysis, na37_what_is_refused_and_what_is_told) { // NA37
     refused(d, "NODE_ANALYSIS_ACTUATED_SHARED", "approach");
     d = eight(); { auto a = *d.network.nodes[0].analysis; a.turns.pop_back(); setNodeAnalysis(d, d.network.nodes[0].id, a); } refused(d, "NODE_ANALYSIS_NO_VOLUME", "North approach");
     d = eight(); for (auto& h : d.network.signalHeads) if (h.groupNumber == 1) h.permittedGroup = 6; refused(d, "NODE_ANALYSIS_ACTUATED", "West approach"); CHECK(count(run(d).nodes[0], "NODE_ANALYSIS_ACTUATED") == 1);
-    d = eight(); for (auto& h : d.network.signalHeads) if (h.groupNumber == 1) h.groupNumber = 6; // in the green of the East through, to which it yields
-    addCrossingAreas(d, "connector-51", "connector-52", "connector-51", {3.0, 5.0});
+    d = eight(); giveWay(d, false); for (auto& c : d.network.connectors) if (c.id == "connector-51") c.from.laneId = "lane-6"; // two phases from a shared lane
+    for (auto& h : d.network.signalHeads) if (h.lane.laneId == "lane-6") { h.groupNumber = 1; h.permittedGroup = 6; } refused(d, "NODE_ANALYSIS_ACTUATED", "West approach");
+    d = eight(); giveWay(d, false); for (auto& h : d.network.signalHeads) if (h.groupNumber == 2 && !h.permittedGroup) h.groupNumber = 1; // it would yield in its own phase too
     refused(d, "NODE_ANALYSIS_ACTUATED", "West approach");
     // Told, with a result that does not move; so is a zone on the Connector path that leaves its lane, and a crossing of phases the barrier parts.
     d = eight(); const auto plain = run(d).nodes[0];

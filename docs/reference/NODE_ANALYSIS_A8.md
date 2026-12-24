@@ -1,7 +1,7 @@
 # Node analysis A8: actuated control
 
-**Contract of 2026-12-24 (D871), choices answered the same day (§9). Implemented: A8.1, the formulas (D872), and A8.2, the Node
-run for protected turns (D873). A turn that yields, or goes in two phases, is refused until A8.3.** Part of
+**Contract of 2026-12-24 (D871), choices answered the same day (§9). Implemented: A8.1, the formulas (D872), and the Node run:
+A8.2 for protected turns (D873), A8.3 for those that wait for a gap (D874). The panel, A8.4, is next.** Part of
 [NODE_ANALYSIS](NODE_ANALYSIS.md) (M13, slice A8). Analytical (HCM 7), not simulated, not validated.
 
 ## 1. What it is for
@@ -78,7 +78,7 @@ Nothing new is stored: **no schema step**.
 | `NODE_ANALYSIS_ACTUATED_SPEED` | An in-leg of an actuated phase has no posted speed | The Node is not analysed |
 | `NODE_ANALYSIS_ACTUATED_DETECTOR` | A phase not on maximum recall serves a lane with no zone, or with more than one, that calls it | The Node is not analysed: the method has one zone per lane |
 | `NODE_ANALYSIS_ACTUATED_SHARED` | A head of the controller stands outside the Node, or the Node's turns answer to two controllers or to a fixed plan too | The Node is not analysed |
-| `NODE_ANALYSIS_ACTUATED` | A turn yields to one its green may show with, or its head has a second phase | The Node is not analysed, until A8.3. A kerb turn's yielding is only advised, as in a fixed plan |
+| `NODE_ANALYSIS_ACTUATED` | A head has a second phase, and is not that of a far turn from lanes of its own that yields in that phase to one opposing phase | The Node is not analysed (§5.1) |
 | `NODE_ANALYSIS_NO_VOLUME`, and any fault of a turn in a fixed plan | A turn of the controller cannot be analysed by itself | The Node is not analysed |
 | `NODE_ANALYSIS_ACTUATED_SECOND` | The controller has second-maximum times | Told: analysed with the first maximum |
 | `NODE_ANALYSIS_ACTUATED_DELAY` | A detector has a delay | Told: the method has none, and it is left out |
@@ -88,6 +88,20 @@ The whole Node is refused because the phases share one cycle: a missing one woul
 
 Which turns yield is read from the conflict areas authored in the Node, as for a fixed plan. A zone on a Connector path
 counts for the lane that the path leaves.
+
+### 5.1 Turns that wait for a gap (A8.3)
+
+- **In a through phase only.** The turn is one of that phase's lane groups. Its `g_s` runs from the start of the phase to the last time
+  its queue is gone, so the wait for the opposing queue is in it (PDF p. 3009). MAH has `3600/s_l − 2.5` for it (Eqs. 31-16, 31-18).
+- **Also in its own phase** (a head with a second phase, exclusive lanes). Its own phase is timed by what is still queued when that
+  phase starts; the second phase is timed without it (PDF p. 2931, rule c). The permitted window is where the second phase and the opposing
+  one are both green. The start-up lost time and extension there are Exhibit 31-12's notes b and c.
+- **In lanes shared with the through movement, two phases are refused.** The book sets such a turn's own phase to its minimum
+  green (PDF p. 2942); MULTRA's detectors do not.
+- **k:** the available capacity adds the rest of the maximum green at the rate that ends the phase (Eqs. 31-120, 31-123, 31-125).
+- A window of 0.1 s or less counts as none: Step R does not settle closer. 900 random demands, leading, lagging and shared, settled within 8 repeats,
+  but for one whose lane flows did not converge (A3's procedure); that one is refused.
+- The queue of a permitted lane group is still not given (NODE_ANALYSIS_A3 §5).
 
 ## 6. What is shown
 
@@ -101,7 +115,7 @@ max-out; for the Node, the average cycle. The label *average, HCM 7* stands besi
 |---|---|---|
 | A8.1 | The formulas alone, pure, in `src/analysis/actuated.*`: **implemented** (D872) | NA31–NA34 |
 | A8.2 | The Node: protected turns, one and two rings, codes of §5, k, JSON and CSV: **implemented** (D873) | NA35–NA38 |
-| A8.3 | Permitted and protected-permitted turns, a head's second phase ([PERMITTED_TURNS](PERMITTED_TURNS.md)) included, in the layouts A3 has | NA39 |
+| A8.3 | Permitted and protected-permitted turns, a head's second phase ([PERMITTED_TURNS](PERMITTED_TURNS.md)) included, in the layouts A3 has: **implemented** (D874) | NA39 |
 | A8.4 | The panel in both languages; the eight-phase example analysed beside its Micro run | NA40, NA41 |
 
 ## 8. Acceptance rows
@@ -116,7 +130,7 @@ max-out; for the Node, the average cycle. The label *average, HCM 7* stands besi
 | NA36 | Four phases in one ring; eight in two | The plan by hand; both rings meet at each barrier |
 | NA37 | Each code of §5 | Its code at its place |
 | NA38 | Every phase on maximum recall | Equal to a fixed plan with those greens |
-| NA39 | Permitted and protected-permitted far turns | Settles; the windows are those of the average plan |
+| NA39 | Permitted and protected-permitted far turns | Settles; the windows are those of the average plan: a fixed plan with its greens gives the same turn. `g_s`, MAH, k and the extension of notes b and c by hand |
 | NA40 | The panel, JSON and CSV | §6, both languages |
 | NA41 | The eight-phase example, method and run | Both reported side by side; evidence, no pass mark |
 

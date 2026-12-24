@@ -1,6 +1,7 @@
 #pragma once
 #include "node_analysis_run.hpp"
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -12,7 +13,10 @@ namespace multra {
 struct NodeSignals {
     std::vector<SignalController> controllers;
     std::vector<SignalProgram> programs;
-    struct Phase { double passage{}, maxGreen{}; bool held{}; }; // held: on maximum recall
+    // held: on maximum recall. A head with a second phase (PERMITTED_TURNS) has an entry of its own: the turn's phase, and
+    // when both show in the plan the displayed greens of the two.
+    struct Pair { double ownStart{}, ownGreen{}, secondStart{}, secondGreen{}; };
+    struct Phase { double passage{}, maxGreen{}; bool held{}; std::optional<Pair> pair; };
     std::map<std::string, Phase> phases; // by program id
     std::set<std::string> uncalled;      // phases no demand ever calls: without a green
 };

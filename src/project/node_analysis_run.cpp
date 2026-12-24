@@ -51,7 +51,17 @@ AnalysedNode analyseNode(const ProjectDocument& d, std::size_t i, const NodeSign
     out.baseSaturationFlow = a.baseSaturationFlow ? a.baseSaturationFlow->value : 1900;
     out.baseSaturationSource = a.baseSaturationFlow ? a.baseSaturationFlow->source : "HCM 7 Exhibit 19-11 (metro population >= 250,000)";
     if (!a.baseSaturationFlow) out.defaults.push_back("baseSaturationFlow");
-    const auto compiled = compileNodeAnalysis(d.network, i, signals.controllers, signals.programs, signals.uncalled);
+    auto compiled = compileNodeAnalysis(d.network, i, signals.controllers, signals.programs, signals.uncalled);
+    for (auto& g : compiled.groups) // A8.3: the display between a turn's own phase and its second one (Exhibit 31-12 notes b and c)
+        if (const auto phase = signals.phases.find(g.program); g.permitted && phase != signals.phases.end() && phase->second.pair) {
+            const auto& pair = *phase->second.pair; auto& p = *g.permitted;
+            p.leading = pair.ownStart < std::fmod(p.opposingStart + p.windowStart, g.cycle);
+            p.protectedStart = pair.ownStart; p.protectedGreen = pair.ownGreen;
+            p.protectedOpens = p.protectedEnds = p.endsDisplay = true; // g_l is its own phase's
+            p.opensDisplay = !p.leading;
+            p.gap = p.leading ? pair.secondStart - pair.ownStart - pair.ownGreen : 0;
+            if (!p.leading) p.extension = std::clamp(pair.ownStart - pair.secondStart - pair.secondGreen, 0., kGreenExtension);
+        }
     out.advisories = compiled.advisories;
     const auto& m = compiled.membership;
     for (const auto& t : m.turns) out.turnNames.push_back(t.name);
@@ -139,6 +149,8 @@ AnalysedNode analyseNode(const ProjectDocument& d, std::size_t i, const NodeSign
         return x;
     };
     struct Built { std::vector<AnalysedLaneGroup> rows; std::vector<std::size_t> index; std::vector<ValidationIssue> advisories; };
+    // c_a by the lane's phase (Step 8C) for an actuated one, and with it k; the result again with that k.
+    const auto phaseOf = [&](const AnalysisLaneGroup& g) { const auto p = signals.phases.find(g.program); return p == signals.phases.end() ? nullptr : &p->second; };
     // Every lane group for the current opposing queues.
     const auto build = [&]() {
         Built b;
@@ -197,14 +209,21 @@ AnalysedNode analyseNode(const ProjectDocument& d, std::size_t i, const NodeSign
             row.issue = signalisedRangeIssue(input);
             if (!row.issue) {
                 if (g.permitted) {
-                    row.permitted = analysePermitted(permittedInput(gi, input, row.farTurns));
+                    auto x = permittedInput(gi, input, row.farTurns);
+                row.permitted = analysePermitted(x);
+                if (const auto* phase = phaseOf(g)) {
+                    const double available = availableCapacity(x, *row.permitted, availableGreen(phase->maxGreen), phase->pair.has_value());
+                    row.delayFactor = phase->held ? .5 : actuatedDelayFactor(phase->passage, row.flowRate / available);
+                    x.input.incrementalFactor = *row.delayFactor;
+                    row.permitted = analysePermitted(x);
+                }
                     row.result = row.permitted->result;
                     row.serviceTime = row.permitted->serviceTime;
                 } else {
                     row.result = analyseSignalised(input);
-                    if (const auto phase = signals.phases.find(g.program); phase != signals.phases.end()) { // Step 8C
-                        const double available = availableGreen(phase->second.maxGreen) * row.result->saturation * g.lanes / g.cycle;
-                        row.delayFactor = phase->second.held ? .5 : actuatedDelayFactor(phase->second.passage, row.flowRate / available);
+                    if (const auto* phase = phaseOf(g)) { // Step 8C
+                        const double available = availableGreen(phase->maxGreen) * row.result->saturation * g.lanes / g.cycle;
+                        row.delayFactor = phase->held ? .5 : actuatedDelayFactor(phase->passage, row.flowRate / available);
                         input.incrementalFactor = *row.delayFactor;
                         row.result = analyseSignalised(input);
                     }

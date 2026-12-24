@@ -28,9 +28,10 @@ struct PermittedGreen {
 };
 // l_1,p: l_1 when the window opens the subject's display, else max(0, min(l_1, gap + l_1 - e)) after a
 // protected green ending `gap` s before it (Exhibit 31-12 note b; 0 when continuous). e_p: e when
-// the display ends with the window, 0 when it continues into the protected green.
+// the display ends with the window, 0 when it continues into the protected green; `extension` is note c's e_1*, below e when
+// the protected green follows sooner than that.
 PermittedGreen permittedGreen(double windowStart, double windowEnd, double opposingStart, double opposingQueue,
-                              bool opensDisplay, double gapAfterProtected, bool endsDisplay);
+                              bool opensDisplay, double gapAfterProtected, bool endsDisplay, double extension = 2.0);
 // Eqs. 31-96 to 31-99 (PDF p. 2990-2991): the time before the first far-turning vehicle blocks a
 // shared lane, g_f, at most g_f,max. `farShare` P_L, `farFlow` v_lt veh/h; `oneLane`: the approach has
 // one lane (Eq. 31-97), else Eq. 31-98.

@@ -54,8 +54,8 @@ are not listed: they have a priority without an area.
 - *Check runnability* tells what is left (`PERMITTED_TURN_CROSSES`), and does not stop a run.
 - As in SIGNAL_RINGS §4.2 it looks at the head's lane or path and the Connectors that leave it, not at a lane beyond them.
 
-**Readers of one green** (mesoscopic green shares, HCM Node analysis, NEMA and UTDF export) find two phases for the turn and
-say they cannot read it. None guesses.
+**Readers of one green** (mesoscopic green shares, HCM Node analysis of a fixed plan, NEMA and UTDF export) find two phases for the turn and
+say they cannot read it. None guesses. Under an actuated controller the Node analysis reads it ([NODE_ANALYSIS_A8 §5.1](NODE_ANALYSIS_A8.md)).
 
 ## 5. In a file
 
