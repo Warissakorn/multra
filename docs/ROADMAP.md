@@ -449,7 +449,7 @@ consistency report. **Done when:** one cut runs at both finer levels with record
 | A3 | Permitted and protected-permitted turns ([NODE_ANALYSIS_A3](reference/NODE_ANALYSIS_A3.md), D375–D377; NA15–NA20) | Permitted l+sl, lr and one-lane layouts; permitted queues |
 | A9, editor half (J7) | Input form, current-snapshot analysis, Results and CSV (D418; JT12), approved at `fe827c8` | — |
 | A9, Fill from model and Micro comparison | [NODE_ANALYSIS_MODEL](reference/NODE_ANALYSIS_MODEL.md), schema 64 provenance (D419–D422; NA24–NA30) | Awaits owner review |
-| A4–A8 | Outlined (NODE_ANALYSIS §12) | Stop control, timing proposals, roundabouts, actuated control; A4 unselected |
+| A4–A8 | Outlined (NODE_ANALYSIS §12) | Stop control, timing proposals, roundabouts, actuated control (contract [proposed](reference/NODE_ANALYSIS_A8.md), D871); A4 unselected |
 
 ### M14 — Junction templates and UTDF export (D386, D387)
 

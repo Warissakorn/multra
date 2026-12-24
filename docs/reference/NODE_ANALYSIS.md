@@ -458,7 +458,7 @@ entries only; how circulating flow is derived from the Node's turns.
 
 **A8: actuated control (Ch. 19 Step 8C, Ch. 31).** Questions: which controller and detector
 inputs are stored, and whether they reuse the Micro signal controller's fields. Corridor offsets
-(Ch. 16/18) stay a contract of their own.
+(Ch. 16/18) stay a contract of their own. Contract proposed: [NODE_ANALYSIS_A8](NODE_ANALYSIS_A8.md) (D871).
 
 **A9: editor table and *Fill from model*.** J7 implements the first half via the Nodes tab and
 Results → Node analysis; [editor/snapshot contract](NODE_ANALYSIS_EDITOR.md), D418/JT12, approved

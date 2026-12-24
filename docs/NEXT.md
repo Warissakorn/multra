@@ -60,6 +60,7 @@ On package #196: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (option
 - Windows package #196 (built 2026-12-24, passed) holds D857–D869. The owner passed L1 on #192, 2026-12-23
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).
+  Its contract for Node analysis is written, no code ([NODE_ANALYSIS_A8](reference/NODE_ANALYSIS_A8.md), D871): **waits for the owner's three choices, §9.**
 - The M4 gate's timing sheet is [found](evidence/l2-timing-sheet.md) (D867); the owner builds and times it. B4 still needs a study's own.
 - The sheet showed three things with no setting; all are in now. Detector delay ([SIGNAL_ACTUATION §13](reference/SIGNAL_ACTUATION.md), schema 93, D868) and
   protected-permitted turns ([PERMITTED_TURNS](reference/PERMITTED_TURNS.md), schema 94, D869) are in package #196; a second maximum by time of day (§14, schema 95, D870) is in no package yet.
