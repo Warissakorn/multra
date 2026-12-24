@@ -8,7 +8,8 @@ namespace {
 constexpr const char* kMeasure = "Analytical (HCM 7th ed. Ch. 19 with Ch. 31: pretimed; protected, permitted and protected-permitted lane groups), not simulated: "
     "flow in veh/h, saturation flow in veh/h/ln, delay in s/veh";
 constexpr const char* kAverageMeasure = "Analytical (HCM 7th ed. Ch. 19 with Ch. 31: pretimed, or actuated on the average phase durations of Ch. 31 Section 2; "
-    "protected, permitted and protected-permitted lane groups), not simulated: flow in veh/h, saturation flow in veh/h/ln, delay in s/veh";
+    "protected, permitted and protected-permitted lane groups), not simulated: flow in veh/h, saturation flow in veh/h/ln, delay in s/veh. "
+    "In a MULTRA run a phase rests in green until another calls, so at low demand its cycles are longer than these averages";
 // Only a run with an average plan says so: every other keeps its bytes.
 bool averaged(const NodeAnalysisRun& r) { return std::any_of(r.nodes.begin(), r.nodes.end(), [](const auto& n) { return n.average.has_value(); }); }
 const char* movementName(LaneGroupMovement m) {

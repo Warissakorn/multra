@@ -19,3 +19,7 @@ target_precompile_headers(multra-eight-phase-fixture REUSE_FROM multra-four-leg-
 add_executable(multra-line-stop-lab-fixture tools/line_stop_lab_fixture.cpp)
 target_link_libraries(multra-line-stop-lab-fixture PRIVATE multra_commands multra_options)
 target_precompile_headers(multra-line-stop-lab-fixture REUSE_FROM multra-four-leg-fixture)
+# NA41 (NODE_ANALYSIS_A8, D875): the eight-phase example by HCM 7 beside its Micro run (development evidence, not part of `check`).
+add_executable(multra-node-actuated-comparison tools/node_actuated_comparison.cpp)
+target_link_libraries(multra-node-actuated-comparison PRIVATE multra_commands multra_options)
+target_precompile_headers(multra-node-actuated-comparison REUSE_FROM multra-four-leg-fixture)

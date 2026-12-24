@@ -141,6 +141,7 @@ or edit evidence in place. A new measurement gets a new note.
 | [signal-actuation.md](signal-actuation.md) | M4.1 slice A1: rows ACT1–ACT15 forced first, HCM Eq. 31-10 as a check, four mutations caught, shipped projects unchanged, +0.24 %; slice A2: rows ACT16–ACT29, a study-area fault found and fixed; slice A3: rows ACT30–ACT39, six mutations; slice A4: rows ACT40–ACT44, five mutations — 2026-12-22 | D853, D854, D855, D856 |
 | [ui-review-2026-12-23.md](ui-review-2026-12-23.md) | A run that grew the window and a panel that could not be made shorter: cause, fix, tests; the UI review's eight findings, fixed, and Properties as folding headings — 2026-12-23 | D862, D863 |
 | [l2-timing-sheet.md](l2-timing-sheet.md) | A real eight-phase timing sheet for the M4 gate: source, values, what MULTRA has no setting for — 2026-12-23 | D867 |
+| [node-analysis-actuated.md](node-analysis-actuated.md) | The eight-phase example by HCM 7 average phase durations beside its Micro run: delay and green share at three demands — 2026-12-24 | D875 |
 | [w99-cc1-draw.md](w99-cc1-draw.md) | M3.3.3b W99 CC1 per-driver share u(16), the curve rule and composition (BA234–BA236) — 2026-11-24 | D647 |
 | [w99-composition.md](w99-composition.md) | M3.3.3b W99 composed into the tick (BA226, BA230, BA232) — 2026-11-24 | D642 |
 | [w99-traits.md](w99-traits.md) | M3.3.3b W99 driver trait `zW` (BA229) — 2026-11-24 | D641 |

@@ -2,6 +2,8 @@
 #include "dialog_fit_support.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/commands/node_analysis_commands.hpp"
+#include "../src/commands/node_commands.hpp"
+#include "../tools/eight_phase_network.hpp"
 #include "../src/shell/editor_window.hpp"
 #include "../src/shell/node_analysis_panel.hpp"
 #include "../src/model/demand/node_analysis_compile.hpp"
@@ -71,6 +73,31 @@ void form(const std::filesystem::path& data,const char* language,DrivingSide sid
     CHECK(w.history().document().network.links==d.network.links&&w.history().document().network.connectors==d.network.connectors);
     const auto after=documentJson(w.history().document());child<QAction>(&w,"editorUndo")->trigger();CHECK(documentJson(w.history().document())==before);
     child<QAction>(&w,"editorRedo")->trigger();CHECK(documentJson(w.history().document())==after);w.saveFile(file);w.openFile(file);CHECK(documentJson(w.history().document())==after);
+}
+// NA40 (NODE_ANALYSIS_A8 §6): the page of average phases, there only for an actuated Node.
+void averagePhases(const std::filesystem::path& data,const char* language) {
+    QTemporaryDir temp;CHECK(temp.isValid());auto d=multra::fixture::eightPhaseFourLeg();
+    putNode(d,{"","Centre",{{-25,-25},{25,-25},{25,25},{-25,25}},false});
+    NodeAnalysis a;const auto m=nodeMembership(d.network,d.network.nodes[0]);CHECK(m.turns.size()==12);
+    for(const auto& leg:m.inLegs)setLinkSpeedLimit(d,leg.linkId,50);
+    for(const auto& t:m.turns)a.turns.push_back({m.inLegs[t.in].linkId,m.outLegs[t.out].linkId,200,{}});
+    setNodeAnalysis(d,d.network.nodes[0].id,a);const auto file=temp.filePath("average.traffic.json");write(file,d);
+    EditorWindow w(data,language);w.show();w.openFile(file);QApplication::processEvents();
+    auto* p=static_cast<NodeAnalysisPanel*>(child<QWidget>(&w,"editorNodeAnalysisPanel"));auto* tabs=p->findChild<QTabWidget*>();CHECK(tabs);
+    auto* phases=child<QTableWidget>(p,"editorAnalysisPhaseResults");const int page=tabs->indexOf(phases);CHECK(page>=0&&!tabs->isTabVisible(page));
+    child<QAction>(&w,"editorAnalyseNodes")->trigger();CHECK(p->hasResult()&&tabs->isTabVisible(page)&&phases->rowCount()==8&&phases->columnCount()==10);
+    const auto j=Json::parse(p->json())["nodes"][0]["average"];CHECK(j["phases"].size()==8&&j["converged"]==true);
+    for(int r=0;r<8;++r) {
+        const auto& x=j["phases"][r];CHECK(phases->item(r,1)->text().toStdString()==std::to_string(x["number"].get<int>())+" "+x["name"].get<std::string>());int c=2;
+        for(const auto* field:{"green","duration","allowableHeadway","queueServiceTime","greenExtension","callProbability","maxOutProbability"})test::near(phases->item(r,c++)->data(Qt::UserRole).toDouble(),x.at(field).get<double>(),0);
+        test::near(phases->item(r,c)->data(Qt::UserRole).toDouble(),j["cycle"].get<double>(),0);
+    }
+    const bool english=language==std::string("en");CHECK(tabs->tabText(page).contains(english?"Average phases, HCM 7":"เฟสเฉลี่ย, HCM 7"));
+    for(int c=0;c<10;++c) {const auto* h=phases->horizontalHeaderItem(c);CHECK(!h->text().startsWith("editorAnalysis")&&(c<2||(!h->toolTip().isEmpty()&&!h->toolTip().startsWith("editorAnalysis"))));}
+    const QString said=english?"stays green until another calls":"เขียวค้างจนกว่าเฟสอื่นเรียก";CHECK(child<QLabel>(p,"editorAnalysisFreshness")->text().contains(said));
+    CHECK(p->csv().find("# Average phases")!=std::string::npos);
+    auto fixed=d;fixed.definition->signalControllers[0].actuated=false;write(file,fixed);w.openFile(file);child<QAction>(&w,"editorAnalyseNodes")->trigger();
+    CHECK(p->hasResult()&&!tabs->isTabVisible(page)&&phases->rowCount()==0&&!child<QLabel>(p,"editorAnalysisFreshness")->text().contains(said));
 }
 void report(const std::filesystem::path& data,const QString& cli,const char* language,DrivingSide side) {
     QTemporaryDir temp;CHECK(temp.isValid());auto d=fixture(side);auto& n=d.network.nodes[0];n.name="Site, \"quoted\"";
@@ -171,5 +198,7 @@ int main(int argc,char** argv) {
         if(outputs)report(argv[1],QString::fromUtf8(argv[2]),language,side);else form(argv[1],language,side);
         std::cout<<"PASS JT12 "<<(outputs?"results":"form")<<' '<<language<<' '<<(side==DrivingSide::left?"left":"right")<<'\n';
     }catch(const std::exception& e){++failed;std::cerr<<"FAIL JT12 "<<(outputs?"results":"form")<<' '<<language<<' '<<(side==DrivingSide::left?"left":"right")<<": "<<e.what()<<'\n';}
+    for(const auto* language:{"en","th"})try {averagePhases(argv[1],language);std::cout<<"PASS NA40 "<<language<<'\n';}
+    catch(const std::exception& e){++failed;std::cerr<<"FAIL NA40 "<<language<<": "<<e.what()<<'\n';}
     return failed?1:0;
 }

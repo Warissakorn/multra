@@ -49,7 +49,7 @@ struct NodeAnalysisPanel::Data {
     std::uint64_t generation{};bool snapshot{};QString file;
     QLabel *note{},*source{},*freshness{};
     QTabWidget* tabs{};
-    QTableWidget *groups{},*approaches{},*nodes{},*issues{},*defaults{};
+    QTableWidget *groups{},*approaches{},*nodes{},*phases{},*issues{},*defaults{};
     QWidget* microPage{};QLabel* microNote{};QTableWidget* micro{};
     QPushButton* manualWindow{};std::vector<NodeAnalysisManualWindow> manualWindows;
     std::optional<NodeAnalysisMicroSource> microSource;
@@ -70,8 +70,8 @@ NodeAnalysisPanel::NodeAnalysisPanel(QWidget* parent,NodeAnalysisContext context
     for(auto* l:{d_->note,d_->source,d_->freshness})b->addWidget(l);
     d_->tabs=new QTabWidget(this);b->addWidget(d_->tabs,1);
     d_->groups=table(this,"editorAnalysisGroupResults");d_->approaches=table(this,"editorAnalysisApproachResults");
-    d_->nodes=table(this,"editorAnalysisNodeResults");d_->issues=table(this,"editorAnalysisIssues");d_->defaults=table(this,"editorAnalysisDefaults");
-    for(auto* t:{d_->groups,d_->approaches,d_->nodes,d_->issues,d_->defaults})d_->tabs->addTab(t,{});
+    d_->nodes=table(this,"editorAnalysisNodeResults");d_->phases=table(this,"editorAnalysisPhaseResults");d_->issues=table(this,"editorAnalysisIssues");d_->defaults=table(this,"editorAnalysisDefaults");
+    for(auto* t:{d_->groups,d_->approaches,d_->nodes,d_->phases,d_->issues,d_->defaults})d_->tabs->addTab(t,{});
     d_->microPage=new QWidget(this);d_->microPage->setObjectName("editorAnalysisMicroPanel");
     auto* microBox=new QVBoxLayout(d_->microPage);microBox->setContentsMargins(0,0,0,0);
     d_->microNote=label(d_->microPage,"editorAnalysisMicroNote");microBox->addWidget(d_->microNote);
@@ -126,14 +126,19 @@ void NodeAnalysisPanel::refresh() {
     for(const auto& n:d_->report->run.nodes)if(std::any_of(n.advisories.begin(),n.advisories.end(),[](const auto& i){return i.code=="NODE_ANALYSIS_PARTIAL";})) {
         status+='\n'+text("NODE_ANALYSIS_PARTIAL");break;
     }
+    if(std::any_of(d_->report->run.nodes.begin(),d_->report->run.nodes.end(),[](const auto& n){return n.average.has_value();}))status+='\n'+text("editorAnalysisPhaseNote");
     d_->freshness->setText(status);
 }
 void NodeAnalysisPanel::translate() {
     const auto& text=d_->context.text;int i=0;
-    for(const auto* key:{"editorAnalysisLaneGroups","editorAnalysisApproaches","editorAnalysisIntersections","editorAnalysisRefusals","editorAnalysisDefaults","editorAnalysisMicro"})d_->tabs->setTabText(i++,text(key));
+    for(const auto* key:{"editorAnalysisLaneGroups","editorAnalysisApproaches","editorAnalysisIntersections","editorAnalysisPhases","editorAnalysisRefusals","editorAnalysisDefaults","editorAnalysisMicro"})d_->tabs->setTabText(i++,text(key));
     d_->groups->setColumnCount(12);d_->groups->setHorizontalHeaderLabels({text("editorAnalysisNode"),text("editorAnalysisMovement"),text("editorAnalysisV"),text("editorAnalysisS"),text("editorAnalysisC"),text("editorAnalysisX"),text("editorAnalysisGreenRatio"),text("editorAnalysisD"),text("editorAnalysisLos"),text("editorAnalysisQ"),text("editorAnalysisQ95"),text("editorAnalysisRefusals")});
     d_->approaches->setColumnCount(5);d_->approaches->setHorizontalHeaderLabels({text("editorAnalysisNode"),text("editorAnalysisApproach"),text("editorAnalysisV"),text("editorAnalysisD"),text("editorAnalysisLos")});
     d_->nodes->setColumnCount(5);d_->nodes->setHorizontalHeaderLabels({text("editorAnalysisNode"),text("editorAnalysisV"),text("editorAnalysisD"),text("editorAnalysisLos"),text("editorAnalysisXc")});
+    // A8.4: the average plan of an actuated controller (NODE_ANALYSIS_A8 §6), units and meaning in the tooltips.
+    int c=0;const char* columns[]{"Node","Phase","PhaseGreen","PhaseLength","PhaseHeadway","PhaseQueue","PhaseExtension","PhaseCall","PhaseMaxOut","PhaseCycle"};
+    d_->phases->setColumnCount(static_cast<int>(std::size(columns)));
+    for(const char* column:columns){const auto key=std::string("editorAnalysis")+column;auto* item=new QTableWidgetItem(text(key.c_str()));if(c>1)item->setToolTip(text((key+"Hint").c_str()));d_->phases->setHorizontalHeaderItem(c++,item);}
     d_->issues->setColumnCount(4);d_->issues->setHorizontalHeaderLabels({text("editorAnalysisNode"),text("editorAnalysisCode"),text("editorAnalysisRefusals"),text("editorAnalysisPath")});
     d_->defaults->setColumnCount(4);d_->defaults->setHorizontalHeaderLabels({text("editorAnalysisNode"),text("editorAnalysisSetting"),text("editorFillValue"),text("editorFillSource")});
     d_->manualWindow->setText(text("editorAnalysisManualWindow"));
@@ -167,7 +172,9 @@ void NodeAnalysisPanel::Data::renderMicro() {
     }
 }
 void NodeAnalysisPanel::Data::render() {
-    for(auto* t:{groups,approaches,nodes,issues,defaults})t->setRowCount(0);
+    for(auto* t:{groups,approaches,nodes,phases,issues,defaults})t->setRowCount(0);
+    const auto averaged=[](const AnalysedNode& n){return n.average.has_value();}; // only such a run has the page
+    tabs->setTabVisible(tabs->indexOf(phases),valid()&&std::any_of(report->run.nodes.begin(),report->run.nodes.end(),averaged));
     if(!valid())return;
     const auto& text=context.text;
     const auto issue=[&](const AnalysedNode& n,const std::string& code,const std::string& path) {
@@ -197,6 +204,11 @@ void NodeAnalysisPanel::Data::render() {
             cell(approaches,r,1,name);figure(approaches,r,2,a.flow);figure(approaches,r,3,a.delay);cell(approaches,r,4,letter(a.los));
         }
         const int r=nodes->rowCount();nodes->insertRow(r);cell(nodes,r,0,title);figure(nodes,r,1,n.flow);figure(nodes,r,2,n.delay);cell(nodes,r,3,letter(n.los));figure(nodes,r,4,n.critical?std::optional(n.critical->ratio):std::nullopt);
+        if(n.average)for(std::size_t k=0;k<n.average->plan.phases.size();++k) {
+            const auto& p=n.average->plan.phases[k];const int q=phases->rowCount();phases->insertRow(q);cell(phases,q,0,title);
+            cell(phases,q,1,(QString::number(n.average->numbers[k])+' '+QString::fromStdString(n.average->names[k])).trimmed());
+            int c=2;for(const double x:{p.green,p.duration,p.headway,p.serviceTime,p.extension,p.called,p.maxOut,n.average->plan.cycle})figure(phases,q,c++,x);
+        }
         for(const auto& a:n.advisories)issue(n,a.code,a.path);
         const auto setting=[&](const QString& name,const QString& value,const QString& source) {const int r=defaults->rowCount();defaults->insertRow(r);cell(defaults,r,0,title);cell(defaults,r,1,name);cell(defaults,r,2,value);cell(defaults,r,3,source);};
         setting(text("editorAnalysisSaturation"),QString::number(n.baseSaturationFlow,'g',17),QString::fromStdString(n.baseSaturationSource));

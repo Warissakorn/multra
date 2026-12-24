@@ -1,7 +1,7 @@
 # Node analysis A8: actuated control
 
-**Contract of 2026-12-24 (D871), choices answered the same day (§9). Implemented: A8.1, the formulas (D872), and the Node run:
-A8.2 for protected turns (D873), A8.3 for those that wait for a gap (D874). The panel, A8.4, is next.** Part of
+**Contract of 2026-12-24 (D871), choices answered the same day (§9). Implemented: the formulas (A8.1, D872), the Node run for
+protected turns (A8.2, D873) and for those that wait for a gap (A8.3, D874), the panel and a comparison (A8.4, D875).** Part of
 [NODE_ANALYSIS](NODE_ANALYSIS.md) (M13, slice A8). Analytical (HCM 7), not simulated, not validated.
 
 ## 1. What it is for
@@ -107,7 +107,8 @@ counts for the lane that the path leaves.
 
 Per phase, in Results → Node analysis, the JSON and the CSV: average green and duration, MAH, `g_s`, `g_e`, probability of a call and of
 max-out; for the Node, the average cycle. The label *average, HCM 7* stands beside them. In the JSON they are each Node's
-`average`, and k is a lane group's `incrementalFactor`; the CSV has them in a table of their own after the lane groups. The existing columns stay as they are.
+`average`, and k is a lane group's `incrementalFactor`; the CSV has them in a table of their own after the lane groups. The panel has them on
+a page of its own, *Average phases, HCM 7*, only when an actuated Node was analysed, with one line that says how a run differs. The existing columns stay as they are.
 
 ## 7. Slices
 
@@ -116,7 +117,7 @@ max-out; for the Node, the average cycle. The label *average, HCM 7* stands besi
 | A8.1 | The formulas alone, pure, in `src/analysis/actuated.*`: **implemented** (D872) | NA31–NA34 |
 | A8.2 | The Node: protected turns, one and two rings, codes of §5, k, JSON and CSV: **implemented** (D873) | NA35–NA38 |
 | A8.3 | Permitted and protected-permitted turns, a head's second phase ([PERMITTED_TURNS](PERMITTED_TURNS.md)) included, in the layouts A3 has: **implemented** (D874) | NA39 |
-| A8.4 | The panel in both languages; the eight-phase example analysed beside its Micro run | NA40, NA41 |
+| A8.4 | The panel in both languages; the eight-phase example analysed beside its Micro run: **implemented** (D875) | NA40, NA41 |
 
 ## 8. Acceptance rows
 
@@ -132,7 +133,7 @@ max-out; for the Node, the average cycle. The label *average, HCM 7* stands besi
 | NA38 | Every phase on maximum recall | Equal to a fixed plan with those greens |
 | NA39 | Permitted and protected-permitted far turns | Settles; the windows are those of the average plan: a fixed plan with its greens gives the same turn. `g_s`, MAH, k and the extension of notes b and c by hand |
 | NA40 | The panel, JSON and CSV | §6, both languages |
-| NA41 | The eight-phase example, method and run | Both reported side by side; evidence, no pass mark |
+| NA41 | The eight-phase example, method and run | Both reported side by side; evidence, no pass mark: [node-analysis-actuated](../evidence/node-analysis-actuated.md) |
 
 ### 8.1 Against the book's example (NA32)
 
