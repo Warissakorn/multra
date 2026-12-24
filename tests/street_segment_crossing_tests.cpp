@@ -183,3 +183,13 @@ TEST(streetsegmentcrossings, rd30_levels_never_share_a_place) { // RD30 (D382)
     CHECK(found.size() == 2 && found[0].level == 0 && found[1].level == 1);
     (void)a; (void)b; (void)c; (void)e;
 }
+TEST(streetsegmentcrossings, rd15_a_cut_at_a_bend_leaves_no_sliver) { // D880
+    for (const double off : {-3e-13, 0., 3e-13, 5e-7}) {
+        ProjectDocument d; const auto a = road(d, {{0, 0}, {100, 0}, {200, 80}});
+        const auto b = splitStreetSegment(d, a, 100 + off);
+        CHECK(named(d, a).centreline == (std::vector<Point>{{0, 0}, {100, 0}}));
+        CHECK(named(d, b).centreline == (std::vector<Point>{{100, 0}, {200, 80}}));
+    }
+    ProjectDocument d; const auto a = road(d, {{0, 0}, {100, 0}, {200, 80}});
+    CHECK(named(d, splitStreetSegment(d, a, 99)).centreline.size() == 3); // a real piece stays
+}

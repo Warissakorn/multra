@@ -36,7 +36,7 @@ inline void urbanCounters(ProjectDocument& d) {
             if (!r.signal && major) continue;
             AuthoredQueueCounter counter{"", node.name + ", from " + urbanSide(link), {}};
             // Half a metre before the stop line, on every lane.
-            const double station = std::floor(urbanLength(link) * 10) / 10 - 0.5;
+            const double station = urbanTenths(urbanLength(link)) - 0.5;
             for (const auto& lane : link.lanes) counter.lines.push_back({"", ControlPoint{{link.id, lane.id}, station}});
             putQueueCounter(d, counter);
         }

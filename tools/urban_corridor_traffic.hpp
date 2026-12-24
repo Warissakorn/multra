@@ -157,6 +157,9 @@ inline double urbanLength(const Link& l) {
     for (std::size_t i = 1; i < l.geometry.size(); ++i) length += std::hypot(l.geometry[i].x - l.geometry[i - 1].x, l.geometry[i].y - l.geometry[i - 1].y);
     return length;
 }
+// A length down to a tenth of a metre. A pocket is 45 m to the last bit or one below it by the platform's own
+// arithmetic, so a micrometre is given first: the file is then the same everywhere.
+inline double urbanTenths(double length) { return std::floor(length * 10 + 1e-5) / 10; }
 // Where a Link that ends at a junction comes from.
 inline std::string urbanSide(const Link& l) {
     const auto& g = l.geometry;
@@ -184,7 +187,7 @@ inline void urbanActuation(ProjectDocument& d) {
         if (!made.contains(lane)) {
             const double length = urbanLength(urbanLink(d.network, link));
             // 11.5 m long, ending half a metre before the stop line.
-            made[lane] = putDetector(d, {"", "Junction 7 " + lane, {link, lane}, "", std::floor(length * 10) / 10 - 12, 11.5});
+            made[lane] = putDetector(d, {"", "Junction 7 " + lane, {link, lane}, "", urbanTenths(length) - 12, 11.5});
         }
         zones[number].push_back(made[lane]);
     }

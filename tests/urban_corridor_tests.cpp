@@ -15,9 +15,10 @@
 using namespace multra;
 namespace {
 const ProjectDocument& corridor() { static const auto d = fixture::urbanCorridor(test::root() / "data"); return d; }
-// Structure and strings exactly, numbers to 1e-9: Connector curves are computed geometry.
+// Structure and strings exactly, numbers to a micrometre: the station where two lane surfaces part at a glancing angle
+// moves by 1e-9 m with the last bit of a platform's hypot (D880).
 bool same(const Json& a, const Json& b) {
-    if (a.is_number() && b.is_number()) return std::abs(a.get<double>() - b.get<double>()) <= 1e-9;
+    if (a.is_number() && b.is_number()) return std::abs(a.get<double>() - b.get<double>()) <= 1e-6;
     if (a.type() != b.type() || a.size() != b.size()) return false;
     if (a.is_object()) {
         for (auto it = a.begin(); it != a.end(); ++it) if (!b.contains(it.key()) || !same(it.value(), b.at(it.key()))) return false;

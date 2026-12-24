@@ -9961,7 +9961,7 @@
         },
         "length": 11.5,
         "name": "Junction 7 lane-398",
-        "position": 32.9
+        "position": 33.0
       },
       {
         "id": "detector-634",
@@ -9991,7 +9991,7 @@
         },
         "length": 11.5,
         "name": "Junction 7 lane-402",
-        "position": 32.9
+        "position": 33.0
       },
       {
         "id": "detector-637",
@@ -10021,7 +10021,7 @@
         },
         "length": 11.5,
         "name": "Junction 7 lane-394",
-        "position": 32.9
+        "position": 33.0
       },
       {
         "id": "detector-640",
@@ -10031,7 +10031,7 @@
         },
         "length": 11.5,
         "name": "Junction 7 lane-396",
-        "position": 32.9
+        "position": 33.0
       },
       {
         "id": "detector-641",
@@ -10051,7 +10051,7 @@
         },
         "length": 11.5,
         "name": "Junction 7 lane-400",
-        "position": 32.9
+        "position": 33.0
       }
     ],
     "drivingSide": "left",
@@ -14748,7 +14748,7 @@
                 "laneId": "lane-145",
                 "linkId": "link-144"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -14757,7 +14757,7 @@
                 "laneId": "lane-147",
                 "linkId": "link-144"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],
@@ -14772,7 +14772,7 @@
                 "laneId": "lane-149",
                 "linkId": "link-148"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -14781,7 +14781,7 @@
                 "laneId": "lane-151",
                 "linkId": "link-148"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],
@@ -14844,7 +14844,7 @@
                 "laneId": "lane-267",
                 "linkId": "link-266"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -14853,7 +14853,7 @@
                 "laneId": "lane-269",
                 "linkId": "link-266"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -14862,7 +14862,7 @@
                 "laneId": "lane-271",
                 "linkId": "link-266"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],
@@ -15015,7 +15015,7 @@
                 "laneId": "lane-351",
                 "linkId": "link-350"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -15024,7 +15024,7 @@
                 "laneId": "lane-353",
                 "linkId": "link-350"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -15033,7 +15033,7 @@
                 "laneId": "lane-355",
                 "linkId": "link-350"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],
@@ -15105,7 +15105,7 @@
                 "laneId": "lane-394",
                 "linkId": "link-393"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -15114,7 +15114,7 @@
                 "laneId": "lane-396",
                 "linkId": "link-393"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -15123,7 +15123,7 @@
                 "laneId": "lane-398",
                 "linkId": "link-393"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],
@@ -15138,7 +15138,7 @@
                 "laneId": "lane-400",
                 "linkId": "link-399"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -15147,7 +15147,7 @@
                 "laneId": "lane-402",
                 "linkId": "link-399"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],
@@ -15300,7 +15300,7 @@
                 "laneId": "lane-512",
                 "linkId": "link-511"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -15309,7 +15309,7 @@
                 "laneId": "lane-514",
                 "linkId": "link-511"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],
@@ -15324,7 +15324,7 @@
                 "laneId": "lane-516",
                 "linkId": "link-515"
               },
-              "station": 44.4
+              "station": 44.5
             }
           },
           {
@@ -15333,7 +15333,7 @@
                 "laneId": "lane-518",
                 "linkId": "link-515"
               },
-              "station": 44.4
+              "station": 44.5
             }
           }
         ],

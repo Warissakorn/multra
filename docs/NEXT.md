@@ -47,8 +47,8 @@ On package #197: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (option
 
 ## Urban corridor example (D876)
 
-- Shipped (D876–D878): `data/projects/urban-corridor.traffic.json`, eight junctions, in *Open example*; in package #198 (being built from `5f6f83cd`).
-  Its corners have a 6 m kerb radius since D879 ([JUNCTION_CORNERS](reference/JUNCTION_CORNERS.md), schema 96), which package #198 has not.
+- Shipped (D876–D878): `data/projects/urban-corridor.traffic.json`, eight junctions, in *Open example*; in no package yet: #198 failed on its test (D880).
+  Its corners have a 6 m kerb radius since D879 ([JUNCTION_CORNERS](reference/JUNCTION_CORNERS.md), schema 96).
 
 ## Signals (M4.1, the current milestone)
 
