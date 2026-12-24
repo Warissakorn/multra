@@ -73,7 +73,7 @@ add_library(multra_macro ${MULTRA_LIBRARY_TYPE} src/macro/graph.cpp src/macro/as
 add_library(multra_meso ${MULTRA_LIBRARY_TYPE} src/meso/graph.cpp src/meso/demand.cpp src/meso/node_model.cpp
     src/meso/link_model.cpp src/meso/loading.cpp)
 add_library(multra_analysis ${MULTRA_LIBRARY_TYPE} src/analysis/signalised.cpp src/analysis/lane_flow.cpp
-    src/analysis/critical.cpp src/analysis/queue.cpp src/analysis/qap.cpp src/analysis/permitted.cpp)
+    src/analysis/critical.cpp src/analysis/queue.cpp src/analysis/qap.cpp src/analysis/permitted.cpp src/analysis/actuated.cpp)
 foreach(engine multra_macro multra_meso multra_analysis)
     target_link_libraries(${engine} PRIVATE multra_options)
 endforeach()

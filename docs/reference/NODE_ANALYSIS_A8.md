@@ -1,6 +1,7 @@
 # Node analysis A8: actuated control
 
-**Contract, proposed 2026-12-24 (D871). No code yet; it waits for the choices of §9.** Part of
+**Contract of 2026-12-24 (D871), choices answered the same day (§9). Implemented: A8.1, the formulas (D872). The Node run still
+refuses an actuated controller until A8.2.** Part of
 [NODE_ANALYSIS](NODE_ANALYSIS.md) (M13, slice A8). Analytical (HCM 7), not simulated, not validated.
 
 ## 1. What it is for
@@ -16,8 +17,8 @@ In this contract: the isolated, fully actuated junction with one ring or two. No
 
 ## 2. Sources
 
-*Highway Capacity Manual, 7th ed.*, PDF pages of the owner's copy ([BOOKS](BOOKS.md) §2). Eqs. 31-4 to 31-7, 31-9, 31-28 to
-31-30, 31-32 and 31-34 were read from the formula images; the slice that codes any other equation reads its image first.
+*Highway Capacity Manual, 7th ed.*, PDF pages of the owner's copy ([BOOKS](BOOKS.md) §2). Every equation coded in A8.1 was
+read from its formula image. Eq. 31-20's image is cut at the right; its last term is taken as in Eqs. 31-22 and 31-25.
 
 | Part | Where |
 |---|---|
@@ -51,6 +52,8 @@ green (Eqs. 19-22 to 19-25); 0.50 on maximum recall. Fixed-time results do not c
 **MULTRA's own, not the book's:**
 - One ring: every phase keeps its own length and the cycle is their sum. The book gives this for split phasing only (Step O, rule 3).
 - k is never below its smallest value `k_min` (Eq. 19-23). Eq. 19-22 alone goes below it under half of the available capacity.
+- A phase that nothing ever calls takes no time. Eq. 31-37 alone would still give it its amber and all-red.
+- A stream so dense that Eq. 31-4 has no value (1.5 s a vehicle in one lane) has no gap: its phase runs to its maximum.
 - At most 100 repeats, then `NODE_ANALYSIS_NO_CONVERGENCE`. The book gives no limit.
 
 **Known difference from the engine.** A MULTRA phase rests in green while nobody else calls (SIGNAL_ACTUATION §4). The method
@@ -89,7 +92,7 @@ max-out; for the Node, the average cycle. The label *average, HCM 7* stands besi
 
 | Slice | Content | Rows |
 |---|---|---|
-| A8.1 | The formulas alone, pure, in `src/analysis/actuated.*` | NA31–NA34 |
+| A8.1 | The formulas alone, pure, in `src/analysis/actuated.*`: **implemented** (D872) | NA31–NA34 |
 | A8.2 | The Node: protected turns, one and two rings, codes of §5, k, JSON and CSV | NA35–NA38 |
 | A8.3 | Permitted and protected-permitted turns, a head's second phase ([PERMITTED_TURNS](PERMITTED_TURNS.md)) included, in the layouts A3 has | NA39 |
 | A8.4 | The panel in both languages; the eight-phase example analysed beside its Micro run | NA40, NA41 |
@@ -99,7 +102,7 @@ max-out; for the Node, the average cycle. The label *average, HCM 7* stands besi
 | Row | Case | Asserts |
 |---|---|---|
 | NA31 | λ, φ, Δ, MAH, p, g_e, p_x for one and two lane groups | Values worked by hand |
-| NA32 | Example Problem 1, phases 3, 7 and 4 from the exhibit's flows, saturation flows and `g_s` (Exhibits 31-76, 31-77, 31-79) | Durations 10.2, 13.8 and 57.6 s, cycle 101.8 s, within 0.1 s; `g_e`, `p_c` and `p_x` to the tolerance of §8.1 |
+| NA32 | Example Problem 1, all six phases, from the exhibits' flows, saturation flows and turns' `g_s` (Exhibits 31-72, 31-76, 31-77, 31-79) | Durations within 0.15 s; cycle, MAH, `g_s` of phase 4 and `g_e` within 0.1; `p_c` 0.01; `p_x` 0.02 |
 | NA33 | k: at and below half of the available capacity, at capacity, on maximum recall | 0.04 for a 2 s passage; 0.50; 0.50 |
 | NA34 | Recalls, dual entry, longer change period at a barrier, no demand, over capacity | §3; a phase over capacity is at its maximum |
 | NA35 | A fixed-time Node | Every byte as before |
@@ -110,23 +113,19 @@ max-out; for the Node, the average cycle. The label *average, HCM 7* stands besi
 | NA40 | The panel, JSON and CSV | §6, both languages |
 | NA41 | The eight-phase example, method and run | Both reported side by side; evidence, no pass mark |
 
-### 8.1 Already tried
+### 8.1 Against the book's example (NA32)
 
-A throwaway script (not in the repository) gave Example Problem 1's phases from the exhibits' flows, saturation flows and `g_s`:
+Phase durations 34.00, 10.15, 57.70, 34.00, 13.85 and 54.00 s for phases 2, 3, 4, 6, 7 and 8; the book has 34.0, 10.2, 57.6, 34.0, 13.8 and 54.0.
+The cycle is 101.85 s against 101.8; phase 4's extension 7.82 s against 7.8 and its probability of max-out 0.176 against 0.18.
 
-| | Phase 3 | Phase 7 | Phase 4 |
-|---|---|---|---|
-| `g_e`, script / book, s | 0.20 / 0.2 | 0.29 / 0.3 | 7.64 / 7.8 |
-| Duration before the barrier, script / book, s | 10.15 / 10.2 | 13.85 / 13.8 | (set by the barrier) |
-| Probability of max-out, script / book | 0.00 / 0.0 | 0.00 / 0.0 | 0.17 / 0.18 |
-
-- `g_s` of phase 4 is 21.1 s by Eq. 31-9, 21.2 in the book. The script took one MAH for phases 4 and 8; the book weights the kerb turns, which
-  is the likely cause of 7.64 against 7.8.
+- The 0.10 s of phase 4 is within what the book's rounding allows: `g_s` of phases 3 and 7 go in with one decimal, and the duration is given with one.
 - Exhibit 31-79's "maximum queue clearance time" fits as `g_s` **without** the 2 s start-up time: only so do phases 3 and 7 come out.
 - **The whole example cannot be reproduced:** it has pedestrians crossing on every leg, and MULTRA's analysis has none (D375, 4a). NA32
   therefore takes the book's saturation flows as given.
 
 ## 9. Owner choices
+
+Answered 2026-12-24: "ตามแนะนำ เริ่ม A8.1" takes the recommendation, **a**, on all three.
 
 1. **Where the timing comes from.** (a, recommended) The Micro controller and its detectors, as in §4: one set of numbers for both
    methods. (b) A separate entry in the Node's form.
