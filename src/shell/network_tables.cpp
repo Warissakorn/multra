@@ -89,7 +89,7 @@ void NetworkTables::refresh(bool modelChanged) {
         for (int row=0; row<heads_->rowCount(); ++row) {
             const auto& head=network.signalHeads[static_cast<std::size_t>(row)];
             fill(heads_,row,{QString::fromStdString(head.id),QString::fromStdString(head.name),head.connectorId.empty()?laneOf(head.lane):QString::fromStdString(head.connectorId),metres(head.position),
-                signalLabel(context_.document(),[this](const char* key){return context_.text(key);},head.controllerId,head.groupNumber,head.programId)},QString::fromStdString(head.id));
+                headLabel(context_.document(),[this](const char* key){return context_.text(key);},head)},QString::fromStdString(head.id));
         }
     }
     for (auto* view : {links_,connectors_,heads_}) fitTableColumns(view);

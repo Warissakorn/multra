@@ -66,8 +66,11 @@ struct ZoneState {
 // occupies that lane's zones (D202): inside a major area it blocks, on the chain's first segment short
 // of entry it is anticipated by headway and gapTime, inside a minor area it holds. `spans` is the
 // snapshot's occupiedSpans; the overload without it builds them only when the switch is on.
+// D869 (PERMITTED_TURNS §3): with `headColors`, at a zone of ScenarioIndex::zoneSeesRed a major vehicle that a red
+// head will stop short of the area is not anticipated. A straddler's span on another lane still is.
 std::vector<ZoneState> summarizeZones(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
-                                      const std::vector<VehicleRefs>&, const std::vector<OccupiedSpan>& spans);
+                                      const std::vector<VehicleRefs>&, const std::vector<OccupiedSpan>& spans,
+                                      const std::vector<SignalColor>* headColors = nullptr);
 std::vector<ZoneState> summarizeZones(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
                                       const std::vector<VehicleRefs>&);
 // The nearest line a zone holds this vehicle at, as a distance ahead of its front; none when no

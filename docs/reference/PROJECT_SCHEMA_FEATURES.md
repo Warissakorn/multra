@@ -309,4 +309,6 @@ network keys open.
   validation's: 3 or 1.5 is schema-accepted and refused as `INVALID_SIGNAL_RING`.
 - **Schema 93 (D868, [SIGNAL_ACTUATION §13](SIGNAL_ACTUATION.md)):** optional number `delay` on a detector, false below 93, even
   null. Its range is validation's: -1 is schema-accepted and refused as `INVALID_SIGNAL_TIMING`.
+- **Schema 94 (D869, [PERMITTED_TURNS §5](PERMITTED_TURNS.md)):** optional whole number `permittedGroup` on a signal head, false
+  below 94, even null.
 - `tests/detector_schema_cases.hpp` labels the cases; ctest `schema-labels` compares them with the emitted schema.

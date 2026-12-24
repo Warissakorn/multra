@@ -143,7 +143,7 @@ and no call left waiting for good. It checks the rules, not the engine; it is no
 
 ## 6. Out of this slice
 
-Protected-permitted turns: a head shows one phase, so a turn runs in its own phase only. Overlaps, pedestrian calls,
+Protected-permitted turns are in since D869: [PERMITTED_TURNS](PERMITTED_TURNS.md). Not in: overlaps, pedestrian calls,
 a second maximum, coordination and force-off, volume-density, conditional reservice, more than two rings.
 
 ## 7. Slices

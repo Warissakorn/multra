@@ -205,7 +205,9 @@ std::set<std::string> turnSignalPrograms(const Network& network, const NodeMembe
                 governs = governs || std::any_of(path.begin(), path.end(), [&](const auto& s) { return s.objectId == h->lane.linkId; });
             }
         }
-        if (governs) programs.insert(headProgramId(*h));
+        if (!governs) continue;
+        programs.insert(headProgramId(*h));
+        if (h->permittedGroup) programs.insert(signalGroupProgramId(h->controllerId, h->permittedGroup)); // D869: a reader of one green says it cannot read this turn
     }
     return programs;
 }

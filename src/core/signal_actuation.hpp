@@ -28,6 +28,10 @@ void advanceControllers(const Scenario&, const ScenarioIndex&, const std::vector
 // run; the controllers use the whole tick's movement instead (§3). Empty without an actuated controller.
 std::vector<char> occupiedDetectors(const SimState&);
 SignalColor phaseColor(const ActuatedState&, std::size_t phase);
+// D869 (PERMITTED_TURNS §2): what a head with two phases shows: green when either is, else amber when either is.
+SignalColor eitherColor(SignalColor, SignalColor);
+// Each head's second phase, and the conflict zones where a turn past such a head gives way. After routeHeads and routeZones.
+void indexPermittedHeads(const Scenario&, ScenarioIndex&);
 // A head's colour during the tick that starts at `time`, when `actuated` is the state at that time.
 SignalColor headColor(const Scenario&, const ScenarioIndex&, const std::vector<ActuatedState>& actuated,
                       std::size_t head, double time);

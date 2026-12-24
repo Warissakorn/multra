@@ -196,7 +196,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h)
         headColors.push_back(headColor(scenario, index, next.actuated, h, startTime));
     // Conflict zones (M3.2.3a), read from the same snapshot. Empty -- and free -- without one.
-    const auto zones = summarizeZones(scenario, index, vehicles, refs, spans);
+    const auto zones = summarizeZones(scenario, index, vehicles, refs, spans, &headColors);
     // Stop service (M3.2.5), from the same snapshot and only when some zone is a Stop.
     // Kept out of the per-vehicle loop entirely when no zone is a Stop: that loop is the engine's
     // hot path, and a branch per vehicle there measured +1% of stepSimulation.
@@ -470,11 +470,14 @@ SimState stepSimulation(SimState&& state, double dt) {
 }
 SignalColor headColorNow(const SimState& state, std::size_t head) {
     if (!state.scenario) throw std::invalid_argument("Simulation must be initialized");
-    const auto& id = state.scenario->signalHeads.at(head).programId; // by id: a drawn frame need not carry an index
-    for (std::size_t c = 0; c < state.actuated.size(); ++c)
-        for (std::size_t p = 0; p < state.scenario->actuatedControllers[c].phases.size(); ++p)
-            if (state.scenario->actuatedControllers[c].phases[p].id == id) return phaseColor(state.actuated[c], p);
-    return signalColorAt(detail::byId(state.scenario->signalPrograms, id), state.time);
+    const auto shown = [&](const std::string& id) { // by id: a drawn frame need not carry an index
+        for (std::size_t c = 0; c < state.actuated.size(); ++c)
+            for (std::size_t p = 0; p < state.scenario->actuatedControllers[c].phases.size(); ++p)
+                if (state.scenario->actuatedControllers[c].phases[p].id == id) return phaseColor(state.actuated[c], p);
+        return signalColorAt(detail::byId(state.scenario->signalPrograms, id), state.time);
+    };
+    const auto& h = state.scenario->signalHeads.at(head);
+    return h.permittedProgramId.empty() ? shown(h.programId) : eitherColor(shown(h.programId), shown(h.permittedProgramId));
 }
 SimState runSimulation(const Scenario& scenario, std::uint32_t seed,
                        const EventSink& sink, bool includeMovementEvents, SeedStart start) {

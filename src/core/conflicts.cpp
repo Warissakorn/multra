@@ -93,7 +93,16 @@ std::vector<ZoneState> summarizeZones(const Scenario& scenario, const ScenarioIn
 }
 std::vector<ZoneState> summarizeZones(const Scenario& scenario, const ScenarioIndex& index,
                                       const std::vector<Vehicle>& vehicles, const std::vector<VehicleRefs>& refs,
-                                      const std::vector<OccupiedSpan>& spans) {
+                                      const std::vector<OccupiedSpan>& spans, const std::vector<SignalColor>* headColors) {
+    // D869: a red head stops this vehicle before `entry`; one that cannot stop at it goes (as at the head itself).
+    const auto stopsAtRed = [&](std::size_t v, double entry) {
+        return std::any_of(index.routeHeads[refs[v].route].begin(), index.routeHeads[refs[v].route].end(), [&](const auto& at) {
+            const double line = at.partStart + scenario.signalHeads[at.headIndex].position, gap = line - vehicles[v].distance;
+            return gap >= -kPast && line <= entry && (*headColors)[at.headIndex] == SignalColor::red &&
+                   !committed(vehicles[v].speed, std::max(0.0, gap), scenario.vehicleTypes[refs[v].type]);
+        });
+    };
+    const bool seesRed = headColors && !index.zoneSeesRed.empty();
     std::vector<ZoneState> zones(scenario.conflictZones.size());
     if (zones.empty()) return zones;
     for (std::size_t v = 0; v < vehicles.size(); ++v) {
@@ -106,6 +115,7 @@ std::vector<ZoneState> summarizeZones(const Scenario& scenario, const ScenarioIn
                 if (vehicle.distance - rz.waitAt > kPast && rear < rz.exitAt) state.holders.push_back(vehicle.id);
                 continue;
             }
+            if (seesRed && index.zoneSeesRed[rz.zoneIndex] && stopsAtRed(v, rz.entryAt)) continue;
             const double decel = scenario.vehicleTypes[refs[v].type].maxDeceleration;
             blockMajor(state, zone, rz.entryAt - vehicle.distance, rear < rz.exitAt, vehicle.speed, index.yields ? &decel : nullptr);
         }

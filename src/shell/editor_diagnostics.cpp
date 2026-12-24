@@ -72,6 +72,10 @@ void EditorWindow::recheck() {
         // SIGNAL_RINGS §4.2: two phases that may be green together though their traffic meets.
         if (const auto& def=history_.document().definition) for (const auto& c : def->signalControllers) for (const auto& [a,b] : crossingPhases(n,c,n.signalHeads))
             diagnostics_.push_back({"SIGNAL_PHASES_CROSS",c.id,(c.name.empty()?c.id:c.name)+": "+std::to_string(a)+" + "+std::to_string(b),c.id,DiagnosticSeverity::advisory});
+        // PERMITTED_TURNS §4 (D869): a turn with a second phase that nothing makes give way to traffic green with it.
+        if (const auto& def=history_.document().definition) for (const auto& h : n.signalHeads)
+            if (const auto crossings=unyieldedCrossings(n,def->signalControllers,h); !crossings.empty())
+                diagnostics_.push_back({"PERMITTED_TURN_CROSSES",h.id,(h.name.empty()?h.id:h.name)+" \u00d7 "+crossings.front().otherHeadId,h.id,DiagnosticSeverity::advisory});
     } else diagnostics_.clear();
     readiness_.clear();
     for (auto& r : readiness(history_.document(),data_,level,readinessPeriod_->currentData().toString().toStdString(),&sources))

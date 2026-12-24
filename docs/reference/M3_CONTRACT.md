@@ -260,7 +260,8 @@ and resets on a new run. No route has repeated segments in the current supported
 At a co-located signal and stop/yield line, constraints compose: red/amber hold; green only
 removes that signal's hold. Stop service, gap and physical occupancy still apply. These are
 permanent controls in the first slice; time-dependent precedence is not silently inferred.
-Any future "signal disables priority" option needs an explicit contract and regression tests.
+Any future "signal disables priority" option needs an explicit contract and regression tests. The one there is, [PERMITTED_TURNS §3](PERMITTED_TURNS.md) (D869):
+where a turn past a head with a second phase yields, a vehicle that a red head will stop first is not anticipated.
 
 The existing interior-head mechanism remains the source for signal positions, including a
 head exactly on a cut belonging upstream. Add missing pointer/keyboard authoring and lifecycle

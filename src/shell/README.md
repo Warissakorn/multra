@@ -71,7 +71,7 @@ The other headers:
 | `inputs_panel.*` | `InputsPanel`: the Inputs object tab, its rows with the per-lane split, and what a row tells the window; the vehicle input dialog is `inputs_panel_dialog.cpp` (D697) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `decisions_panel.*` | `DecisionsPanel`: the Routing decisions object tab and its rows; the decision dialog is `decisions_panel_dialog.cpp` (D698) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `controllers_panel.*` | `ControllersPanel`: the Signal controllers object tab, its rows and the legacy program dialog; the controller dialog, also the head dialog's "new controller", is `controllers_panel_dialog.cpp` (D699) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
-| `signal_head_editor.*` | `SignalHeadEditor`: the Signal head dialog and the group the last head took; `signalLabel`, what a head shows in words (D700) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
+| `signal_head_editor.*` | `SignalHeadEditor`: the Signal head dialog and the group the last head took; `signalLabel` and `headLabel`, what a head shows in words (D700); a second phase and its giving way (D869) | [EDITOR_WORKFLOW](../../docs/reference/EDITOR_WORKFLOW.md) |
 | `detectors_panel.*` | `DetectorsPanel`: the Detectors object tab and its dialog, with the phases to tick (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `actuated_form.*` | `ActuatedForm`: the actuated half of the controller dialog (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `phase_range_view.*` | `PhaseRangeView`: each phase's possible green, drawn to time (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |

@@ -18,7 +18,12 @@ public:
     bool refresh();
     PropertiesSection* place() const { return place_; }
     PropertiesSection* signal() const { return signal_; }
+protected:
+    void resizeEvent(QResizeEvent*) override;
 private:
+    bool showSelected();
+    void fitRows(); // lays the two forms out again, once the event at hand is done
+    bool fitting_{};
     ObjectTabContext context_;
     PropertiesHooks hooks_;
     PropertiesSection *place_{}, *signal_{};

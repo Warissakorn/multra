@@ -93,7 +93,8 @@ inline constexpr int modeChoiceVersion=70,modeNestVersion=71,logsumVersion=76,en
     overtakingIncentiveVersion=90, // D815 (OVERTAKING_INCENTIVE §2): a behaviour's LC2013 speed-gain keys
     actuationVersion=91, // D854 (SIGNAL_ACTUATION §10.1): detectors, a controller's `actuated`, a group's `actuation`
     signalRingsVersion=92, // D859 (SIGNAL_RINGS §2): a controller's `rings`, a phase's `dualEntry` and `simultaneousGapOut`
-    detectorDelayVersion=93; // D868 (SIGNAL_ACTUATION §13): a detector's `delay`
+    detectorDelayVersion=93, // D868 (SIGNAL_ACTUATION §13): a detector's `delay`
+    permittedGroupVersion=94; // D869 (PERMITTED_TURNS §5): a signal head's `permittedGroup`
 // D636: the root procedures (D484) is refused below 73, even null; a procedure's feedback (D547) below 75,
 // checked after parsing (document.cpp).
 inline constexpr int procedureVersion=73,feedbackVersion=75;

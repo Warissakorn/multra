@@ -276,7 +276,7 @@ void heads(const std::filesystem::path& data) {
         fake.context().execute("editorEditController", [&](auto& d) {
             made = putSignalController(d, {{}, "Ramp", 60, 0, {{1, "Ramp", 0, 25, 3}, {2, "Main", 30, 55, 3}}}); });
         return made;
-    });
+    }, [] { return PriorityDefaults{3, 7}; });
     const auto ok = [](QDialog* d) { d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click(); };
 
     // Edit head-62 (link-4 / lane-5, controller-61 group 1): its station and group (2, so the next head's

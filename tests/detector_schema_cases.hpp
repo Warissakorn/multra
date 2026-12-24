@@ -5,7 +5,7 @@
 
 // D854 (SIGNAL_ACTUATION §10.1): network.detectors, a controller's `actuated` and a group's `actuation`;
 // D859 (SIGNAL_RINGS §2): `rings`, `dualEntry` and `simultaneousGapOut` from schema 92;
-// D868 (SIGNAL_ACTUATION §13): a detector's `delay` from schema 93.
+// D868 (SIGNAL_ACTUATION §13): a detector's `delay` from schema 93; D869 (PERMITTED_TURNS §5): a head's `permittedGroup` from 94.
 namespace detectorCases {
 struct Case {std::string name;multra::Json document;bool schemaAccepts;};
 // Structurally complete, so the native codec opens it too at schema 91.

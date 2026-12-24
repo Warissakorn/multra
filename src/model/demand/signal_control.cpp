@@ -175,10 +175,12 @@ std::vector<ValidationIssue> signalControlIssues(const Network& network, const A
         const auto& h = network.signalHeads[k];
         if (h.controllerId.empty()) continue;
         const auto p = "signalHeads[" + std::to_string(k) + "]";
-        bool found = false;
-        for (const auto& c : d.signalControllers) if (c.id == h.controllerId)
-            for (const auto& g : c.groups) found = found || g.number == h.groupNumber;
-        if (!found) add("UNKNOWN_SIGNAL_GROUP", p + ".groupNumber");
+        const auto known = [&](int number) {
+            return std::any_of(d.signalControllers.begin(), d.signalControllers.end(), [&](const auto& c) {
+                return c.id == h.controllerId && std::any_of(c.groups.begin(), c.groups.end(), [&](const auto& g) { return g.number == number; }); });
+        };
+        if (!known(h.groupNumber)) add("UNKNOWN_SIGNAL_GROUP", p + ".groupNumber");
+        if (h.permittedGroup && !known(h.permittedGroup)) add("UNKNOWN_SIGNAL_GROUP", p + ".permittedGroup");
     }
     return issues;
 }

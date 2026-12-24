@@ -19,8 +19,11 @@ bool usesSignalRings(const ProjectDocument& d) {
 bool usesDetectorDelay(const ProjectDocument& d) {
     return std::any_of(d.network.detectors.begin(), d.network.detectors.end(), [](const auto& x) { return x.delay != 0; });
 }
+bool usesPermittedGroup(const ProjectDocument& d) {
+    return std::any_of(d.network.signalHeads.begin(), d.network.signalHeads.end(), [](const auto& x) { return x.permittedGroup != 0; });
+}
 void rejectActuationFields(const Json& file, int version) {
-    if (version >= networkCodec::detectorDelayVersion || !file.is_object()) return;
+    if (version >= networkCodec::permittedGroupVersion || !file.is_object()) return;
     const bool actuation = version >= networkCodec::actuationVersion;
     const auto refuse = [](const Json& owner, const char* key, const std::string& path) {
         if (owner.is_object() && owner.contains(key)) throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", path + "." + key}});
@@ -29,6 +32,9 @@ void rejectActuationFields(const Json& file, int version) {
         return owner.is_object() && owner.contains(key) && owner.at(key).is_array() ? &owner.at(key) : nullptr;
     };
     if (!actuation && file.contains("network")) refuse(file.at("network"), "detectors", "network");
+    if (const auto* heads = file.contains("network") ? rows(file.at("network"), "signalHeads") : nullptr)
+        for (std::size_t i = 0; i < heads->size(); ++i) refuse((*heads)[i], "permittedGroup", "network.signalHeads[" + std::to_string(i) + "]");
+    if (version >= networkCodec::detectorDelayVersion) return;
     if (const auto* detectors = file.contains("network") ? rows(file.at("network"), "detectors") : nullptr)
         for (std::size_t i = 0; i < detectors->size(); ++i) refuse((*detectors)[i], "delay", "network.detectors[" + std::to_string(i) + "]");
     if (version >= networkCodec::signalRingsVersion || !file.contains("definition")) return;

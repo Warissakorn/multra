@@ -20,7 +20,8 @@ bool sameIds(const std::vector<T>& a, const std::vector<T>& b) {
 bool sameShape(const Scenario& a, const Scenario& b) {
     const auto sameHeads = std::equal(a.signalHeads.begin(), a.signalHeads.end(),
                                       b.signalHeads.begin(), b.signalHeads.end(), [](const auto& x, const auto& y) {
-            return x.id == y.id && x.segmentId == y.segmentId && x.programId == y.programId; });
+            return x.id == y.id && x.segmentId == y.segmentId && x.programId == y.programId &&
+                   x.permittedProgramId == y.permittedProgramId; });
     const auto w74 = [](const Scenario& s) {
         return std::any_of(s.behaviours.begin(), s.behaviours.end(), [](const auto& d) { return d.w74.has_value(); });
     };

@@ -138,6 +138,8 @@ std::vector<ValidationIssue> validateNetwork(const Network& network) {
         // A head shows a legacy program or a signal group (M2.7b), exactly one of them.
         if (!head.controllerId.empty()) { if (!head.programId.empty()) add("EDIT_HEAD_REFERENCE", p + ".programId"); }
         else if (isBlank(head.programId)) add("INVALID_ID", p + ".programId");
+        if (head.permittedGroup && (head.permittedGroup < 0 || head.controllerId.empty() || head.permittedGroup == head.groupNumber)) // PERMITTED_TURNS §2
+            add("INVALID_PERMITTED_GROUP", p + ".permittedGroup");
         if (!std::isfinite(head.position) || head.position < 0 || (length>=0 && head.position > length))
             add("INVALID_POSITION", p + ".position");
     }

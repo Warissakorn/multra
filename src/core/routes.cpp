@@ -182,6 +182,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     index.w99Cc1Curve = std::any_of(scenario.behaviours.begin(), scenario.behaviours.end(),
                                     [](const auto& b) { return b.w99 && !b.w99->cc1Curve.empty(); });
     indexLaneChanges(scenario, index);
+    indexPermittedHeads(scenario, index); // PERMITTED_TURNS §2 (D869)
     indexActuation(scenario, index); // SIGNAL_ACTUATION §3 (M4.1): after the feeders, which carry a rear too
     indexRouteDecisions(scenario, index); // D824
     if (!scenario.parkingLots.empty()) { // M8.4a: which lot each gate route ends at

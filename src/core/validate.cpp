@@ -429,8 +429,12 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         const auto p = "signalHeads[" + std::to_string(i) + "]";
         const auto segment = segments.find(head.segmentId);
         if (segment == segments.end()) add("UNKNOWN_SEGMENT", p + ".segmentId");
-        if (!programs.contains(head.programId) && std::none_of(s.actuatedControllers.begin(), s.actuatedControllers.end(), [&](const auto& c) {
-                return std::any_of(c.phases.begin(), c.phases.end(), [&](const auto& phase) { return phase.id == head.programId; }); })) add("UNKNOWN_SIGNAL_PROGRAM", p + ".programId");
+        const auto known = [&](const std::string& program) {
+            return programs.contains(program) || std::any_of(s.actuatedControllers.begin(), s.actuatedControllers.end(), [&](const auto& c) {
+                return std::any_of(c.phases.begin(), c.phases.end(), [&](const auto& phase) { return phase.id == program; }); });
+        };
+        if (!known(head.programId)) add("UNKNOWN_SIGNAL_PROGRAM", p + ".programId");
+        if (!head.permittedProgramId.empty() && !known(head.permittedProgramId)) add("UNKNOWN_SIGNAL_PROGRAM", p + ".permittedProgramId");
         number(head.position, p + ".position", true);
         if (segment != segments.end() && head.position > segment->second->length) add("INVALID_POSITION", p + ".position");
     }

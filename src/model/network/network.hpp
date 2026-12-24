@@ -122,7 +122,7 @@ struct NetworkSignalHead {
     std::string name; // Vissim's Name. See Link::name.
     // M2.7b: the signal group the head shows, instead of `programId`. Exactly one of the two.
     std::string controllerId; int groupNumber{};
-    bool generated{}; // S4.5c (D325), schema 54: F4 drew it; cleared by the first edit of it
+    bool generated{}; int permittedGroup{}; // D325, schema 54: F4 drew it. D869, schema 94: a second group of the controller, 0 for none
     bool operator==(const NetworkSignalHead&) const = default;
 };
 // M4.1 (SIGNAL_ACTUATION §10, D854): a presence zone [position, position + length] on a lane, or on the path `connectorId`.

@@ -148,10 +148,11 @@ std::string putSignalController(ProjectDocument& d, SignalController value) {
 }
 void renumberSignalGroups(ProjectDocument& d, const std::string& id, const std::map<int,int>& numbers) {
     // Heads of a phase that is gone must not join the one that takes its number (D864).
-    for (const auto& h:d.network.signalHeads) if (!id.empty() && h.controllerId==id && !numbers.contains(h.groupNumber))
-        for (const auto& [from,to]:numbers) if (to==h.groupNumber) throw std::invalid_argument("EDIT_SIGNAL_GROUP_TAKEN");
-    for (auto& h:d.network.signalHeads) if (!id.empty() && h.controllerId==id)
-        if (const auto to=numbers.find(h.groupNumber); to!=numbers.end()) { h.groupNumber=to->second; h.generated=false; }
+    for (auto& h:d.network.signalHeads) if (!id.empty() && h.controllerId==id) for (int* number:{&h.groupNumber,&h.permittedGroup}) {
+        if (*number==0) continue; // no second group (D869)
+        if (const auto to=numbers.find(*number); to!=numbers.end()) { *number=to->second; h.generated=false; }
+        else for (const auto& [from,taken]:numbers) if (taken==*number) throw std::invalid_argument("EDIT_SIGNAL_GROUP_TAKEN");
+    }
 }
 void deleteSignalController(ProjectDocument& d, const std::string& id) {
     for (const auto& h:d.network.signalHeads) if (h.controllerId==id)

@@ -8,6 +8,7 @@
 #include "../src/shell/controllers_panel.hpp"
 #include "../src/shell/editor_window.hpp"
 #include "../src/shell/ring_views.hpp"
+#include "../src/shell/signal_head_editor.hpp"
 #include "../src/shell/table_paste.hpp"
 #include <QCheckBox>
 #include <QComboBox>
@@ -308,12 +309,57 @@ void windowKeepsItsSize(const std::filesystem::path& data) {
         require(!field<QWidget>(&w, "editorLaneCount")->isVisible(), "A selected head shows a Link's lanes");
     }
 }
+// PMT10 (PERMITTED_TURNS §6, D869): a turn's second phase and its giving way, in one confirmation of the head's dialog.
+void secondPhase(const std::filesystem::path& data) {
+    const auto d = eight(data); FakeObjectTabContext fake(d, data);
+    const auto id = std::find_if(d.network.signalHeads.begin(), d.network.signalHeads.end(), [](const auto& h) { return h.groupNumber == 1; })->id;
+    const auto head = [&] { const auto& all = fake.history.document().network.signalHeads; return *std::find_if(all.begin(), all.end(), [&](const auto& h) { return h.id == id; }); };
+    const auto areas = [&] { return fake.history.document().network.rightOfWay.conflictAreas.size(); };
+    SignalHeadEditor editor(nullptr, fake.context(), [] { return std::string{}; }, [] { return PriorityDefaults{3, 7}; });
+    const auto choose = [&](int phase, bool yields, auto look) {
+        bool ran = false;
+        onDialog("editorHeadDialog", [&](QDialog* dialog) {
+            auto* also = field<QComboBox>(dialog, "editorHeadPermitted"); auto* yield = field<QCheckBox>(dialog, "editorHeadYields");
+            look(dialog, also, yield); also->setCurrentIndex(also->findData(phase)); settle();
+            require(yield->isVisible() == (phase != 0), "Giving way is not offered with a second phase alone");
+            yield->setChecked(yields); dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        }, ran);
+        editor.edit(id); require(ran, "The head's dialog did not open");
+    };
+    choose(6, true, [](QDialog* dialog, QComboBox* also, QCheckBox* yield) {
+        require(also->count() == 8 && also->currentData().toInt() == 0 && also->findData(1) < 0 && !yield->isVisible() && yield->isChecked(), "The second phase does not start at none, without the head's own");
+        auto* own = field<QComboBox>(dialog, "editorHeadSignal"); const int kept = own->currentIndex(); // another own phase: the list follows, the choice stays
+        also->setCurrentIndex(also->findData(6)); own->setCurrentIndex(own->currentIndex() + 1); settle();
+        require(also->findData(2) < 0 && also->findData(1) > 0 && also->currentData().toInt() == 6, "The list did not follow the head's own phase"); own->setCurrentIndex(kept); settle();
+    });
+    require(head().permittedGroup == 6 && head().groupNumber == 1 && areas() == 2, "The second phase and its two conflict areas were not made");
+    require(headLabel(fake.history.document(), [](const char* key) { return QString(key) + " %1 %2"; }, head()).contains("6"), "The head does not say its second phase");
+    require(unyieldedCrossings(fake.history.document().network, fake.history.document().definition->signalControllers, head()).empty(), "The turn does not give way");
+    fake.history.undo(); require(fake.history.document() == d, "One Undo does not take back the phase and the areas");
+    choose(6, false, [](auto...) {}); require(head().permittedGroup == 6 && areas() == 0, "Areas were made unasked");
+    choose(6, true, [](QDialog*, QComboBox* also, QCheckBox*) { require(also->currentData().toInt() == 6, "The saved second phase is not shown"); });
+    require(areas() == 2, "Confirming the head again did not make the areas");
+    choose(0, true, [](auto...) {}); require(head().permittedGroup == 0 && areas() == 2, "The second phase was not taken off, or its areas went");
+    // Problems tells a second phase without giving way.
+    auto open = fake.history.document(); open.network.rightOfWay = {}; for (auto& h : open.network.signalHeads) if (h.id == id) h.permittedGroup = 6;
+    QTemporaryDir dir; const std::filesystem::path path = dir.filePath("open.json").toStdString();
+    { std::ofstream out(path); out << documentJson(open).dump(); }
+    EditorWindow w(data, "en"); w.show(); w.openFile(QString::fromStdString(path.string())); settle(); field<QAction>(&w, "editorRecheck")->trigger(); settle();
+    int told = 0; auto* table = field<QTableWidget>(&w, "editorProblemTable");
+    for (int r = 0; r < table->rowCount(); ++r) for (int c = 0; c < table->columnCount(); ++c)
+        if (const auto* item = table->item(r, c); item && item->text().contains("also goes in a second phase")) ++told;
+    require(told == 1, "Problems does not tell the turn that gives way to nobody");
+    // A lane's name wraps in Properties, and is shown whole the first time a head is selected.
+    w.canvas()->select(id); settle(60);
+    for (const char* name : {"editorPlacedLane", "editorPlacedSignal"}) { const auto* l = field<QLabel>(&w, name); require(l->isVisible() && l->height() >= l->heightForWidth(l->width()), "A wrapped text in Properties is cut"); }
+    require(field<QLabel>(&w, "editorPlacedLane")->heightForWidth(field<QLabel>(&w, "editorPlacedLane")->width()) > 30, "The lane's name does not wrap here"); // forcing
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data); secondPhase(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

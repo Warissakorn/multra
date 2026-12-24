@@ -258,10 +258,11 @@ std::vector<PriorityRule> derivedPriorityRules(const RuntimeSections& table,
     return rules;
 }
 SignalHead rebaseHead(const RuntimeSections& table, const NetworkSignalHead& head) {
+    const auto permitted = head.permittedGroup ? signalGroupProgramId(head.controllerId, head.permittedGroup) : std::string{}; // D869
     // A connector-mounted head names a path, which is never sectioned, so it passes through.
-    if (!head.connectorId.empty()) return {head.id, head.connectorId, head.position, headProgramId(head)};
+    if (!head.connectorId.empty()) return {head.id, head.connectorId, head.position, headProgramId(head), permitted};
     const auto& section = sectionForStation(table, head.lane.laneId, head.position);
     // Both are metres along the same lane polyline, so this is a subtraction, not a conversion.
-    return {head.id, section.id, head.position - section.start, headProgramId(head)};
+    return {head.id, section.id, head.position - section.start, headProgramId(head), permitted};
 }
 }

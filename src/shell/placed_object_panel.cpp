@@ -5,6 +5,7 @@
 #include "../editor/ui_design_tokens.hpp"
 #include <QFormLayout>
 #include <QStringList>
+#include <QTimer>
 #include <QToolButton>
 #include <algorithm>
 
@@ -23,7 +24,20 @@ PlacedObjectPanel::PlacedObjectPanel(QWidget* parent,ObjectTabContext context,Pr
     signal_->form()->addRow(edit_);
     connect(edit_,&QToolButton::clicked,this,[this,edit]{if(!context_.selection().empty())edit(context_.selection().back());});
 }
+// QFormLayout keeps a row's old height when a text wraps to a second line inside unchanged width; laid out again, it has room.
+void PlacedObjectPanel::fitRows() {
+    if(fitting_)return;
+    fitting_=true;
+    QTimer::singleShot(0,this,[this]{fitting_=false;for(auto* section:{place_,signal_}){section->form()->invalidate();section->form()->activate();}});
+}
+void PlacedObjectPanel::resizeEvent(QResizeEvent* event) { QWidget::resizeEvent(event);fitRows(); }
 bool PlacedObjectPanel::refresh() {
+    const auto texts=[this]{return QStringList{lane_->text(),position_->text(),length_->text(),shows_->text()};};
+    const auto before=texts();const bool shown=showSelected();
+    if(shown && texts()!=before)fitRows();
+    return shown;
+}
+bool PlacedObjectPanel::showSelected() {
     const auto& document=context_.document();const auto& network=document.network;const auto& selection=context_.selection();
     const auto metres=[](double m){return editorDesign::formatValue(m,2)+" m";};
     const auto put=[&](const LaneReference& lane,const std::string& path,double position) {
@@ -33,7 +47,7 @@ bool PlacedObjectPanel::refresh() {
     if(selection.empty())return false;
     for(const auto& h:network.signalHeads)if(h.id==selection.back()) {
         put(h.lane,h.connectorId,h.position);place_->form()->setRowVisible(length_,false);
-        const auto shown=signalLabel(document,context_.text,h.controllerId,h.groupNumber,h.programId);
+        const auto shown=headLabel(document,context_.text,h);
         shows_->setText(shown);signal_->setValue(shown);edit_->setText(context_.text("editorEditHead")+QChar(0x2026));
         hooks_.selectionInfo(context_.text("editorKindHead"));return true;
     }

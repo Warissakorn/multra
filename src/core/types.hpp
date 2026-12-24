@@ -129,7 +129,10 @@ struct SignalProgram {
     std::string id; double offset{}; std::vector<SignalPhase> phases;
     bool operator==(const SignalProgram&) const = default;
 };
-struct SignalHead { std::string id, segmentId; double position{}; std::string programId; };
+struct SignalHead {
+    std::string id, segmentId; double position{}; std::string programId;
+    std::string permittedProgramId{}; // D869 (PERMITTED_TURNS §2): a second program or phase; green when either is
+};
 // A minor approach giving way to a major one, at a point where two segments feed the same place.
 // Vissim's priority rule: a stop line on the minor approach, a conflict marker on the major one,
 // and the two numbers an engineer tunes -- a gap time in seconds and a headway in metres.
@@ -315,6 +318,9 @@ struct ScenarioIndex {
     bool stopZones{};                                // any Stop line, zone or rule (D615): only then is service tracked
     std::vector<std::size_t> programOfHead;          // parallel to Scenario::signalHeads; SIZE_MAX for an actuated phase
     std::vector<ActuatedHead> actuatedOfHead;        // parallel likewise; empty without an actuated controller
+    struct PermittedHead { std::size_t program{SIZE_MAX}; ActuatedHead phase; bool shown{}; };
+    std::vector<PermittedHead> permittedOfHead;      // D869: a head's second program or phase; empty when no head has one
+    std::vector<char> zoneSeesRed;                   // D869: per conflict zone, a turn past such a head gives way there; empty likewise
     std::vector<std::vector<RouteDetector>> routeDetectors; // parallel to Scenario::routes; empty likewise
     std::vector<std::size_t> detectorWhole;          // the detector whose clock each uses; empty when none has a delay
     std::vector<std::vector<RouteHead>> routeHeads;  // parallel to Scenario::routes, in signalHeads order

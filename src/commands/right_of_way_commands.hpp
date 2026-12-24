@@ -67,6 +67,9 @@ void removeStopLine(ProjectDocument&, const std::string& lineId);
 // (no lane pair overlaps) or EDIT_NO_PRIORITY_DEFAULTS.
 std::vector<std::string> addCrossingAreas(ProjectDocument&, const std::string& first, const std::string& second,
                                           const std::string& yielding, const PriorityDefaults&);
+// PERMITTED_TURNS §4 (D869): a crossing area, the turn giving way, wherever traffic past this head meets traffic that may
+// be green with its second group and no area holds the place yet. Existing areas are left. Returns the new ids.
+std::vector<std::string> yieldPermittedTurn(ProjectDocument&, const std::string& headId, const PriorityDefaults&);
 // The area's name, priority and its rule's two numbers in one step; creates the rule if missing.
 void setConflictControl(ProjectDocument&, const std::string& areaId, const std::string& name,
                         ConflictPriority, double gapTime, double headway);

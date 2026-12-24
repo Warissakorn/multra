@@ -2,7 +2,9 @@
 #include "lane_slots.hpp"
 #include "form_values.hpp"
 #include "../commands/demand_commands.hpp"
+#include "../commands/right_of_way_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -24,8 +26,12 @@ QString signalLabel(const ProjectDocument& document,const std::function<QString(
     }
     return controller+" \u00b7 "+QString::number(groupNumber)+(group.isEmpty()?QString():" "+group);
 }
-SignalHeadEditor::SignalHeadEditor(QWidget* parent,ObjectTabContext context,std::function<std::string()> newController)
-    : parent_(parent),context_(std::move(context)),newController_(std::move(newController)) {}
+QString headLabel(const ProjectDocument& document,const std::function<QString(const char*)>& text,const NetworkSignalHead& h) {
+    const auto own=signalLabel(document,text,h.controllerId,h.groupNumber,h.programId);
+    return h.permittedGroup?text("editorHeadAlso").arg(own).arg(h.permittedGroup):own;
+}
+SignalHeadEditor::SignalHeadEditor(QWidget* parent,ObjectTabContext context,std::function<std::string()> newController,std::function<PriorityDefaults()> priorityDefaults)
+    : parent_(parent),context_(std::move(context)),newController_(std::move(newController)),priorityDefaults_(std::move(priorityDefaults)) {}
 QString SignalHeadEditor::text(const char* key) const { return context_.text(key); }
 void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacement>& placed) {
     const auto& network=context_.document().network;
@@ -70,6 +76,16 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     auto* create=new QPushButton(text("editorNewController"),&dialog);create->setObjectName("editorHeadNewController");
     auto* signalRow=new QWidget(&dialog);auto* signalLayout=new QHBoxLayout(signalRow);signalLayout->setContentsMargins(0,0,0,0);signalLayout->setSpacing(editorDesign::space1);
     signalLayout->addWidget(program,1);signalLayout->addWidget(create);
+    // PERMITTED_TURNS §6 (D869): a second phase of the same controller, and the give-way it needs, in one step.
+    auto* also=new QComboBox(&dialog);also->setObjectName("editorHeadPermitted");also->setToolTip(text("editorHeadPermittedTip"));
+    auto* yield=new QCheckBox(text("editorHeadYields"),&dialog);yield->setObjectName("editorHeadYields");yield->setChecked(true);
+    const auto fillAlso=[&](int selected) {
+        also->clear();also->addItem(text("editorHeadPermittedNone"),0);
+        const auto shown=program->currentData().toString().toStdString();
+        if(const auto& def=context_.document().definition)for(const auto& c:def->signalControllers)if(shown.rfind("c:"+c.id+"#",0)==0)
+            for(const auto& g:c.groups)if(shown!="c:"+c.id+"#"+std::to_string(g.number))also->addItem(label(c.id,g.number,{}),g.number);
+        also->setCurrentIndex(std::max(0,also->findData(selected)));also->setEnabled(also->count()>1);
+    };
     auto* station=new QDoubleSpinBox(&dialog);station->setObjectName("editorHeadPosition");station->setDecimals(3);
     station->setRange(0,10000000);setFormNumber(station,value.position);
     const auto bound=[&]{
@@ -79,7 +95,12 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     bound();setFormNumber(station,value.position);
     QObject::connect(lane,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,bound);
     form->addRow(text("editorColumnLane"),lane);form->addRow(text("editorSignalGroup"),signalRow);
+    form->addRow(text("editorHeadPermitted"),also);form->addRow(QString(),yield);
     form->addRow(text("editorStopLine"),station);
+    const auto needsYield=[&]{form->setRowVisible(yield,also->currentData().toInt()!=0);};
+    fillAlso(value.permittedGroup);needsYield();
+    QObject::connect(program,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&]{fillAlso(also->currentData().toInt());});
+    QObject::connect(also,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,needsYield);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);form->addRow(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     const auto enable=[&]{buttons->button(QDialogButtonBox::Ok)->setEnabled(lane->count()>0 && program->count()>0);};
@@ -104,7 +125,11 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
         candidate.programId.clear();candidate.controllerId.clear();candidate.groupNumber=0;
         if(chosen.rfind("p:",0)==0)candidate.programId=chosen.substr(2);
         else {const auto hash=chosen.rfind('#');candidate.controllerId=chosen.substr(2,hash-2);candidate.groupNumber=std::stoi(chosen.substr(hash+1));}
-        context_.commitChange("editorEditHead",[&](auto& d){putSignalHead(d,candidate);});last_=chosen;
+        candidate.permittedGroup=also->currentData().toInt();
+        context_.commitChange("editorEditHead",[&](auto& d){
+            const auto placedId=putSignalHead(d,candidate);
+            if(candidate.permittedGroup && yield->isChecked())yieldPermittedTurn(d,placedId,priorityDefaults_());
+        });last_=chosen;
     },[this](const char* key){return text(key);});
     dialog.exec();
 }

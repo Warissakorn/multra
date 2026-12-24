@@ -1,6 +1,7 @@
 #include "right_of_way_commands.hpp"
 #include "../model/network/right_of_way.hpp"
 #include "../model/network/priority_markers.hpp"
+#include "../model/demand/signal_control.hpp"
 #include "detail.hpp"
 #include <algorithm>
 #include <cmath>
@@ -63,6 +64,21 @@ std::vector<std::string> addCrossingAreas(ProjectDocument& d, const std::string&
                                             yielding == first ? ConflictPriority::firstYields : ConflictPriority::secondYields});
         putPriorityRule(d, {"", "", id, defaults.gapTime, defaults.headway});
         created.push_back(id);
+    }
+    return created;
+}
+std::vector<std::string> yieldPermittedTurn(ProjectDocument& d, const std::string& headId, const PriorityDefaults& defaults) {
+    const auto& heads = d.network.signalHeads;
+    const auto head = std::find_if(heads.begin(), heads.end(), [&](const auto& h) { return h.id == headId; });
+    if (head == heads.end()) throw std::invalid_argument("EDIT_UNKNOWN_OBJECT");
+    std::vector<std::string> created;
+    if (!d.definition) return created;
+    for (const auto& x : unyieldedCrossings(d.network, d.definition->signalControllers, *head)) {
+        if (x.authored) continue;
+        requireDefaults(defaults);
+        created.push_back(putConflictArea(d, {"", "", ConflictKind::crossing, {x.turn, x.overlap.first.from, x.overlap.first.to, ""},
+                                              {x.other, x.overlap.second.from, x.overlap.second.to, ""}, ConflictPriority::firstYields}));
+        putPriorityRule(d, {"", "", created.back(), defaults.gapTime, defaults.headway});
     }
     return created;
 }

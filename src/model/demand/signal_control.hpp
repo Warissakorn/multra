@@ -1,6 +1,7 @@
 #pragma once
 #include "definition.hpp"
 #include "../network/network.hpp"
+#include "../network/right_of_way.hpp"
 #include <compare>
 #include <optional>
 #include <string>
@@ -40,6 +41,11 @@ bool plansOverlap(const SignalController&);
 // behind their `heads` crosses, or merges into one lane. A turn that waits for a gap is a wanted one, so it is told,
 // never refused. Empty for one ring and for fixed time.
 std::vector<std::pair<int, int>> crossingPhases(const Network&, const SignalController&, const std::vector<NetworkSignalHead>& heads);
+// PERMITTED_TURNS §4 (D869): where traffic past a head with a second group crosses traffic past another head of its
+// controller that may be green with that group, and is not made to give way there. `authored`: an area holds the place with another
+// priority. Fixed time compares the plan's greens, two rings the barrier.
+struct UnyieldedCrossing { std::string otherHeadId; ControlPathRef turn, other; SurfaceOverlap overlap; bool authored{}; };
+std::vector<UnyieldedCrossing> unyieldedCrossings(const Network&, const std::vector<SignalController>&, const NetworkSignalHead&);
 struct PhaseRef { std::string controllerId; int groupNumber{}; auto operator<=>(const PhaseRef&) const = default; };
 // The phases the signal heads of a detector's lane show: on that lane or path, else on the Connector
 // paths that leave the lane. In controller and group order; empty when no head stands there.

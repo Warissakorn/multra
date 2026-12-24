@@ -101,6 +101,25 @@ std::vector<ValidationIssue> actuationIssues(const Scenario& s) {
     }
     return issues;
 }
+void indexPermittedHeads(const Scenario& s, ScenarioIndex& index) {
+    if (std::none_of(s.signalHeads.begin(), s.signalHeads.end(), [](const auto& h) { return !h.permittedProgramId.empty(); })) return;
+    index.permittedOfHead.resize(s.signalHeads.size());
+    for (std::size_t h = 0; h < s.signalHeads.size(); ++h) {
+        const auto& id = s.signalHeads[h].permittedProgramId;
+        if (id.empty()) continue;
+        auto& at = index.permittedOfHead[h]; at.shown = true;
+        for (std::size_t p = 0; p < s.signalPrograms.size(); ++p) if (s.signalPrograms[p].id == id) at.program = p;
+        for (std::size_t c = 0; c < s.actuatedControllers.size(); ++c)
+            for (std::size_t p = 0; p < s.actuatedControllers[c].phases.size(); ++p)
+                if (s.actuatedControllers[c].phases[p].id == id) at.phase = {c, p};
+    }
+    index.zoneSeesRed.resize(s.conflictZones.size());
+    for (std::size_t r = 0; r < s.routes.size(); ++r)
+        for (const auto& rz : index.routeZones[r])
+            if (rz.role == ZoneRole::minor && std::any_of(index.routeHeads[r].begin(), index.routeHeads[r].end(), [&](const auto& at) {
+                    return index.permittedOfHead[at.headIndex].shown && at.partStart + s.signalHeads[at.headIndex].position <= rz.entryAt; }))
+                index.zoneSeesRed[rz.zoneIndex] = 1;
+}
 void indexActuation(const Scenario& s, ScenarioIndex& index) {
     if (s.actuatedControllers.empty()) return;
     index.actuatedOfHead.resize(s.signalHeads.size());
@@ -267,19 +286,28 @@ SignalColor phaseColor(const ActuatedState& s, std::size_t phase) {
         return ring.interval == PhaseInterval::green ? SignalColor::green : ring.interval == PhaseInterval::amber ? SignalColor::amber : SignalColor::red;
     return SignalColor::red;
 }
+SignalColor eitherColor(SignalColor a, SignalColor b) {
+    for (const auto c : {SignalColor::green, SignalColor::amber}) if (a == c || b == c) return c;
+    return SignalColor::red;
+}
 SignalColor headColor(const Scenario& s, const ScenarioIndex& index, const std::vector<ActuatedState>& actuated,
                       std::size_t head, double time) {
-    const auto program = index.programOfHead[head];
-    if (program != SIZE_MAX) return signalColorAt(s.signalPrograms[program], time);
-    const auto& at = index.actuatedOfHead[head];
-    return phaseColor(actuated[at.controller], at.phase);
+    const auto shown = [&](std::size_t program, const ActuatedHead* at) {
+        return program != SIZE_MAX ? signalColorAt(s.signalPrograms[program], time) : phaseColor(actuated[at->controller], at->phase);
+    };
+    const auto own = shown(index.programOfHead[head], index.actuatedOfHead.empty() ? nullptr : &index.actuatedOfHead[head]);
+    if (index.permittedOfHead.empty() || !index.permittedOfHead[head].shown) return own;
+    return eitherColor(own, shown(index.permittedOfHead[head].program, &index.permittedOfHead[head].phase));
 }
 double headRedElapsed(const Scenario& s, const ScenarioIndex& index, const std::vector<ActuatedState>& actuated,
                       std::size_t head, std::uint64_t tick, double time) {
-    const auto program = index.programOfHead[head];
-    if (program != SIZE_MAX) return redElapsed(s.signalPrograms[program], time);
-    const auto& at = index.actuatedOfHead[head];
-    const auto& since = actuated[at.controller].redSince[at.phase];
-    return since ? static_cast<double>(tick - *since) * s.timeStep : std::numeric_limits<double>::infinity();
+    const auto elapsed = [&](std::size_t program, const ActuatedHead* at) {
+        if (program != SIZE_MAX) return redElapsed(s.signalPrograms[program], time);
+        const auto& since = actuated[at->controller].redSince[at->phase];
+        return since ? static_cast<double>(tick - *since) * s.timeStep : std::numeric_limits<double>::infinity();
+    };
+    const auto own = elapsed(index.programOfHead[head], index.actuatedOfHead.empty() ? nullptr : &index.actuatedOfHead[head]);
+    if (index.permittedOfHead.empty() || !index.permittedOfHead[head].shown) return own;
+    return std::min(own, elapsed(index.permittedOfHead[head].program, &index.permittedOfHead[head].phase)); // red since the later of the two
 }
 }
