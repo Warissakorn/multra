@@ -47,8 +47,8 @@ On package #197: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (option
 
 ## Urban corridor example (D876)
 
-- `tools/urban_corridor_network.hpp` and `urban_corridor_traffic.hpp`: eight junctions, signals and demand are in (D877).
-  **Next: step 3**, measurements, turning counts for Node analysis, the shipped file and its *Open example* row.
+- Shipped (D876–D878): `data/projects/urban-corridor.traffic.json`, eight junctions, in *Open example*; in no package yet.
+  Open: a junction template has no setback or corner radius, so its kerb turns are tight (advisories only).
 
 ## Signals (M4.1, the current milestone)
 

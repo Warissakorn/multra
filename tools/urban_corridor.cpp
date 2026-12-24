@@ -1,8 +1,8 @@
-// Writes the urban corridor example from tools/urban_corridor_network.hpp, its one source. Its measurements
-// come next, so the file is not in data/projects/ yet (D876, D877).
+// Writes data/projects/urban-corridor.traffic.json from tools/urban_corridor_measures.hpp and the two headers it
+// builds on, its one source. `urbancorridor` fails until the committed file matches (D878).
 //
 //   multra-urban-corridor <data-dir> <output.traffic.json>
-#include "urban_corridor_traffic.hpp"
+#include "urban_corridor_measures.hpp"
 #include <nlohmann/json.hpp>
 #include <fstream>
 #include <iostream>

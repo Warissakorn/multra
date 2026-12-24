@@ -152,14 +152,24 @@ inline const Link& urbanLink(const Network& n, const std::string& id) {
     return *std::find_if(n.links.begin(), n.links.end(), [&](const auto& l) { return l.id == id; });
 }
 
+inline double urbanLength(const Link& l) {
+    double length = 0;
+    for (std::size_t i = 1; i < l.geometry.size(); ++i) length += std::hypot(l.geometry[i].x - l.geometry[i - 1].x, l.geometry[i].y - l.geometry[i - 1].y);
+    return length;
+}
+// Where a Link that ends at a junction comes from.
+inline std::string urbanSide(const Link& l) {
+    const auto& g = l.geometry;
+    const double x = g.back().x - g[g.size() - 2].x, y = g.back().y - g[g.size() - 2].y;
+    return std::abs(x) > std::abs(y) ? (x > 0 ? "West" : "East") : (y > 0 ? "South" : "North");
+}
+
 // Phases named by where their traffic comes from: "West through", "West right".
 inline void urbanPhaseNames(ProjectDocument& d) {
     for (auto c : std::vector<SignalController>(d.definition->signalControllers)) {
         const auto lanes = urbanPhaseLanes(d.network, c.id);
         for (auto& g : c.groups) {
-            const auto& line = urbanLink(d.network, lanes.at(g.number).at(0).link).geometry;
-            const double x = line.back().x - line[line.size() - 2].x, y = line.back().y - line[line.size() - 2].y;
-            g.name = std::string(std::abs(x) > std::abs(y) ? (x > 0 ? "West" : "East") : (y > 0 ? "South" : "North")) + (g.number % 2 ? " right" : " through");
+            g.name = urbanSide(urbanLink(d.network, lanes.at(g.number).at(0).link)) + (g.number % 2 ? " right" : " through");
         }
         putSignalController(d, c);
     }
@@ -172,9 +182,7 @@ inline void urbanActuation(ProjectDocument& d) {
     std::map<std::string, std::string> made; // one zone a lane, whatever phases it calls
     for (const auto& [number, lanes] : urbanPhaseLanes(d.network, c.id)) for (const auto& [link, lane] : lanes) {
         if (!made.contains(lane)) {
-            const auto& g = urbanLink(d.network, link).geometry;
-            double length = 0;
-            for (std::size_t i = 1; i < g.size(); ++i) length += std::hypot(g[i].x - g[i - 1].x, g[i].y - g[i - 1].y);
+            const double length = urbanLength(urbanLink(d.network, link));
             // 11.5 m long, ending half a metre before the stop line.
             made[lane] = putDetector(d, {"", "Junction 7 " + lane, {link, lane}, "", std::floor(length * 10) / 10 - 12, 11.5});
         }
@@ -203,26 +211,34 @@ inline void urbanYields(ProjectDocument& d) {
     }
 }
 
-inline void urbanTraffic(ProjectDocument& d) {
-    demand(d).clockStart = kUrbanClock;
-    changeRunSettings(d, kUrbanEnd, 0.1);
-    changeEvaluationPeriod(d, kUrbanWarmup, kUrbanEnd, kUrbanCooldown);
-    const auto network = d.network;
-    const UrbanRouter router(network);
-    std::set<std::string> from, to;
-    for (const auto& c : network.connectors) { from.insert(c.from.linkId); to.insert(c.to.linkId); }
+// The Links that enter and leave the network, in urbanGates' order.
+struct UrbanEnds { std::vector<std::string> entry, exit; };
+inline UrbanEnds urbanEnds(const Network& n) {
     const auto& gates = urbanGates();
-    std::vector<std::string> entry(gates.size()), exit(gates.size());
+    UrbanEnds ends{std::vector<std::string>(gates.size()), std::vector<std::string>(gates.size())};
+    std::set<std::string> from, to;
+    for (const auto& c : n.connectors) { from.insert(c.from.linkId); to.insert(c.to.linkId); }
     const auto nearest = [&](const Point& p) {
         std::size_t best = 0;
         for (std::size_t i = 1; i < gates.size(); ++i)
             if (std::hypot(gates[i].at.x - p.x, gates[i].at.y - p.y) < std::hypot(gates[best].at.x - p.x, gates[best].at.y - p.y)) best = i;
         return best;
     };
-    for (const auto& l : network.links) {
-        if (!to.contains(l.id)) entry[nearest(l.geometry.front())] = l.id;
-        if (!from.contains(l.id)) exit[nearest(l.geometry.back())] = l.id;
+    for (const auto& l : n.links) {
+        if (!to.contains(l.id)) ends.entry[nearest(l.geometry.front())] = l.id;
+        if (!from.contains(l.id)) ends.exit[nearest(l.geometry.back())] = l.id;
     }
+    return ends;
+}
+
+inline void urbanTraffic(ProjectDocument& d) {
+    demand(d).clockStart = kUrbanClock;
+    changeRunSettings(d, kUrbanEnd, 0.1);
+    changeEvaluationPeriod(d, kUrbanWarmup, kUrbanEnd, kUrbanCooldown);
+    const auto network = d.network;
+    const UrbanRouter router(network);
+    const auto [entry, exit] = urbanEnds(network);
+    const auto& gates = urbanGates();
     const auto trips = urbanTrips();
     for (std::size_t i = 0; i < gates.size(); ++i) {
         RoutingDecision decision{"", std::string("From ") + gates[i].name, {}, entry[i]};
@@ -259,16 +275,5 @@ inline void urbanTraffic(ProjectDocument& d) {
         }
         putSpeedDecision(d, sign);
     }
-}
-
-inline ProjectDocument urbanCorridor(const std::filesystem::path& data) {
-    auto d = urbanNetwork(data);
-    urbanPhaseNames(d);
-    urbanCoordination(d);
-    urbanActuation(d);
-    urbanYields(d);
-    urbanTraffic(d);
-    validateDocument(d);
-    return d;
 }
 }

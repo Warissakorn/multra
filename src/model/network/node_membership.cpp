@@ -9,6 +9,10 @@
 namespace multra {
 namespace {
 constexpr double kEpsilon = 1e-9;
+// A head on a turn names one lane path of its Connector: the Connector's own id for the first, connectorPathId's for the rest.
+bool onConnector(const std::string& pathId, const std::string& connectorId) {
+    return pathId == connectorId || pathId.starts_with(connectorId + "/lane-");
+}
 std::vector<Point> connectorLine(const Network& network, const Connector& c) {
     if (!c.geometry.empty()) return c.geometry;
     try { return connectorCentreline(network, c); } catch (...) { return {}; }
@@ -83,7 +87,7 @@ NodeMembership nodeMembership(const Network& network, const Node& node) {
     }
     for (const auto& h : network.signalHeads) {
         bool counts = false;
-        if (!h.connectorId.empty()) counts = internalConnectors.count(h.connectorId) > 0;
+        if (!h.connectorId.empty()) counts = std::any_of(internalConnectors.begin(), internalConnectors.end(), [&](const auto& c) { return onConnector(h.connectorId, c); });
         else if (const auto* l = linkOf(h.lane.linkId)) {
             try {
                 const auto p = pointAlong(laneGeometry(*l, h.lane.laneId, network.drivingSide), h.position);
@@ -192,7 +196,7 @@ std::set<std::string> turnSignalPrograms(const Network& network, const NodeMembe
             if (first != path.end())
                 for (const auto& x : network.connectors) if (x.id == first->objectId) c = &x;
             if (!h->connectorId.empty()) {
-                governs = governs || std::any_of(path.begin(), path.end(), [&](const auto& s) { return s.objectId == h->connectorId; });
+                governs = governs || std::any_of(path.begin(), path.end(), [&](const auto& s) { return onConnector(h->connectorId, s.objectId); });
             } else if (h->lane.linkId == leg) {
                 if (!c || c->from.linkId != leg) { governs = true; continue; }
                 const auto l = std::find_if(network.links.begin(), network.links.end(), [&](const auto& x) { return x.id == leg; });

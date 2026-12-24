@@ -44,6 +44,24 @@ TEST(nodemembership, n6_the_four_leg_junction_has_its_legs_turns_and_signals) { 
     for (auto& c : broken.connectors) if (c.id == "connector-49") c.from.laneId = "lane-missing";
     CHECK(nodeMembership(broken, box(-25, -25, 25, 25)).turns.size() == 11);
 }
+// A Connector of two lanes has a path a lane, and a head on the second names "<connector>/lane-2" (D878).
+TEST(nodemembership, n6_a_head_on_a_second_connector_lane_counts) {
+    const auto d = shipped("signalised-node-analysis.traffic.json");
+    auto n = d.network;
+    const auto whole = nodeMembership(n, n.nodes[0]);
+    CHECK(whole.signalHeads.size() == n.signalHeads.size());
+    auto& head = n.signalHeads.front();
+    CHECK(!head.connectorId.empty());
+    const auto turn = std::find_if(whole.turns.begin(), whole.turns.end(), [&](const auto& t) {
+        return std::any_of(t.paths[0].begin(), t.paths[0].end(), [&](const auto& s) { return s.objectId == head.connectorId; });
+    });
+    CHECK(turn != whole.turns.end());
+    const auto programs = turnSignalPrograms(n, whole, *turn);
+    head.connectorId += "/lane-2";
+    const auto m = nodeMembership(n, n.nodes[0]);
+    CHECK(m.signalHeads == whole.signalHeads);
+    CHECK(!programs.empty() && turnSignalPrograms(n, m, *turn) == programs);
+}
 TEST(nodemembership, n7_the_t_junction_runs_its_major_links_through) { // N7
     const auto d = shipped("t-junction-priority.traffic.json");
     CHECK(d.network.links.size() == 3 && d.network.rightOfWay.conflictAreas.size() == 3);

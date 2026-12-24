@@ -2,7 +2,7 @@
 // The urban corridor example (data/projects/urban-corridor.traffic.json, D876): eight junctions close enough to affect
 // one another, which no single-junction example shows. Built the way the editor builds a network: Street segments,
 // Find crossings, a junction template on each Node, then Fill. urban_corridor_traffic.hpp adds the signals' coordination
-// and the traffic. The measurements come next, and the project file ships with them (tests/urban_corridor_tests.cpp).
+// and the traffic, urban_corridor_measures.hpp the measurements. Regenerate with multra-urban-corridor, never by hand.
 //
 // Layout, left-hand traffic, metres, north up. An east-west main road and a parallel road about 300 m north of it, three
 // cross streets (A, B, C) and two side streets (Soi) off the main road to the south:
@@ -164,7 +164,8 @@ inline ProjectDocument urbanNetwork(const std::filesystem::path& data) {
             if (pocket) { recipe.legs[s.id].storage = {kUrbanStorage}; recipe.legs[s.id].taper = {kUrbanTaper}; }
         }
         if (kind == "street-signal") recipe.signal = urbanSignal(80, 25, 10, 20, 9);
-        else if (kind != "soi" && kind != "street-stop") recipe.signal = urbanSignal(100, 35, 13, 22, 14);
+        // Street C sends more traffic through and to the left, and less to the right, than A and B.
+        else if (kind != "soi" && kind != "street-stop") recipe.signal = j.name[0] == '5' ? urbanSignal(100, 35, 13, 26, 10) : urbanSignal(100, 35, 13, 22, 14);
         setNodeJunction(d, nodes[k], recipe);
     }
     History history;

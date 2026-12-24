@@ -1,17 +1,36 @@
-// The urban corridor example (tools/urban_corridor_network.hpp, urban_corridor_traffic.hpp; D876, D877): its roads,
-// junctions, signals and traffic.
+// The urban corridor example (tools/urban_corridor_network.hpp, urban_corridor_traffic.hpp,
+// urban_corridor_measures.hpp; D876-D878): its roads, junctions, signals, traffic and measurements.
 #include "test.hpp"
-#include "../tools/urban_corridor_traffic.hpp"
+#include "../tools/urban_corridor_measures.hpp"
 #include "../src/model/network/node_membership.hpp"
 #include "../src/model/network/right_of_way.hpp"
 #include "../src/core/simulation.hpp"
 #include "../src/project/run.hpp"
 #include "../src/project/document.hpp"
 #include "../src/project/json.hpp"
+#include "../src/project/node_analysis_run.hpp"
+#include <cmath>
+#include <fstream>
 #include <set>
 using namespace multra;
 namespace {
 const ProjectDocument& corridor() { static const auto d = fixture::urbanCorridor(test::root() / "data"); return d; }
+// Structure and strings exactly, numbers to 1e-9: Connector curves are computed geometry.
+bool same(const Json& a, const Json& b) {
+    if (a.is_number() && b.is_number()) return std::abs(a.get<double>() - b.get<double>()) <= 1e-9;
+    if (a.type() != b.type() || a.size() != b.size()) return false;
+    if (a.is_object()) {
+        for (auto it = a.begin(); it != a.end(); ++it) if (!b.contains(it.key()) || !same(it.value(), b.at(it.key()))) return false;
+        return true;
+    }
+    if (a.is_array()) { for (std::size_t i = 0; i < a.size(); ++i) if (!same(a[i], b[i])) return false; return true; }
+    return a == b;
+}
+}
+TEST(urbancorridor, committed_file_is_the_builder_output) {
+    std::ifstream file(test::root() / "data/projects/urban-corridor.traffic.json"); Json committed; file >> committed;
+    CHECK(same(committed, documentJson(corridor())));
+    CHECK(documentJson(parseDocument(committed)) == committed);
 }
 TEST(urbancorridor, eight_junctions_with_every_turn) {
     const auto& d = corridor();
@@ -97,4 +116,22 @@ TEST(urbancorridor, traffic_flows) {
     std::size_t waiting = 0;
     for (const auto& i : end.inputs) waiting += i.queue.size();
     CHECK(waiting < 10); // no road end backs up
+}
+TEST(urbancorridor, every_signalised_junction_is_analysed_below_capacity) {
+    const auto& d = corridor();
+    CHECK(d.network.travelTimeSections.size() == 6);
+    CHECK(d.network.queueCounters.size() == 22); // four signalised junctions by four, two Stops by two, two Soi
+    const auto run = runNodeAnalysis(d, test::root() / "data");
+    CHECK(run.nodes.size() == 4);
+    std::size_t averaged = 0;
+    for (const auto& n : run.nodes) {
+        CHECK(n.los && *n.los != 'F' && *n.los != 'E');
+        for (const auto& g : n.groups) CHECK(!g.issue && g.result && g.result->ratio < 0.9);
+        averaged += n.average.has_value();
+        // The turns of the Node carry the vehicles of the routes through it: the four legs balance to rounding.
+        const auto& node = *std::find_if(d.network.nodes.begin(), d.network.nodes.end(), [&](const auto& x) { return x.id == n.id; });
+        CHECK(node.analysis->turns.size() == 12);
+        for (const auto& t : node.analysis->turns) CHECK(t.vehiclesPerHour > 0);
+    }
+    CHECK(averaged == 1); // junction 7, by HCM 7's average phase durations
 }

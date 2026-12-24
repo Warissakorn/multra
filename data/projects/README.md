@@ -1,6 +1,6 @@
 # Shipped example projects
 
-Fifteen projects, installed with the program and opened by the tests and the CLI. Each is built by a
+Sixteen projects, installed with the program and opened by the tests and the CLI. Each is built by a
 C++ builder in `tools/` through the editor's own commands, and a test fails when the committed
 file and its builder differ: regenerate with the named tool, never edit the JSON by hand.
 
@@ -12,6 +12,7 @@ counts, and no result from them is a claim about a real road (PRINCIPLES rule 4)
 |---|---|---|---|
 | `four-leg-signalised.traffic.json` | The four-leg signalised junction with right-turn pockets of the M1/M2 done-conditions; the main regression fixture. 900 s of demand plus a 300 s cool-down, so trips released in the window finish (D146, D201 B8) | Left-hand | `tools/four_leg_network.hpp` → `multra-four-leg-fixture` |
 | `four-leg-eight-phase.traffic.json` | The same junction and demand under an actuated eight-phase, two-ring plan: one detection zone a lane, each right turn in its own phase before the through movement it crosses ([SIGNAL_RINGS](../../docs/reference/SIGNAL_RINGS.md), D861). **Example times, not a timing sheet** | Left-hand | `tools/eight_phase_network.hpp` → `multra-eight-phase-fixture` |
+| `urban-corridor.traffic.json` | An invented urban network of eight junctions close enough to affect one another: three coordinated fixed-time signals, one actuated eight-phase signal with a second maximum, two Stop and two Yield junctions; twelve road ends, 3,920 veh/h by origin and destination over a morning peak, mixed vehicles; travel-time sections, queue counters and HCM 7 turning volumes (D876–D878). A whole run is 80 min of traffic: use a high speed or *Run seeds* | Left-hand | `tools/urban_corridor_measures.hpp` (and `_traffic`, `_network`) → `multra-urban-corridor` (takes the data directory first) |
 | `m6-s1-approach.traffic.json` | M6 kind S1: one straight one-lane 300 m approach to a fixed-time signal (cycle 90 s, green 40 s, amber 3 s), 1,200 veh/h of cars, 900 s warm-up and 3,600 s window, `perInput` streams; the S1-a/S1-d/S1-f comparison runs (D535, [M6_S1_RUN](../../docs/reference/M6_S1_RUN.md)) | Left-hand | `tools/m6_s1_network.hpp` → `multra-m6-s1-fixture` |
 | `t-junction-priority.traffic.json` | An unsignalised Yield T-junction whose minor turn crosses one major stream and merges into the other (M3.2.7, A26); the M3.2.7d owner exercise | Right-hand | `tools/t_junction_network.hpp` → `multra-t-junction-fixture` |
 | `yield-impatience-lab.traffic.json` | The T-junction with 700 veh/h each way on the major road, every area's gap reduced as Aimsun does (5 s to 2 s over 1–2 × the yield time) and SUMO's impatience 0.2 on every behaviour (YIELD_IMPATIENCE, D618); lab placeholders, not validated; the owner's Windows look (OWNER_SITTING_WINDOWS item 52) | Right-hand | `tools/yield_impatience_network.hpp` → `multra-yield-impatience-fixture` |
