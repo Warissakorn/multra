@@ -382,3 +382,34 @@ occupied; the phase's call shows only after the delay. **Checkpoint:** `detector
 | ACT48 | A zone cut in two, 6 s over the whole and under 4 s over each part; delay 5 s | A call; none when each part has its own clock |
 | ACT49 | Resumed from a copied state; a delay off the grid, below 0, not a number | Identical; refused at its path; no new state without a delay |
 | ACT50 | Save, reopen, schema 91 and 92 files with the key, compile, duplicate | §13 above |
+
+## 14. A second maximum green by time of day (D870, schema 95)
+
+The last thing on the M4 gate's timing sheet ([l2-timing-sheet](../evidence/l2-timing-sheet.md)) that MULTRA had no setting for.
+
+**Definition.** The maximum green "can be varied by time-of-day programming", with a MAX II and a MAX III beside the first; the
+function MAX2 ENABLE sets MAX II "as the maximum green interval for a specific phase" (the manual of
+[PERMITTED_TURNS §1](PERMITTED_TURNS.md), pp. 6-14 and 8-2). MULTRA has one second maximum.
+
+**Rules.**
+- A phase may have `secondMaxGreen`, in seconds on the time grid and at least its minimum green. Not set, it keeps its one maximum.
+- A controller has the times of day at which the second holds, `secondMaxTimes`: `[from, to)` in seconds since midnight, every
+  day. The run's clock is `clockStart` ([STUDY_PERIODS §4](STUDY_PERIODS.md)), **midnight unless it is set**.
+- MULTRA's own: the maximum in effect is read in each step. A change therefore holds for the green that is running: a green
+  already past the new maximum ends at once. The timer (§4) does not start again.
+
+**In a file:** the two keys, each written only when set; such a file is schema 95, every other keeps its version and bytes. An
+older file with either is refused at its path, even null.
+**In the editor:** the controller dialog has *Second maximum at*, as "06:00-08:00, 16:00-18:00"; a span over midnight becomes its
+two parts. With times there is a column for the second maximum; the names keep their width, and the table scrolls. Told, and allowed: times without a value in any phase, and times
+the run never reaches. The drawn plan shows the first maximum. In a run, *Maximum* counts to the one in effect.
+
+ACT51–ACT54 are in `secondmaximum`, ACT55 in ctest `ring-ui`.
+
+| Row | Case | Asserts |
+|---|---|---|
+| ACT51 | Two phases always occupied, 10 s and 25 s; inside, outside, at the end of a span, over midnight | The green lengths by hand |
+| ACT52 | A span that begins, and one that ends, in a running green | 25 s; ended at once |
+| ACT53 | The eight-phase example at 7:00 with spans 6–8 and 16–18; faults | The compiled maxima; refused at their paths |
+| ACT54 | Save, reopen, schema 92 and 94 files with a key | §14 above |
+| ACT55 | The text of times, the column, what is told, renumbering | §14 above |

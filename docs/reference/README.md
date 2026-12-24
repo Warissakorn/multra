@@ -95,7 +95,7 @@ acceptance records live in [plans](../plans/README.md); milestone status lives i
 | [POSITIONED_ROUTING.md](POSITIONED_ROUTING.md) | Positioned Route recognition and schema 20 |
 | [SIMULATION.md](SIMULATION.md) | Simulation core and network model |
 | [ENGINEERING_NOTES.md](ENGINEERING_NOTES.md) | Dated measurements, recipes, labs, test notes and the do-not-retry list (moved from NEXT 2026-10-15) |
-| [SIGNAL_ACTUATION.md](SIGNAL_ACTUATION.md) | Detectors and actuated signal control, one ring: the HCM terms, the rules, the project objects at schema 91 and what each edit does to them, the editor and its run view, the outputs per phase, a detector's delay (schema 93), rows ACT1–ACT50 (M4.1, D853–D856, D868) |
+| [SIGNAL_ACTUATION.md](SIGNAL_ACTUATION.md) | Detectors and actuated signal control, one ring: the HCM terms, the rules, the project objects at schema 91 and what each edit does to them, the editor and its run view, the outputs per phase, a detector's delay (schema 93), a second maximum by time of day (schema 95), rows ACT1–ACT55 (M4.1, D853–D856, D868, D870) |
 | [SIGNAL_RINGS.md](SIGNAL_RINGS.md) | Two rings with a barrier (M4.1 B1): crossing, dual entry and simultaneous gap-out from the HCM, MULTRA's own rules, rows RNG1–RNG15 and the owner's choices. The engine, the project file (schema 92), the editor and an example are in |
 | [PERMITTED_TURNS.md](PERMITTED_TURNS.md) | Protected-permitted turns: a signal head with a second phase (schema 94), giving way at its conflict areas, the areas made from the dialog, rows PMT1–PMT10 (D869) |
 | [AMBER.md](AMBER.md) | Amber stop-or-go: the continuous check, `amberDeceleration`, M0 legacy and acceptance rows (M4.2) |

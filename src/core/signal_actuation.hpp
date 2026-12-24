@@ -27,6 +27,8 @@ void advanceControllers(const Scenario&, const ScenarioIndex&, const std::vector
 // Per Scenario::detectors: whether a vehicle stands in the zone at the state's own time. For showing a
 // run; the controllers use the whole tick's movement instead (§3). Empty without an actuated controller.
 std::vector<char> occupiedDetectors(const SimState&);
+// The maximum green in effect at run time `time` (SIGNAL_ACTUATION §14).
+double maxGreenAt(const ActuatedController&, const ActuatedPhase&, double time);
 SignalColor phaseColor(const ActuatedState&, std::size_t phase);
 // D869 (PERMITTED_TURNS §2): what a head with two phases shows: green when either is, else amber when either is.
 SignalColor eitherColor(SignalColor, SignalColor);

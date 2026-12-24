@@ -51,7 +51,7 @@ LabRun::Compiled LabRun::compile(const LabSettings& settings) const {
     // compileDocument's own steps that this document needs: the controller becomes a program and
     // the Route expands into one chain per lane. Its catalog is owned, so nothing is resolved.
     ScenarioDefinition definition = *document.definition;
-    appendSignalControl(document.definition->signalControllers, definition);
+    appendSignalControl(document.definition->signalControllers, definition, document.definition->clockStart);
     Compiled snapshot{document, {}, {built.mainRoute}, {}};
     snapshot.scenario = buildScenario(document.network, definition, &snapshot.origins);
     snapshot.loops.insert(snapshot.loops.end(), built.crossRoutes.begin(), built.crossRoutes.end());

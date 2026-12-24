@@ -11,6 +11,7 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDoubleSpinBox>
+#include <QEvent>
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QLabel>
@@ -28,7 +29,7 @@
 
 namespace multra {
 namespace {
-enum Column { number, place, name, minimum, maximum, passage, amber, allRed, recall, lock, dual, together, count, columns };
+enum Column { number, place, name, minimum, maximum, second, passage, amber, allRed, recall, lock, dual, together, count, columns };
 constexpr double blank=-.1; // the spin box's lowest value, shown as "enter a value"
 constexpr auto byNumber=[](const auto& a,const auto& b){return a.group.number<b.group.number;};
 template<class T> T* cell(const QTableWidget* t,int row,int column) { return qobject_cast<T*>(t->cellWidget(row,column)); }
@@ -42,7 +43,9 @@ ActuatedForm::ActuatedForm(QWidget* parent,ShellText text,const ProjectDocument&
     for(int c=0;c<columns;++c)phases_->setHorizontalHeaderItem(c,new QTableWidgetItem);
     phases_->horizontalHeaderItem(dual)->setToolTip(text_("editorDualEntryHelp"));phases_->horizontalHeaderItem(together)->setToolTip(text_("editorSimultaneousGapOutHelp"));
     phases_->horizontalHeader()->setSectionResizeMode(QHeaderView::ResizeToContents);
-    phases_->horizontalHeader()->setSectionResizeMode(name,QHeaderView::Stretch);
+    // The name takes the room to spare, and is never cut under a field's own width: a Stretch section is, once the others fill the table.
+    phases_->horizontalHeader()->setSectionResizeMode(name,QHeaderView::Fixed);phases_->viewport()->installEventFilter(this);
+    connect(phases_->horizontalHeader(),&QHeaderView::sectionResized,this,[this](int column){if(column!=name)fitName();});
     phases_->verticalHeader()->hide();layout->addWidget(phases_,1);
     auto* row=new QHBoxLayout;row->setContentsMargins(0,0,0,0);row->setSpacing(editorDesign::space1);layout->addLayout(row);
     const auto button=[&](const char* key){auto* b=new QPushButton(text_(key),this);b->setObjectName(key);row->addWidget(b);return b;};
@@ -118,14 +121,14 @@ void ActuatedForm::append(const SignalGroup& g,bool drawn,int origin) {
     connect(title,&QLineEdit::textChanged,this,tell);
     // Blank until someone enters it; `drawn` rows (added by hand) have no plan to take anything from.
     const bool unset=drawn || a.minGreen<=0;
-    const auto second=[&](int column,double value,bool empty) {
+    const auto time=[&](int column,double value,bool empty) {
         auto* f=new QDoubleSpinBox(phases_);f->setDecimals(1);f->setRange(column==amber?0:blank,3600);
-        if(column!=amber)f->setSpecialValueText(text_("editorEnterValue"));
+        if(column!=amber)f->setSpecialValueText(text_(column==second?"editorSecondMaxSame":"editorEnterValue"));
         setFormNumber(f,empty?blank:value);phases_->setCellWidget(r,column,f);
         connect(f,qOverload<double>(&QDoubleSpinBox::valueChanged),this,tell);
     };
-    second(minimum,a.minGreen,unset);second(maximum,a.maxGreen,a.maxGreen<=0);second(passage,a.passage,unset);
-    second(amber,g.amber,false);second(allRed,a.allRed,drawn || std::isnan(a.allRed));
+    time(minimum,a.minGreen,unset);time(maximum,a.maxGreen,a.maxGreen<=0);time(second,a.secondMaxGreen,a.secondMaxGreen<=0);time(passage,a.passage,unset);
+    time(amber,g.amber,false);time(allRed,a.allRed,drawn || std::isnan(a.allRed));
     auto* calls=new QComboBox(phases_);
     calls->addItem(text_("editorRecallNone"),static_cast<int>(PhaseRecall::none));
     calls->addItem(text_("editorRecallMinimum"),static_cast<int>(PhaseRecall::minimum));
@@ -153,6 +156,7 @@ SignalGroup ActuatedForm::group(int r,bool blanks) const {
     bool whole=true;
     const auto seconds=[&](int column){const double v=formNumber(cell<QDoubleSpinBox>(phases_,r,column));if(v<0)whole=false;return v;};
     a.minGreen=seconds(minimum);a.maxGreen=seconds(maximum);a.passage=seconds(passage);a.allRed=seconds(allRed);
+    a.secondMaxGreen=std::max(0.,formNumber(cell<QDoubleSpinBox>(phases_,r,second)));
     a.recall=static_cast<PhaseRecall>(cell<QComboBox>(phases_,r,recall)->currentData().toInt());
     const auto on=[&](int column){return phases_->cellWidget(r,column)->findChild<QCheckBox*>()->isChecked();};
     a.lockCalls=on(lock);a.dualEntry=on(dual);a.simultaneousGapOut=on(together);
@@ -182,6 +186,7 @@ void ActuatedForm::load(const SignalController& c,const std::vector<int>& origin
     }
     loading_=false;
     if(phases_->rowCount())selectOneRow(phases_,0);
+    fitName();
     showDetectors();refresh();
 }
 void ActuatedForm::move(int by) {
@@ -257,8 +262,8 @@ void ActuatedForm::setRings(int rings) {
 void ActuatedForm::showRings() {
     const bool two=rings_==2;
     note_->setText(text_(two?"editorRingsNote":"editorActuatedNote"));plans_->setText(text_(two?"editorRingPlan":"editorPhaseRanges"));
-    // Thirteen columns: a two-ring header stands on two lines, broken where the longer one is shortest.
-    QStringList names{text_("editorGroupNumber"),text_("editorRingSide"),text_("editorActuatedPhase"),text_("editorMinGreen"),text_("editorMaxGreen"),
+    // Fourteen columns: a two-ring header stands on two lines, broken where the longer one is shortest.
+    QStringList names{text_("editorGroupNumber"),text_("editorRingSide"),text_("editorActuatedPhase"),text_("editorMinGreen"),text_("editorMaxGreen"),text_("editorSecondMaxGreen"),
         text_("editorPassage"),text_("editorAmber"),text_("editorAllRed"),text_("editorRecall"),text_("editorLockCalls"),
         text_("editorDualEntry"),text_("editorSimultaneousGapOut"),text_("editorPhaseDetectors")};
     if(two){names[number]=text_("editorPhaseNumber");for(auto& n:names) {
@@ -269,7 +274,21 @@ void ActuatedForm::showRings() {
     for(int c=0;c<columns;++c)phases_->horizontalHeaderItem(c)->setText(names[c]);
     phases_->horizontalHeader()->setMinimumHeight(two?2*phases_->horizontalHeader()->fontMetrics().lineSpacing()+editorDesign::space2:0);fitHeaderWidths(phases_);
     for(const int column:{place,dual,together})phases_->setColumnHidden(column,!two);
+    phases_->setColumnHidden(second,!secondShown_);
     up_->setVisible(!two);down_->setVisible(!two);ranges_->setVisible(!two);plan_->setVisible(two);partners_->setVisible(two);
+}
+void ActuatedForm::fitName() {
+    const auto* title=phases_->rowCount()?phases_->cellWidget(0,name):nullptr;
+    const int others=phases_->horizontalHeader()->length()-phases_->columnWidth(name);
+    phases_->setColumnWidth(name,std::max(title?title->sizeHint().width():0,phases_->viewport()->width()-others));
+}
+bool ActuatedForm::eventFilter(QObject* watched,QEvent* event) {
+    if(watched==phases_->viewport() && event->type()==QEvent::Resize)fitName();
+    return QWidget::eventFilter(watched,event);
+}
+void ActuatedForm::showSecondMaximum(bool shown) {
+    if(shown==secondShown_)return;
+    secondShown_=shown;phases_->setColumnHidden(second,!shown);
 }
 std::vector<int> ActuatedForm::origins() const {
     std::vector<int> out;

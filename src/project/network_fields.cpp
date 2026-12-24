@@ -66,7 +66,7 @@ constexpr Field controllerFields[]={
     {"id",Kind::text,true},{"name",Kind::text,false,0,0,true},
     {"cycle",Kind::number,true},{"offset",Kind::number,true},{"groups",Kind::groups,true},
     {"generated",Kind::generated,false,0,generatedVersion},{"actuated",Kind::boolean,false,0,actuationVersion},
-    {"rings",Kind::number,false,0,signalRingsVersion}};
+    {"rings",Kind::number,false,0,signalRingsVersion},{"secondMaxTimes",Kind::numberMatrix,false,0,secondMaximumVersion}};
 constexpr Field groupFields[]={
     {"number",Kind::group,true},{"name",Kind::text,false,0,0,true},
     {"greenStart",Kind::number,true},{"greenEnd",Kind::number,true},{"amber",Kind::number,true},
@@ -74,7 +74,8 @@ constexpr Field groupFields[]={
 constexpr Field phaseActuationFields[]={
     {"minGreen",Kind::number,true},{"maxGreen",Kind::number,true},{"passage",Kind::number,true},{"allRed",Kind::number,true},
     {"recall",Kind::phaseRecall},{"lockCalls",Kind::boolean},{"detectorIds",Kind::texts,true},
-    {"dualEntry",Kind::boolean,false,0,signalRingsVersion},{"simultaneousGapOut",Kind::boolean,false,0,signalRingsVersion}};
+    {"dualEntry",Kind::boolean,false,0,signalRingsVersion},{"simultaneousGapOut",Kind::boolean,false,0,signalRingsVersion},
+    {"secondMaxGreen",Kind::number,false,0,secondMaximumVersion}};
 constexpr Field detectorFields[]={
     {"id",Kind::text,true},{"name",Kind::text,false,0,0,true},{.name="lane",.kind=Kind::reference,.required=true,.unless="connectorId"},
     {.name="connectorId",.kind=Kind::text,.required=true,.unless="lane"},{"position",Kind::number,true},{"length",Kind::number,true},

@@ -61,8 +61,8 @@ On package #195: L2 (sheet found, D867), I.5, B48, F15. Then G1, H1, C12 (option
   ([the Windows sheet](plans/OWNER_SITTING_WINDOWS.md)).
 - Meso, HCM Node analysis and UTDF refuse an actuated controller until HCM 7 Ch. 31 §2 is implemented (§10.5).
 - The M4 gate's timing sheet is [found](evidence/l2-timing-sheet.md) (D867); the owner builds and times it. B4 still needs a study's own.
-- The sheet showed three things with no setting. Detector delay ([SIGNAL_ACTUATION §13](reference/SIGNAL_ACTUATION.md), schema 93, D868) and
-  protected-permitted turns ([PERMITTED_TURNS](reference/PERMITTED_TURNS.md), schema 94, D869) are in, not yet in a package. A second maximum is not booked.
+- The sheet showed three things with no setting; all are in now. Detector delay ([SIGNAL_ACTUATION §13](reference/SIGNAL_ACTUATION.md), schema 93, D868) and
+  protected-permitted turns ([PERMITTED_TURNS](reference/PERMITTED_TURNS.md), schema 94, D869) are in package #196 (building, 2026-12-24); a second maximum by time of day (§14, schema 95, D870) is in no package yet.
 
 ## Editor and tests
 

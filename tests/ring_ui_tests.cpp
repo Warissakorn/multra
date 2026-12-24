@@ -5,6 +5,7 @@
 #include "../src/commands/demand_commands.hpp"
 #include "../src/core/signal_actuation.hpp"
 #include "../src/model/demand/signal_control.hpp"
+#include "../src/shell/clock_spans.hpp"
 #include "../src/shell/controllers_panel.hpp"
 #include "../src/shell/editor_window.hpp"
 #include "../src/shell/ring_views.hpp"
@@ -28,7 +29,7 @@
 using namespace multra;
 using namespace multra::test;
 namespace {
-enum Column { number, place, name, minimum, maximum, passage, amber, allRed, recall, lock, dual, together, detectors };
+enum Column { number, place, name, minimum, maximum, second, passage, amber, allRed, recall, lock, dual, together, detectors };
 template <class T> T* field(QWidget* in, const QString& name) { auto* out = in->findChild<T*>(name); require(out, qPrintable(name)); return out; }
 void settle(int ms = 20) { QApplication::processEvents(); QTest::qWait(ms); }
 SignalController& control(ProjectDocument& d) { return d.definition->signalControllers[0]; }
@@ -309,6 +310,32 @@ void windowKeepsItsSize(const std::filesystem::path& data) {
         require(!field<QWidget>(&w, "editorLaneCount")->isVisible(), "A selected head shows a Link's lanes");
     }
 }
+// ACT55 (SIGNAL_ACTUATION §14, D870): the second maximum's times as text, its column, and what is told of them.
+void secondMaximum(const std::filesystem::path& data) {
+    const auto read = [](const char* text) { return clockSpans(QString::fromUtf8(text)); };
+    require(read("6:00-08:00, 16:00–18:00:30") == std::vector<ClockSpan>{{21600, 28800}, {57600, 64830}} && read(" ")->empty(), "Times of day are not read");
+    require(read("22:00-06:00") == std::vector<ClockSpan>{{79200, 86400}, {0, 21600}} && read("22:00-24:00")->size() == 1, "A span over midnight is not its two parts");
+    for (const char* bad : {"6-8", "06:00", "06:00-06:00", "06:60-07:00", "06:00-25:00", "06:00-07:00-08:00", "x"}) require(!read(bad), bad);
+    require(clockSpansText({{21600, 28800}, {57600, 86400}}) == "06:00-08:00, 16:00-24:00" && clockSpansText({{0, 30}}) == "00:00-00:00:30", "Times of day are not written");
+    auto d = eight(data); d.definition->clockStart = 21600; FakeObjectTabContext fake(d, data); bool ran = false;
+    ControllersPanel panel(nullptr, fake.context()); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh();
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        Form f(dialog); auto* times = field<QLineEdit>(dialog, "editorSecondMaxTimes");
+        require(times->isVisible() && times->text().isEmpty() && f.table->isColumnHidden(second), "Without times there is a second maximum");
+        times->setText("06:00-"); require(!f.ok()->isEnabled() && f.status->text() == "editorSecondMaxTimesWrong", "Half a time could be saved");
+        times->setText("16:00-18:00"); require(f.ok()->isEnabled() && !f.table->isColumnHidden(second) && f.status->text() == "editorSecondMaxNone\neditorSecondMaxOutside", "Times without a value, or out of the run, are not told");
+        times->setText("06:00-08:00"); settle(); const int least = f.table->cellWidget(0, name)->sizeHint().width();
+        for (const int width : {720, 1500, 720}) { dialog->resize(width, 720); settle(); require(f.table->columnWidth(name) >= least, "The names are squeezed by the other columns"); }
+        require(f.seconds(1, second)->text() == "editorSecondMaxSame", "An unset second maximum looks like a value");
+        f.seconds(1, second)->setValue(3); require(!f.ok()->isEnabled(), "A second maximum under the minimum could be saved");
+        f.seconds(1, second)->setValue(80); require(f.ok()->isEnabled() && f.status->text() == "editorActuatedOk", "A sound second maximum is told");
+        f.renumber(1, 1); require(f.seconds(0, second)->value() == 80 && f.seconds(1, second)->value() < 0, "The second maximum did not follow its phase"); f.renumber(0, 2);
+        field<QComboBox>(dialog, "editorControllerMode")->setCurrentIndex(0); require(!times->isVisible(), "Fixed time asks for a second maximum's times"); field<QComboBox>(dialog, "editorControllerMode")->setCurrentIndex(1); settle();
+        f.ok()->click();
+    }, ran);
+    panel.edit(control(d).id); auto want = d; control(want).secondMaxTimes = {{21600, 28800}}; control(want).groups[1].actuation->secondMaxGreen = 80;
+    require(ran && fake.history.document().definition->signalControllers == want.definition->signalControllers, "The second maximum is not what was entered, or something else changed");
+}
 // PMT10 (PERMITTED_TURNS §6, D869): a turn's second phase and its giving way, in one confirmation of the head's dialog.
 void secondPhase(const std::filesystem::path& data) {
     const auto d = eight(data); FakeObjectTabContext fake(d, data);
@@ -359,7 +386,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data); secondPhase(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data); secondPhase(data); secondMaximum(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

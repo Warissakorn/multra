@@ -18,9 +18,9 @@ SignalProgram signalGroupProgram(const SignalController&, const SignalGroup&);
 // Of the fixed-time controllers only.
 std::vector<SignalProgram> signalGroupPrograms(const std::vector<SignalController>&);
 // M4.1 (SIGNAL_ACTUATION §10.2): an actuated controller as the engine runs it, phase ids as programs'.
-ActuatedController actuatedController(const SignalController&);
+ActuatedController actuatedController(const SignalController&, double clockStart = 0);
 // Every controller into the definition a run compiles: programs, or an actuated controller.
-void appendSignalControl(const std::vector<SignalController>&, ScenarioDefinition&);
+void appendSignalControl(const std::vector<SignalController>&, ScenarioDefinition&, double clockStart = 0);
 // The colour a group shows at simulation time t, straight from the authored numbers. Tests and
 // the timing diagram read it; the run uses the expanded program.
 SignalColor signalGroupColorAt(const SignalController&, const SignalGroup&, double t);

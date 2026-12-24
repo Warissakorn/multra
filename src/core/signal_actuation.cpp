@@ -78,6 +78,9 @@ std::vector<ValidationIssue> actuationIssues(const Scenario& s) {
         const auto p = "actuatedControllers[" + std::to_string(i) + "]";
         if (isBlank(c.id)) add("INVALID_ID", p + ".id");
         else if (!controllers.insert(c.id).second) add("DUPLICATE_ID", p + ".id");
+        if (!std::isfinite(c.clockStart) || c.clockStart < 0) add("INVALID_SIGNAL_TIMING", p + ".clockStart");
+        for (std::size_t k = 0; k < c.secondMaxTimes.size(); ++k)
+            if (const auto& t = c.secondMaxTimes[k]; !(t.from >= 0 && t.from < t.to && t.to <= 86400)) add("INVALID_SIGNAL_TIMING", p + ".secondMaxTimes[" + std::to_string(k) + "]");
         if (c.phases.empty()) add("EMPTY_SIGNAL_CONTROLLER", p + ".phases");
         for (std::size_t j = 0; j < c.phases.size(); ++j) {
             const auto& phase = c.phases[j];
@@ -88,6 +91,7 @@ std::vector<ValidationIssue> actuationIssues(const Scenario& s) {
                 if (!std::isfinite(value) || value < least || !onTimeGrid(value, s.timeStep)) add("INVALID_SIGNAL_TIMING", q + key);
             };
             seconds(phase.minGreen, s.timeStep, ".minGreen"); seconds(phase.maxGreen, phase.minGreen, ".maxGreen");
+            if (phase.secondMaxGreen != 0) seconds(phase.secondMaxGreen, phase.minGreen, ".secondMaxGreen");
             seconds(phase.passage, 0, ".passage"); seconds(phase.amber, 0, ".amber"); seconds(phase.allRed, 0, ".allRed");
             std::set<std::string> own;
             for (const auto& id : phase.detectorIds) {
@@ -226,7 +230,7 @@ void advanceActuated(const ActuatedController& c, double timeStep, const std::ve
             const auto& phase = c.phases[ring.phase];
             const bool gapOut = gapped(ring);
             const bool done = ring.ready || (tick - ring.since >= ticks(phase.minGreen) &&
-                                             (gapOut || tick - *ring.conflictSince >= ticks(phase.maxGreen)));
+                                             (gapOut || tick - *ring.conflictSince >= ticks(maxGreenAt(c, phase, static_cast<double>(tick) * timeStep))));
             if (next != noPhase) {
                 allReady = false;
                 if (done) { end(ring, next); moved = true; }
@@ -242,6 +246,12 @@ void advanceActuated(const ActuatedController& c, double timeStep, const std::ve
         for (std::size_t r = 0; r < s.rings.size(); ++r)
             if (s.rings[r].interval == PhaseInterval::green) end(s.rings[r], entered[r]); else s.rings[r].next = entered[r];
     }
+}
+double maxGreenAt(const ActuatedController& c, const ActuatedPhase& phase, double time) {
+    if (!(phase.secondMaxGreen > 0) || c.secondMaxTimes.empty()) return phase.maxGreen;
+    const double clock = std::fmod(c.clockStart + time + 1e-6, 86400.0); // 1 us: a tick's rounding
+    return std::any_of(c.secondMaxTimes.begin(), c.secondMaxTimes.end(), [&](const auto& s) { return s.from <= clock && clock < s.to; })
+        ? phase.secondMaxGreen : phase.maxGreen;
 }
 std::vector<char> occupiedDetectors(const SimState& state) {
     if (!state.scenario || !state.index || state.index->routeDetectors.empty()) return {};

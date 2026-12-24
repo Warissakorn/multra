@@ -28,6 +28,7 @@ public:
     std::vector<SignalGroup> groups() const;
     // One ring or two. Two for the first time proposes dual entry on phases 2, 4, 6 and 8.
     void setRings(int);
+    void showSecondMaximum(bool); // the column of the second maximum greens: only when the controller has times for them
     std::vector<int> origins() const; // per row, as load() takes them: the fixed form carries them on (D866)
     QStringList missing() const;  // one line per phase with a blank time
     QStringList warnings() const; // allowed, but Run refuses or the plan changes meaning
@@ -39,7 +40,8 @@ private:
     void rebuild(const std::vector<Row>&, int chosen); // every field shows exactly what it showed
     void placeAdded(bool ordered, std::size_t before); // the rows a paste added, from `before` on, to their number's place
     void numberChosen(QWidget* field, int number);
-    void showRings();
+    void showRings(); void fitName();
+    bool eventFilter(QObject*,QEvent*) override;
     int numberAt(int row) const;
     std::map<int,int> renumbered() const; // the heads' numbers that moved with their phase: old to new
     const std::vector<std::pair<int,int>>& crossing() const;
@@ -61,6 +63,7 @@ private:
     int rings_{1};
     std::string id_;
     mutable std::map<int,int> crossingFor_; mutable std::vector<std::pair<int,int>> crossing_; mutable bool crossingKnown_{};
+    bool secondShown_{};
     bool loading_{}, overlap_{}, pasted_{};
 };
 }

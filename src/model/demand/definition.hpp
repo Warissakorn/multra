@@ -135,6 +135,7 @@ struct PhaseActuation {
     double minGreen{}, maxGreen{}, passage{}, allRed{}; PhaseRecall recall{PhaseRecall::none};
     bool lockCalls{true}; std::vector<std::string> detectorIds;
     bool dualEntry{}, simultaneousGapOut{true}; // of two rings only (SIGNAL_RINGS §2, D859, schema 92)
+    double secondMaxGreen{}; // D870, schema 95: 0 for none (SIGNAL_ACTUATION §14)
     bool operator==(const PhaseActuation&) const = default;
 };
 struct SignalGroup {
@@ -148,6 +149,7 @@ struct SignalController {
     // M4.1: the groups are the phases, in order; the fixed plan is kept but not used.
     bool actuated{};
     int rings{1}; // 2: a phase's number, 1-8, gives its ring and its side of the barrier (SIGNAL_RINGS §2)
+    std::vector<ClockSpan> secondMaxTimes{}; // D870, schema 95: when each phase's secondMaxGreen holds
     bool operator==(const SignalController&) const = default;
 };
 // M3.3.2a (D126, DRIVING_BEHAVIOUR.md §1). Authoring only: nothing here reaches the engine until

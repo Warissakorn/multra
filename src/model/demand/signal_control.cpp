@@ -36,6 +36,7 @@ void actuationIssues(const SignalController& c, const std::string& p, const Netw
         if (!g.actuation) { add("INVALID_SIGNAL_TIMING", r); continue; }
         const auto& a = *g.actuation;
         seconds(a.minGreen, step, r + ".minGreen"); seconds(a.maxGreen, a.minGreen, r + ".maxGreen");
+        if (a.secondMaxGreen != 0) seconds(a.secondMaxGreen, a.minGreen, r + ".secondMaxGreen");
         seconds(a.passage, 0, r + ".passage"); seconds(a.allRed, 0, r + ".allRed");
         std::set<std::string> own;
         for (const auto& id : a.detectorIds) {
@@ -102,12 +103,13 @@ std::vector<SignalProgram> signalGroupPrograms(const std::vector<SignalControlle
     for (const auto& c : controllers) if (!c.actuated) for (const auto& g : c.groups) programs.push_back(signalGroupProgram(c, g));
     return programs;
 }
-ActuatedController actuatedController(const SignalController& c) {
-    ActuatedController out{c.id, {}};
+ActuatedController actuatedController(const SignalController& c, double clockStart) {
+    ActuatedController out{c.id, {}, c.secondMaxTimes, c.secondMaxTimes.empty() ? 0 : clockStart};
     for (const auto& g : c.groups) {
         const auto a = g.actuation.value_or(PhaseActuation{}); // a missing one is refused by signalControlIssues
         out.phases.push_back({signalGroupProgramId(c.id, g.number), a.minGreen, a.maxGreen, a.passage, g.amber, a.allRed,
                               a.recall, a.detectorIds, a.lockCalls});
+        out.phases.back().secondMaxGreen = a.secondMaxGreen;
         if (c.rings != 2) continue; // one ring has no barrier: the engine's defaults
         auto& phase = out.phases.back(); // SIGNAL_RINGS §2: 1-4 | 5-8 are the rings, 1 2 5 6 | 3 4 7 8 the sides
         phase.ring = static_cast<std::uint8_t>((g.number - 1) / 4); phase.side = static_cast<std::uint8_t>((g.number - 1) % 4 / 2);
@@ -115,9 +117,9 @@ ActuatedController actuatedController(const SignalController& c) {
     }
     return out;
 }
-void appendSignalControl(const std::vector<SignalController>& controllers, ScenarioDefinition& definition) {
+void appendSignalControl(const std::vector<SignalController>& controllers, ScenarioDefinition& definition, double clockStart) {
     for (auto& program : signalGroupPrograms(controllers)) definition.signalPrograms.push_back(std::move(program));
-    for (const auto& c : controllers) if (c.actuated) definition.actuatedControllers.push_back(actuatedController(c));
+    for (const auto& c : controllers) if (c.actuated) definition.actuatedControllers.push_back(actuatedController(c, clockStart));
 }
 void pruneDetectorReferences(std::vector<SignalController>& controllers, const Network& network) {
     std::set<std::string> known;
@@ -152,6 +154,8 @@ std::vector<ValidationIssue> signalControlIssues(const Network& network, const A
         const auto p = "signalControllers[" + std::to_string(i) + "]";
         if (isBlank(c.id) || !ids.insert(c.id).second) add("INVALID_ID", p + ".id");
         if (c.rings != 1 && c.rings != 2) add("INVALID_SIGNAL_RING", p + ".rings");
+        for (std::size_t k = 0; k < c.secondMaxTimes.size(); ++k)
+            if (const auto& t = c.secondMaxTimes[k]; !(t.from >= 0 && t.from < t.to && t.to <= 86400)) add("INVALID_SIGNAL_TIMING", p + ".secondMaxTimes[" + std::to_string(k) + "]");
         if (c.actuated) { actuationIssues(c, p, network, d.timeStep, issues); continue; }
         const bool cycleOk = std::isfinite(c.cycle) && c.cycle > 0 && onGrid(c.cycle, d.timeStep);
         if (!cycleOk) { add("INVALID_SIGNAL_TIMING", p + ".cycle"); continue; }

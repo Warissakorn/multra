@@ -27,11 +27,15 @@ struct ActuatedPhase {
     std::uint8_t ring{}, side{};
     bool dualEntry{};              // shown at a crossing though its ring has no call
     bool simultaneousGapOut{true}; // at the barrier: must be ready when the other ring is, not only once before
+    double secondMaxGreen{};       // D870 (SIGNAL_ACTUATION §14): instead of maxGreen at the controller's second-maximum times; 0: none
     bool operator==(const ActuatedPhase&) const = default;
 };
+// Clock seconds since midnight, [from, to), every day.
+struct ClockSpan { double from{}, to{}; bool operator==(const ClockSpan&) const = default; };
 // Each ring serves its phases one at a time, in this order, skipping those without a call.
 struct ActuatedController {
     std::string id; std::vector<ActuatedPhase> phases;
+    std::vector<ClockSpan> secondMaxTimes; double clockStart{}; // D870: when secondMaxGreen holds, and the clock at run time 0
     bool operator==(const ActuatedController&) const = default;
 };
 // `red`: the ring times nothing. It waits for the other ring's clearance, or its side has no phase to show.

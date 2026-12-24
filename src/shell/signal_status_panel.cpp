@@ -104,11 +104,12 @@ void SignalStatusPanel::showRing(Ring& view,const SimState& state,std::size_t co
     }
     const auto& phase=c.phases[s.phase];
     const double empty=seconds(state.tick-s.lastPresence),waited=s.conflictSince?seconds(state.tick-*s.conflictSince):0;
+    const double limit=maxGreenAt(c,phase,state.time); // the one in effect now (SIGNAL_ACTUATION §14)
     const bool extends=phase.recall!=PhaseRecall::maximum;
     setTimer(view.minimum,elapsed,phase.minGreen,of(std::min(elapsed,phase.minGreen),phase.minGreen));
     setTimer(view.passage,extends?empty:0,phase.passage,extends?of(std::min(empty,phase.passage),phase.passage):idle);
-    setTimer(view.maximum,waited,phase.maxGreen,s.conflictSince?of(std::min(waited,phase.maxGreen),phase.maxGreen):idle);
-    const double toMax=std::max({0.,phase.maxGreen-waited,phase.minGreen-elapsed});
+    setTimer(view.maximum,waited,limit,s.conflictSince?of(std::min(waited,limit),limit):idle);
+    const double toMax=std::max({0.,limit-waited,phase.minGreen-elapsed});
     const double toGap=std::max({0.,std::max(phase.passage,seconds(1))-empty,phase.minGreen-elapsed});
     const bool gaps=extends && toGap<toMax,across=two && (next==noPhase || c.phases[next].side!=all.side);
     // The line gives the span the green can still end in; its tooltip says what decides.

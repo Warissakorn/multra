@@ -43,6 +43,10 @@ inline std::vector<Case> cases() {
             set(path,value,v>=92);set(path,nullptr,false);set(path,"2",false);
         }
         set(x+"/delay",5,v>=93);set(x+"/delay",nullptr,false);set(x+"/delay","5",false);
+        for(const auto& [path,value]:std::vector<std::pair<std::string,Json>>{{a+"/secondMaxGreen",40},{c+"/secondMaxTimes",Json::array({Json::array({21600,28800})})}}) { // D870
+            set(path,value,v>=95);set(path,nullptr,false);set(path,"40",false);
+        }
+        if(v>=95){set(a+"/secondMaxGreen",-1,true);set(c+"/secondMaxTimes",Json::array(),true);set(c+"/secondMaxTimes",Json::array({21600,28800}),false);set(c+"/secondMaxTimes",Json::array({Json::array({"6",28800})}),false);}
         if(v>=93)set(x+"/delay",-1,true); // its range is validation's
         if(v>=92) {set(c+"/rings",1,true);set(c+"/rings",3,true);} // the count itself is validation's
         const auto missing=[&](const std::string& parent,const char* key,bool valid) {

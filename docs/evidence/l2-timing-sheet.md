@@ -24,13 +24,14 @@ page C-4 (PDF p. 62). Read as a picture as well as text. The PDF is not in the r
 
 *Non-locking on* is *Lock calls* off. Simultaneous gap-out is not on the sheet and stays on, as the editor proposes.
 
-## What the sheet has and MULTRA does not
+## What the sheet has and package #195 does not
 
-- **Max 2** (80 s on 2 and 6, 20 s on 4 and 8, 15 s on the turns; 6–8 AM and 4–6 PM): a phase has one maximum. Max 1 is used.
+- **Max 2** (80 s on 2 and 6, 20 s on 4 and 8, 15 s on the turns; 6–8 AM and 4–6 PM): Max 1 is used for L2. Added after
+  this sheet ([SIGNAL_ACTUATION §14](../reference/SIGNAL_ACTUATION.md), D870); packages #195 and #196 do not have it.
 - **Detector delay:** 5 s on phases 1 and 5, 10 s on 7. Added after this sheet ([SIGNAL_ACTUATION §13](../reference/SIGNAL_ACTUATION.md), D868);
   package #195 does not have it.
-- **Protected-permitted turns:** the turns there may also go on the through green. In MULTRA a turn runs in its own phase only
-  ([SIGNAL_RINGS §6](../reference/SIGNAL_RINGS.md#6-out-of-this-slice)).
+- **Protected-permitted turns:** the turns there may also go on the through green. Added after this sheet
+  ([PERMITTED_TURNS](../reference/PERMITTED_TURNS.md), D869); package #195 does not have it.
 - The 6 s passage of 2 and 6 belongs to loops set back from the line. With zones at the line those greens end later.
 
 The other three eight-phase sheets of the study (#7, #8, #9) have the delays and the protected-permitted turns too; #8 also has a

@@ -8,6 +8,7 @@ namespace multra {
 bool usesActuation(const ProjectDocument&);
 bool usesSignalRings(const ProjectDocument&);
 bool usesDetectorDelay(const ProjectDocument&);
+bool usesSecondMaximum(const ProjectDocument&); // a phase's `secondMaxGreen`, a controller's `secondMaxTimes`, schema 95 (D870)
 bool usesPermittedGroup(const ProjectDocument&); // a head's `permittedGroup`, schema 94 (PERMITTED_TURNS §5)
 // Refuses, even null and at its path, a key the file's version does not have: before 91 network.detectors, a
 // controller's `actuated` and a group's `actuation`; before 92 `rings`, `dualEntry` and `simultaneousGapOut`; before 93 a detector's `delay`.

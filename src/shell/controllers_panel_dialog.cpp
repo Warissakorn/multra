@@ -3,6 +3,7 @@
 #include "row_table.hpp"
 #include "table_layout.hpp"
 #include "actuated_form.hpp"
+#include "clock_spans.hpp"
 #include "controllers_panel.hpp"
 #include "../commands/demand_commands.hpp"
 #include "form_values.hpp"
@@ -82,7 +83,10 @@ std::string ControllersPanel::editController(const std::string& id) {
     mode->addItem(text("editorControllerFixed"));mode->addItem(text("editorControllerByDetectors"));
     auto* rings=new QComboBox(&dialog);rings->setObjectName("editorControllerRings"); // SIGNAL_RINGS §4.2
     rings->addItem(text("editorOneRing"));rings->addItem(text("editorTwoRings"));
-    form->addRow(text("editorControllerName"),title);form->addRow(text("editorControllerMode"),mode);form->addRow(text("editorControllerRings"),rings);form->addRow(text("editorControllerCycle"),cycle);
+    form->addRow(text("editorControllerName"),title);form->addRow(text("editorControllerMode"),mode);form->addRow(text("editorControllerRings"),rings);
+    // SIGNAL_ACTUATION §14 (D870): when the second maximum greens hold; blank, and there is no column for them.
+    auto* times=new QLineEdit(clockSpansText(value.secondMaxTimes),&dialog);times->setObjectName("editorSecondMaxTimes");times->setPlaceholderText("06:00-08:00, 16:00-18:00");times->setToolTip(text("editorSecondMaxTimesTip"));
+    form->addRow(text("editorSecondMaxTimes"),times);form->addRow(text("editorControllerCycle"),cycle);
     form->addRow(text("editorControllerOffset"),offset);
     auto* fixed=new QWidget(&dialog);layout->addWidget(fixed);
     auto* actuated=new ActuatedForm(&dialog,[this](const char* key){return text(key);},context_.document());layout->addWidget(actuated);
@@ -111,6 +115,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     // What the table says, read back into a controller. The dialog never keeps a second copy.
     const auto read=[&]{
         auto c=value;c.actuated=mode->currentIndex()==1;c.rings=rings->currentIndex()+1;c.name=title->text().toStdString();c.cycle=formNumber(cycle);c.offset=formNumber(offset);
+        c.secondMaxTimes=clockSpans(times->text()).value_or(value.secondMaxTimes);
         if(c.actuated){c.groups=actuated->groups();return c;}
         c.groups.clear();
         // The unused actuated timing stays with the row it came with, whatever number the row has now (D864).
@@ -151,7 +156,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     const auto load=[&](const SignalController& c,const std::vector<int>& known={}){
         loading=true;value.groups=c.groups;groups->setRowCount(0);setFormNumber(cycle,c.cycle);setFormNumber(offset,c.offset);
         const QSignalBlocker block(mode),other(rings);mode->setCurrentIndex(c.actuated?1:0);rings->setCurrentIndex(c.rings==2?1:0);
-        form->setRowVisible(rings,c.actuated);
+        form->setRowVisible(rings,c.actuated);form->setRowVisible(times,c.actuated);
         for(auto* field:{cycle,offset})form->setRowVisible(field,!c.actuated);
         fixed->setVisible(!c.actuated);actuated->setVisible(c.actuated);
         if(c.actuated)actuated->load(c,known);else for(std::size_t i=0;i<c.groups.size();++i)append(c.groups[i],static_cast<int>(i),i<known.size()?known[i]:c.groups[i].number);
@@ -176,7 +181,17 @@ std::string ControllersPanel::editController(const std::string& id) {
         if(loading)return;
         const auto c=read();
         QStringList problems,warnings;
-        if(c.actuated){problems=actuated->missing();warnings=actuated->warnings();}
+        if(c.actuated){problems=actuated->missing();warnings=actuated->warnings();
+            const auto spans=clockSpans(times->text());actuated->showSecondMaximum(!spans || !spans->empty());
+            if(!spans)problems<<text("editorSecondMaxTimesWrong");
+            else if(!spans->empty()) {
+                if(std::none_of(c.groups.begin(),c.groups.end(),[](const auto& g){return g.actuation && g.actuation->secondMaxGreen>0;}))warnings<<text("editorSecondMaxNone");
+                // Told, not refused: the run's clock is set in Run settings, where it starts at midnight unless changed.
+                const double from=def?std::fmod(def->clockStart,86400.):0,to=from+(def?def->duration:0);
+                if(def && std::none_of(spans->begin(),spans->end(),[&](const auto& s){return (s.from<to && s.to>from) || s.from+86400.<to;}))
+                    warnings<<text("editorSecondMaxOutside").arg(clockOfDay(from),clockOfDay(std::fmod(to,86400.)));
+            }
+        }
         else {
         for(int r=0;r<groups->rowCount();++r)
             groups->item(r,green)->setText(QString::number(signalGroupGreen(c,c.groups[static_cast<std::size_t>(r)]),'f',1));
@@ -195,7 +210,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     };
     connect(cycle,qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{update();});
     connect(offset,qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{update();});
-    connect(title,&QLineEdit::textChanged,&dialog,[&]{update();});
+    connect(title,&QLineEdit::textChanged,&dialog,[&]{update();});connect(times,&QLineEdit::textChanged,&dialog,[&]{update();});
     connect(templates,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int index){
         auto c=index==0?fromTemplate(2,25,label):index==1?fromTemplate(4,25,label):SignalController{{},{},90,0,{}};
         c.actuated=mode->currentIndex()==1;c.rings=rings->currentIndex()+1;load(c);

@@ -14,12 +14,12 @@ std::vector<SignalController> parseSignalControllers(const Json& definition) {
     const auto& rows=value(definition,Object::definition,"signalControllers");
     for(const auto& x:rows) {
         const auto path="signalControllers["+std::to_string(result.size())+"]";
-        knownFields(x,Object::signalController,path,signalRingsVersion);
+        knownFields(x,Object::signalController,path,secondMaximumVersion);
         const auto cfield=[&](const char* key)->const Json& {return value(x,Object::signalController,key);};
         SignalController c{cfield("id").get<std::string>(),present(x,"name")?cfield("name").get<std::string>():"",
             cfield("cycle").get<double>(),cfield("offset").get<double>(),{}};
         for(const auto& g:cfield("groups")) {
-            knownFields(g,Object::signalGroup,path+".groups",signalRingsVersion);
+            knownFields(g,Object::signalGroup,path+".groups",secondMaximumVersion);
             const auto gfield=[&](const char* key)->const Json& {return value(g,Object::signalGroup,key);};
             c.groups.push_back({static_cast<int>(gfield("number").get<double>()),
                 present(g,"name")?gfield("name").get<std::string>():"",gfield("greenStart").get<double>(),
@@ -28,6 +28,12 @@ std::vector<SignalController> parseSignalControllers(const Json& definition) {
         }
         if(x.contains("actuated"))c.actuated=cfield("actuated").get<bool>();
         if(x.contains("rings")) {const double n=cfield("rings").get<double>();c.rings=n==1?1:n==2?2:0;} // 0: refused by validation
+        if(x.contains("secondMaxTimes"))for(const auto& span:cfield("secondMaxTimes")) { // D870; its range is validation's
+            if(!span.is_array())throw std::invalid_argument("Expected array: secondMaxTimes");
+            for(const auto& v:span)if(!v.is_number())throw std::invalid_argument("Expected number: secondMaxTimes");
+            if(span.size()!=2)throw ValidationError({{"INVALID_SIGNAL_TIMING",path+".secondMaxTimes["+std::to_string(c.secondMaxTimes.size())+"]"}});
+            c.secondMaxTimes.push_back({span[0].get<double>(),span[1].get<double>()});
+        }
         c.generated=generatedFlag(x,path,generatedVersion);result.push_back(std::move(c));
     }
     return result;

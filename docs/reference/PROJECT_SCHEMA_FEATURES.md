@@ -311,4 +311,6 @@ network keys open.
   null. Its range is validation's: -1 is schema-accepted and refused as `INVALID_SIGNAL_TIMING`.
 - **Schema 94 (D869, [PERMITTED_TURNS §5](PERMITTED_TURNS.md)):** optional whole number `permittedGroup` on a signal head, false
   below 94, even null.
+- **Schema 95 (D870, [SIGNAL_ACTUATION §14](SIGNAL_ACTUATION.md)):** optional number `secondMaxGreen` on a phase's actuation and
+  array of number pairs `secondMaxTimes` on a controller, false below 95, even null. Ranges, and a pair's length, are the reader's.
 - `tests/detector_schema_cases.hpp` labels the cases; ctest `schema-labels` compares them with the emitted schema.
