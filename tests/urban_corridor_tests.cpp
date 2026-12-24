@@ -1,8 +1,11 @@
-// The urban corridor example (tools/urban_corridor_network.hpp, D876): its roads and junctions.
+// The urban corridor example (tools/urban_corridor_network.hpp, urban_corridor_traffic.hpp; D876, D877): its roads,
+// junctions, signals and traffic.
 #include "test.hpp"
-#include "../tools/urban_corridor_network.hpp"
+#include "../tools/urban_corridor_traffic.hpp"
 #include "../src/model/network/node_membership.hpp"
 #include "../src/model/network/right_of_way.hpp"
+#include "../src/core/simulation.hpp"
+#include "../src/project/run.hpp"
 #include "../src/project/document.hpp"
 #include "../src/project/json.hpp"
 #include <set>
@@ -46,4 +49,52 @@ TEST(urbancorridor, every_road_end_is_an_entry_and_an_exit) {
     std::size_t entries = 0, exits = 0;
     for (const auto& l : n.links) { entries += !to.contains(l.id); exits += !from.contains(l.id); }
     CHECK(entries == 12 && exits == 12); // both ends of five roads, the open end of two Soi
+}
+TEST(urbancorridor, trips_meet_both_totals_of_every_road_end) {
+    const auto& g = fixture::urbanGates();
+    const auto t = fixture::urbanTrips();
+    double all = 0;
+    for (std::size_t i = 0; i < g.size(); ++i) {
+        double out = 0, in = 0;
+        for (std::size_t k = 0; k < g.size(); ++k) { out += t[i][k]; in += t[k][i]; }
+        CHECK(t[i][i] == 0 && std::abs(out - g[i].in) < 0.01 && std::abs(in - g[i].out) < 0.01);
+        all += out;
+    }
+    test::near(all, 3920, 0.1);
+    const auto& d = *corridor().definition;
+    CHECK(d.inputs.size() == 12 && d.routingDecisions.size() == 12);
+    for (const auto& decision : d.routingDecisions) CHECK(decision.routes.size() >= 11);
+}
+TEST(urbancorridor, main_road_greens_follow_the_drive_and_junction_7_is_actuated) {
+    const auto& d = corridor();
+    std::map<std::string, SignalController> by;
+    for (const auto& c : d.definition->signalControllers) by[c.name.substr(0, 1)] = c;
+    // The main road's green (phase 2 starts at second 0) begins 28 s later at 3 and 52 s later at 5.
+    CHECK(by["1"].offset == 0 && by["3"].offset == 72 && by["5"].offset == 48);
+    for (const char* n : {"1", "3", "5"}) CHECK(!by[n].actuated && by[n].cycle == 100);
+    const auto& c = by["7"];
+    CHECK(c.actuated && c.rings == 2 && c.groups.size() == 8 && c.secondMaxTimes.size() == 1);
+    for (const auto& g : c.groups) CHECK(!g.actuation->detectorIds.empty() && g.actuation->secondMaxGreen > g.actuation->maxGreen);
+    std::size_t stops = 0, yields = 0;
+    for (const auto& s : d.network.rightOfWay.stopControls) (s.mode == StopMode::stop ? stops : yields)++;
+    CHECK(stops > 0 && yields > 0);
+}
+TEST(urbancorridor, traffic_flows) {
+    auto d = corridor();
+    // Only the corners: a junction template cuts the legs where their edges meet, so the kerb turns are short and tight.
+    const std::set<std::string> corners{"WARN_SHORT_CONNECTOR", "WARN_CONNECTOR_ALIGNMENT", "TIGHT_CONNECTOR_RADIUS"};
+    for (const auto& i : runDiagnostics(d, test::root() / "data")) CHECK(corners.contains(i.code));
+    changeEvaluationPeriod(d, 0, std::nullopt, 0);
+    for (auto i : std::vector<VehicleInput>(d.definition->inputs)) { i.intervals.resize(1); i.endTime = 900; putInput(d, i); }
+    changeRunSettings(d, 900, 0.1);
+    std::set<std::string> arrived;
+    std::size_t trips = 0;
+    const auto end = runSimulation(compileDocument(d, test::root() / "data").scenario, 42, [&](const SimEvent& e) {
+        if (const auto* a = std::get_if<ArrivedEvent>(&e)) { ++trips; arrived.insert(a->routeId); }
+    }, false);
+    // 735 vehicles are due in the quarter hour; those on the road at its end are the last few minutes' worth.
+    CHECK(trips > 450 && arrived.size() > 80);
+    std::size_t waiting = 0;
+    for (const auto& i : end.inputs) waiting += i.queue.size();
+    CHECK(waiting < 10); // no road end backs up
 }
