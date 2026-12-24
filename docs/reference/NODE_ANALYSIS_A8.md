@@ -1,7 +1,7 @@
 # Node analysis A8: actuated control
 
-**Contract of 2026-12-24 (D871), choices answered the same day (§9). Implemented: A8.1, the formulas (D872). The Node run still
-refuses an actuated controller until A8.2.** Part of
+**Contract of 2026-12-24 (D871), choices answered the same day (§9). Implemented: A8.1, the formulas (D872), and A8.2, the Node
+run for protected turns (D873). A turn that yields, or goes in two phases, is refused until A8.3.** Part of
 [NODE_ANALYSIS](NODE_ANALYSIS.md) (M13, slice A8). Analytical (HCM 7), not simulated, not validated.
 
 ## 1. What it is for
@@ -77,23 +77,30 @@ Nothing new is stored: **no schema step**.
 |---|---|---|
 | `NODE_ANALYSIS_ACTUATED_SPEED` | An in-leg of an actuated phase has no posted speed | The Node is not analysed |
 | `NODE_ANALYSIS_ACTUATED_DETECTOR` | A phase not on maximum recall serves a lane with no zone, or with more than one, that calls it | The Node is not analysed: the method has one zone per lane |
-| `NODE_ANALYSIS_ACTUATED_SHARED` | The controller also shows at another Node, or a Node's turns answer to two controllers | The Node is not analysed |
+| `NODE_ANALYSIS_ACTUATED_SHARED` | A head of the controller stands outside the Node, or the Node's turns answer to two controllers or to a fixed plan too | The Node is not analysed |
+| `NODE_ANALYSIS_ACTUATED` | A turn yields to one its green may show with, or its head has a second phase | The Node is not analysed, until A8.3. A kerb turn's yielding is only advised, as in a fixed plan |
+| `NODE_ANALYSIS_NO_VOLUME`, and any fault of a turn in a fixed plan | A turn of the controller cannot be analysed by itself | The Node is not analysed |
 | `NODE_ANALYSIS_ACTUATED_SECOND` | The controller has second-maximum times | Told: analysed with the first maximum |
 | `NODE_ANALYSIS_ACTUATED_DELAY` | A detector has a delay | Told: the method has none, and it is left out |
+| `NODE_ANALYSIS_ACTUATED_UNCALLED` | No demand, and no recall, for a whole phase | Told: that movement has no result; the rest are analysed |
 
 The whole Node is refused because the phases share one cycle: a missing one would make every other wrong.
+
+Which turns yield is read from the conflict areas authored in the Node, as for a fixed plan. A zone on a Connector path
+counts for the lane that the path leaves.
 
 ## 6. What is shown
 
 Per phase, in Results → Node analysis, the JSON and the CSV: average green and duration, MAH, `g_s`, `g_e`, probability of a call and of
-max-out; for the Node, the average cycle. The label *average, HCM 7* stands beside them. The existing columns stay as they are.
+max-out; for the Node, the average cycle. The label *average, HCM 7* stands beside them. In the JSON they are each Node's
+`average`, and k is a lane group's `incrementalFactor`; the CSV has them in a table of their own after the lane groups. The existing columns stay as they are.
 
 ## 7. Slices
 
 | Slice | Content | Rows |
 |---|---|---|
 | A8.1 | The formulas alone, pure, in `src/analysis/actuated.*`: **implemented** (D872) | NA31–NA34 |
-| A8.2 | The Node: protected turns, one and two rings, codes of §5, k, JSON and CSV | NA35–NA38 |
+| A8.2 | The Node: protected turns, one and two rings, codes of §5, k, JSON and CSV: **implemented** (D873) | NA35–NA38 |
 | A8.3 | Permitted and protected-permitted turns, a head's second phase ([PERMITTED_TURNS](PERMITTED_TURNS.md)) included, in the layouts A3 has | NA39 |
 | A8.4 | The panel in both languages; the eight-phase example analysed beside its Micro run | NA40, NA41 |
 

@@ -105,7 +105,7 @@ std::optional<PermittedTiming> permittedTiming(const Green& subject, const Green
 
 }
 NodeAnalysisCompile compileNodeAnalysis(const Network& n, std::size_t index, const std::vector<SignalController>& controllers,
-                                        const std::vector<SignalProgram>& programs) {
+                                        const std::vector<SignalProgram>& programs, const std::set<std::string>& uncalled) {
     NodeAnalysisCompile out;
     const auto& node = n.nodes[index];
     const auto at = "network.nodes[" + std::to_string(index) + "]";
@@ -160,6 +160,7 @@ NodeAnalysisCompile compileNodeAnalysis(const Network& n, std::size_t index, con
         if (std::any_of(ids.begin(), ids.end(), [&](const auto& id) { return actuated.contains(id); })) {
             code[t] = "NODE_ANALYSIS_ACTUATED"; continue; // its green has no fixed length (SIGNAL_ACTUATION §10.5)
         }
+        if (ids.size() == 1 && uncalled.contains(*ids.begin())) { code[t] = "NODE_ANALYSIS_ACTUATED_UNCALLED"; out.uncalled.insert(t); continue; }
         const auto g = greens.find(*ids.begin());
         if (ids.size() != 1 || g == greens.end() || g->second.runs.empty() || g->second.runs.size() > 2 ||
             (cycle && std::abs(*cycle - g->second.cycle) > 1e-9)) {
@@ -226,7 +227,7 @@ NodeAnalysisCompile compileNodeAnalysis(const Network& n, std::size_t index, con
         std::optional<PermittedTiming> permitted;
         for (const auto t : members) if (timing[t]) permitted = timing[t];
         out.groups.push_back({std::move(members), name, inLink.id, id, kind, movement, coupled,
-                              static_cast<int>(laneSet.size()), width / static_cast<double>(laneSet.size()), shown,
+                              laneSet, static_cast<int>(laneSet.size()), width / static_cast<double>(laneSet.size()), shown,
                               shown - kStartUpLostTime + kGreenExtension, g.cycle, g.start, stopLine[first], std::move(permitted)});
     };
     for (std::size_t leg = 0; leg < m.inLegs.size(); ++leg) {
@@ -264,10 +265,13 @@ NodeAnalysisCompile compileNodeAnalysis(const Network& n, std::size_t index, con
         }
         // Coupled: the approach is analysed whole or not at all.
         std::string why;
-        for (const auto t : mine) if (!code[t].empty()) { why = code[t]; break; }
+        for (const auto t : mine) if (!code[t].empty() && !out.uncalled.contains(t)) { why = code[t]; break; }
+        // Lanes of a phase nothing calls are left out: no flow, and no other turn may use them.
+        const auto idle = [&](const auto& r) { return std::all_of(r.first.begin(), r.first.end(), [&](auto t) { return out.uncalled.contains(t); }); };
+        std::erase_if(runs, idle);
         if (why.empty())
             for (const auto& r : runs)
-                if (std::any_of(r.first.begin(), r.first.end(), [&](auto t) { return program[t] != program[*r.first.begin()]; })) why = "NODE_ANALYSIS_SIGNAL";
+                if (std::any_of(r.first.begin(), r.first.end(), [&](auto t) { return program[t] != program[*r.first.begin()] || out.uncalled.contains(t); })) why = "NODE_ANALYSIS_SIGNAL";
         std::array<int, kLaneGroupKinds> count{}, seen{};
         for (const auto& r : runs) { const auto k = static_cast<int>(kindOf(r.first)); count[k] += static_cast<int>(r.second.size()); ++seen[k]; }
         const auto at = [](LaneGroupKind k) { return static_cast<int>(k); };

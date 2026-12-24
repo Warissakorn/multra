@@ -14,7 +14,9 @@ namespace multra {
 // - NODE_ANALYSIS_UNSIGNALISED: a turn whose vehicles pass no head (reported, not analysed);
 // - NODE_ANALYSIS_SIGNAL: a turn under more than one program, a program with more than one green
 //   interval per cycle, or two programs on one Node with different cycles;
-// - NODE_ANALYSIS_ACTUATED: a turn under an actuated controller, whose green has no fixed length (D854);
+// - NODE_ANALYSIS_ACTUATED: a turn under an actuated controller, whose green has no fixed length (D854); the Node run
+//   replaces the controller by its average plan (NODE_ANALYSIS_A8);
+// - NODE_ANALYSIS_ACTUATED_UNCALLED: a turn whose phase nothing calls in that plan: no lane group, no demand;
 // - NODE_ANALYSIS_LANE_LAYOUT: an approach with a shared lane whose lanes are not one of Exhibit 31-6's
 //   layouts (PDF p. 2952): at most one lane group of each kind, at most one sl, sr or lr lane, lr
 //   without sl, t or sr, and `all` only as an approach's one lane;
@@ -53,6 +55,7 @@ struct AnalysisLaneGroup {
     LaneGroupKind kind{};
     LaneGroupMovement movement{};     // an exclusive lane group's movement; through for a shared one
     bool coupled{};                   // on an approach with a shared lane (flows from approachLaneFlows)
+    std::vector<int> laneIndexes{}; // of the in-leg Link
     int lanes{}; double laneWidth{};  // m, the mean of its lanes
     double displayedGreen{}, effectiveGreen{}, cycle{};
     double greenStart{};              // the displayed green's start in the cycle, s (critical v/c)
@@ -65,11 +68,12 @@ struct NodeAnalysisCompile {
     std::vector<LaneGroupMovement> movements; // per membership turn
     std::vector<AnalysisLaneGroup> groups;
     std::vector<ValidationIssue> advisories;
+    std::set<std::size_t> uncalled; // the turns of NODE_ANALYSIS_ACTUATED_UNCALLED
 };
 // Start-up lost time l1 and extension of effective green e: HCM 7 Ch. 19's 2.0 s defaults (the
 // definitions under Eq. 19-1, PDF p. 1415). Effective green g = G + Y + Rc - lt with lt = l1 + Y + Rc
 // - e, so g = G - l1 + e.
 inline constexpr double kStartUpLostTime = 2.0, kGreenExtension = 2.0;
 NodeAnalysisCompile compileNodeAnalysis(const Network&, std::size_t node, const std::vector<SignalController>&,
-                                        const std::vector<SignalProgram>&);
+                                        const std::vector<SignalProgram>&, const std::set<std::string>& uncalled = {});
 }

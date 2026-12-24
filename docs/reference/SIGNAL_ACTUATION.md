@@ -194,13 +194,13 @@ The last one must not refuse an edit: deleting a Link takes its detectors along.
 
 ### 10.5 Readers that need a fixed green
 
-An actuated green has no fixed length. HCM 7 Ch. 31 §2 estimates an average one; until that is implemented, each
-reader **refuses** rather than guesses:
+An actuated green has no fixed length. HCM 7 Ch. 31 §2 estimates an average one, which the Node analysis uses. Every
+other reader **refuses** rather than guesses:
 
 | Reader | Result |
 |---|---|
 | Meso network | Refused, `MESO_ACTUATED_SIGNAL`, when a head shows the controller |
-| HCM Node analysis | Each such movement is not analysed, `NODE_ANALYSIS_ACTUATED` |
+| HCM Node analysis | On the average plan of [NODE_ANALYSIS_A8](NODE_ANALYSIS_A8.md); what it cannot take yet is refused there, by code |
 | NEMA check, and so UTDF export | `NEMA_ACTUATED`; the Node is left out or, when chosen, written unsignalised, as for any controller that fails the check |
 | Coarse Node from its detail | No stages are derived, as for signals without a common cycle |
 | Macro | Reads no signal; unchanged |
