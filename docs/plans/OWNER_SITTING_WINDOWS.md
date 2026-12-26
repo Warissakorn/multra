@@ -11,13 +11,15 @@ I.5 → G1 → H1 → C12 (optional). Answered 2026-11-20 and moved to [PROGRESS
 E33, E34 (with F4), E35 (with C1, C7, E18; one defect kept in NEXT), E36 (with E5, E8) and B45 (with E13–15). Answered
 2026-11-22: P51 and P52 (words in PROGRESS; their findings D620). Answered 2026-11-26 on package #152: F7, F9, F10 and F11, all passed (words in
 PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SITTING item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) passed 2026-12-02.
-**Package for the next sitting: #199** ([run](https://github.com/Warissakorn/multra/actions/runs/51550744060),
-`01ba150e` on `claude/funny-sagan-9gvs2d`; built 2026-12-24, both jobs passed;
-artifact `multra-windows-x64`, kept until 2027-01-07): #197 plus D871–D880 (HCM analysis of actuated control, the urban
-corridor example, a corner radius for junction templates). #198 (`5f6f83cd`) failed its tests on Windows (D880).
-**#199 cannot Run the urban corridor** (*Owner, 2026-12-26*: "ไม่สามารถรันได้"; "เปิดไฟล์แล้วแล็คมาก ขณะยังไม่รัน แค่เลื่อนหน้าจอ และซูมเข้าออก"); fixed by D881, next package. Still open, in order:
+**Package for the next sitting: #200** ([run](https://github.com/Warissakorn/multra/actions/runs/51968840091),
+`8f55acc4` on `claude/funny-sagan-9gvs2d`; built 2026-12-26, both jobs passed;
+artifact `multra-windows-x64`, kept until 2027-01-09): #199 plus D881 (the urban corridor runs on Windows; opening,
+panning, zooming and editing cost less). Still open, in order:
 [L2](#l--detectors-and-actuated-signals-m41-d853d861) (its timing sheet is found, D867) → I.5 → B48 → F15, and
 [M1](#m--the-urban-corridor-example-d876d880).
+**Previous: #199** ([run](https://github.com/Warissakorn/multra/actions/runs/51550744060), `01ba150e`; built 2026-12-24,
+both jobs passed): #197 plus D871–D880. It cannot Run the urban corridor (*Owner, 2026-12-26*: "ไม่สามารถรันได้";
+"เปิดไฟล์แล้วแล็คมาก ขณะยังไม่รัน แค่เลื่อนหน้าจอ และซูมเข้าออก"), fixed by D881. #198 (`5f6f83cd`) failed its tests on Windows (D880).
 **Previous: #197** ([run](https://github.com/Warissakorn/multra/actions/runs/51497066425), `459d99db`; built 2026-12-24,
 both jobs passed): #196 plus D870 (a second maximum green by time of day).
 **Previous: #196** ([run](https://github.com/Warissakorn/multra/actions/runs/51485234164), `b6b2d8c7`; built 2026-12-24,
@@ -395,7 +397,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    phase. In an open list the lit row follows the pointer, so it is not the chosen lane until it is clicked. Where
    two Connectors cross, the click can take the other one (4 of 84); the preview shows which before the click.
    **Passed** 2026-12-23, after this answer: "L1 ผ่าน เริ่ม B1".
-2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #199,
+2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #200,
    and [a real sheet](../evidence/l2-timing-sheet.md), or one of your own). It closes M4 with M4.1.
    - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
    - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
@@ -414,7 +416,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 ## M — The urban corridor example (D876–D880)
 
-1. **Is it plausible?** (listed 2026-12-24; package #199). *File → Open example → Urban corridor, eight junctions*: Run it
+1. **Is it plausible?** (listed 2026-12-24; package #200). *File → Open example → Urban corridor, eight junctions*: Run it
    fast. Do the layout, the turning lanes, the 6 m corners, the queues and the drivers at the eight junctions look like a
    town road to you? What is out of place? Nothing waits on it; it says what the example should show next.
 
