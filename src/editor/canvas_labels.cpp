@@ -20,6 +20,7 @@ CanvasLabel::CanvasLabel(const QString& text, const QFont& font, QPointF anchor,
     setPos(anchor);
 }
 QRectF CanvasLabel::frame() const {
+    if (frame_) return *frame_; // placing labels asks for it thousands of times a scroll (D881)
     const auto text = textRect();
     if (style_ == Style::halo && !onLane_) return text;
     // D460: a box or on-lane label is as tall as its text's ink (digits, Thai marks), not the
@@ -28,7 +29,7 @@ QRectF CanvasLabel::frame() const {
     const auto ink = metrics.tightBoundingRect(this->text());
     const double top = metrics.ascent() + ink.top(), bottom = metrics.ascent() + ink.bottom();
     const double x = onLane_ ? 2 : style_ == Style::tag ? 3 : padX, y = onLane_ ? 1 : style_ == Style::tag ? 2 : padY;
-    return QRectF(text.left() - x, top - y, text.width() + 2 * x, bottom - top + 2 * y);
+    return *(frame_ = QRectF(text.left() - x, top - y, text.width() + 2 * x, bottom - top + 2 * y));
 }
 QRectF CanvasLabel::boundingRect() const {
     return style_ != Style::halo || onLane_ ? frame().adjusted(-2, -2, 2, 2) : textRect().adjusted(-halo, -halo, halo, halo);
@@ -201,10 +202,7 @@ void EditorCanvas::placeLabels() {
         if (a.priority != b.priority) return a.priority > b.priority;
         return a.first < b.first;
     });
-    const auto screenOf = [&](const CanvasLabel* l) {
-        const auto found = std::find(labels_.begin(), labels_.end(), l);
-        return at[static_cast<std::size_t>(found - labels_.begin())];
-    };
+    const auto screenOf = [&](const CanvasLabel* l) { return toScreen.map(l->anchor()); };
     // Another drawn object under a screen rectangle: anything visible that is not a label, a leader,
     // the background, a zone wash, feedback, the run, or one of this unit's own anchors.
     const auto coversObject = [&](const QRectF& rect, const LabelUnit& unit) {

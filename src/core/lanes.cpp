@@ -206,10 +206,11 @@ std::vector<std::uint32_t> laneChangesRemaining(const Scenario& s) {
     }
     // Bellman-Ford over the spans: a stub needs one change more than its best target. At most one
     // pass per route settles every chain of changes; iteration order is the scenario's.
+    std::vector<std::pair<std::size_t, std::size_t>> slots; // looked up once, not once a pass (D881)
+    for (const auto& span : s.laneChanges) slots.push_back({slotOf(s, span.fromRouteId), slotOf(s, span.toRouteId)});
     for (std::size_t pass = 0; pass < s.routes.size(); ++pass) {
         bool changed = false;
-        for (const auto& span : s.laneChanges) {
-            const auto from = slotOf(s, span.fromRouteId), to = slotOf(s, span.toRouteId);
+        for (const auto& [from, to] : slots) {
             if (from >= remaining.size() || to >= remaining.size() || remaining[to] == kNone) continue;
             if (remaining[from] != 0 && remaining[to] + 1 < remaining[from]) { remaining[from] = remaining[to] + 1; changed = true; }
         }

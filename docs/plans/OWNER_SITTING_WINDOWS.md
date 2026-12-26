@@ -14,7 +14,8 @@ PROGRESS). Answered 2026-11-27 on #155: F8 and F12 (a–e), all passed. OWNER_SI
 **Package for the next sitting: #199** ([run](https://github.com/Warissakorn/multra/actions/runs/51550744060),
 `01ba150e` on `claude/funny-sagan-9gvs2d`; built 2026-12-24, both jobs passed;
 artifact `multra-windows-x64`, kept until 2027-01-07): #197 plus D871–D880 (HCM analysis of actuated control, the urban
-corridor example, a corner radius for junction templates). #198 (`5f6f83cd`) failed its tests on Windows (D880). Still open, in order:
+corridor example, a corner radius for junction templates). #198 (`5f6f83cd`) failed its tests on Windows (D880).
+**#199 cannot Run the urban corridor** (*Owner, 2026-12-26*: "ไม่สามารถรันได้"; "เปิดไฟล์แล้วแล็คมาก ขณะยังไม่รัน แค่เลื่อนหน้าจอ และซูมเข้าออก"); fixed by D881, next package. Still open, in order:
 [L2](#l--detectors-and-actuated-signals-m41-d853d861) (its timing sheet is found, D867) → I.5 → B48 → F15, and
 [M1](#m--the-urban-corridor-example-d876d880).
 **Previous: #197** ([run](https://github.com/Warissakorn/multra/actions/runs/51497066425), `459d99db`; built 2026-12-24,

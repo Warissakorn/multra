@@ -1,4 +1,5 @@
 #include "canvas.hpp"
+#include "../model/network/path_owner.hpp"
 namespace multra {
 namespace {
 // A Connector whose Link is gone still has to compare equal to itself from one frame to the
@@ -16,7 +17,7 @@ EditorCanvas::CachedConnector& EditorCanvas::connectorEntry(const Connector& c) 
     auto& entry=connectorCache_[c.id];
     if(entry.connector==c && entry.side==network.drivingSide && entry.from==from && entry.to==to)
         return entry;
-    entry={c,from,to,network.drivingSide,{},{},{}};
+    entry={c,from,to,network.drivingSide,{},{},{},{}};
     return entry;
 }
 // Deleted Connectors would otherwise keep their entries for the life of the window. This is the
@@ -42,6 +43,25 @@ const std::vector<std::vector<Point>>& EditorCanvas::cachedBoundaries(const Conn
     auto& entry=connectorEntry(c);
     if(!entry.boundaries)entry.boundaries=connectorBoundaries(document_->network,c);
     return *entry.boundaries;
+}
+std::optional<RoadCrossbar> EditorCanvas::cachedHeadBar(const NetworkSignalHead& head) const {
+    const auto& network=document_->network;
+    if(!head.connectorId.empty())for(const auto& c:network.connectors)if(connectorMayOwnPath(c,head.connectorId)) {
+        auto& heads=connectorEntry(c).heads;
+        const auto at=heads.find(head.id);
+        if(at!=heads.end() && at->second.first==head)return at->second.second;
+        return heads.insert_or_assign(head.id,std::pair{head,signalCrossbar(network,head)}).first->second.second;
+    }
+    return signalCrossbar(network,head); // on a Link lane: one Link, measured cheaply
+}
+const std::vector<ConflictGroup>& EditorCanvas::measuredConflictGroups() {
+    const auto& n=document_->network;
+    if(!conflictGroupKey_ || conflictGroupKey_->side!=n.drivingSide || conflictGroupKey_->connectors!=n.connectors || conflictGroupKey_->links!=n.links ||
+       conflictGroupKey_->areas!=n.rightOfWay.conflictAreas || conflictGroupKey_->automatic!=automatic_) {
+        conflictGroups_=conflictGroups(n,automatic_);
+        conflictGroupKey_=ConflictGroupKey{n.links,n.connectors,n.drivingSide,n.rightOfWay.conflictAreas,automatic_};
+    }
+    return conflictGroups_;
 }
 const ConnectorSurface& EditorCanvas::cachedSurface(const Connector& c) const {
     auto& entry=connectorEntry(c);

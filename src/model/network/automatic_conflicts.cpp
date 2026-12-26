@@ -2,6 +2,7 @@
 #include "conflict_display.hpp"
 #include "conflict_surface.hpp"
 #include "connector_surface.hpp"
+#include "path_owner.hpp"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -48,9 +49,9 @@ bool holds(double from, double to, StationInterval i) { const double m = (i.from
 // of a curved range is a translated copy with other segment lengths (connector_paths.cpp).
 // The entry is at most half the segment back, so it cannot fall into the previous section.
 MergeSide mergeSide(const Network& n, const RuntimeSections& table, const std::string& segment) {
-    for (const auto& path : table.paths) {
-        if (path.id != segment) continue;
-        for (const auto& c : n.connectors)
+    if (const auto* found = table.pathById(segment)) {
+        const auto& path = *found;
+        for (const auto& c : n.connectors) if (connectorMayOwnPath(c, segment))
             for (int i = 0; i < std::max(c.fromLaneCount, c.toLaneCount); ++i)
                 if (connectorPathId(c, i) == segment) {
                     const double length = connectorPathLength(path);
@@ -60,8 +61,8 @@ MergeSide mergeSide(const Network& n, const RuntimeSections& table, const std::s
                             base(length - std::min(kMergeSideLength, length / 2)), base(length), base(0)};
                 }
     }
-    for (const auto& section : table.sections) {
-        if (section.id != segment) continue;
+    if (const auto* found = table.sectionById(segment)) {
+        const auto& section = *found;
         for (const auto& link : n.links)
             if (link.id == section.linkId) {
                 const auto lane = laneGeometry(link, section.laneId, n.drivingSide);

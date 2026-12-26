@@ -38,7 +38,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
 
 ## Owner (Windows sheet, in order)
 
-On package #199: L2 (sheet found, D867), I.5, B48, F15, M1. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
+**#199 cannot Run the urban corridor on Windows and pans slowly there (owner, 2026-12-26); fixed by D881, which needs a new package.** On it: L2 (sheet found, D867), I.5, B48, F15, M1. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
 (2026-12-09). J1, F13 and F14 closed by the owner on 2026-12-22.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
 - About thirty older looks are carved out to [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md).
@@ -49,6 +49,8 @@ On package #199: L2 (sheet found, D867), I.5, B48, F15, M1. Then G1, H1, C12 (op
 
 - Shipped (D876–D878): `data/projects/urban-corridor.traffic.json`, eight junctions, in *Open example*; in package #199.
   Its corners have a 6 m kerb radius since D879 ([JUNCTION_CORNERS](reference/JUNCTION_CORNERS.md), schema 96).
+
+- How large a network the program carries, and what still grows too fast: [NETWORK_CAPACITY](reference/NETWORK_CAPACITY.md) (D881).
 
 ## Signals (M4.1, the current milestone)
 

@@ -32,6 +32,9 @@ bool History::restore(std::uint64_t target) {
 }
 void History::reset(ProjectDocument document) {
     validateDocument(document);
+    resetValidated(std::move(document));
+}
+void History::resetValidated(ProjectDocument document) {
     document_ = std::move(document); undo_.clear(); redo_.clear(); saved_ = revision(); nextRevision_ = revision() + 1;
     ++generation_;
 }

@@ -177,6 +177,17 @@ TEST(rightofway_resolution, a_crossing_area_must_cover_the_real_overlap) {
     CHECK(std::any_of(r.issues.begin(), r.issues.end(), [](const auto& i) {
         return i.code == "CONFLICT_EXTENT_UNCOVERED" && i.path == "rightOfWay.conflictAreas[0].first"; }));
     CHECK(count(r.issues, "CONFLICT_EXTENT_UNCOVERED") == 1);
+    // D881: an extent or a path end stored on one platform is another platform's a last bit away: a micrometre is no gap.
+    auto elsewhere = c.d;
+    elsewhere.network.rightOfWay.conflictAreas[0].first.entryStation = o.first.from + 1e-9;
+    elsewhere.network.rightOfWay.conflictAreas[0].first.exitStation = o.first.to - 1e-9;
+    CHECK(noIssues(resolve(elsewhere)));
+    elsewhere.network.rightOfWay.conflictAreas[0].first.exitStation = 100 + 1e-9; // A is 100 m long
+    CHECK(noIssues(resolve(elsewhere)));
+    elsewhere.network.rightOfWay.conflictAreas[0].first.exitStation = 100 + 1e-3;
+    CHECK(count(resolve(elsewhere).issues, "CONFLICT_UNRESOLVED_PATH") > 0);
+    elsewhere.network.rightOfWay.conflictAreas[0].first.exitStation = o.first.to - 1e-3;
+    CHECK(count(resolve(elsewhere).issues, "CONFLICT_EXTENT_UNCOVERED") == 1);
     // A larger area than the overlap is the author's choice, not an error.
     auto larger = c.d;
     larger.network.rightOfWay.conflictAreas[0].second.exitStation = 70;

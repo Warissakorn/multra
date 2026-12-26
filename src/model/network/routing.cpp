@@ -294,6 +294,7 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
                 std::optional<ConnectorPath> bridge;
                 bool twoWays = false;
                 for (const auto& connector : network.connectors) {
+                    if (connector.from.linkId != chain.at.linkId || connector.to.linkId != link->id) continue;
                     const auto& paths = pathsOf(connector);
                     std::optional<ConnectorLaneWidths> widths;
                     if (!paths.empty() && connector.generated && connector.fromLaneCount == 1 && connector.toLaneCount == 2)

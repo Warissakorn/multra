@@ -8,6 +8,7 @@
 #include "coarse_nodes.hpp"
 #include "detectors.hpp"
 #include "../../core/validate.hpp"
+#include "path_owner.hpp"
 #include <algorithm>
 #include <cmath>
 #include <set>
@@ -122,7 +123,7 @@ std::vector<ValidationIssue> validateNetwork(const Network& network) {
             const auto* link = resolve(lane, p + ".lane");
             if(link && validSide) length=polylineLength(laneGeometry(*link,lane.laneId,network.drivingSide));
         } else {
-            for(const auto& c:network.connectors)try {
+            for(const auto& c:network.connectors)if(connectorMayOwnPath(c,connectorId))try {
                 for(const auto& path:connectorPaths(network,c))if(path.id==connectorId)length=connectorPathLength(path);
             }catch(const std::exception&){ /* Range errors are already reported above. */ }
             if(length<0) add("UNKNOWN_SEGMENT",p+".connectorId");

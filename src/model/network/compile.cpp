@@ -103,12 +103,7 @@ void appendCrossSections(const Network& network, const RuntimeSections& table, S
 bool routeAlreadyExpanded(const RuntimeSections& table, const std::vector<std::string>& ids) {
     if (ids.empty()) return false;
     for (const auto& id : ids) {
-        const bool known =
-            std::any_of(table.sections.begin(), table.sections.end(),
-                        [&](const auto& s) { return s.id == id; }) ||
-            std::any_of(table.paths.begin(), table.paths.end(),
-                        [&](const auto& p) { return p.id == id; });
-        if (!known) return false;
+        if (!table.sectionById(id) && !table.pathById(id)) return false;
     }
     return true;
 }
@@ -148,13 +143,14 @@ Scenario buildScenario(const Network& network, const RuntimeSections& table, con
     std::map<std::string, std::vector<std::string>> expanded; // authored route id -> core ids
     std::map<std::string, std::vector<std::size_t>> laneOf;   // parallel: the lane each starts on
     std::map<std::string, std::size_t> laneCount;             // what laneShares is indexed by
+    const ConnectorPathTable drawn(network); // one drawing for every route: rebuilt a route, it was most of an edit (D881)
     for (const auto& route : scenario.routes) {
         if (routeAlreadyExpanded(table, route.segmentIds)) {
             routes.push_back(route); expanded[route.id].push_back(route.id); laneOf[route.id].push_back(0);
             laneCount[route.id] = 1;
             continue;
         }
-        const auto family = routeLaneFamily(network, route.segmentIds);
+        const auto family = routeLaneFamily(network, drawn, route.segmentIds);
         std::vector<FamilyRoute> members;
         for (std::size_t k = 0; k < family.size(); ++k) {
             const auto id = family.size() == 1 ? route.id : route.id + "/lane-" + std::to_string(k + 1);
@@ -172,7 +168,7 @@ Scenario buildScenario(const Network& network, const RuntimeSections& table, con
             if (!member.stub) full.push_back({member.id, member.segments, {route.id}, {}});
         appendDiscretionaryLaneChanges(network, table, full, scenario.laneChanges);
         appendChoicesOntoStubs(network, table, members, scenario.routeDeadEnds, scenario.laneChanges); // D797
-        laneCount[route.id] = routeLaneShareCount(network, route.segmentIds);
+        laneCount[route.id] = routeLaneShareCount(network, drawn, route.segmentIds);
     }
     for (const auto& input : scenario.inputs) {
         const auto found = expanded.find(input.routeId);
@@ -265,10 +261,11 @@ std::vector<ValidationIssue> routeRuntimeIssues(const Network& network,
 std::vector<ValidationIssue> routeRuntimeIssues(const Network& network, const RuntimeSections& table,
                                                 const ScenarioDefinition& definition) {
     std::vector<ValidationIssue> issues;
+    const ConnectorPathTable drawn(network);
     for (std::size_t i = 0; i < definition.routes.size(); ++i) {
         const auto& route = definition.routes[i];
         if (route.segmentIds.empty() || routeAlreadyExpanded(table, route.segmentIds) ||
-            !routeLaneChains(network, route.segmentIds).empty()) continue;
+            !routeLaneChains(network, drawn, route.segmentIds).empty()) continue;
         // The objects named do not join up for a single lane, so nothing can travel this route.
         // UNSUPPORTED_ prefix on purpose: authoring tolerates it (D18b), Run does not.
         issues.push_back({"UNSUPPORTED_ROUTE_TOPOLOGY", "routes[" + std::to_string(i) + "]"});
@@ -309,13 +306,15 @@ std::vector<ValidationIssue> routeAmbiguityIssues(const Network& network,
                                                   const ScenarioDefinition& definition) {
     std::vector<ValidationIssue> issues;
     const auto table = runtimeSections(network);
+    const ConnectorPathTable drawn(network);
     for (std::size_t i = 0; i < definition.routes.size(); ++i) {
         const auto& route = definition.routes[i];
         if (route.segmentIds.empty() || routeAlreadyExpanded(table, route.segmentIds)) continue;
         std::vector<std::string> dropped;
         // Only a route that still runs: one that does not is UNSUPPORTED_ROUTE_TOPOLOGY already,
         // and a second row about the same route would say less than the first.
-        if (routeLaneChains(network, route.segmentIds, &dropped).empty() || dropped.empty()) continue;
+        const auto family = routeLaneFamily(network, drawn, route.segmentIds, &dropped);
+        if (std::all_of(family.begin(), family.end(), [](const auto& c) { return c.stub; }) || dropped.empty()) continue;
         issues.push_back({"AMBIGUOUS_ROUTE_STEP", "routes[" + std::to_string(i) + "]"});
     }
     return issues;

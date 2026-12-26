@@ -1,4 +1,5 @@
 #include "network.hpp"
+#include "path_owner.hpp"
 #include <cmath>
 
 namespace multra {
@@ -18,7 +19,7 @@ std::optional<HeadSlot> headSlot(const Network& n, const NetworkSignalHead& head
                 return HeadSlot{head.lane, {}, laneGeometry(l, lane.id, n.drivingSide), lane.width, l.level};
         return {};
     }
-    for (const auto& c : n.connectors) for (const auto& path : connectorPaths(n, c)) if (path.id == head.connectorId) {
+    for (const auto& c : n.connectors) if (connectorMayOwnPath(c, head.connectorId)) for (const auto& path : connectorPaths(n, c)) if (path.id == head.connectorId) {
         double width = 3.5;
         for (const auto& l : n.links) for (const auto& lane : l.lanes) if (lane.id == path.from.laneId) width = lane.width;
         return HeadSlot{{}, path.id, path.geometry, width, c.level,path.equation};

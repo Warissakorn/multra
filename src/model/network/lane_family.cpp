@@ -3,6 +3,7 @@
 #include "routeless.hpp"
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <map>
 #include <optional>
 
@@ -12,33 +13,32 @@ constexpr std::size_t kNoStep = std::size_t(-1);
 // One lane section of a compiled route, with the route distance it starts at and the route step of
 // its Link pass (D812; kNoStep when not known).
 struct Stretch { const LaneSection* section{}; double at{}; std::size_t step{kNoStep}; };
-std::vector<Stretch> stretches(const RuntimeSections& table, const std::map<std::string, const LaneSection*>& sections,
+std::vector<Stretch> stretches(const RuntimeSections& table,
                                const std::vector<std::string>& segments, const std::vector<std::size_t>& steps) {
     std::vector<Stretch> result;
     double at = 0;
     std::size_t pass = 0; bool crossed = false; // a Connector path between sections starts a new pass
     for (const auto& id : segments) {
-        if (const auto s = sections.find(id); s != sections.end()) {
+        if (const auto* s = table.sectionById(id)) {
             if (crossed && !result.empty()) ++pass;
             crossed = false;
-            result.push_back({s->second, at, pass < steps.size() ? steps[pass] : kNoStep});
-            at += s->second->end - s->second->start;
+            result.push_back({s, at, pass < steps.size() ? steps[pass] : kNoStep});
+            at += s->end - s->start;
             continue;
         }
         // A Connector path: the same length buildScenario gives its segment.
-        for (const auto& path : table.paths) if (path.id == id) { at += connectorPathLength(path); crossed = true; break; }
+        if (const auto* path = table.pathById(id)) { at += connectorPathLength(*path); crossed = true; }
     }
     // More steps than passes is not the chain's list: none is trusted. Fewer leaves the passes past
     // the route's end unknown (a routeless path walks on, D812).
     if (!result.empty() && steps.size() > pass + 1) for (auto& stretch : result) stretch.step = kNoStep;
     return result;
 }
-double routeLength(const RuntimeSections& table, const std::map<std::string, const LaneSection*>& sections,
-                   const std::vector<std::string>& segments) {
+double routeLength(const RuntimeSections& table, const std::vector<std::string>& segments) {
     double at = 0;
     for (const auto& id : segments) {
-        if (const auto s = sections.find(id); s != sections.end()) { at += s->second->end - s->second->start; continue; }
-        for (const auto& path : table.paths) if (path.id == id) { at += connectorPathLength(path); break; }
+        if (const auto* s = table.sectionById(id)) { at += s->end - s->start; continue; }
+        if (const auto* path = table.pathById(id)) at += connectorPathLength(*path);
     }
     return at;
 }
@@ -46,13 +46,11 @@ struct LaneAt { const Link* link{}; std::size_t index{}; std::vector<Point> geom
 // The drawing a span is measured on: lane sections by id, and each lane's Link, index and geometry.
 class Lanes {
 public:
-    Lanes(const Network& network, const RuntimeSections& table) : network_(network), table_(table) {
-        for (const auto& section : table.sections) sections_[section.id] = &section;
-    }
+    Lanes(const Network& network, const RuntimeSections& table) : network_(network), table_(table) {}
     std::vector<Stretch> stretchesOf(const std::vector<std::string>& segments, const std::vector<std::size_t>& steps = {}) const {
-        return stretches(table_, sections_, segments, steps);
+        return stretches(table_, segments, steps);
     }
-    double lengthOf(const std::vector<std::string>& segments) const { return routeLength(table_, sections_, segments); }
+    double lengthOf(const std::vector<std::string>& segments) const { return routeLength(table_, segments); }
     const LaneAt& laneOf(const std::string& laneId) {
         if (const auto it = lanes_.find(laneId); it != lanes_.end()) return it->second;
         LaneAt found;
@@ -109,14 +107,16 @@ public:
 private:
     const Network& network_;
     const RuntimeSections& table_;
-    std::map<std::string, const LaneSection*> sections_;
     std::map<std::string, LaneAt> lanes_;
 };
 }
 std::size_t routeLaneShareCount(const Network& network, const std::vector<std::string>& objectIds) {
+    return routeLaneShareCount(network, ConnectorPathTable(network), objectIds);
+}
+std::size_t routeLaneShareCount(const Network& network, const ConnectorPathTable& table, const std::vector<std::string>& objectIds) {
     if (!objectIds.empty())
         for (const auto& link : network.links) if (link.id == objectIds.front()) return link.lanes.size();
-    return routeLaneFamily(network, objectIds).size();
+    return routeLaneFamily(network, table, objectIds).size();
 }
 // D806 (LANE_CHANGE_DISTANCE §2): PTV Vissim's connector "Lane change distance", "Standard value:
 // 200 m" -- how far before its dead end a stub's vehicles start to change towards the way on.
@@ -176,7 +176,7 @@ void appendLaneChanges(const Network& network, const RuntimeSections& table, con
     // A span ends at its stub's dead end: past it no change is offered (cut proportionally on the
     // target), and a span that starts there or later is dropped. D806 (LANE_CHANGE_DISTANCE §3): nor
     // does it open earlier than the lane-change distance before that dead end; one wholly before is dropped.
-    std::vector<LaneChangeSpan> kept(spans.begin(), spans.begin() + static_cast<std::ptrdiff_t>(begin));
+    std::vector<LaneChangeSpan> kept; // this family's only: `spans` holds every earlier route's (D881)
     for (std::size_t k = 0; k < pairs.size(); ++k) {
         auto span = spans[begin + k];
         const double end = deadEnd[pairs[k].first];
@@ -195,7 +195,8 @@ void appendLaneChanges(const Network& network, const RuntimeSections& table, con
         }
         kept.push_back(span);
     }
-    spans = std::move(kept);
+    spans.erase(spans.begin() + static_cast<std::ptrdiff_t>(begin), spans.end());
+    std::move(kept.begin(), kept.end(), std::back_inserter(spans));
 }
 void appendChoicesOntoStubs(const Network& network, const RuntimeSections& table, const std::vector<FamilyRoute>& family,
                             const std::vector<RouteDeadEnd>& deadEnds, std::vector<LaneChangeSpan>& spans) {

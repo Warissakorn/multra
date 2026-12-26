@@ -1,6 +1,7 @@
 #include "node_analysis_actuated.hpp"
 #include "../analysis/queue.hpp"
 #include "../model/demand/signal_control.hpp"
+#include "../model/network/path_owner.hpp"
 #include <algorithm>
 #include <cmath>
 
@@ -47,7 +48,7 @@ std::optional<double> zoneIn(const Network& n, const ActuatedPhase& phase, const
     for (const auto& d : n.detectors) {
         if (std::find(phase.detectorIds.begin(), phase.detectorIds.end(), d.id) == phase.detectorIds.end()) continue;
         LaneReference at = d.lane;
-        if (!d.connectorId.empty()) for (const auto& c : n.connectors) for (const auto& path : connectorPaths(n, c)) if (path.id == d.connectorId) at = path.from;
+        if (!d.connectorId.empty()) for (const auto& c : n.connectors) if (connectorMayOwnPath(c, d.connectorId)) for (const auto& path : connectorPaths(n, c)) if (path.id == d.connectorId) at = path.from;
         if (at.linkId != link || at.laneId != id) continue;
         if (length) return {};
         length = d.length;

@@ -1,12 +1,16 @@
 #include "connector_lane_mapping.hpp"
 #include "network_internal.hpp"
 #include "connector_surface.hpp"
+#include "path_owner.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <numeric>
 #include <stdexcept>
 namespace multra {
+bool connectorMayOwnPath(const Connector& c, const std::string& pathId) {
+    return pathId.starts_with(c.id) && (pathId.size()==c.id.size() || pathId.compare(c.id.size(),6,"/lane-")==0);
+}
 std::string connectorPathId(const Connector& c,int index) {
     return index==0?c.id:c.id+"/lane-"+std::to_string(index+1);
 }

@@ -22,6 +22,14 @@ std::string sectionId(const std::string& laneId, int index) {
     return index == 0 ? laneId : laneId + "/sec-" + std::to_string(index + 1);
 }
 }
+const LaneSection* RuntimeSections::sectionById(const std::string& id) const {
+    const auto at = sectionIndex.find(id);
+    return at == sectionIndex.end() ? nullptr : &sections[at->second];
+}
+const ConnectorPath* RuntimeSections::pathById(const std::string& id) const {
+    const auto at = pathIndex.find(id);
+    return at == pathIndex.end() ? nullptr : &paths[at->second];
+}
 RuntimeSections runtimeSections(const Network& network) {
     RuntimeSections table;
     // Which connector each path came from, so a rejected cut can be reported by object.
@@ -111,6 +119,8 @@ RuntimeSections runtimeSections(const Network& network) {
         // head standing on the cut and wrong for a vehicle joining at it.
         table.pathNext.push_back(sectionStartingAt(table, path.to.laneId, station).id);
     }
+    for (std::size_t s = 0; s < table.sections.size(); ++s) table.sectionIndex.emplace(table.sections[s].id, s);
+    for (std::size_t p = 0; p < table.paths.size(); ++p) table.pathIndex.emplace(table.paths[p].id, p);
     return table;
 }
 const LaneSection& sectionForStation(const RuntimeSections& table, const std::string& laneId,
@@ -141,14 +151,13 @@ namespace {
 std::string successorOnLane(const RuntimeSections& table, const std::string& fromId,
                             const std::string& laneId) {
     const auto onLane = [&](const std::string& id) {
-        return std::any_of(table.sections.begin(), table.sections.end(),
-                           [&](const auto& s) { return s.id == id && s.laneId == laneId; });
+        const auto* section = table.sectionById(id);
+        return section && section->laneId == laneId;
     };
-    for (std::size_t p = 0; p < table.paths.size(); ++p)
-        if (table.paths[p].id == fromId && onLane(table.pathNext[p])) return table.pathNext[p];
-    for (const auto& section : table.sections)
-        if (section.id == fromId)
-            for (const auto& next : section.next) if (onLane(next)) return next;
+    if (const auto* path = table.pathById(fromId))
+        if (const auto& next = table.pathNext[static_cast<std::size_t>(path - table.paths.data())]; onLane(next)) return next;
+    if (const auto* section = table.sectionById(fromId))
+        for (const auto& next : section->next) if (onLane(next)) return next;
     return {};
 }
 }
@@ -156,8 +165,11 @@ std::vector<std::string> expandRouteSegments(const RuntimeSections& table,
                                              const std::vector<std::string>& authored) {
     std::vector<std::string> result;
     for (std::size_t i = 0; i < authored.size(); ++i) {
-        const auto start = std::find_if(table.sections.begin(), table.sections.end(),
-                                        [&](const auto& s) { return s.id == authored[i]; });
+        const auto at = [&](const std::string& id) {
+            const auto* section = table.sectionById(id);
+            return section ? table.sections.begin() + (section - table.sections.data()) : table.sections.end();
+        };
+        const auto start = at(authored[i]);
         // Not a lane's first section: a connector path, or an id the core will report as unknown.
         if (start == table.sections.end() || start->id != start->laneId) {
             result.push_back(authored[i]);
@@ -170,8 +182,7 @@ std::vector<std::string> expandRouteSegments(const RuntimeSections& table,
         if (!result.empty()) {
             const auto joined = successorOnLane(table, result.back(), start->laneId);
             if (!joined.empty())
-                from = std::find_if(table.sections.begin(), table.sections.end(),
-                                    [&](const auto& s) { return s.id == joined; });
+                from = at(joined);
         }
         for (auto it = from; it != table.sections.end() && it->laneId == start->laneId; ++it) {
             // D798: a pass over a Link the route already drove stops before the stretch it drove,

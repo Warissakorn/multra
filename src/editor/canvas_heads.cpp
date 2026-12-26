@@ -92,7 +92,7 @@ void EditorCanvas::drawHeads() {
     if(!document_ || runFrame_.scenario)return;
     const double scale=viewScale();
     const auto draw=[&](const NetworkSignalHead& head,QColor colour,bool preview) {
-        const auto bar=signalCrossbar(document_->network,head);
+        const auto bar=cachedHeadBar(head);
         if(!bar || !levelVisible(bar->level))return;
         // D435: a Synchro-style head -- stop line and three-lamp housing; the line takes the state colour.
         if(!preview && isSelected(head.id))colour=canvasStyle::selection();
@@ -114,13 +114,13 @@ void EditorCanvas::drawHeads() {
 }
 std::optional<std::pair<Point,Point>> EditorCanvas::headBar(const NetworkSignalHead& head) const {
     if(!document_)return {};
-    const auto bar=signalCrossbar(document_->network,head);
+    const auto bar=cachedHeadBar(head);
     if(!bar)return {};
     return std::pair{bar->first,bar->second};
 }
 QPainterPath EditorCanvas::headShape(const NetworkSignalHead& head) const {
     if(!document_)return {};
-    const auto bar=signalCrossbar(document_->network,head);
+    const auto bar=cachedHeadBar(head);
     if(!bar)return {};
     return SignalHeadItem(*bar,canvasStyle::active(),viewScale()).shape();
 }

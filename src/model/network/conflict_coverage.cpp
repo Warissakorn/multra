@@ -122,7 +122,7 @@ std::optional<std::pair<Point, Point>> waitingLineBar(const Network& n, const Co
     try {
         const auto strip = stripOf(n, point.path);
         if (!strip || strip->left.size() != strip->base.size() || strip->right.size() != strip->base.size()) return std::nullopt;
-        if (point.station < 0 || point.station > polylineLength(strip->base)) return std::nullopt;
+        if (point.station < 0 || point.station > polylineLength(strip->base) + kJoinGap) return std::nullopt;
         if(!point.path.connectorId.empty()) {
             // P1-P4 bends boundary vertices longitudinally. Matching their segment parameter
             // no longer puts a waiting bar on the normal at its authored runtime station.

@@ -46,8 +46,8 @@ std::vector<std::pair<std::string,double>> EditorCanvas::hitObjects(Point p,bool
         for(const auto& path:cachedPaths(c))distance=std::min(distance,proximity(path.geometry));
         hits.push_back({c.id,stationOfClosestPoint(c.geometry,p),distance,c.level,4});
     }
-    if(connectors)for(const auto& h:document_->network.signalHeads)if(const auto at=headPosition(h))
-        if(levelVisible(at->second) && contains(headShape(h)))hits.push_back({h.id,h.position,-1,at->second,10});
+    if(connectors)for(const auto& h:document_->network.signalHeads)if(contains(headShape(h)))
+        if(const auto at=headPosition(h);at && levelVisible(at->second))hits.push_back({h.id,h.position,-1,at->second,10});
     if(connectors)for(const auto& x:document_->network.detectors)if(const auto zone=detectorShape(x)) // under a head, over its road
         if(levelVisible(zone->first.level) && contains(zone->second))hits.push_back({x.id,x.position,-.5,zone->first.level,9});
     std::stable_sort(hits.begin(),hits.end(),[](const auto& a,const auto& b){

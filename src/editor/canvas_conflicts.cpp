@@ -205,7 +205,7 @@ void EditorCanvas::updateConflictRelated() {
     conflictRelated_.clear();
     if (!document_ || tool_ != Tool::conflict || highlightedConflict_.empty()) return;
     const auto& n = document_->network;
-    const auto groups = conflictGroups(n, automatic_);
+    const auto& groups = measuredConflictGroups();
     const auto group = std::find_if(groups.begin(), groups.end(), [&](const auto& g) { return g.key == highlightedConflict_; });
     const auto member = [&](const std::string& id) { return id == highlightedConflict_ || (group != groups.end() && conflictGroupContains(*group, id)); };
     for (const auto& a : n.rightOfWay.conflictAreas) if (member(a.id))
@@ -216,7 +216,7 @@ void EditorCanvas::updateConflictRelated() {
 void EditorCanvas::drawConflicts() {
     if (!document_) return;
     const auto& n = document_->network;
-    conflictGroups_=conflictGroups(n,automatic_);
+    measuredConflictGroups();
     // Separate bands follow each participant's driving direction; grouping uses measured polygons.
     const auto draw=[&](const std::string& id,ConflictKind kind,ConflictPriority priority,const ConflictSide& first,const ConflictSide& second,bool automatic,ConflictGeometryKind geometryKind) {
         std::string key=id;

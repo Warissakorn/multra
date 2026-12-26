@@ -33,6 +33,22 @@ TEST(urbancorridor, committed_file_is_the_builder_output) {
     CHECK(same(committed, documentJson(corridor())));
     CHECK(documentJson(parseDocument(committed)) == committed);
 }
+// The file the program opens, not the builder's document in memory: its stations were measured where it was made, and
+// package #199 refused to Run it on Windows (D881).
+TEST(urbancorridor, committed_file_runs) {
+    std::ifstream file(test::root() / "data/projects/urban-corridor.traffic.json"); Json committed; file >> committed;
+    auto d = parseDocument(committed);
+    const std::set<std::string> corners{"WARN_SHORT_CONNECTOR", "WARN_CONNECTOR_ALIGNMENT", "TIGHT_CONNECTOR_RADIUS"};
+    const auto runs = [&] {
+        for (const auto& i : runDiagnostics(d, test::root() / "data")) CHECK(corners.contains(i.code));
+        compileDocument(d, test::root() / "data");
+    };
+    runs();
+    for (auto& a : d.network.rightOfWay.conflictAreas) for (auto* side : {&a.first, &a.second}) side->exitStation += 1e-9;
+    runs();
+    for (auto& a : d.network.rightOfWay.conflictAreas) for (auto* side : {&a.first, &a.second}) side->exitStation -= 2e-9;
+    runs();
+}
 TEST(urbancorridor, eight_junctions_with_every_turn) {
     const auto& d = corridor();
     CHECK(d.network.nodes.size() == 8 && d.network.drivingSide == DrivingSide::left);

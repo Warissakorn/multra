@@ -36,7 +36,7 @@ public:
     void paint(QPainter*, const QStyleOptionGraphicsItem*, QWidget*) override;
     // An exported image keeps every head: a box under headMinPixels grows to that size on screen
     // and drops its arm and pole, instead of leaving the stop line alone (D464).
-    void keepVisible() { prepareGeometryChange(); keepVisible_ = true; }
+    void keepVisible() { prepareGeometryChange(); keepVisible_ = true; bounds_.reset(); }
     // D466: the mast arm, pole first, along the boxes' back edge past the stop line; none when the
     // head has no pole or its box is grown for an export.
     std::optional<QLineF> arm() const;
@@ -49,5 +49,6 @@ private:
     std::optional<QPointF> poleAt() const; // the pole's centre, when the bar knows its kerb
     Point travel_{}; double scale_{}; SignalCue lamp_{}; std::optional<Point> pole_,poleTravel_; // lamp_: the run state
     bool keepVisible_{};
+    mutable std::optional<QRectF> bounds_; // the scene asks for it on every paint
 };
 }

@@ -34,6 +34,7 @@ void InputsPanel::refresh() {
     const auto& network = document.network;
     if (document.definition) {
         const auto& def = *document.definition;
+        const ConnectorPathTable drawn(network); // one drawing for every row
         for (const auto& i : def.inputs) {
             // The authored number is the Link total. What the run receives is that total divided
             // across the Link's lanes (M3.2.8b: a lane that cannot reach the end changes lanes), so
@@ -41,8 +42,8 @@ void InputsPanel::refresh() {
             // The split is laneSplit's, the compiler's own rule, so weights show as they are set.
             std::vector<std::size_t> chainLanes; std::size_t shareCount = 0;
             for (const auto& r : def.routes) if (r.id == i.routeId) {
-                for (const auto& c : routeLaneFamily(network, r.segmentIds)) if (!c.joined) chainLanes.push_back(c.lane); // D459
-                shareCount = routeLaneShareCount(network, r.segmentIds);
+                for (const auto& c : routeLaneFamily(network, drawn, r.segmentIds)) if (!c.joined) chainLanes.push_back(c.lane); // D459
+                shareCount = routeLaneShareCount(network, drawn, r.segmentIds);
             }
             // M2.1.1: a routeless input names its Link, and splits across that Link's lanes.
             auto target = QString::fromStdString(i.routeId.empty() ? i.routingDecisionId : i.routeId);

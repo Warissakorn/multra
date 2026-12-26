@@ -291,6 +291,7 @@ private:
         std::optional<std::vector<ConnectorPath>> paths;
         std::optional<std::vector<std::vector<Point>>> boundaries;
         std::optional<ConnectorSurface> surface;
+        std::map<std::string,std::pair<NetworkSignalHead,std::optional<RoadCrossbar>>> heads; // by head id (D881)
     };
     mutable std::map<std::string,CachedConnector> connectorCache_;
     CachedConnector& connectorEntry(const Connector&) const;
@@ -298,6 +299,12 @@ private:
     const std::vector<ConnectorPath>& cachedPaths(const Connector&) const;
     const std::vector<std::vector<Point>>& cachedBoundaries(const Connector&) const;
     const ConnectorSurface& cachedSurface(const Connector&) const;
+    // signalCrossbar, kept with its Connector: it reads that Connector, its two Links and the driving side.
+    std::optional<RoadCrossbar> cachedHeadBar(const NetworkSignalHead&) const;
+    // conflictGroups_ belongs to these values; redraw() measures the groups again only when one changed (D881).
+    struct ConflictGroupKey { std::vector<Link> links; std::vector<Connector> connectors; DrivingSide side{}; std::vector<ConflictArea> areas; std::vector<AutomaticConflict> automatic; bool operator==(const ConflictGroupKey&) const = default; };
+    std::optional<ConflictGroupKey> conflictGroupKey_;
+    const std::vector<ConflictGroup>& measuredConflictGroups();
     void drawCopyPreview();
     QPainterPath objectShape(const std::string&) const;
     QPainterPath linkShape(const Link&) const;

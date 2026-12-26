@@ -21,6 +21,8 @@ public:
     // An unknown/expired revision throws before changing anything.
     bool restore(std::uint64_t revision);
     void reset(ProjectDocument document = {});
+    // For a document parseDocument has just returned, which validated it: opening checked everything twice (D881).
+    void resetValidated(ProjectDocument document);
     // Counts resets: a revision restarts from each file, so it alone cannot tell two documents apart.
     std::uint64_t generation() const { return generation_; }
     void markSaved() { saved_ = revision(); }

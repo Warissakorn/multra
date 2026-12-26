@@ -55,6 +55,9 @@ bool linkKind(const ControlPathRef& p) {
 bool connectorKind(const ControlPathRef& p) {
     return p.linkId.empty() && p.laneId.empty() && !p.connectorId.empty() && !p.fromLaneId.empty() && !p.toLaneId.empty();
 }
+// A station at the end of a path, or an extent equal to its overlap, was computed where the file was made. Another
+// platform's hypot gives the same place a last bit away, so stations are compared to a micrometre (D881).
+constexpr double kSameStation = 1e-6;
 // A point on the runtime: the segment and the metres along it. Empty when the reference no longer
 // resolves to exactly one path, or the station lies off the object it names.
 struct Located { std::string segment; double position{}; double length{}; };
@@ -65,7 +68,7 @@ std::optional<Located> locateChecked(const Network& n, const RuntimeSections& ta
         const auto* link = findLink(n, ref.linkId);
         if (!link || std::none_of(link->lanes.begin(), link->lanes.end(),
                                   [&](const auto& l) { return l.id == ref.laneId; })) return std::nullopt;
-        if (station > polylineLength(link->geometry)) return std::nullopt;
+        if (station > polylineLength(link->geometry) + kSameStation) return std::nullopt;
         // Link stations are on the reference polyline; the runtime runs on the lane polyline.
         const auto lane = laneGeometry(*link, ref.laneId, n.drivingSide);
         const double onLane = matchedStation(link->geometry, lane, station);
@@ -74,13 +77,11 @@ std::optional<Located> locateChecked(const Network& n, const RuntimeSections& ta
     }
     if (!connectorKind(ref)) return std::nullopt;
     const auto* connector = findConnector(n, ref.connectorId);
-    if (!connector || station > polylineLength(connector->geometry)) return std::nullopt;
+    if (!connector || station > polylineLength(connector->geometry) + kSameStation) return std::nullopt;
     std::vector<const ConnectorPath*> matches;
     for (int i = 0; i < std::max(connector->fromLaneCount, connector->toLaneCount); ++i) {
-        const auto id = connectorPathId(*connector, i);
-        for (const auto& path : table.paths)
-            if (path.id == id && path.from.laneId == ref.fromLaneId && path.to.laneId == ref.toLaneId)
-                matches.push_back(&path);
+        const auto* path = table.pathById(connectorPathId(*connector, i));
+        if (path && path->from.laneId == ref.fromLaneId && path->to.laneId == ref.toLaneId) matches.push_back(path);
     }
     if (matches.size() != 1) return std::nullopt; // never pick one by ordinal
     const auto& path = *matches.front();
@@ -364,9 +365,11 @@ RightOfWayResolution resolveRightOfWay(const Network& n, const RuntimeSections& 
             else {
                 // The authored extents must contain the real overlap; a larger area is allowed,
                 // a smaller one would admit a vehicle into space another already occupies.
-                if (a.first.entryStation > overlap.first.from || a.first.exitStation < overlap.first.to)
+                // Generated extents equal the overlap measured where the file was made; another platform measures it a last
+                // bit away (D881).
+                if (a.first.entryStation > overlap.first.from + kSameStation || a.first.exitStation < overlap.first.to - kSameStation)
                     add("CONFLICT_EXTENT_UNCOVERED", path + ".first");
-                if (a.second.entryStation > overlap.second.from || a.second.exitStation < overlap.second.to)
+                if (a.second.entryStation > overlap.second.from + kSameStation || a.second.exitStation < overlap.second.to - kSameStation)
                     add("CONFLICT_EXTENT_UNCOVERED", path + ".second");
             }
         }

@@ -1,6 +1,7 @@
 #include "road_crossbar.hpp"
 #include <QPainter>
 #include "ui_design_tokens.hpp"
+#include "../model/network/path_owner.hpp"
 #include <QPainterPathStroker>
 #include <algorithm>
 #include <cmath>
@@ -98,6 +99,9 @@ std::optional<RoadCrossbar> signalCrossbar(const Network& n,const NetworkSignalH
                 return bar;
             }
         for(const auto& c:n.connectors) {
+            // Only the head's own Connector is measured: every Connector for every head made a mouse move over a
+            // network of eight junctions cost 170 ms (D881).
+            if(!connectorMayOwnPath(c,h.connectorId))continue;
             const auto paths=connectorPaths(n,c);
             for(std::size_t k=0;k<paths.size();++k)if(paths[k].id==h.connectorId) {
                 const auto rails=connectorBoundaries(n,c);
@@ -202,12 +206,13 @@ std::optional<QLineF> SignalHeadItem::arm() const {
     return QLineF(*pole,f->centre+f->ahead*(f->size/2)-f->across*(side*f->size/2));
 }
 QRectF SignalHeadItem::boundingRect() const {
+    if(bounds_)return *bounds_;
     auto bounds=shape().boundingRect();
     if(const auto pole=poleAt()) {
         const double r=std::max(poleRadius,2/scale_);
         bounds=bounds.united(QRectF(*pole-QPointF(r,r),QSizeF(2*r,2*r)));
     }
-    return bounds.adjusted(-4/scale_,-4/scale_,4/scale_,4/scale_);
+    return *(bounds_=bounds.adjusted(-4/scale_,-4/scale_,4/scale_,4/scale_));
 }
 void SignalHeadItem::paint(QPainter* painter,const QStyleOptionGraphicsItem* option,QWidget* widget) {
     RoadCrossbarItem::paint(painter,option,widget); // in a run the bar keeps D199's shape cue

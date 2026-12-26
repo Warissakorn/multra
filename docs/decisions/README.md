@@ -333,6 +333,7 @@ For continuous vehicle-pose work, also read [VEHICLE_POSE](../reference/VEHICLE_
 - [D862](RECORD.md#d862) — a run keeps the window's size; a bottom panel drags shorter too; UI review
 - [D863](RECORD.md#d863) — Properties as folding headings for the selected object; the signal status its own panel; the UI review's eight findings
 - [D864](RECORD.md#d864) — seven faults of M4.1's code, and a crash on removing a phase
+- [D881](RECORD.md#d881) — a file made on another platform runs; opening, editing and drawing a large network cost less
 - [D880](RECORD.md#d880) — a road cut at a bend leaves no sliver; the corridor's file is the same on every platform
 - [D879](RECORD.md#d879) — a junction template's kerb corner radius, schema 96
 - [D878](RECORD.md#d878) — the urban corridor example ships; a head on a second Connector lane counts in its Node
