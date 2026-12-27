@@ -95,7 +95,7 @@ Groups: [Engine](#engine-and-car-following) · [Lines and clamps](#stopping-at-l
 | Contract | Open it for |
 |---|---|
 | **[NODES](NODES.md)** | A polygon over a junction: membership, legs, turns, evaluation |
-| [STREET_SEGMENTS](STREET_SEGMENTS.md) · [as built](STREET_SEGMENTS_IMPLEMENTED.md) | Streets with cross-sections and their generated Links |
+| [STREET_SEGMENTS](STREET_SEGMENTS.md) | Streets with cross-sections and their generated Links |
 | [JUNCTION_TEMPLATES](JUNCTION_TEMPLATES.md) | Lanes, pockets, control and transitions generated on a Node |
 | [JUNCTION_TEMPLATE_EDITOR](JUNCTION_TEMPLATE_EDITOR.md) · [JUNCTION_CORNERS](JUNCTION_CORNERS.md) | The template's dialogs and rebuild · its kerb corner radius |
 | [READINESS](READINESS.md) | The Problems tab by level, *Fill defaults*, Node proposals |
@@ -117,19 +117,19 @@ Groups: [Engine](#engine-and-car-following) · [Lines and clamps](#stopping-at-l
 | [DEMAND_TIME_TYPES](DEMAND_TIME_TYPES.md) · [STUDY_PERIODS](STUDY_PERIODS.md) | Compositions and turning by period and type · study clock, modes, PCU |
 | [POSITIONED_ROUTING](POSITIONED_ROUTING.md) | Routing decisions at a station on a Link |
 | [ZONES_AND_PARKING](ZONES_AND_PARKING.md) | Zones, OD matrices, parking lots |
-| [DYNAMIC_ASSIGNMENT](DYNAMIC_ASSIGNMENT.md) · [as built](DYNAMIC_ASSIGNMENT_IMPLEMENTED.md) | Route shares from run to run (Micro) |
+| [DYNAMIC_ASSIGNMENT](DYNAMIC_ASSIGNMENT.md) | Route shares from run to run (Micro) |
 
 ## Levels: Macro, Meso and the study area
 
 | Contract | Open it for |
 |---|---|
-| **[MACRO_NETWORK](MACRO_NETWORK.md)** · [as built](MACRO_NETWORK_IMPLEMENTED.md) | The Macro graph, link types, static assignment |
+| **[MACRO_NETWORK](MACRO_NETWORK.md)** | The Macro graph, link types, static assignment |
 | [TRIP_GENERATION](TRIP_GENERATION.md) · [TRIP_DISTRIBUTION](TRIP_DISTRIBUTION.md) | Four-step: trip ends · gravity model |
 | [MODE_CHOICE](MODE_CHOICE.md) · [NESTED_LOGIT](NESTED_LOGIT.md) · [MODE_CHOICE_LOGSUM](MODE_CHOICE_LOGSUM.md) | Four-step: logit split and OD by period · nests · logsum as distribution cost |
 | [PROCEDURE_SEQUENCE](PROCEDURE_SEQUENCE.md) · [PROCEDURE_FEEDBACK](PROCEDURE_FEEDBACK.md) | Stored sequences of steps · congested costs fed back |
-| **[MESO_NETWORK](MESO_NETWORK.md)** · [as built](MESO_NETWORK_IMPLEMENTED.md) | The Meso graph and link-transmission loading |
+| **[MESO_NETWORK](MESO_NETWORK.md)** | The Meso graph and link-transmission loading |
 | [MESO_ASSIGNMENT](MESO_ASSIGNMENT.md) · [MESO_STREET_SEGMENT_DEMAND](MESO_STREET_SEGMENT_DEMAND.md) | Meso dynamic assignment · OD between Street segments |
-| **[STUDY_AREA](STUDY_AREA.md)** · [as built](STUDY_AREA_IMPLEMENTED.md) | The study area, its run-time cut, stale marking |
+| **[STUDY_AREA](STUDY_AREA.md)** | The study area, its run-time cut, stale marking |
 | [SUBAREA_CONSISTENCY](SUBAREA_CONSISTENCY.md) | One cut run at every level, and the consistency report |
 
 ## Results and measurement

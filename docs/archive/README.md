@@ -76,6 +76,11 @@ Add newly archived entries to the top of the newest file, or start a new one.
 - [`OWNER_LOOKS_CARVED.md`](OWNER_LOOKS_CARVED.md) — the older owner looks before they joined the Windows sheet (D884)
 - [`READINESS-2026-12-27.md`](READINESS-2026-12-27.md) — the readiness contract with its options, slices and mutations (D313–D325)
 - [`OSM_REVIEW.md`](OSM_REVIEW.md) — the map background's implementation review of 2026-10-12
+- [`DYNAMIC_ASSIGNMENT-2026-12-27.md`](DYNAMIC_ASSIGNMENT-2026-12-27.md), [`DYNAMIC_ASSIGNMENT_IMPLEMENTED.md`](DYNAMIC_ASSIGNMENT_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`MACRO_NETWORK-2026-12-27.md`](MACRO_NETWORK-2026-12-27.md), [`MACRO_NETWORK_IMPLEMENTED.md`](MACRO_NETWORK_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`MESO_NETWORK-2026-12-27.md`](MESO_NETWORK-2026-12-27.md), [`MESO_NETWORK_IMPLEMENTED.md`](MESO_NETWORK_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`STREET_SEGMENTS-2026-12-27.md`](STREET_SEGMENTS-2026-12-27.md), [`STREET_SEGMENTS_IMPLEMENTED.md`](STREET_SEGMENTS_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`STUDY_AREA-2026-12-27.md`](STUDY_AREA-2026-12-27.md), [`STUDY_AREA_IMPLEMENTED.md`](STUDY_AREA_IMPLEMENTED.md) — the contract before its slices were merged (D885)
 - [`ROADMAP-implemented-2026-12-27.md`](ROADMAP-implemented-2026-12-27.md) — the slice histories of M0, M1.23, M1.28, M3.2.8a.1, M3.3–M3.9, M4.1, M4.2, M5.1 and M6
 - [`PARALLEL_SESSIONS.md`](PARALLEL_SESSIONS.md), [`PROCEDURE_SCHEMA_SLICE.md`](PROCEDURE_SCHEMA_SLICE.md), [`OBJECT_PANELS_NODES_CONFLICTS.md`](OBJECT_PANELS_NODES_CONFLICTS.md) — finished plans, out of `plans/`
 

@@ -16,7 +16,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
-// S3.5 (D309, docs/reference/STREET_SEGMENTS.md §5, §18): Find crossings' batch dialog. Each place where StreetSegments on
+// S3.5 (D309, docs/reference/STREET_SEGMENTS.md §5): Find crossings' batch dialog. Each place where StreetSegments on
 // one level cross or touch is a row with Junction (the default) or Overpass, the latter only where no
 // StreetSegment ends; Confirm applies every row in one Undo step. The tolerance is STREET_SEGMENTS §1's 1-2 m snap, 2 m by
 // default, and Refresh searches again at the value typed. A place with a StreetSegment that has neither a

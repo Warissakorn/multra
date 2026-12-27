@@ -1,6 +1,9 @@
 # Dynamic assignment — as implemented (M9, D549–D552)
 
-The "As implemented" sections of [DYNAMIC_ASSIGNMENT](DYNAMIC_ASSIGNMENT.md), moved here to keep the
+> **Archived 2026-12-27 (D885),** whole, before its slices were merged into the current rules in
+> [DYNAMIC_ASSIGNMENT](../reference/DYNAMIC_ASSIGNMENT.md). It keeps the options the owner chose between, the slices, the test notes and the mutations caught.
+
+The "As implemented" sections of [DYNAMIC_ASSIGNMENT](../reference/DYNAMIC_ASSIGNMENT.md), moved here to keep the
 contract under 500 lines. Each keeps its section number, so "§14" means the same section in either
 file. The contract still governs.
 

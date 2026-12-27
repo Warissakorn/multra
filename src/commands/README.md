@@ -30,7 +30,7 @@ Qt-free, and never includes the editor, shell, lab or geo. Reads `src/model/`, `
 | `catalog_commands.*` | One atomic capture of installed catalog entries into the project | [DEMAND_CATALOGS](../../docs/reference/DEMAND_CATALOGS.md), [STUDY_PERIODS](../../docs/reference/STUDY_PERIODS.md) |
 | `behaviour_commands.*` | The behaviour library: put, duplicate, road assignment, user lists, delete with replacement | [DRIVING_BEHAVIOUR §1](../../docs/reference/DRIVING_BEHAVIOUR.md) |
 | `zone_commands.*` | Zones, zone connectors, OD matrices and parking lots; a Zone a matrix names cannot be deleted; Link deletion and splitting carry zone connectors | [ZONES_AND_PARKING](../../docs/reference/ZONES_AND_PARKING.md) |
-| `street_segment_commands.*` | Street segments: put, *Apply template* (remapping direct Street segment zone targets to the generated Links in one step), deletion and splitting that carry those targets | [STREET_SEGMENTS §3, §4](../../docs/reference/STREET_SEGMENTS.md), [STREET_SEGMENTS_IMPLEMENTED §22](../../docs/reference/STREET_SEGMENTS_IMPLEMENTED.md#22-street-segment-only-macro-demand-d340) |
+| `street_segment_commands.*` | Street segments: put, *Apply template* (remapping direct Street segment zone targets to the generated Links in one step), deletion and splitting that carry those targets | [STREET_SEGMENTS §3, §4](../../docs/reference/STREET_SEGMENTS.md), [STREET_SEGMENTS §22](../../docs/reference/STREET_SEGMENTS.md#22-street-segment-only-macro-demand-d340) |
 | `coarse_commands.*` | A Node's or Street segment's coarse values | [STREET_SEGMENTS §6](../../docs/reference/STREET_SEGMENTS.md), [NODES §5](../../docs/reference/NODES.md) |
 | `node_commands.*` | Nodes: put (replacing clears `generated`), rename, delete, merge, *Suggest nodes*; the study area's Nodes, gate flows, source and settling | [NODES §2](../../docs/reference/NODES.md), [STUDY_AREA](../../docs/reference/STUDY_AREA.md) |
 | `node_detail_commands.*` | F4: a coarse Node's Micro detail | [READINESS §13](../../docs/reference/READINESS.md) |
@@ -49,7 +49,7 @@ Qt-free, and never includes the editor, shell, lab or geo. Reads `src/model/`, `
 | `trip_rate_commands.*` | Replaces the project-owned trip-rate sets, deterrence sets (D474) or cost matrices (D474), each as one History step | [TRIP_GENERATION §6.3](../../docs/reference/TRIP_GENERATION.md) |
 | `mode_choice_commands.*` | Replaces the owned mode-choice sets or period factors as one History step; writes the generated OD matrices (built by `generatedOdMatrices` in `src/project/mode_choice_run.*` since D484) as them, replacing only earlier generated ones (D479) | [MODE_CHOICE §7](../../docs/reference/MODE_CHOICE.md) |
 | `procedure_commands.*` | Replaces the project's procedures as one History step (D485) | [PROCEDURE_SEQUENCE §4](../../docs/reference/PROCEDURE_SEQUENCE.md) |
-| `macro_run_commands.*` | Replaces the ordered named Macro run list, allocating missing ids | [MACRO_NETWORK_IMPLEMENTED](../../docs/reference/MACRO_NETWORK_IMPLEMENTED.md) |
+| `macro_run_commands.*` | Replaces the ordered named Macro run list, allocating missing ids | [MACRO_NETWORK](../../docs/reference/MACRO_NETWORK.md) |
 
 ## Tests
 

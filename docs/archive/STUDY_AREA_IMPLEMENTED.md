@@ -1,6 +1,9 @@
 # Study area — as implemented (S5.2a–S5.5b)
 
-What each slice of [STUDY_AREA](STUDY_AREA.md) built, kept apart from the contract so that file
+> **Archived 2026-12-27 (D885),** whole, before its slices were merged into the current rules in
+> [STUDY_AREA](../reference/STUDY_AREA.md). It keeps the options the owner chose between, the slices, the test notes and the mutations caught.
+
+What each slice of [STUDY_AREA](../reference/STUDY_AREA.md) built, kept apart from the contract so that file
 stays under 500 lines. The section numbers are the contract's, so "STUDY_AREA §20" still names a
 section here.
 

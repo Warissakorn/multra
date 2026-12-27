@@ -65,7 +65,7 @@ relative shares keep their meaning; travel direction is along/against the centre
 reads the selected directed Street segment piece. *Apply template* remaps the connector to its generated
 Link in the same Undo step. Micro refuses Street segment targets until that conversion. Meso uses
 [minimum free-flow-time OD paths](MESO_STREET_SEGMENT_DEMAND.md) (D341). The codec,
-editor, lifecycle and rows RD30–RD34 are in [STREET_SEGMENTS_IMPLEMENTED §22](STREET_SEGMENTS_IMPLEMENTED.md#22-street-segment-only-macro-demand-d340).
+editor, lifecycle and rows RD30–RD34 are in [STREET_SEGMENTS §22](STREET_SEGMENTS.md#22-street-segment-only-macro-demand-d340).
 
 ### 2.3 OdMatrix
 

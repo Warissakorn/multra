@@ -14,7 +14,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
-// M11.4 (MESO_NETWORK §7, §20, D300): Run Meso, as Run Macro (S2.4). The document is copied on the UI
+// M11.4 (MESO_NETWORK §7, D300): Run Meso, as Run Macro (S2.4). The document is copied on the UI
 // thread and runMeso runs on this panel's own worker over the whole run, posting each stage and its
 // step back. It is never an execute() step, so it adds no Undo step; an edit marks the result stale.
 // Its functions moved here from the window in D524; what they need from it is a MesoHooks entry.

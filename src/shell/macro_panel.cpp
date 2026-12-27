@@ -15,7 +15,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
-// S2.4 (MACRO_NETWORK §19 a, §20, D277): Run Macro. The document is copied on the UI thread and
+// S2.4 (MACRO_NETWORK §9, §19, D277): Run Macro. The document is copied on the UI thread and
 // runMacro runs on this panel's own worker, posting each stage and gap back. It is never an
 // execute() step, so it adds no Undo step; an edit leaves the result on show, marked stale. Its
 // functions moved here from the window in D524; what they need from it is a MacroHooks entry.

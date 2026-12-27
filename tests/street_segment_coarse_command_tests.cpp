@@ -1,4 +1,4 @@
-// S3.6b rows RD17, RD18 and RD27 (docs/reference/STREET_SEGMENTS.md §6, §13, STREET_SEGMENTS_IMPLEMENTED §20, D311):
+// S3.6b rows RD17, RD18 and RD27 (docs/reference/STREET_SEGMENTS.md §6, §13, STREET_SEGMENTS §6, D311):
 // refine, derive back and the lifecycle, each inside the Command that causes it. Each row first
 // checks its forcing.
 #include "test.hpp"

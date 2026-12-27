@@ -129,7 +129,7 @@ helper, extracted from `conflict_groups.cpp` and `zone_codec.cpp`. The boundary 
 
 S3's contract specifies the fields, readers and refusals: [STREET_SEGMENTS](STREET_SEGMENTS.md) §6 (D303).
 S3.6a implements the fields, checks and the Macro and Meso compile (D310,
-[STREET_SEGMENTS_IMPLEMENTED](STREET_SEGMENTS_IMPLEMENTED.md) §19); S3.6b refine, derive back, the lifecycle and the
+[STREET_SEGMENTS](STREET_SEGMENTS.md) §9); S3.6b refine, derive back, the lifecycle and the
 Nodes tab's *Coarse values…* dialog (D311, §20). Detail is the interior: a Connector inside, or a
 Link wholly inside; Links reaching in are legs.
 
@@ -166,9 +166,9 @@ interior from its detail, and Nodes without detail first arise from Street segme
 - **Nodes panel.** A table of Nodes with name, control type, legs, turns and issues. Rename and
   delete are each one Undo step. Selecting a row highlights the polygon and its legs.
 - **Moving a vertex** is one Undo step and clears `generated`.
-- **Merge nodes** (S3.5, D309; [STREET_SEGMENTS_IMPLEMENTED](STREET_SEGMENTS_IMPLEMENTED.md) §18) replaces the selected rows with the convex hull of
+- **Merge nodes** (S3.5, D309; [STREET_SEGMENTS](STREET_SEGMENTS.md) §5) replaces the selected rows with the convex hull of
   their polygons in one Undo step, refused when a Node that held valid detail would gain an issue.
-- **Coarse values…** (S3.6b, D311; STREET_SEGMENTS_IMPLEMENTED §20) edits a Node without detail: control, major
+- **Coarse values…** (S3.6b, D311; STREET_SEGMENTS §6) edits a Node without detail: control, major
   legs, allowed turns and stages, in one Undo step.
 - **Suggest nodes** (S0.5, D265) draws one `generated` polygon around each junction no Node covers
   yet, as one Undo step for the whole set. D259 named `conflictGroups`, but a `ConflictGroup` is one

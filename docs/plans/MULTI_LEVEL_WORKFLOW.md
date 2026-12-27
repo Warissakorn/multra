@@ -109,7 +109,7 @@ Steps 0 and 2–8 never need the network.
 |---|---|---|
 | Calibration report | GEH < 5 for ≥ 85 % of counts **or** the flow test (±100 veh/h below 700; ±15 % for 700–2,700; ±400 veh/h above 2,700); criteria in `data/` | UK DMRB Vol. 12a as reported by secondary sources; the original wording and its current successor guidance must be read |
 | Saturation flow | Local measurement first — the existing queue-discharge tool (M3.3.1) can measure it and feed a Node override; HCM base 1,900 pc/h/ln as the cited fallback | HCM; local studies range ~1,550–2,000 |
-| Cross-sections | Thai design standards (Department of Highways, Department of Rural Street segments) | edition to be named by the owner or an engineer |
+| Cross-sections | Thai design standards (Department of Highways, Department of Rural Roads) | edition to be named by the owner or an engineer |
 | PCU | One value per vehicle type, cited, **flagged uncertain for motorcycles** (values depend on position in the green; Bangkok data in Powell 2000 report 0 in the first 6 s and ~0.53–0.65 later); tied to R3 | Thai source to be chosen by an expert |
 | Coordinates | WGS 84 / UTM 47N (EPSG:32647) by default, 48N (EPSG:32648) east of 102°E; EPSG stored per project; **every import names its EPSG**, so legacy Indian 1975 data (EPSG:24047/24048) converts instead of landing hundreds of metres off | EPSG registry |
 | Snap tolerance | ~8 px while drawing, 1–2 m on import, both adjustable | to be tested with users |

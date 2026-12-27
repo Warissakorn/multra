@@ -1,6 +1,6 @@
 # Meso OD demand on Street segments (D341, D342)
 
-The next Street segment-demand slice after [STREET_SEGMENTS_IMPLEMENTED §22](STREET_SEGMENTS_IMPLEMENTED.md#22-street-segment-only-macro-demand-d340)
+The next Street segment-demand slice after [STREET_SEGMENTS §22](STREET_SEGMENTS.md#22-street-segment-only-macro-demand-d340)
 (D340), booked in NEXT. Uses the existing schema-57 Street segment zone targets. No schema, LTM engine,
 milestone gate or model-parameter change; all results remain **not yet validated**.
 

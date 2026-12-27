@@ -1,6 +1,9 @@
 # Macro network — as implemented (S2.1–S2.4)
 
-What each slice of [MACRO_NETWORK](MACRO_NETWORK.md) built, kept apart from the contract so that
+> **Archived 2026-12-27 (D885),** whole, before its slices were merged into the current rules in
+> [MACRO_NETWORK](../reference/MACRO_NETWORK.md). It keeps the options the owner chose between, the slices, the test notes and the mutations caught.
+
+What each slice of [MACRO_NETWORK](../reference/MACRO_NETWORK.md) built, kept apart from the contract so that
 file stays under 500 lines. The section numbers are the contract's, so "MACRO_NETWORK §20" still
 names a section here.
 
@@ -185,4 +188,4 @@ names a section here.
   free-flow all-or-nothing on link 1.
 - **Evidence:** [macro-sheffi-benchmark](../evidence/macro-sheffi-benchmark.md). The capacities are
   derived because the copy's page image is empty; the owner's check is OWNER_SITTING B21.
-- **Cost:** in [ENGINEERING_NOTES](ENGINEERING_NOTES.md).
+- **Cost:** in [ENGINEERING_NOTES](../reference/ENGINEERING_NOTES.md).

@@ -1,4 +1,4 @@
-// S3.5 rows RD12-RD15 (docs/reference/STREET_SEGMENTS.md §5, §13, §18, D309): Find crossings, junction splits
+// S3.5 rows RD12-RD15 (docs/reference/STREET_SEGMENTS.md §5, §13, D309): Find crossings, junction splits
 // with their generated Nodes, overpasses and Merge nodes. Each row first checks its forcing.
 #include "test.hpp"
 #include "../src/commands/demand_commands.hpp"

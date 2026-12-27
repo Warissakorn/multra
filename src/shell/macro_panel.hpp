@@ -24,7 +24,7 @@ struct MacroHooks {
     std::function<void()> clearError, refreshRun;   // the window's error line; its refresh of every run
     std::function<void()> finished;                 // writes the side file and shows the Macro results
 };
-// S2.4 (MACRO_NETWORK §19 a, §20, D277): the editor's Macro run. One worker at a time over a copy of
+// S2.4 (MACRO_NETWORK §9, §19, D277): the editor's Macro run. One worker at a time over a copy of
 // the document; the stages and the live gap are posted back; the result keeps the revision it ran on.
 // D524: its functions moved here from the window (build, start, discard, refresh).
 class MacroPanel final : public QObject {

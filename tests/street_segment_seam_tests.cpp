@@ -1,5 +1,5 @@
 // S3.7 rows RD20 (Micro half), RD21, RD22 and RD29 (docs/reference/STREET_SEGMENTS.md §7, §13,
-// STREET_SEGMENTS_IMPLEMENTED §21, D312): seam checks, on demand, by level. Each row first checks its forcing.
+// STREET_SEGMENTS §7, D312): seam checks, on demand, by level. Each row first checks its forcing.
 #include "test.hpp"
 #include "../src/commands/connector_commands.hpp"
 #include "../src/commands/network_commands.hpp"

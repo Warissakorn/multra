@@ -12,7 +12,7 @@ Nothing here is current; ROADMAP and NEXT own status.
 
 **Road demand follow-up (D340):** schema-57 directed Road zone targets feed Macro without
 generating Links, with editor authoring and endpoint-preserving commands (RD30–RD34,
-[contract](../reference/STREET_SEGMENTS_IMPLEMENTED.md#22-street-segment-only-macro-demand-d340)). **Meso reader implemented
+[contract](STREET_SEGMENTS_IMPLEMENTED.md#22-street-segment-only-macro-demand-d340)). **Meso reader implemented
 (D341):** minimum free-flow-time paths on its graph, with shares, modes, PCU/windows and explicit
 pair refusals ([contract](../reference/MESO_STREET_SEGMENT_DEMAND.md), MR1–MR7), using the existing schema 57; the rule
 is chosen per matrix (D342).

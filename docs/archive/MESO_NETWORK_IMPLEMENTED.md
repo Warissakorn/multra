@@ -1,6 +1,9 @@
 # Meso network — as implemented (M11.2–M11.4b)
 
-What each slice of [MESO_NETWORK](MESO_NETWORK.md) built, kept apart from the contract so that file
+> **Archived 2026-12-27 (D885),** whole, before its slices were merged into the current rules in
+> [MESO_NETWORK](../reference/MESO_NETWORK.md). It keeps the options the owner chose between, the slices, the test notes and the mutations caught.
+
+What each slice of [MESO_NETWORK](../reference/MESO_NETWORK.md) built, kept apart from the contract so that file
 stays under 500 lines. The section numbers are the contract's, so "MESO_NETWORK §17" still names a
 section here. Every Meso result carries the not-validated marker (rule 4).
 

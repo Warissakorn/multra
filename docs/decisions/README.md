@@ -51,6 +51,7 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 
 Newest first; add a line at the top with each row.
 
+- [D885](RECORD.md#d885) — each contract is one set of current rules; its slices are merged and archived
 - [D884](RECORD.md#d884) — rules dropped or eased: file size, D-numbers, PROGRESS, one owner list
 - [D883](RECORD.md#d883) — the docs arranged for the session that reads them; NEXT's size is checked
 - [D882](RECORD.md#d882) — a run and an edit in about half the time, the same results

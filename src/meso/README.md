@@ -2,7 +2,7 @@
 
 The Meso level (M11): link-transmission loading of class paths on a graph compiled from the drawn
 network. Contract: [MESO_NETWORK](../../docs/reference/MESO_NETWORK.md); as built:
-[MESO_NETWORK_IMPLEMENTED](../../docs/reference/MESO_NETWORK_IMPLEMENTED.md). Not validated (rule 4).
+[MESO_NETWORK](../../docs/reference/MESO_NETWORK.md). Not validated (rule 4).
 
 ## Dependencies
 

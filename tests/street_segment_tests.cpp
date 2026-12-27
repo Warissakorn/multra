@@ -172,7 +172,7 @@ TEST(streetsegments, rd9_road_refusals) { // RD9
     }
     test::throws([&] { auto x = d; putStreetSegment(x, {"", "", {{0, 0}, {1, 0}}, {}, 0, {0, {}, {}, {}}, {}}); }, "EDIT_STREET_SEGMENT_OVERRIDE");
 }
-// S3.4 rows RD10, RD11 (STREET_SEGMENTS §3, §17, D308).
+// S3.4 rows RD10, RD11 (STREET_SEGMENTS §3, D308).
 TEST(streetsegments, rd10_join_opposite_links) { // RD10
     ProjectDocument d;
     const auto a = addLink(d, {{0, 0}, {100, 0}, {200, 50}}, 2, 3.5);

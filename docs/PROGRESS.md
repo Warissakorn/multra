@@ -7,6 +7,7 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ## 2026-12-27
 
+- **Seven contracts and ROADMAP's M2–M3 cut to current rules and results (D885),** originals whole in the archive. Owner: "ตามแนะนำ เริ่มรอบสองเลย".
 - **Rules and docs cut to what is used (D884).** Owner: "ทบทวนกฎต่างๆ ที่เกินความจำเป็น", "ทบทวนเอกสารอื่นๆที่เขียนเกินความจำเป็นด้วย",
   "ตามแนะนำ เริ่มรอบแรกเลย". [READINESS](reference/READINESS.md) is the pilot of a contract without its slice history.
 - **The docs arranged for the session that reads them (D883).** Owner: "ต้องการปรับเอกสารทั้งหมดให้เหมาะกับ repo มากที่สุด".

@@ -139,7 +139,7 @@ void LinkPanel::refresh() {
     geometry_->setValue(link?context_.text("editorPointCount").arg(link->geometry.size()):QString());splitSection_->setValue({});
     refreshTypeRows();
 }
-// S2.4 (MACRO_NETWORK §20, D277), J1 (D390): the Link's Macro type and posted speed. Unlike the rest
+// S2.4 (MACRO_NETWORK §9, D277), J1 (D390): the Link's Macro type and posted speed. Unlike the rest
 // of the page, both act on every selected Link at once, as one Undo step.
 void LinkPanel::buildTypeRows(QFormLayout* form) {
     type_ = new QComboBox(this);

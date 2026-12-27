@@ -19,7 +19,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 
-// S2.4 (MACRO_NETWORK §4, §20, D277): the Link types tab, its own panel since D521. Installed types
+// S2.4 (MACRO_NETWORK §4, §9, D277): the Link types tab, its own panel since D521. Installed types
 // (data/link-types/; none ship) are listed read-only until the first Add owns them; each change is
 // one History step. Micro never reads a type, so no edit here moves a Micro output. S3.2 (D304): the
 // installed types are HCM's; the capacity basis is shown and kept, not edited here.
