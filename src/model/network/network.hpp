@@ -112,8 +112,8 @@ public:
     // `connector` must be an element of that Network's own `connectors`.
     const std::vector<ConnectorPath>& of(const Connector& connector) const;
     const std::vector<ConnectorPath>& at(std::size_t index) const;
-private:
-    const Network& network_;
+    const std::vector<const Connector*>& leaving(const std::string& linkId) const; // in drawing order (D882)
+private: const Network& network_; std::map<std::string, std::vector<const Connector*>> leaving_;
     mutable std::vector<std::optional<std::vector<ConnectorPath>>> paths_;
 };
 struct NetworkSignalHead {

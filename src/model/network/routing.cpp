@@ -8,7 +8,14 @@
 
 namespace multra {
 ConnectorPathTable::ConnectorPathTable(const Network& network)
-    : network_(network), paths_(network.connectors.size()) {}
+    : network_(network), paths_(network.connectors.size()) {
+    for (const auto& c : network.connectors) leaving_[c.from.linkId].push_back(&c);
+}
+const std::vector<const Connector*>& ConnectorPathTable::leaving(const std::string& linkId) const {
+    static const std::vector<const Connector*> none;
+    const auto at = leaving_.find(linkId);
+    return at == leaving_.end() ? none : at->second;
+}
 const std::vector<ConnectorPath>& ConnectorPathTable::at(std::size_t index) const {
     auto& slot = paths_.at(index);
     if (!slot) {
@@ -293,8 +300,9 @@ std::vector<FamilyChain> routeLaneFamily(const Network& network, const Connector
                 // serve the same lane pair, the author has to name the one they mean.
                 std::optional<ConnectorPath> bridge;
                 bool twoWays = false;
-                for (const auto& connector : network.connectors) {
-                    if (connector.from.linkId != chain.at.linkId || connector.to.linkId != link->id) continue;
+                for (const auto* leaving : table.leaving(chain.at.linkId)) {
+                    const auto& connector = *leaving;
+                    if (connector.to.linkId != link->id) continue;
                     const auto& paths = pathsOf(connector);
                     std::optional<ConnectorLaneWidths> widths;
                     if (!paths.empty() && connector.generated && connector.fromLaneCount == 1 && connector.toLaneCount == 2)

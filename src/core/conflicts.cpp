@@ -49,9 +49,24 @@ double waitingRoom(const Scenario& scenario) {
     }
     return room;
 }
-std::vector<RouteZone> zoneIncidence(const Scenario& scenario, const std::vector<RoutePart>& parts) {
-    std::vector<RouteZone> result;
+ZonesOnSegment zonesOnSegment(const Scenario& scenario) {
+    ZonesOnSegment result;
     for (std::size_t z = 0; z < scenario.conflictZones.size(); ++z)
+        for (const auto role : {ZoneRole::major, ZoneRole::minor})
+            for (const auto& id : sideOf(scenario.conflictZones[z], role).segmentIds) result[id].push_back(z);
+    return result;
+}
+std::vector<RouteZone> zoneIncidence(const Scenario& scenario, const std::vector<RoutePart>& parts) {
+    return zoneIncidence(scenario, parts, zonesOnSegment(scenario));
+}
+std::vector<RouteZone> zoneIncidence(const Scenario& scenario, const std::vector<RoutePart>& parts, const ZonesOnSegment& onSegment) {
+    std::vector<RouteZone> result;
+    std::vector<std::size_t> met; // the zones the route can meet, in the scenario's order
+    for (const auto& part : parts)
+        if (const auto at = onSegment.find(part.segmentId); at != onSegment.end()) met.insert(met.end(), at->second.begin(), at->second.end());
+    std::sort(met.begin(), met.end());
+    met.erase(std::unique(met.begin(), met.end()), met.end());
+    for (const auto z : met)
         for (const auto role : {ZoneRole::major, ZoneRole::minor}) {
             const auto& zone = scenario.conflictZones[z];
             const auto& chain = sideOf(zone, role).segmentIds;

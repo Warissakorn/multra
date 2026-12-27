@@ -3,6 +3,9 @@
 // immutable pre-step snapshot, so no vehicle's decision depends on the order vehicles are visited.
 #include "following.hpp"
 #include "routes.hpp"
+#include <map>
+#include <string>
+#include <vector>
 
 namespace multra {
 // Every zone this route meets, in route distances (M3.2.3b). Shared by the run index and by
@@ -11,6 +14,10 @@ namespace multra {
 // the next one's line are chained: they share the first line and the last exit, so a vehicle is
 // admitted to all of them at once or to none (A15).
 std::vector<RouteZone> zoneIncidence(const Scenario&, const std::vector<RoutePart>& parts);
+// The zones, by index, with a side over each segment: for a caller that asks for every route (D882).
+using ZonesOnSegment = std::map<std::string, std::vector<std::size_t>>;
+ZonesOnSegment zonesOnSegment(const Scenario&);
+std::vector<RouteZone> zoneIncidence(const Scenario&, const std::vector<RoutePart>& parts, const ZonesOnSegment&);
 // The room a vehicle needs to wait in: the longest type plus its standstill distance. Less than
 // this between two zones means a vehicle waiting at the second still occupies the first.
 double waitingRoom(const Scenario&);

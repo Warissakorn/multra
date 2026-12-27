@@ -164,14 +164,20 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         for (const auto& lot : scenario.parkingLots) index.keyOfLot.push_back(detail::streamKey(detail::kLotStream, lot.id));
     }
     index.routeRules.resize(scenario.routes.size());
-    for (std::size_t r = 0; r < scenario.routes.size(); ++r) // D826: a line on every pass over its segment
-        for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k)
-            for (const auto& part : index.parts[r])
-                if (part.segmentId == scenario.priorityRules[k].yieldSegmentId) index.routeRules[r].push_back({k, part.start});
+    std::map<std::string, std::vector<std::size_t>> rulesOn; // by yield segment (D882)
+    for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k) rulesOn[scenario.priorityRules[k].yieldSegmentId].push_back(k);
+    for (std::size_t r = 0; r < scenario.routes.size(); ++r) { // D826: a line on every pass over its segment
+        auto& rules = index.routeRules[r];
+        for (const auto& part : index.parts[r])
+            if (const auto at = rulesOn.find(part.segmentId); at != rulesOn.end())
+                for (const auto k : at->second) rules.push_back({k, part.start});
+        std::stable_sort(rules.begin(), rules.end(), [](const auto& a, const auto& b) { return a.ruleIndex < b.ruleIndex; });
+    }
     // Zone incidence (M3.2.3a/b): every route through either side, in route distances, so a
     // major vehicle is seen on its whole approach and a chain is followed across section cuts.
+    const auto onSegment = zonesOnSegment(scenario);
     index.routeZones.reserve(scenario.routes.size());
-    for (std::size_t r = 0; r < scenario.routes.size(); ++r) index.routeZones.push_back(zoneIncidence(scenario, index.parts[r]));
+    for (std::size_t r = 0; r < scenario.routes.size(); ++r) index.routeZones.push_back(zoneIncidence(scenario, index.parts[r], onSegment));
     index.stopZones = std::any_of(scenario.conflictZones.begin(), scenario.conflictZones.end(),
                                   [](const auto& z) { return z.control == ZoneControl::stop; }) ||
         std::any_of(scenario.priorityRules.begin(), scenario.priorityRules.end(), [](const auto& r) { return r.stop; }); // D615

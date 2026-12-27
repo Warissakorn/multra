@@ -95,10 +95,12 @@ private:
     SummaryAccumulator summary_;
     const Scenario* bound_{};
     std::vector<std::size_t> movementOfSlot_;  // parallel to Scenario::routes; npos = none
-    // Each counter line with its route distance on every route slot (NaN: the route misses it),
-    // and the slots that do cross it, ascending.
-    struct BoundLine { std::size_t counter{}; LinePlaces places; std::vector<std::size_t> routes; };
+    std::map<std::string, std::size_t> slotOfRoute_; // Scenario::routes by id
+    // Each counter line with its places on every route slot, and the vehicles behind it this tick, whose
+    // buffer is kept across ticks so observe() allocates nothing here.
+    struct BoundLine { std::size_t counter{}; LinePlaces places; std::vector<QueuedVehicle> behind; bool anyQueued{}; };
     std::vector<BoundLine> lines_;
+    std::vector<std::vector<std::size_t>> linesOfRoute_; // per route slot: the lines it crosses, ascending
     std::vector<std::uint64_t> count_, diverted_;
     std::vector<double> delay_, travel_;
     std::uint64_t unassigned_{}, observed_{};
@@ -106,11 +108,6 @@ private:
     // Last observed queue state, sorted by vehicle id: a vector, not a map, because it is rebuilt
     // every tick and a node per vehicle was most of observe()'s cost.
     std::vector<std::pair<std::uint64_t, bool>> queued_;
-    // One line's candidates, reused across lines and ticks so observe() allocates nothing here.
-    std::vector<QueuedVehicle> behind_;
-    // The fleet's indices by route slot (a counting sort, fleet order within a slot) and one
-    // line's gathered indices, reused across ticks for the same reason.
-    std::vector<std::uint32_t> routeStart_, routeFill_, routeItems_, picked_;
     SectionAccumulator sections_;
     LotAccumulator lots_;
     SignalPhaseAccumulator signalPhases_;

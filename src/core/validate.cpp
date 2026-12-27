@@ -203,6 +203,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     const double room = waitingRoom(s);
     double longest = 0;
     for (const auto& type : s.vehicleTypes) if (std::isfinite(type.length)) longest = std::max(longest, type.length);
+    const auto onSegment = zonesValid ? zonesOnSegment(s) : ZonesOnSegment{};
     for (std::size_t r = 0; zonesValid && !s.conflictZones.empty() && r < s.routes.size(); ++r) {
         std::vector<RoutePart> parts;
         double start = 0;
@@ -214,7 +215,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         }
         if (parts.empty()) continue;
         const auto p = "routes[" + std::to_string(r) + "]";
-        const auto incidence = zoneIncidence(s, parts);
+        const auto incidence = zoneIncidence(s, parts, onSegment);
         // D831: a lap route's jump (every choice its own route, landing behind) takes every vehicle back a lap,
         // so nobody reaches a meeting past it, and nobody is removed at the end it would run into.
         double wall = std::numeric_limits<double>::infinity();
