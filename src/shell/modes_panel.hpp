@@ -18,6 +18,8 @@ public:
     void edit(const std::string& id); // empty: a new mode
 private:
     std::function<Choices()> compositions_;
+    std::vector<Mode> rows_; // as of tab_.revision
+    struct { std::vector<Composition> compositions; std::vector<VehicleType> types; } catalog_; // what the PCU is derived from
 };
 // The modes the OD dialog offers: id and name (installed or owned).
 Choices modeChoicesOf(const ProjectDocument&, const std::filesystem::path& data);

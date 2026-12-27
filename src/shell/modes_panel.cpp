@@ -39,29 +39,33 @@ ModesPanel::ModesPanel(QWidget* parent, ObjectTabContext context, std::function<
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorModeTable", {CellKind::id, CellKind::text, CellKind::text, CellKind::number}));
+    // Installed or owned (rows_); only a project's own take an edit, and those are in its definition.
+    const auto owned = [](const ProjectDocument& d) -> const std::vector<Mode>& { return d.definition->modes; };
+    auto model = objectTableModel(ObjectTableSpec<Mode>{
+        [this](const ProjectDocument&) -> const std::vector<Mode>& { return rows_; }, [](const Mode& m) { return m.id; },
+        {{"id", "editorColumnId", CellKind::id, [](const Mode& m) { return QString::fromStdString(m.id); }},
+         {"name", "editorColumnName", CellKind::text, [](const Mode& m) { return QString::fromStdString(m.name); },
+          fieldEdit<Mode>(owned, [](auto& d, Mode m) { putMode(d, std::move(m)); }, [](auto& m, const auto& v) { m.name = v.toStdString(); }), "editorEditMode"},
+         {"composition", "editorOdComposition", CellKind::text, [](const Mode& m) { return QString::fromStdString(m.compositionId); }},
+         {"pcu", "editorModePcu", CellKind::number, [this](const Mode& m) {
+             const auto pcu = modePcu(m, catalog_.compositions, catalog_.types);
+             return pcu ? editorDesign::formatValue(*pcu, 2) : QStringLiteral("—"); }}}});
+    model.owned = ownsModes;
+    layout->addWidget(objectTable("editorModeTable", std::move(model)));
     rowsEditable_ = [this] { return ownsModes(context_.document()); };
     bar->addAction(action("editorAddMode", [this] { edit({}); }));
     bar->addAction(editAction("editorEditMode", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteMode", [](auto& d, const auto& id) { deleteMode(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
-void ModesPanel::translate() {
-    const auto& text = context_.text;
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorOdComposition"), text("editorModePcu")});
-    tab_.invalidate();
-}
+void ModesPanel::translate() { objects_->translate(); }
 void ModesPanel::refresh() {
-    if (stale()) {
-        const auto rows = modeRows(context_.document(), context_.data);
-        std::vector<TableRow> shown;
-        for (const auto& m : rows.modes) {
-            const auto pcu = modePcu(m, rows.compositions, rows.types);
-            shown.push_back({m.id, {QString::fromStdString(m.id), QString::fromStdString(m.name), QString::fromStdString(m.compositionId),
-                                     pcu ? editorDesign::formatValue(*pcu, 2) : QStringLiteral("—")}});
-        }
-        showRows(shown);
+    if (tab_.revision != context_.revision()) {
+        auto read = modeRows(context_.document(), context_.data);
+        rows_ = std::move(read.modes); catalog_ = {std::move(read.compositions), std::move(read.types)};
+        tab_.revision = context_.revision(); objects_->invalidate();
     }
+    refreshObjects();
     actions_.at("editorAddMode")->setEnabled(ownsModes(context_.document()));
 }
 void ModesPanel::edit(const std::string& id) {
