@@ -5,6 +5,7 @@
 #include <QStringList>
 #include <cstddef>
 #include <functional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -27,6 +28,7 @@ template <class T> std::function<void(ProjectDocument&, const std::string&, cons
     std::function<void(T&, const QString&)> set) {
     return [objects, put, set](ProjectDocument& d, const std::string& id, const QString& text) {
         for (const auto& object : objects(d)) if (object.id == id) { auto value = object; set(value, text); put(d, std::move(value)); return; }
+        throw std::invalid_argument("EDIT_UNKNOWN_OBJECT"); // a row another kind of object holds: a legacy program
     };
 }
 // A cell's figure as a paste reads it (1800 or 1,800); anything else is refused in words.
