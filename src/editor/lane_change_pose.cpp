@@ -163,10 +163,10 @@ std::optional<AxleVehiclePose> LaneChangePath::pose(const Vehicle& vehicle,std::
         const auto& c=trace_[i];
         const double byTravel=std::clamp((travel-starts_[i])/blendMetres(c),0.,1.);
         const double byTime=tick>c.tick?std::min(static_cast<double>(tick-c.tick)*timeStep/kDisplayLaneChangeSeconds,1.):0;
-        const double w=blend(byTravel),late=blend(std::max(byTravel,byTime));
+        const double w=blend(byTravel),late=byTime>byTravel+1e-9?blend(byTime):w; // rounding alone is not ahead
         const auto q=pointAt(lanes_[i+1],c.toDistance+travel-starts_[i],geometry,equations);
         rolled={rolled.x+w*(q.x-rolled.x),rolled.y+w*(q.y-rolled.y)};timed={timed.x+late*(q.x-timed.x),timed.y+late*(q.y-timed.y)};
-        if(1-w>1e-9)kept*=(1-late)/(1-w);
+        if(byTravel<1)kept*=late>=1?0:(1-late)/(1-w); // past its travel the rolled body settles by itself
     }
     const Point shift{timed.x-rolled.x,timed.y-rolled.y};
     if(kept>=1 && shift.x==0 && shift.y==0)return drawn;

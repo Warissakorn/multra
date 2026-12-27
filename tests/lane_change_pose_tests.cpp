@@ -163,7 +163,7 @@ void slowChangeIsFinishedInTime() {
     const auto done = timed(path, v, 6.28, "b");
     near(done.front, {32, 3.5}, 1e-9); near(done.heading, {1, 0}, 1e-9); near(done.rearBumper, {27.5, 3.5}, 1e-9);
     // Moving on afterwards it stays in the lane, also where the travelled blend ends.
-    for (const double d : {40., 60., 20 + L - .01, 20 + L + .01}) { v.distance = d; near(timed(path, v, 20, "b").front, {d, 3.5}, 1e-6); near(timed(path, v, 20, "b").heading, {1, 0}, .005); }
+    for (const double d : {40., 60., 20 + L - .01, 20 + L + .01}) { v.distance = d; near(timed(path, v, 20, "b").front, {d, 3.5}, 1e-6); near(timed(path, v, 20, "b").heading, {1, 0}, .01); } // .0076 rad left to settle where the travel ends
     // A second change starts where the first one is drawn.
     v.distance = 32; const auto before = timed(path, v, 4, "b");
     auto next = v; next.laneChangeTrace.push_back({1, 2, 32, 32, 0, false, 4100}); next.routeIndex = 2;

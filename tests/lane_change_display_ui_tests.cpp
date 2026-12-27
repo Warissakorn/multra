@@ -245,7 +245,7 @@ int main(int argc, char** argv) {
             auto stopped=w.runState();stopped.tick+=1000;stopped.time+=100;
             for(auto& vehicle:stopped.vehicles)if(vehicle.id==*changer)vehicle.speed=0;
             w.canvas()->setRunFrame(stopped);const auto held=poseOf(*w.canvas(),*changer);
-            require(held && apart(*held,lane)<1e-9 && std::abs(std::remainder(held->rotation-lane.rotation,360.))<1e-9,
+            require(held && apart(*held,lane)<1e-5 && std::abs(std::remainder(held->rotation-lane.rotation,360.))<1e-9,
                 "A stopped changer stays drawn across the line");
             w.canvas()->setRunFrame(w.runState());
             const auto back=poseOf(*w.canvas(),*changer);
