@@ -2,6 +2,7 @@
 #include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_grid.hpp"
+#include "table_layout.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAbstractItemDelegate>
 #include <QAction>
@@ -121,8 +122,7 @@ void ObjectTable::widenChanged(const std::vector<TableRow>& before) {
             const auto old = was.find(row.id);
             if ((changed = old == was.end() || old->second->cells.value(c) != row.cells.value(c))) break;
         }
-        const int need = changed ? std::min(320, static_cast<const QAbstractItemView*>(table_)->sizeHintForColumn(c) + 1) : 0;
-        if (need > table_->columnWidth(c)) table_->setColumnWidth(c, need);
+        if (changed) widenTableColumn(table_, c);
     }
 }
 bool ObjectTable::stale() const {

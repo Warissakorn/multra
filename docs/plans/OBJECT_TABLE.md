@@ -64,7 +64,7 @@ row and on a refused cell (D890). A number is read as a paste reads it (`1,800`)
 its dialog's range. An installed catalog's cells (`ObjectTableModel::owned`) take no edit until the
 project owns it.
 
-**Column width:** a longer text, or a new object's, widens its column up to the 320 px cap (D890);
+**Column width:** a longer text, or a new object's, widens its column up to the 320 px cap, or past it where the table has room (D890);
 otherwise the width stays the user's.
 
 **Hide and show columns:** right-click a header for a checkable list of the columns (titled by

@@ -57,6 +57,12 @@ public:
         connect(table->horizontalHeader(),&QHeaderView::sectionResized,this,[this]{if(!sharing_)wanted_.clear();});
     }
     void fit(std::vector<int> least, std::vector<int> wanted) { least_=std::move(least);wanted_=std::move(wanted);share(); }
+    // One column needs more: up to the cap at once, past it from the room to spare. After a drag the widths are the user's: only up to the cap.
+    void grow(int column, int need) {
+        const auto at=static_cast<std::size_t>(column);
+        if(at>=wanted_.size()){if(std::min(need,320)>table_->columnWidth(column))table_->setColumnWidth(column,std::min(need,320));return;}
+        wanted_[at]=std::max(wanted_[at],need);least_[at]=std::max(least_[at],std::min(need,320));share();
+    }
     bool eventFilter(QObject*, QEvent* event) override { if(event->type()==QEvent::Resize)share();return false; }
 private:
     void share() {
@@ -73,6 +79,11 @@ private:
     std::vector<int> least_, wanted_;
     bool sharing_{};
 };
+}
+void widenTableColumn(QTableWidget* table, int column) {
+    const int need=static_cast<const QAbstractItemView*>(table)->sizeHintForColumn(column)+1;
+    if(need<=table->columnWidth(column))return;
+    if(auto* room=static_cast<SpareRoom*>(table->findChild<QObject*>("editorSpareRoom",Qt::FindDirectChildrenOnly)))room->grow(column,need);
 }
 void fitTableColumns(QTableWidget* table) {
     if(table->rowCount()==0){fitHeaderWidths(table);return;} // an empty table shows its whole headers too (D865)
