@@ -69,8 +69,7 @@ without a crossing cuts nothing.
 - **Refusals** are reported as advisory diagnostics; the Node then gives no rows, and the run still
   runs:
   - `NODE_LINK_REENTERS`: a connected Link crosses the boundary in any other pattern than one entry
-    followed by one exit (a second entry, or an exit followed by a re-entry). This replaces D259's
-    `NODE_LINK_CROSSES_TWICE`, which refused the shipped T-junction;
+    followed by one exit (a second entry, or an exit followed by a re-entry);
   - `NODE_CONNECTOR_CROSSES`: a Connector is partly inside;
   - `NODE_NO_TURN`: no turn is found.
 - **Turns.** A turn is an (in-leg, out-leg) pair joined by a lane chain through internal objects.

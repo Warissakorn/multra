@@ -1,4 +1,4 @@
-// M9 dynamic assignment over a project (docs/reference/DYNAMIC_ASSIGNMENT.md §2-§3, §11, D549): the cells of a
+// M9 dynamic assignment over a project (docs/reference/DYNAMIC_ASSIGNMENT.md §2-§3, D549): the cells of a
 // project's unplaced routing decisions, their weights, and their costs measured from one Micro run.
 #pragma once
 #include "dynamic_assignment.hpp"

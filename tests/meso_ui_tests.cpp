@@ -18,7 +18,7 @@
 #include <iostream>
 #include <iterator>
 using namespace multra;
-// M11.4 row ME11 (docs/reference/MESO_NETWORK.md §7, §20, D300): Run Meso on its worker in stages,
+// M11.4 row ME11 (docs/reference/MESO_NETWORK.md §7, D300): Run Meso on its worker in stages,
 // the Meso links table and its stale notice, and Export. Each check first confirms its forcing.
 namespace {
 void require(bool ok, const char* message) { if (!ok) { std::cerr << message << "\n"; throw std::runtime_error(message); } }

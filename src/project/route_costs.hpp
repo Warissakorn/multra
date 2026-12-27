@@ -1,4 +1,4 @@
-// M9 route-costs file (docs/reference/DYNAMIC_ASSIGNMENT.md §5, §11, D549): "MultraRouteCosts" version 1, written by
+// M9 route-costs file (docs/reference/DYNAMIC_ASSIGNMENT.md §5, D549): "MultraRouteCosts" version 1, written by
 // the dynamic-assignment loop and read back by --route-costs.
 #pragma once
 #include "dynamic_assignment_run.hpp"

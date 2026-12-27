@@ -1,4 +1,4 @@
-// DYNAMIC_ASSIGNMENT §2-§3 and §11 (D549): unplaced decisions' cells, weights and costs from one Micro run.
+// DYNAMIC_ASSIGNMENT §2-§3 (D549): unplaced decisions' cells, weights and costs from one Micro run.
 #include "dynamic_assignment_run.hpp"
 #include "run.hpp"
 #include "../core/simulation.hpp"

@@ -1,4 +1,4 @@
-// DYNAMIC_ASSIGNMENT §5 and §11 (D549): the "MultraRouteCosts" file.
+// DYNAMIC_ASSIGNMENT §5 (D549): the "MultraRouteCosts" file.
 #include "route_costs.hpp"
 #include "../core/validate.hpp"
 #include <cmath>
