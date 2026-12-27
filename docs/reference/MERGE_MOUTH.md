@@ -2,8 +2,7 @@
 
 > **Status:** implemented (D593).
 
-Written 2026-11-19 (D593), the owner's go-ahead the same day ("เริ่ม M3.2.4e ได้เลย"). Rule 4
-applies: nothing here is validated. It is slice 1 of [STOP_LINES](STOP_LINES.md) §8, without the
+Written 2026-11-19 (D593), the owner's go-ahead the same day ("เริ่ม M3.2.4e ได้เลย"). It is slice 1 of [STOP_LINES](STOP_LINES.md) §8, without the
 derived lines and `frontStopDistance`, which follow in their own slice.
 
 ## 1. The defect

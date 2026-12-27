@@ -325,7 +325,7 @@ result identification and rows MR1–MR6. The loading engine and its benchmark g
 | M11.6a | The benchmark option sheet ([meso-benchmark-options](../evidence/meso-benchmark-options.md)), docs only. **Written (D302); the owner's choice is B23** | — |
 | M11.5 | M9's loop reused (after M9) | written with M9 |
 
-## 13. Acceptance rows (planned)
+## 13. Acceptance rows
 
 Each row first asserts that its forcing worked (AGENTS). The analytic rows use hand-built Meso
 networks, not drawn projects, so their numbers follow from the formulas alone.

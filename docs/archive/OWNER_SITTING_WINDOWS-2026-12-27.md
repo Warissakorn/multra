@@ -5,7 +5,7 @@ The whole sheet as it stood on 2026-12-27, before it was cut to open items: ever
 
 Part 2 of [OWNER_SITTING](../plans/OWNER_SITTING.md); its rules, build and screen settings apply here. Triaged
 2026-11-20 by [D602](../decisions/RECORD-D600-D799.md#d602): what stays here needs the owner's eyes on Windows.
-Older looks were carved out to [OWNER_LOOKS_CARVED](../plans/OWNER_LOOKS_CARVED.md) (ROADMAP M1.30, M3.2.13, M14) (full steps:
+Older looks were carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) (ROADMAP M1.30, M3.2.13, M14) (full steps:
 `git log -p` on this file before D602); I.1, I.3, I.4, F2, D2 and E22 closed. Item names are unchanged
 and never reused; an item that took in an older one says so.
 

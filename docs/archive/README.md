@@ -27,7 +27,7 @@ Add newly archived entries to the top of the newest file, or start a new one.
 
 | File | Milestones and decisions in entry titles | Entries |
 |---|---|---|
-| [`PROGRESS-LOG-2026-12-27.md`](PROGRESS-LOG-2026-12-27.md) | D680–D744: UI geometry, panels out of the window, the M6 re-run, M9's close | 9 |
+| [`PROGRESS-LOG-2026-12-27.md`](PROGRESS-LOG-2026-12-27.md) | D680–D856: UI geometry, the M6 re-run, motorcycles, routes, tables, the close of M9, M10 and M12, the start of M4.1 | 11 |
 | [`PROGRESS-LOG-2026-12-22.md`](PROGRESS-LOG-2026-12-22.md) | The development pipeline and an early sanitizer (D678–D679); the owner's Windows checks F8 and F12 pass on package #155 | 2 |
 | [`PROGRESS-LOG-2026-12-02.md`](PROGRESS-LOG-2026-12-02.md) | `lineRest` always on, `lineSetback` 1 m by default (D677); The owner's F8 and F12 findings: cell editors, unused tables, kept values (D676) | 2 |
 | [`PROGRESS-LOG-2026-12-01.md`](PROGRESS-LOG-2026-12-01.md) | The node-analysis clamps: diagnosed, E1 fixed, E2 measured and kept out (D672–D675) | 1 |
@@ -73,6 +73,9 @@ Add newly archived entries to the top of the newest file, or start a new one.
 ## Other docs
 
 - [`OWNER_SITTING-2026-12-27.md`](OWNER_SITTING-2026-12-27.md), [`OWNER_SITTING_WINDOWS-2026-12-27.md`](OWNER_SITTING_WINDOWS-2026-12-27.md) — both owner sheets whole, before they were cut to open items: every answered item with the owner's words, and packages #157–#200
+- [`OWNER_LOOKS_CARVED.md`](OWNER_LOOKS_CARVED.md) — the older owner looks before they joined the Windows sheet (D884)
+- [`READINESS-2026-12-27.md`](READINESS-2026-12-27.md) — the readiness contract with its options, slices and mutations (D313–D325)
+- [`OSM_REVIEW.md`](OSM_REVIEW.md) — the map background's implementation review of 2026-10-12
 - [`ROADMAP-implemented-2026-12-27.md`](ROADMAP-implemented-2026-12-27.md) — the slice histories of M0, M1.23, M1.28, M3.2.8a.1, M3.3–M3.9, M4.1, M4.2, M5.1 and M6
 - [`PARALLEL_SESSIONS.md`](PARALLEL_SESSIONS.md), [`PROCEDURE_SCHEMA_SLICE.md`](PROCEDURE_SCHEMA_SLICE.md), [`OBJECT_PANELS_NODES_CONFLICTS.md`](OBJECT_PANELS_NODES_CONFLICTS.md) — finished plans, out of `plans/`
 

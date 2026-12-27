@@ -13,13 +13,14 @@ engines in C++20 and a Qt 6 desktop (D15, D38). The licence is GPL-3.0-or-later 
 2. **Read the contract, the `README.md` of each `src/` module you touch, and the decisions the contract cites.** Look up a
    decision by its id: `grep -hn 'id="d123"' docs/decisions/RECORD*.md`. Done when you can say which rule
    and which acceptance rows your change touches.
-3. **Take one system.** Two systems are two sessions.
-4. **Write the interface first,** then failing tests, then the smallest version that passes. An engine behaviour needs a
-   contract with measured options and the owner's choice before code
+3. **Take one topic at a time,** each finished and in its own commits before the next.
+4. **Write the interface first,** then failing tests, then the smallest version that passes. An engine behaviour that is
+   new, or has more than one defensible option, needs a contract with measured options and the owner's choice before code; a
+   fault with one right answer starts from the test that fails on it
    ([DEV_PIPELINE](docs/plans/DEV_PIPELINE.md) has every stage and its gate).
 5. **Check** ([commands](#commands)): the touched test group first, `check` before the commit. Report each check that failed or
    could not run, with its platform: a green Linux run says nothing about Windows, and a headless build nothing about the desktop.
-6. **End the session** ([below](#session-end)) when the system is done, or at about three-quarters of context.
+6. **End the session** ([below](#session-end)) when the topic is done.
 
 Read first, when the case arises: [ARCHITECTURE](docs/ARCHITECTURE.md) before adding a system or a module dependency,
 [PROBLEM](docs/PROBLEM.md) before proposing a feature, [PRINCIPLES](docs/PRINCIPLES.md) before arguing with a choice,
@@ -50,7 +51,8 @@ Cited across the docs by these numbers. The reasoning is in [PRINCIPLES](docs/PR
 3. **One source of truth.** If two places need a value, move the boundary instead of syncing them.
 4. **Claim only measured fidelity.** Until M6 passes, every results screen carries the "not yet validated" marker.
 5. **Content is data, not code.** Vehicle types, behaviour presets and LOS thresholds live in `data/`.
-6. **Files stay at or under 500 lines.** Split along a seam before that.
+6. **Code files stay at or under 500 lines,** split along a seam; joining lines to fit is not a split. A doc is warned about at 500 and
+   fails at 800.
 7. **The build stays green.** If it cannot be made green, revert to the last green commit and record the attempt.
 8. **A milestone closes on its gate, by the owner's word.** Merged code is not a passed gate. What ships incomplete is carved into a
    new numbered milestone in [ROADMAP](docs/ROADMAP.md) in the same session.
@@ -77,12 +79,13 @@ discrepancy, and leave an owner's gate to the owner.
 
 ## Recording work
 
-- **A decision** gets the next D-number: one row appended to `docs/decisions/RECORD.md` with a shell append (what, why, evidence),
-  and one line at the top of the list in the [index](docs/decisions/README.md). At 200 ids, cut them into a frozen file (D486).
-- **PROGRESS** gets a short entry, or a bullet in that day's entry: what changed and why. At most twelve entries (D585); move older
-  ones whole to the archive.
-- **NEXT** is rewritten, not appended, and stays under 10,000 characters (D682). Finished work leaves it.
-- **A small change** (a UI fix, a test, docs only) needs only its RECORD row, index line and PROGRESS bullet (D682).
+- **A decision** is a choice between options, or a change of results, file format or rule. It gets the next D-number: one row appended
+  to `docs/decisions/RECORD.md` with a shell append (what, why and evidence, in a few sentences), and one line at the top of the
+  list in the [index](docs/decisions/README.md).
+- **Anything smaller** (a UI fix, a test, docs) is recorded by its commit message.
+- **PROGRESS** gets one entry a day: a few lines, each linking what holds the detail. At most twelve entries (D585); move older ones
+  whole to the archive.
+- **NEXT** is rewritten, not appended, and stays under 10,000 characters. Finished work leaves it.
 - **The owner's words** are quoted verbatim, in Thai, with the date and the package. A session writes no verdict. Sort what you
   would ask with the skill in `.claude/skills/owner-check-triage` first.
 - **A new doc** gets a row in its folder's README in the same commit; a new header gets a row in its module's README.

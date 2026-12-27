@@ -45,7 +45,7 @@ Detail lives in the linked contracts; the whole file before the last cut is
 D882 (faster runs and edits) is not in a package yet. On package #200 (#199 could not Run the urban corridor on Windows and panned slowly; D881): L2 (sheet found, D867), I.5, B48, F15, M1. Then G1, H1, C12 (optional). I.5 gates M13/M14. C18 passed on #170 (2026-12-10), item 42 on #169
 (2026-12-09). J1, F13 and F14 closed by the owner on 2026-12-22.
 - F7–F12 passed on 2026-11-26 and 2026-11-27; item 50 (lane-lock options in the editor), C16 (random streams) and C17 (dynamic assignment page) on 2026-12-02.
-- About thirty older looks are carved out to [OWNER_LOOKS_CARVED](../plans/OWNER_LOOKS_CARVED.md).
+- About thirty older looks are carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md).
 - Chat decisions still open: B4, B21, B26, B29 (B22 is a host question only).
 - A session prepares the build and records the owner's words. Linux tests close none of these (rule 3).
 

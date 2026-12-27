@@ -39,7 +39,7 @@ section here.
   - speed decisions and areas on kept Links stay, as network control.
 - **Editor:** the Nodes tab's eighth column, *Study area*, is a check box; each tick or untick is
   one Undo step. The gate-flow table and the canvas outline are S5.2b.
-- **F4 fix:** READINESS §14, amended. A leg keeps its far end, so a split arm runs.
+- **F4 fix:** READINESS §13.2. A leg keeps its far end, so a split arm runs.
 - **Rows:**
   - SA1–SA6 in `studyarea`, on two F4 junctions joined by a Street segment split twice; seed 42 runs twice
     with the same bytes;

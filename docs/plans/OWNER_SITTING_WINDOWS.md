@@ -2,8 +2,7 @@
 
 Part 2 of [OWNER_SITTING](OWNER_SITTING.md), whose rules, build and screen settings apply here: the open items that need
 the owner's eyes on Windows. Item names are never reused. Answered items, older packages and the owner's words on them are
-in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md); looks open for more than 14 days are in
-[OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md).
+in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 
 ## Package for the next sitting
 
@@ -20,6 +19,7 @@ Name one package here. When a new one replaces it, rewrite this section: run, co
 3. B48, the object-table pilot ([OWNER_SITTING](OWNER_SITTING.md) item 48): the other tables wait on it.
 4. F15 and [M1](#m--the-urban-corridor-example-d876d880): nothing waits on them.
 5. G1, H1; then C12 and I.2, optional.
+6. [Older looks](#older-looks), whenever one comes up in use: nothing waits on them.
 
 ---
 
@@ -98,3 +98,47 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
    *Session note (Linux, no verdict):* over seeds 42–45 every vehicle finishes, and the mean delay is 71.4 s. Every number in
    it is an example. *Owner:*
+
+## Older looks
+
+Nothing waits on these. Each closes on the owner's yes, at 100/150/200 % on Windows; the milestones they came from closed without
+them or stay open on their own gates. The full wording and steps are in
+[the list they came from](../archive/OWNER_LOOKS_CARVED.md), under the same names. *Owner:* write the answer beside the item.
+
+**M1.29**
+1. D83/D84 controls and gestures: chevrons, one Thai/English baseline, 24 px fields; plain left click never authors. Is Ctrl+right
+   too slow for heavy route and counter work?
+2. PRs #73–#75, interaction on curved and overlapping roads.
+3. M1.19/M1.20 Connectors: none deleted by a Link drag unexpectedly; half a lane width as the "off the Link" distance; lanes meet
+   middle on middle.
+
+**M1.30**
+1. C8/C9 zones, OD table, parking lot (D161/D162).
+2. C10/C11 Behaviour Lab and its review fixes (D165–D174).
+3. C13 vehicle library and colours at high DPI (D333/D334).
+4. E2 canvas grid at 125 %; E6 Ctrl+A wireframe (D100).
+5. E9 positioned routing (D119): is the one-timestep recognition boundary acceptable for a study?
+6. E10 wheel and hover in panels (D151).
+7. E11 OSM background on a packaged build (D150).
+8. E16 grouped Objects navigation (D194); E17 Properties presentation (D195), with its two open findings; E19 canvas HUD (D197);
+   E20 run casings and signal shapes (D199); E21 lane markings at overview zoom (D200); E23 tool pointers (D306).
+9. F1 volume from turning counts (D142); F3 behaviour library (D128).
+10. G2 network PNG (D367).
+11. H2 AI control on Windows (D344–D350).
+
+**M3.2.10**
+1. D90 cooperative braking on the M2.6 East approach: do lane-2/3 left-turners slip into lane 1 with the vehicle behind slowing, not
+   stopping dead?
+2. D93 downstream decision on the four-leg West pocket: changes toward the turn with no `LANE_UNSERVED`?
+3. D86/D72 conflict areas follow a dragged Link, and go when it is dragged clear; Ctrl+Z restores them.
+4. D80 four-point mouths at 45–179°, 1–3 lanes, kerb or median lanes added or dropped.
+
+**M3.2.13**
+1. C3 rear-axle turning, phases 1–3, and the D102 lane-change display.
+2. D3 edited Connector lane centres (D114): do vehicles, heads, waiting bars and coverage follow?
+3. D4 overlap display (D115/D117/D118) on oblique, mid-Link and curved mouths.
+4. [MERGE_MOUTH](../reference/MERGE_MOUTH.md) MM1–MM7 and [STOP_LINES](../reference/STOP_LINES.md) SL1–SL8 with the Stop line tool.
+
+**M14** (Thai and English)
+E24 Street segments workflow (D385), E25 posted speed (D390), E26 J3b *Fill defaults*, E27 J4 template signals, E28 J5/J6
+transitions and overlap preview, E29 J6 surfaces, E30 J4T protected T and polygon fitting, E31 J7 Node analysis.

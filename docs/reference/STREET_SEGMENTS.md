@@ -10,8 +10,7 @@ options. S3.2 to S3.5 are implemented (D304, D305, D307–D309); §14–§18 are
 - S0.4's coarse Node values (moved here by D272, [NODES](NODES.md) §5);
 - seam checks;
 - link types whose values are cited from HCM 7th edition.
-
-Rule 4 applies: every result carries the not-validated marker. Cited link-type values are inputs,
+ Cited link-type values are inputs,
 not validation.
 
 ## 1. Scope
@@ -324,7 +323,7 @@ Read in the owner's Markdown copy of HCM 7th edition (`Warissakorn/highway-capac
 | S3.6b | The coarse-values dialog, refine and derive back, lifecycle; detail as the interior and Link legs compiled (D311). **Implemented (D311)** | RD17, RD18, RD27, RD28 |
 | S3.7 | Seam checks, with RD20's Micro half (D310). **Implemented (D312)**; S3 is complete | RD20 (Micro), RD21, RD22, RD29 |
 
-## 13. Acceptance rows (planned)
+## 13. Acceptance rows
 
 Each row first asserts that its forcing worked (AGENTS).
 

@@ -64,7 +64,7 @@ touch; it maps every header to its contract.
 ## Keeping this tidy
 
 `multra-check-docs .` (in `check`) checks links, anchors, index coverage, module maps, cited decisions and schemas, and the sizes of
-NEXT and PROGRESS; `multra-check-file-sizes .` the 500 lines. What they cannot check:
+NEXT and PROGRESS; `multra-check-file-sizes .` the size of code files (500 lines) and docs (800). What they cannot check:
 
 - State a fact in its one home and link to it from everywhere else; status only in NEXT and ROADMAP.
 - An index line says **when to open** the file, not what the file says.

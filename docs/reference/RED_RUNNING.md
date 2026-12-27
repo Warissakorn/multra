@@ -4,7 +4,7 @@ Written 2026-10-18 (D237); implemented the same day (D238,
 [evidence](../evidence/red-running.md)). §3 was revised the same day by the owner's answers to
 D241 (D246) and implemented by D247. This is tier B-9 of [BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md), the
 last of tier B: a level-4 key under D216, so driver behaviour, local by road. It extends the red
-rule of [AMBER](AMBER.md) §1. Rule 4 applies: nothing here is validated, and no value ships (D178).
+rule of [AMBER](AMBER.md) §1. No value ships (D178).
 
 ## 1. Scope and the owner's choices
 

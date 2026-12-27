@@ -10,8 +10,6 @@ This contract follows LINE_QUEUE's pattern:
 - options are measured before code ([evidence](../evidence/prototype-queue-options.md));
 - **the owner chooses** (§6).
 
-Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
-
 ## 1. The problem
 
 Under `lineRest`, the prototype (a behaviour carrying `amberDeceleration`) behind a standing car is left to its

@@ -66,6 +66,10 @@ redraws everything, and each edit checks the whole document.
   ([SIGNAL_ACTUATION §10.5](reference/SIGNAL_ACTUATION.md)).
 - Project schema (D558–D636): every root feature is mapped up to `procedures`; the next slice is the owner's pick.
 
+**Docs, second round (D884), once the owner has seen [READINESS](reference/READINESS.md), the pilot:** merge each contract's "as implemented"
+sections into its rules, checked against the code, and keep section numbers that code cites. Start with the five `*_IMPLEMENTED` files, then
+NODES and NODE_ANALYSIS; then shorten ROADMAP's M2 and M3.
+
 **User guide:** no Thai edition (D502).
 
 ## Ask first

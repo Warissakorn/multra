@@ -20,8 +20,6 @@ The owner choices are answered
 §10). "Segment" was taken by the engine's `Segment` and its messages, so the owner chose **Street
 segment** (HCM's *urban street segment*), D389; SR is done.
 
-Rule 4 applies: every analysis result keeps the not-validated marker.
-
 ## 1. Why templates, not a builder
 
 - The chain already exists: Street segment → *Find crossings* (STREET_SEGMENTS_IMPLEMENTED §18) → *Coarse values…*

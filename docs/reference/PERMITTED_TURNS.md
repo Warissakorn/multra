@@ -2,7 +2,7 @@
 
 Written 2026-12-24. **Implemented: engine, project file (schema 94) and editor.** It extends
 [SIGNAL_ACTUATION](SIGNAL_ACTUATION.md) and [SIGNAL_RINGS](SIGNAL_RINGS.md): until D869 a signal head showed one phase, so a
-turn ran in its own phase only. It holds for fixed-time controllers too. Rule 4 applies: no result is validated.
+turn ran in its own phase only. It holds for fixed-time controllers too.
 
 ## 1. Sources
 

@@ -10,8 +10,6 @@ This contract follows LINE_STOP's pattern (D651):
 - options are measured before code ([evidence](../evidence/line-queue-options.md));
 - **the owner chooses** (§6).
 
-Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
-
 ## 1. The problem
 
 Under `lineRest`, a vehicle at a line rests exactly there (D652). A vehicle behind a **standing vehicle** is

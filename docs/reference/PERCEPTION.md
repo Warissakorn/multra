@@ -30,8 +30,7 @@ Written from public sources only:
   traffic models*, Physica A 360: multi-anticipation over several leaders and a finite reaction
   time as separate mechanisms.
 
-No equivalence with Vissim or the Human Driver Model is claimed. Rule 4 applies: nothing here is
-validated, and the not-yet-validated marker stays.
+No equivalence with Vissim or the Human Driver Model is claimed.
 
 ## 2. Two leaders, never confused
 

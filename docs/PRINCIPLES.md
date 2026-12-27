@@ -41,10 +41,11 @@ screen that exposes it says so, permanently, not in a dismissible tooltip.
 A session that cannot get to green reverts to the last green commit and records why in
 [PROGRESS](PROGRESS.md). A red build costs the next session an hour before it can do anything.
 
-### 6. Files stay at or under 500 lines
-`multra-check-file-sizes .` fails above that. Split along the seam
+### 6. Code files stay at or under 500 lines
+`multra-check-file-sizes .` fails above that; it warns about a doc there and fails it at 800, so that a contract can hold its rules
+in one file (D884). Split code along the seam
 already in the file (rendering vs. logic, one concept per file), never at an arbitrary
-midpoint.
+midpoint, and never by joining lines.
 
 ### 7. UI strings come from the translation files only
 `en` is the key source of truth; other languages follow. Data-borne text (scenario names,

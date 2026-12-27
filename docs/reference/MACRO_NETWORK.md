@@ -328,7 +328,7 @@ passes.
 | S2.4 | Run Macro on the worker with stages (§19 a), the convergence record, the Macro links table and stale marking; the link-type editor (a types table, the Link's type field). **Implemented (D277)** | MA14, MA18 |
 | Gate | Benchmark (choice 7): Sheffi Table 5.4 (§11). **Row implemented (D294); the gate is the owner's** | MA15 |
 
-## 14. Acceptance rows (planned)
+## 14. Acceptance rows
 
 Each row first asserts that its forcing worked (AGENTS).
 

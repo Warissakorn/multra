@@ -15,8 +15,7 @@ The implementation notes are in §16–§22 (D327–D332, D338). The contract fi
 
 It replaces M12's stored subarea cut (D175, [MULTI_LEVEL_MODELLING](../plans/MULTI_LEVEL_MODELLING.md)
 §3.6).
-
-Rule 4 applies: every result of every level carries the not-validated marker. A cut moves a
+ A cut moves a
 coarser model's flows to a finer one; it does not make either one right.
 
 ## 1. Scope
@@ -271,7 +270,7 @@ nothing is refused silently.
 | S5.5a | Side files, stale by SHA-256, `MICRO_AREA_SOURCE_STALE`. **Implemented** (D331, §20) | SA12, SA13 |
 | S5.5b | The marking line and JSON `marking`, `MICRO_GENERATED_IN_AREA`. **Implemented** (D332, §21); **S5 is complete** | SA14, SA15 |
 
-## 15. Acceptance rows (planned)
+## 15. Acceptance rows
 
 Each row first asserts that its forcing worked (AGENTS).
 

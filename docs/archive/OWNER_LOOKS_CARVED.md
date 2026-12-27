@@ -1,6 +1,9 @@
 # Owner looks carved out of the sitting
 
-Owner looks unanswered for more than 14 days, carved out of [OWNER_SITTING](OWNER_SITTING.md) under the
+> **Moved 2026-12-27 (D884).** The open looks are in
+> [OWNER_SITTING_WINDOWS](../plans/OWNER_SITTING_WINDOWS.md#older-looks), the one list; this is the text they came from.
+
+Owner looks unanswered for more than 14 days, carved out of [OWNER_SITTING](../plans/OWNER_SITTING.md) under the
 2026-10-09 review's R4 (b): D201 (2026-10-16) and [D602](../decisions/RECORD-D600-D799.md#d602) (2026-11-20). They stay
 open and close nothing; [ROADMAP](../ROADMAP.md) points here from M1, M3.2 and M14. Full steps are in the
 sheets' history (`git log -p` on OWNER_SITTING.md and OWNER_SITTING_WINDOWS.md). When the owner answers one,
@@ -8,7 +11,7 @@ record the words and date here, then move the result to its ROADMAP/PROGRESS lin
 
 ## M1.29 — Owner looks carved out of the sitting (D201)
 
-**Open, owner.** Carved 2026-10-16 from [OWNER_SITTING](OWNER_SITTING.md) under R4 (b), each
+**Open, owner.** Carved 2026-10-16 from [OWNER_SITTING](../plans/OWNER_SITTING.md) under R4 (b), each
 unanswered for more than 14 days; the full steps are in that sheet's history (`git log -p` on it).
 (1) D83/D84 controls and gestures: chevrons, one Thai/English baseline, 24 px fields, plain left
 click never authors, and is Ctrl+right too slow for heavy route/counter work? (2) PRs #73–#75
@@ -18,7 +21,7 @@ middle. **Gate:** the owner's yes on each, at 100/150/200 % on Windows. Merged c
 
 ## M1.30 — Owner looks carved out of the sitting (D602)
 
-**Open, owner.** Carved 2026-11-20 from [OWNER_SITTING_WINDOWS](OWNER_SITTING_WINDOWS.md) under R4 (b),
+**Open, owner.** Carved 2026-11-20 from [OWNER_SITTING_WINDOWS](../plans/OWNER_SITTING_WINDOWS.md) under R4 (b),
 each unanswered for more than 14 days; the full steps are in that sheet's history (`git log -p` on it,
 before D602). (1) C8/C9 zones, OD table and parking lot (D161/D162). (2) C10/C11 Behaviour Lab and its
 review fixes (D165–D174). (3) C13 vehicle library and colours at high DPI (D333/D334). (4) E2 canvas grid
@@ -32,7 +35,7 @@ F3 behaviour library (D128). (10) G2 network PNG (D367). (11) H2 AI control on W
 
 ## M3.2.10 — Owner looks carved out of the sitting (D201)
 
-**Open, owner.** Carved 2026-10-16 from [OWNER_SITTING](OWNER_SITTING.md) under R4 (b), each
+**Open, owner.** Carved 2026-10-16 from [OWNER_SITTING](../plans/OWNER_SITTING.md) under R4 (b), each
 unanswered for more than 14 days. (1) D90 cooperative braking on the M2.6 East approach: do
 lane-2/3 left-turners slip into lane 1 with the vehicle behind slowing, not stopping dead? (2) D93
 downstream decision on the four-leg West pocket: changes toward the turn with no LANE_UNSERVED (CLI

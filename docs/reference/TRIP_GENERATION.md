@@ -6,8 +6,7 @@ recommendation the same day (D469: 1a–8a), and slice G0 checked §3–§4 agai
 four-step stages that MACRO_NETWORK left out of M10.1 ([MACRO_NETWORK](MACRO_NETWORK.md) §1,
 §15; [MULTI_LEVEL_MODELLING](../plans/MULTI_LEVEL_MODELLING.md) §3.4 step 1): productions and
 attractions per zone and purpose, from zone attributes and a trip-rate set held as data.
-
-Rule 4 applies: every generation result carries the not-validated marker. Reproducing a textbook
+ Reproducing a textbook
 example checks arithmetic, not behaviour, and removes no marker ([BOOKS](BOOKS.md) §1).
 
 ## 1. Scope

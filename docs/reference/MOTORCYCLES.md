@@ -5,7 +5,7 @@ the tick (D749, amended by D752), and the motorcycle lab with the dialog's field
 D751).** Slice 4, cited values: a rider preset that is not auto-loaded, `rider-lateral-cited.json` (D757, D759, D761).
 It is the first M3.8 contract ([ROADMAP](../ROADMAP.md#m38--motorcycles-and-lane-sharing),
 [review](../audits/DRIVING_BEHAVIOUR_REVIEW.md) §3 I). It builds on [LATERAL](LATERAL.md) (M3.7.0, slices 1–4 in) and
-does not reopen it. Rule 4 applies: nothing here is validated, and the not-yet-validated marker stays.
+does not reopen it.
 
 Rows BA288–BA299, BA304 and BA305 are in §9; the lab's BA300–BA303 are in [MOTORCYCLE_LAB](MOTORCYCLE_LAB.md) §3. The choices marked **(item 57)** were
 answered as recommended (D746, D747).

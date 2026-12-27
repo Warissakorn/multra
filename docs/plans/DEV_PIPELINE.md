@@ -7,11 +7,11 @@ are in [AGENTS](../../AGENTS.md); this is the order and the gate of each stage.
 
 | Stage | What | Gate |
 |---|---|---|
-| 0. Sort | **Question:** answer with measured numbers. **UI fix with no result change:** go to 2. **Engine behaviour:** go to 1. **Owner's check result:** record the words verbatim and close the item | — |
+| 0. Sort | **Question:** answer with measured numbers. **UI fix with no result change:** go to 2. **Engine behaviour that is new or has options:** go to 1. **A fault with one right answer:** go to 2, from the test that fails on it. **Owner's check result:** record the words verbatim and close the item | — |
 | 1. Contract | Sources → contract with options and rows → every option measured with temporary patches and probes; callgrind when the hot path moves | The owner chooses |
-| 2. Code | Rows first, each with a forcing check; `core/` imports nothing, files ≤ 500 lines, no uncited default | — |
+| 2. Code | Rows first, each with a forcing check; `core/` imports nothing, code files ≤ 500 lines, no uncited default | — |
 | 3. Local ladder | (a) the touched test group, seconds; (b) the touched groups under `build/sanitizer` when a commit adds or edits tests; (c) `check`; (d) `multra-cli 42` byte-identical when `core/` moved; (e) callgrind on the hot path; (f) `multra-check-docs` | All pass |
-| 4. Record | RECORD row and index line, PROGRESS, NEXT, the Windows sheet when the owner must look; what each file takes is in [AGENTS](../../AGENTS.md#recording-work) | `check-docs` |
+| 4. Record | A RECORD row and index line for a decision, the day's PROGRESS lines, NEXT, the Windows sheet when the owner must look; what each file takes is in [AGENTS](../../AGENTS.md#recording-work) | `check-docs` |
 | 5. Push and CI | every push to `claude/**` runs `early (sanitizer)` (`early.yml`), so a memory error shows before a pull request exists; the full matrix (`native.yml`) runs on the pull request and on main | Green |
 | 6. Package | one *Package binaries* run per owner sitting, carrying every fix waiting for a look, named in the sheet by run and commit | — |
 | 7. Owner on Windows | at most five items per round. Look first at what Linux cannot see; geometry Linux can check is tested ([UI_GEOMETRY](../reference/UI_GEOMETRY.md)) | The owner's words |

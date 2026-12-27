@@ -3,8 +3,7 @@
 Written 2026-10-17 (D233); implemented the same day (D234,
 [evidence](../evidence/lane-preference.md)). This is tier B-7 of [BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md), a
 level-3 key under D216: a vehicle type's property, the same on every road. It is the "later slice"
-of [OVERTAKING](OVERTAKING.md) §1. Rule 4 applies: nothing here is validated, and no value ships
-(D178).
+of [OVERTAKING](OVERTAKING.md) §1. No value ships (D178).
 
 ## 1. Scope and the owner's choices
 

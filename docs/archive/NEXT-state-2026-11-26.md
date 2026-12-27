@@ -77,7 +77,7 @@ source insertion is done (D635, benchmark −0.81 %).
 
 ## M3.2 — closed by the owner (D625)
 
-Closed 2026-11-23. Still open on their own gates: [OWNER_LOOKS_CARVED](../plans/OWNER_LOOKS_CARVED.md) M3.2.10 and M3.2.13
+Closed 2026-11-23. Still open on their own gates: [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) M3.2.10 and M3.2.13
 (now with item 4, M3.2.4e/M3.2.12 on Windows), M3.2.8a.1, M3.4, M6. Branching stays read-only (D624); a visibility
 key only for a study with a flared approach and a cited default.
 

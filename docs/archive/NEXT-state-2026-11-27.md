@@ -39,7 +39,7 @@ The single live to-do, **open items only**: what shipped is in [PROGRESS](../PRO
 ## Left from closed work (D602–D635)
 
 - **M3.2, closed by the owner (D625, 2026-11-23).** Still open on their own gates:
-  [OWNER_LOOKS_CARVED](../plans/OWNER_LOOKS_CARVED.md) M3.2.10 and M3.2.13 (now with item 4, M3.2.4e/M3.2.12 on
+  [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) M3.2.10 and M3.2.13 (now with item 4, M3.2.4e/M3.2.12 on
   Windows), M3.2.8a.1, M3.4, M6. Branching stays read-only (D624); a visibility key only for a study with a flared
   approach and a cited default.
 - **Parallel sessions of 2026-11-23** ([PARALLEL_SESSIONS](PARALLEL_SESSIONS.md)): all four merged (A
@@ -81,7 +81,7 @@ The Windows sheet was cut from about 70 items to 17 (D602). **Answered 2026-11-2
 E35, E36, B45 (words in PROGRESS). **Answered 2026-11-26 on #152:** F7, F9, F10, F11, all passed. **Left, in order** ([OWNER_SITTING_WINDOWS](../plans/OWNER_SITTING_WINDOWS.md); A2 passed 2026-11-21, D612):
 E32, B46 + item 42, B48, item 50, C16, C17/C18, I.5, G1, H1, C12. **Answered 2026-11-27 on #155:** F8 and F12 (a–e),
 all passed (D676 kept values, D677 `lineRest` always on and `lineSetback` 1 m). Thirty-one
-older looks are carved out to [OWNER_LOOKS_CARVED](../plans/OWNER_LOOKS_CARVED.md) (open, closing nothing).
+older looks are carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) (open, closing nothing).
 A session prepares the build and records the owner's words; Linux tests close none of them (rule 3).
 
 **Owner findings of 2026-11-20, decided the same day:** A2's lines outside the tool → D603 (controlled

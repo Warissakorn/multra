@@ -3,8 +3,7 @@
 Written 2026-12-23. **The engine (B1.1, D858), the project file (B1.2, D859) the editor (B1.3, D860) and an example
 project (B1.4, D861) are implemented; the M4 gate waits for the owner's exercise (§8).** It extends
 [SIGNAL_ACTUATION](SIGNAL_ACTUATION.md) from one phase at a time to two rings timing side by side, for the M4 gate's
-eight-phase, two-ring, two-barrier plan. Everything there holds unless §3 changes it. Rule 4 applies: no result is
-validated.
+eight-phase, two-ring, two-barrier plan. Everything there holds unless §3 changes it.
 
 ## 1. Sources and terms
 

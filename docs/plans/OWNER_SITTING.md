@@ -12,8 +12,7 @@ machine are in [part 2](OWNER_SITTING_WINDOWS.md), with the package to use and t
   *Session note* lines.
 - **Once answered,** move the whole item to the newest `docs/archive/OWNER_SITTING*` file, and its result to ROADMAP,
   PROGRESS or a decision row. Numbers are never reused.
-- **Carve-out (R4 b).** An item unanswered for more than 14 days after a sitting becomes a numbered carve-out in
-  [ROADMAP](../ROADMAP.md) under its milestone, and moves to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md).
+- **Order** is by what waits: an item that holds up work comes before one that holds up nothing, however old either is (D884).
 
 **Build for the sitting:** the package named in part 2, or `cmake --preset desktop`, `cmake --build --preset desktop`,
 `multra-desktop`. Screen at 100 %, then 125/150/200 % where an item says so.

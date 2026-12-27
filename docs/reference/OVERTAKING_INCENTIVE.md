@@ -3,7 +3,7 @@
 Written 2026-12-16 (D815). This is route (i) of D102/D201: a better incentive for D95's changes by choice,
 and the only way they reopen. Owner, on package #181: "ข้อ 8 ผ่าน, ข้อ 10 ผ่าน, เริ่ม route (i) ได้เลย".
 Choosing the model, the owner answered "SUMO LC2013 (แนะนำ)". The sources are in
-[lc2013-speed-gain](../evidence/lc2013-speed-gain.md). Rule 4 applies: nothing here is validated.
+[lc2013-speed-gain](../evidence/lc2013-speed-gain.md).
 
 ## 1. The gap
 

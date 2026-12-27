@@ -10,8 +10,6 @@ This contract follows LINE_APPROACH's pattern (D254–D258):
 - the options are measured before any code, in the [evidence](../evidence/line-stop-options.md);
 - **the owner chooses** (§7).
 
-Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
-
 ## 1. The problem
 
 The engine hands every line to the car-following model as a standing leader, `Leader{gap, 0, 0}`, in

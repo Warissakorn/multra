@@ -8,7 +8,6 @@ A plan is not evidence of completion: [ROADMAP](../ROADMAP.md) owns scopes and g
 |---|---|
 | [OWNER_SITTING.md](OWNER_SITTING.md) | Add or record anything that waits on the owner |
 | [OWNER_SITTING_WINDOWS.md](OWNER_SITTING_WINDOWS.md) | Name the package for the next sitting, or prepare a look on the owner's Windows machine |
-| [OWNER_LOOKS_CARVED.md](OWNER_LOOKS_CARVED.md) | Record an answer to a look open for more than 14 days |
 | [DEV_PIPELINE.md](DEV_PIPELINE.md) | Take a change from question to merge: every stage and its gate |
 
 ## Rows and gates the code still answers to

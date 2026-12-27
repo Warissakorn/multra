@@ -223,7 +223,7 @@ interior from its detail, and Nodes without detail first arise from Street segme
 | S0.8a | The scenario comparison compares Node, leg and turn rows (model, JSON, CSV). **Implemented (D289)** | CMP8–CMP10 (BATCH §7) |
 | S0.8b | Results → Nodes shows a comparison's Node rows (§18). **Implemented (D290)** | N21 |
 
-## 9. Acceptance rows (planned)
+## 9. Acceptance rows
 
 Each row first asserts that its forcing worked (AGENTS).
 

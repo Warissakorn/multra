@@ -164,7 +164,7 @@ value and b the finer (Micro's is its mean):
 | R1 | `runMeso`'s area run, `subarea_consistency.*`, JSON/CSV, `--consistency-report` | SC1–SC7 |
 | R2 | The Results page (§13, D554) | SC8–SC10 |
 
-## 11. Acceptance rows (planned)
+## 11. Acceptance rows
 
 Each row first asserts that its forcing worked (AGENTS).
 

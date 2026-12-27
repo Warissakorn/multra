@@ -4,8 +4,7 @@ Written 2026-10-17 (D222). §2–§6 (decisions) are implemented the same day (D
 [evidence](../evidence/speed-decisions.md)). §7 (reduced-speed areas, D224) is implemented in D225
 ([evidence](../evidence/reduced-speed-areas.md)). This is
 tier B-6 of [BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md), level 5 under D216: a property of a
-place, not of a driver. It follows [SPEED_CONTROL](SPEED_CONTROL.md) (curve speed, M3.6). Rule 4
-applies: nothing here is validated.
+place, not of a driver. It follows [SPEED_CONTROL](SPEED_CONTROL.md) (curve speed, M3.6).
 
 ## 1. Scope and the owner's choices
 

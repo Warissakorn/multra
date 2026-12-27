@@ -3,7 +3,7 @@
 Written 2026-10-17 (D218), and implemented the same day (D219,
 [evidence](../evidence/commitment-deceleration.md)). This is tier B-2 of
 [BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md), a level-4 key under D216: driver behaviour, local by
-road. Rule 4 applies: nothing here is validated, and no value ships (D178).
+road. No value ships (D178).
 
 ## 1. Scope and the owner's choices
 

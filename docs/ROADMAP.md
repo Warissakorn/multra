@@ -80,7 +80,7 @@ evidence and MAP10, owner alignment and responsiveness on a real study.
 
 ### M1.29, M1.30 — Owner looks carved out of the sitting (D201, D602)
 
-**Open, owner.** Listed in [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md); each closes on the owner's yes on Windows.
+**Open, owner.** Listed in [the Windows sheet](plans/OWNER_SITTING_WINDOWS.md#older-looks); each closes on the owner's yes on Windows.
 
 ## M2 — Demand, run, first numbers · **CLOSED** (gate passed, D53; closed by D143)
 
@@ -161,7 +161,7 @@ M3.2.7 alone did not close M3.2 (D625 did); the not-yet-validated marker remains
 
 ### M3.2.10, M3.2.13 — Owner looks carved out of the sitting (D201, D602)
 
-**Open, owner.** Listed in [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md); M3.2 closed without them (D625).
+**Open, owner.** Listed in [the Windows sheet](plans/OWNER_SITTING_WINDOWS.md#older-looks); M3.2 closed without them (D625).
 
 ### M3.2.8a.1 — Remaining moving merge and source-clearance clamps
 
@@ -449,7 +449,7 @@ consistency report. **Done when:** one cut runs at both finer levels with record
 | J7 | Analysis inputs, snapshots, HCM Results, CLI-identical exports (D418; JT12), approved at `fe827c8` | — |
 | U0 · U1 · U2 | U0's probe answered in part ([UTDF_PROBE](plans/UTDF_PROBE.md)); U1 geometry, U2 timing, volumes and the desktop export (D442, D443, [UTDF_EXPORT](reference/UTDF_EXPORT.md) §7) | The owner's UT10 import into Vistro (I.5); the median patch waits on Vistro's link numbering |
 
-**Owner looks carved out (D602):** E24–E31, in [OWNER_LOOKS_CARVED](plans/OWNER_LOOKS_CARVED.md#m14).
+**Owner looks carved out (D602):** E24–E31, in [the Windows sheet](plans/OWNER_SITTING_WINDOWS.md#older-looks).
 
 ## Later, with their own milestones — not to be started inline
 

@@ -10,8 +10,6 @@ This contract follows LINE_QUEUE's pattern:
 - options are measured before code ([evidence](../evidence/reaction-stop-options.md));
 - **the owner chooses** (§6).
 
-Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
-
 ## 1. The problem
 
 With `reactionTime` τ, a vehicle applies the decision it made `d = floor(τ/dt + 0.5)` ticks earlier (PERCEPTION

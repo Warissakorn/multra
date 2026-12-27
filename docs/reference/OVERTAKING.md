@@ -9,7 +9,7 @@ choices on 2026-10-17:
 
 Rows BA64–BA71 are in [the delivery plan](../plans/DRIVING_BEHAVIOUR.md#3-failure-first-acceptance-rows).
 It builds on M3_8_CONTRACT §2's discretionary changes (D95/D101) and is tier B-1 of
-[BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md). Rule 4 applies: nothing here is validated.
+[BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md).
 
 ## 1. Scope and sources
 

@@ -6,6 +6,8 @@
 
 int main(int argc, char** argv) {
     if (argc != 2) { std::cerr << "Usage: multra-check-file-sizes <repository>\n"; return 2; }
+    // Docs may pass 500 lines when a contract needs them in one place; a decision record only grows (D884).
+    constexpr unsigned kCode = 500, kDocs = 800;
     const std::set<std::string> extensions{".cpp", ".hpp", ".h", ".md", ".cmake"};
     bool valid = true;
     for (auto it = std::filesystem::recursive_directory_iterator(argv[1]); it != std::filesystem::recursive_directory_iterator(); ++it) {
@@ -19,7 +21,11 @@ int main(int argc, char** argv) {
         std::ifstream file(it->path());
         std::string line; unsigned count = 0;
         while (std::getline(file, line)) ++count;
-        if (count > 500) { std::cerr << it->path() << ": " << count << " lines (limit 500)\n"; valid = false; }
+        const bool doc = it->path().extension() == ".md";
+        if (doc && name.starts_with("RECORD")) continue;
+        const unsigned limit = doc ? kDocs : kCode;
+        if (count > limit) { std::cerr << it->path() << ": " << count << " lines (limit " << limit << ")\n"; valid = false; }
+        else if (count > kCode && it->path().parent_path().filename() != "archive") std::cout << "warning: " << it->path() << ": " << count << " lines; is it still one subject?\n";
     }
     return valid ? 0 : 1;
 }

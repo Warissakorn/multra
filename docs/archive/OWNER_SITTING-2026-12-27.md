@@ -398,4 +398,4 @@ Sections C (Run view), D (Right-of-way), E (Drawing and gestures), F (Dialogs), 
 interchange), H (Desktop automation) and I (UTDF probe) are in
 [OWNER_SITTING_WINDOWS](../plans/OWNER_SITTING_WINDOWS.md); the rules above apply to them, and their item
 names (C14, E32, I.5) are unchanged. Triaged 2026-11-20 ([D602](../decisions/RECORD-D600-D799.md#d602)): that sheet
-holds the sitting's order; the older looks are carved out to [OWNER_LOOKS_CARVED](../plans/OWNER_LOOKS_CARVED.md) (ROADMAP M1.30, M3.2.13, M14).
+holds the sitting's order; the older looks are carved out to [OWNER_LOOKS_CARVED](OWNER_LOOKS_CARVED.md) (ROADMAP M1.30, M3.2.13, M14).

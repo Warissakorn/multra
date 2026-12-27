@@ -7,8 +7,6 @@ cooperative braking ([M3_8_CONTRACT](M3_8_CONTRACT.md) §2, M3.2.8c), and it has
 - the follower opens a gap (slice 1, D455);
 - the changer falls back behind its blocker (slice 2, D458).
 
-Rule 4 applies: nothing here is validated.
-
 ## 1. Slice 1: the follower opens a gap anywhere in the span (D455)
 
 (2026-11-04) and chose the follower's slice. M3_8_CONTRACT's "Who needs help" drops the look-ahead.
