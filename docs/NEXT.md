@@ -10,9 +10,7 @@ Gates are in [ROADMAP](ROADMAP.md); what shipped is in [PROGRESS](PROGRESS.md) a
 **Milestone: M4.1, actuated signals.** Its code is in (D853–D870). What closes M4 is the owner's timing-sheet exercise,
 [L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861).
 
-1. **Package.** #201 ([run](https://github.com/Warissakorn/multra/actions/runs/52058674134), `9d7e1698`) is #200 plus D882
-   (a run and an edit in about half the time). When both jobs and the early sanitizer have passed, name it in the
-   [Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting) in place of #200 and tell the owner.
+1. **The owner has package #201** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)) for L2 and the lag check.
 2. **While L2 waits,** take work from *Open without the owner* below, one topic at a time.
 3. After L2: the owner chooses the next milestone.
 
@@ -65,10 +63,6 @@ redraws everything, and each edit checks the whole document.
 - Meso: priority at a Node waits on Brilon and Wu (2001). Meso and UTDF refuse an actuated controller
   ([SIGNAL_ACTUATION §10.5](reference/SIGNAL_ACTUATION.md)).
 - Project schema (D558–D636): every root feature is mapped up to `procedures`; the next slice is the owner's pick.
-
-**Docs, second round (D884), once the owner has seen [READINESS](reference/READINESS.md), the pilot:** merge each contract's "as implemented"
-sections into its rules, checked against the code, and keep section numbers that code cites. Start with the five `*_IMPLEMENTED` files, then
-NODES and NODE_ANALYSIS; then shorten ROADMAP's M2 and M3.
 
 **User guide:** no Thai edition (D502).
 

@@ -82,82 +82,53 @@ evidence and MAP10, owner alignment and responsiveness on a real study.
 
 **Open, owner.** Listed in [the Windows sheet](plans/OWNER_SITTING_WINDOWS.md#older-looks); each closes on the owner's yes on Windows.
 
-## M2 — Demand, run, first numbers · **CLOSED** (gate passed, D53; closed by D143)
+## M2 — Demand, run, first numbers · **CLOSED** (D53, D143)
 
-Vehicle inputs per interval, compositions, turning proportions; Run gives delay and queue per movement.
-**Done when** the M1 intersection with counted volumes produces a delay table — met. **Gate:** the
-owner's pre-registered real study (D8, D38, D51–D53; C1 only, C2/C4 withdrawn), passed as *not
-disproven* on 2026-09-25 ([M2_GATE](plans/M2_GATE.md)). M2.1, M2.7 and M2.8 continue as open
-sub-milestones and do not reopen M2. Slice status rows: [2026-11-10](archive/ROADMAP-implemented-2026-11-10.md#m2-slices). Gate text and slice bodies: [archive](archive/ROADMAP-implemented-2026-10-15.md).
+Vehicle inputs per interval, compositions and turning proportions; Run gives delay and queue per movement. **Gate passed** on 2026-09-25: the owner's
+pre-registered real study, *not disproven* ([M2_GATE](plans/M2_GATE.md)). The three sub-milestones below go on and do not reopen M2. M2's and M3's
+text before this cut: [archive](archive/ROADMAP-M2-M3-2026-12-27.md).
 
 ### M2.1 — Link/lane/Connector behavior and demand extensions
 
-**Open.** Vehicle-owned desired speed versus Link limits, distributions, inheritance, road classes,
-lane types/restrictions, partial/dynamic routing decisions. Persistence must not imply runtime
-support. A desired-speed distribution curve on the vehicle type is implemented (B-5, D229,
-[SPEED_DISTRIBUTION](reference/SPEED_DISTRIBUTION.md)); it is not validated. **Gate:** validated distributions and references, deterministic sampling, old seed
-fixtures unchanged with defaults, observable runtime effects for every exposed parameter.
+**Open.** A stored field must not imply runtime support.
+- **In:** a desired-speed distribution per vehicle type ([SPEED_DISTRIBUTION](reference/SPEED_DISTRIBUTION.md), D229); speed limits and reduced-speed areas
+  ([SPEED_DECISIONS](reference/SPEED_DECISIONS.md), D223, D225); routing decisions at an authored station (M2.1.3, D119, [contract](reference/POSITIONED_ROUTING.md)),
+  whose owner's look is open.
+- **Open:** inheritance, road classes, lane types and restrictions, several decision points on one Link, partial routing decisions.
 
-#### M2.1.3 — Recognition at an authored station · **In progress** (D119)
+**Gate:** validated distributions and references, deterministic sampling, old seed fixtures unchanged with defaults, an observable runtime effect for every exposed
+parameter.
 
-Schema 20 and the [station contract](reference/POSITIONED_ROUTING.md): passage-time selection,
-discrete recognition boundaries, legacy opt-in. Automated platform checks and the owner's look are
-separate gates. Multiple points on one Link and partial/dynamic routing are outside this slice.
+### M2.7 — Signal heads by pointer; fixed-time Signal Controllers
 
-### M2.7 — Signal heads by pointer; fixed-time Signal Controllers · **Open** (owner request, made before M2.6)
-M2.7a (head = stop line, placed at the pointer's station, D47; by Ctrl+right-click since D84) and M2.7b (controllers, signal groups, schema 13, D48) implemented 2026-09-25, before the gate. The owner's use in M2.6 was to close it; `plans/M2_GATE.md` does not record whether that use met the done-condition. Detail and done-condition: [`plans/M2_PLAN.md`](plans/M2_PLAN.md) §4.
+**Open: the owner's confirmation only.** Both halves are in (D47, D48). The owner's use in M2.6 was to close it, and `plans/M2_GATE.md` does not record
+whether it did. Done-condition: [M2_PLAN](plans/M2_PLAN.md) §4.
 
-### M2.8 — Demand correctness and authoring improvements · **In progress**
+### M2.8 — Demand correctness and authoring improvements
 
-Owner requested Demand-only improvement on 2026-10-05.
-[DEMAND_IMPROVEMENT.md](plans/DEMAND_IMPROVEMENT.md) specifies validation, lossless and
-explicit interval editing, and compiled preview (slices 1–4, PR #106). Slice 5 adds
-[schema-18 project catalogs and editing](reference/DEMAND_CATALOGS.md); slice 6 adds
-[schema-19 time/type rules](reference/DEMAND_TIME_TYPES.md). D142 (2026-10-09, schema 26) lets an
-input take its volume from its entry decision's turning counts (owner's answer to O10's count-sheet
-item; [§7](plans/DEMAND_IMPROVEMENT.md)). Existing M2 gate remains
-observed; this extension needs its own automated and owner UI checks. Reporting,
-LOS, warm-up and multiple-seed summaries belong to M5.
+**Open: the owner's UI check.** In: validation, lossless interval editing and compiled preview ([DEMAND_IMPROVEMENT](plans/DEMAND_IMPROVEMENT.md)), project catalogs
+([DEMAND_CATALOGS](reference/DEMAND_CATALOGS.md)), time and type rules ([DEMAND_TIME_TYPES](reference/DEMAND_TIME_TYPES.md)), and an input's volume from turning counts (D142).
 
 ## M3 — Right-of-way: conflict areas and priority rules
 
-**The right-of-way model an engineer controls.**
+**The right-of-way model an engineer controls:** conflict areas as editable input, priority rules with gap time and headway in seconds and metres, Stop and yield
+control, and signal heads anywhere on a Link.
 
-- Conflict areas as **editable input**: at each conflict point, choose which movement yields, or make it undetermined.
-- Priority rules with real **gap time and headway in seconds and metres**.
-- Stop and yield control.
-- Signal heads placed **anywhere on a link**, not only at a stop line.
-
-**Done when:** an unsignalized T-junction with a minor-road left turn produces plausible, tunable minor-road delay that responds correctly to changing the gap time.
-
-**Preparation (2026-09-24):** [M3_PLAN.md](plans/M3_PLAN.md), [M3_CONTRACT.md](reference/M3_CONTRACT.md) and [M3_ACCEPTANCE.md](plans/M3_ACCEPTANCE.md) specify the ordered work and evidence. Written before M2.6; the M2 gate passed on 2026-09-25 (D53) and runtime work began with M3.2.2a (D54). Interior signal positions already worked in the model/runtime; M3.2.6a (D64, A21) audited the authoring/interaction path rather than adding a second signal-position mechanism.
+**Done when** an unsignalised T-junction with a minor-road left turn produces plausible, tunable minor-road delay that responds correctly to the gap time: met by the
+owner's exercise (D612). What stays open is each item below on its own gate. The not-yet-validated marker stays.
 
 ### M3.1 — Merge priority by gap time and headway
 
-**Implemented, and it does not close M3** — derived merge priority by gap time and headway (`PriorityRule`). M3's done-condition is not met by this milestone. Body in [`archive/ROADMAP-M1.11-M3.1-implemented.md`](archive/ROADMAP-M1.11-M3.1-implemented.md).
+**In:** `PriorityRule` ([body](archive/ROADMAP-M1.11-M3.1-implemented.md)).
 
-### M3.2 — Lane changing and crossing-conflict control
+### M3.2 — Lane changing and crossing-conflict control · **CLOSED** (owner, 2026-11-23, D625)
 
-**Closed by the owner's ruling, 2026-11-23 (D625, "ตกลง").** Met: the M3 owner exercise M3.2.7d (D612); controlled merges and crossings (A01–A61); diverges (A62–A70, D622–D624, owner item 54); the congestion/no-overlap regression and deterministic replay (A25, A64, A66, A70). Carved and still open, each on its own gate: M3.2.10 and M3.2.13 (owner looks), M3.2.8a.1 (clamps), M3.4 (lane-change refinements), calibrated gap acceptance in M6. The not-yet-validated marker stays. Explicit priority rules/conflict areas, lane-change distances/emergency stopping and cooperation. By D143 (R7), calibrated gap acceptance moved to M6 and the M3.2.8c remainder to M3.4; M3.2 closed on the M3.2.7d owner exercise and its gate rows. The diverge rows are written (A62–A70, D622, D623): A64 failed (bodies overlapping inside a split) and passes since D623, which enforces red-red branching; the owner's Windows look passed (item 54, "สมจริง", 2026-11-23). Specify signal/right-of-way interaction without disabling collision constraints; account explicitly for any removed blocked vehicle. **Gate:** controlled merges, diverges and crossing conflicts, congestion/no-overlap regression, deterministic replay and the M3 owner exercise; scientific claims remain gated by M6.
+Met: the owner's exercise M3.2.7d (D612); controlled merges and crossings (A01–A61) and diverges (A62–A70); no overlap in congestion and deterministic replay.
+Contracts: [M3_CONTRACT](reference/M3_CONTRACT.md), [M3_8_CONTRACT](reference/M3_8_CONTRACT.md), [MERGE_MOUTH](reference/MERGE_MOUTH.md), [STOP_LINES](reference/STOP_LINES.md),
+[LANE_LOCKS](reference/LANE_LOCKS.md); rows in [M3_ACCEPTANCE](plans/M3_ACCEPTANCE.md).
 
-#### M3.2.1–M3.2.9 — Ordered implementation slices
-
-Contracts: [M3_PLAN](plans/M3_PLAN.md), [M3_CONTRACT](reference/M3_CONTRACT.md),
-[M3_8_CONTRACT](reference/M3_8_CONTRACT.md), rows in [M3_ACCEPTANCE](plans/M3_ACCEPTANCE.md).
-The full slice table (scope, evidence files, platforms) is in [archive](archive/ROADMAP-implemented-2026-10-15.md#m321-m329--ordered-implementation-slices).
-M3.2.7 alone did not close M3.2 (D625 did); the not-yet-validated marker remains.
-
-| Slice | Status |
-|---|---|
-| M3.2.1 contracts · M3.2.2a–c (D54–D56) · M3.2.3a–c (D57–D59) · M3.2.5a/b Stop/Yield (D62, D63) · M3.2.6a–c signal positions and queue counters (D64, D65) | Implemented 2026-09-25 |
-| M3.2.4a–c conflict-area editor and automatic areas (D60, D61, D68, D72, D84, D86) · M3.2.4d/f measured overlaps and mouth continuation (D115, D117, D118) | Implemented; owner look carved to M3.2.10 (3) and M3.2.13 (3) |
-| M3.2.4e merge admission over the full mouth overlap ([MERGE_MOUTH](reference/MERGE_MOUTH.md), D593), then M3.2.12 derived stop positions and a Stop line tool ([STOP_LINES](reference/STOP_LINES.md), D591) | M3.2.4e **implemented** (MM1–MM7); M3.2.12 **implemented** (D594–D595, SL1–SL8); Linux only; the owner's look on Windows carved to M3.2.13 (4) |
-| M3.2.7a–c T-junction evidence (D66, D67) | Implemented |
-| M3.2.7d owner exercise (§3, Windows) | **Passed on attempt 2 (owner, 2026-11-21, D612)**; attempt 1 (2026-11-18) failed at step 1: merge waiting lines inside the joined lane (M3.2.4e), [A2](archive/OWNER_SITTING-2026-12-27.md) |
-| M3.2.8a commitment (D69) · M3.2.8b mandatory lane change (D71) · M3.2.8c routing-decision changes (D93) and cooperative braking (D90) | Implemented |
-| M3.2.8c discretionary changes (D95) and hold (D101) | Implemented and **off** (D102); remainder moved to M3.4 |
-| M3.2.9a–h lane correspondence and Connector ends (D73–D80, D106, D107) | Implemented; the D80 look carved to M3.2.10 (4) |
-| M3.2.11 lane locks at dead ends (D578): a wait into a standing queue holds the lane to the run's end (study ratchada-latphrao: 82 waiting, longest 3,411 s) | **Done (D582)**; owner chose A then B (B50); LL1 fixed a dead end past the point of no return (D579); A: `entryLanes`, schema 77 (D580); B: `missedExitAfter`, schema 78 (D581); [LANE_LOCKS](reference/LANE_LOCKS.md) |
+Discretionary changes (D95) and their hold (D101) are in and off (D102). Carried on: M3.2.8a.1, M3.2.10 and M3.2.13 below, the lane-change remainder in M3.4, and calibrated gap
+acceptance in M6 (D143).
 
 ### M3.2.10, M3.2.13 — Owner looks carved out of the sitting (D201, D602)
 
@@ -212,11 +183,12 @@ rows per item in the lane-change lab (D98), then acceptance fixtures; prototype 
 
 ### M3.6 — Speed control: turning, curves and speed areas
 
-**Open; carved by D177** (review §3 D–E). **Curve speed contract written** ([SPEED_CONTROL](reference/SPEED_CONTROL.md),
-D211, rows BA56–BA63); **slice 1 implemented** (D212, [evidence](evidence/curve-speed.md)); no value ships (D178). Reduced-speed areas by type, desired-speed decisions,
-turning speed from Connector curvature, speed-dependent acceleration and grades. It delivers
-M2.1's "desired speed versus Link limits" item rather than duplicating it. **Gate:** contract and
-failure-first rows (curve speed bound, unset byte-identical); turning speeds measured in M6.
+**Open; carved by D177** (review §3 D–E). It delivers M2.1's "desired speed versus Link limits".
+- **In:** curve speed from Connector geometry ([SPEED_CONTROL](reference/SPEED_CONTROL.md), D212); desired-speed decisions and reduced-speed areas by type
+  ([SPEED_DECISIONS](reference/SPEED_DECISIONS.md), D223, D225). No value ships (D178).
+- **Open:** speed-dependent acceleration beyond moving off at green, and grades.
+
+**Gate:** contract and failure-first rows (curve speed bound, unset byte-identical); turning speeds measured in M6.
 
 ### M3.7 — Lateral behaviour: two-dimensional occupancy
 
@@ -246,10 +218,12 @@ more than not-yet-validated.
 
 ### M3.9 — Intersection behaviour extensions
 
-**Open; carved by D177** (review §3 J). Seeded per-driver critical gaps and follow-up times
-(values from M6, R7), turn on red for marked movements, U-turn slots and median openings,
-anticipating a turning leader, and an amber probability model as an option beside D147 (M4.2
-is not reopened). Its place, eighth in the order, is accepted (D178). **Gate:** contract and failure-first rows per item; legacy random stream untouched.
+**Open; carved by D177** (review §3 J).
+- **In:** the share that runs red ([RED_RUNNING](reference/RED_RUNNING.md), D238, D247); no value ships.
+- **Open:** seeded per-driver critical gaps and follow-up times (values from M6), turn on red for marked movements, U-turn slots and median openings, anticipating
+  a turning leader, and an amber probability model beside M4.2's.
+
+**Gate:** contract and failure-first rows per item; legacy random stream untouched.
 
 ### M3.3 — Driving behaviour library and models
 
@@ -268,14 +242,9 @@ Neither model is validated. M0/M6 gates and legacy baselines are unchanged.
 
 ### M3.3.4 — Behaviour Lab (D165)
 
-**Status:** implemented 2026-10-14, Linux only ([contract](reference/BEHAVIOUR_LAB.md), rows
-BL1–BL12): Simulation → *Behaviour Lab…* follows one vehicle round a stadium ring it laps
-indefinitely (core circuit routes), with live retune of the prototype focus/traffic parameters and
-a restart on road or vehicle-count changes. D166 adds the default Urban circuit (straights, curves,
-signalised crossings and left turns, cross-traffic loops) and a heading-up camera. **Gate:** the owner's look (tune a behaviour, watch it
-take effect without a reset, Apply to the project and Undo) and native CI on Windows. A
-development bed: it closes no M0/M3/M6 gate and validates nothing. Later slices: W74 and the
-lane-change fields in the panel; lane changes on a circuit need a wrap rule of their own first.
+**Open: the owner's look** (tune a behaviour, watch it take effect without a reset, Apply to the project and Undo) and native CI on Windows. In: one vehicle followed round a
+circuit, with live retuning and an Urban circuit (D166, [BEHAVIOUR_LAB](reference/BEHAVIOUR_LAB.md), BL1–BL12). It is a development bed: it closes no gate and validates
+nothing. Open: W74 and the lane-change fields in the panel; lane changes on a circuit need a wrap rule first.
 
 ## M4 — Signal control
 
