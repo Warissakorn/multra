@@ -285,7 +285,9 @@ void ActuatedForm::showRings() {
 void ActuatedForm::fitName() {
     const auto* title=phases_->rowCount()?phases_->cellWidget(0,name):nullptr;
     const int others=phases_->horizontalHeader()->length()-phases_->columnWidth(name);
-    phases_->setColumnWidth(name,std::max(title?title->sizeHint().width():0,phases_->viewport()->width()-others));
+    // Its heading whole too, whatever the font (package #203's Linux job).
+    const auto* header=phases_->horizontalHeader();const int heading=header->fontMetrics().horizontalAdvance(phases_->horizontalHeaderItem(name)->text())+2*editorDesign::space2+4;
+    phases_->setColumnWidth(name,std::max({heading,title?title->sizeHint().width():0,phases_->viewport()->width()-others}));
 }
 void ActuatedForm::showChosen() {
     QMetaObject::invokeMethod(this,[this]{if(const int r=current();r>=0)phases_->scrollTo(phases_->model()->index(r,std::max(0,phases_->currentColumn())));},Qt::QueuedConnection);
