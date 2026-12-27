@@ -1072,6 +1072,7 @@
   "editorPeriodEnd": "สิ้นสุด (เวลานาฬิกา)",
   "editorTableFilter": "กรองแถว",
   "editorTableColumns": "คอลัมน์",
+  "editorTableNumberInvalid": "ค่าไม่ใช่ตัวเลข หรืออยู่นอกช่วงที่คอลัมน์นี้รับได้",
   "editorTableCellInvalid": "อ่านค่าไม่ได้ เวลานาฬิกาเขียนเป็น HH:MM:SS และชั่วโมงเกิน 24 ได้",
   "editorOdStudyPeriod": "ช่วงศึกษา",
   "editorOdOwnTimes": "เวลาของตัวเอง (วินาทีของการรัน)",

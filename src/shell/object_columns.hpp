@@ -21,6 +21,17 @@ template <class T> struct ObjectColumn {
     std::function<void(ProjectDocument&, const std::string& id, const QString&)> edit{};
     std::string undo{};
 };
+// The usual edit of one field: a copy of the object, changed by `set` and put back as its dialog puts it.
+template <class T> std::function<void(ProjectDocument&, const std::string&, const QString&)> fieldEdit(
+    std::function<const std::vector<T>&(const ProjectDocument&)> objects, std::function<void(ProjectDocument&, T)> put,
+    std::function<void(T&, const QString&)> set) {
+    return [objects, put, set](ProjectDocument& d, const std::string& id, const QString& text) {
+        for (const auto& object : objects(d)) if (object.id == id) { auto value = object; set(value, text); put(d, std::move(value)); return; }
+    };
+}
+// A cell's figure as a paste reads it (1800 or 1,800); anything else is refused in words.
+double cellNumber(const QString& text);
+double cellNumber(const QString& text, double least, double most); // refused outside its dialog's range too
 template <class T> struct ObjectTableSpec {
     std::function<const std::vector<T>&(const ProjectDocument&)> objects;
     std::function<std::string(const T&)> id;
@@ -38,6 +49,7 @@ struct ObjectTableModel {
     std::vector<TableColumn> columns;
     std::function<std::size_t(const ProjectDocument&)> count; // cheap: read on every refresh
     std::function<std::vector<TableRow>(const ProjectDocument&)> rows; // only when rebuilding
+    std::function<bool(const ProjectDocument&)> owned{}; // unset: always. An installed catalog's cells take no edit.
 };
 template <class T> ObjectTableModel objectTableModel(ObjectTableSpec<T> spec) {
     ObjectTableModel model;

@@ -2,6 +2,7 @@
 #include "confirm.hpp"
 #include "object_tab.hpp"
 #include "object_tab_context.hpp"
+#include "object_table.hpp"
 #include "row_table.hpp"
 #include <QAction>
 #include <QSignalBlocker>
@@ -10,6 +11,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace multra {
@@ -22,7 +24,7 @@ namespace multra {
 // selection, formats the cells and leaves the actions right.
 class ObjectTabPanel : public QWidget {
 public:
-    void invalidate() { tab_.invalidate(); }
+    void invalidate() { tab_.invalidate(); if (objects_) objects_->invalidate(); }
     QTableWidget* table() const { return tab_.table; }
     // Clears both selection and current row, signals blocked: table commands must not revive an old target.
     void clearSelection() {
@@ -36,6 +38,7 @@ public:
     std::vector<std::string> selectedIds() const { return tab_.table ? selectedRowIds(tab_.table) : std::vector<std::string>{}; }
     // Selects the row whose id is `id`; false when no row has it.
     bool selectRow(const std::string& id) {
+        if (objects_) return objects_->selectRow(id); // clears a filter that hides it
         for (int r = 0; tab_.table && r < tab_.table->rowCount(); ++r)
             if (rowId(tab_.table, r) == id) { selectOneRow(tab_.table, r); return true; }
         return false;
@@ -53,6 +56,11 @@ protected:
     QTableWidget* rowTable(const QString& name, const std::vector<CellKind>& columns) {
         followTable(makeRowTable(this, name, static_cast<int>(columns.size())), columns); return tab_.table;
     }
+    // The tab's table as an ObjectTable (D525), which has its own headers and rows; the panel calls translate() and refresh() on it.
+    ObjectTable* objectTable(const QString& name, ObjectTableModel model) {
+        objects_ = new ObjectTable(this, context_, std::move(model), name); followTable(objects_->table(), {}); return objects_;
+    }
+    void refreshObjects() { objects_->refresh(); updateRowActions(); }
     void followTable(QTableWidget* table, const std::vector<CellKind>& columns) {
         tab_.table = table; columns_ = columns;
         connect(table, &QTableWidget::itemSelectionChanged, this, [this] { updateRowActions(); });
@@ -95,6 +103,7 @@ protected:
     std::function<bool()> rowsEditable_; // unset: always. An installed catalog's rows are read-only.
     ObjectTabContext context_;
     ObjectTab tab_;
+    ObjectTable* objects_{};
     std::map<std::string, QAction*> actions_;
 private:
     std::vector<CellKind> columns_;

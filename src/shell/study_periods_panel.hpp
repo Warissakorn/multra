@@ -14,10 +14,7 @@ public:
     StudyPeriodsPanel(QWidget* parent, ObjectTabContext);
     void translate();
     void refresh();
-    void invalidate() { table_->invalidate(); }
     void edit(const std::string& id); // empty: a new period
-private:
-    ObjectTable* table_{};
 };
 // The choices the OD and gate-flow dialogs offer: id and "name (start–end)".
 std::vector<std::pair<std::string, QString>> studyPeriodChoices(const ProjectDocument&);

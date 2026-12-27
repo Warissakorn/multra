@@ -1072,6 +1072,7 @@
   "editorPeriodEnd": "End (clock)",
   "editorTableFilter": "Filter rows",
   "editorTableColumns": "Columns",
+  "editorTableNumberInvalid": "The value is not a number this column takes.",
   "editorTableCellInvalid": "The value cannot be read. A clock time is HH:MM:SS; hours may pass 24.",
   "editorOdStudyPeriod": "Study period",
   "editorOdOwnTimes": "Own times (run seconds)",

@@ -267,4 +267,5 @@ void pasteIntoTable(QTableView* table, const QMimeData* data) {
     table->selectionModel()->setCurrentIndex(model->index(cells.front().row, cells.front().column), QItemSelectionModel::NoUpdate);
     table->selectionModel()->select(pasted, QItemSelectionModel::ClearAndSelect);
 }
+std::optional<double> cellFigure(const QString& text) { return figure(text); }
 }
