@@ -33,8 +33,8 @@ int main(int argc,char** argv) {
         const auto before=documentJson(window.history().document());
         const auto dirty=window.history().dirty();const auto revision=window.history().document().revision;
         auto* menu=window.findChild<QMenu*>("editorExportObjects");require(menu && menu->actions().size()==5,"Missing object export menu");
-        for(const auto& [name,table]:{std::pair{"editorExportLinks",ObjectTable::links},{"editorExportConnectors",ObjectTable::connectors},
-            {"editorExportInputs",ObjectTable::inputs},{"editorExportRoutes",ObjectTable::routes},{"editorExportDecisions",ObjectTable::decisions}}) {
+        for(const auto& [name,table]:{std::pair{"editorExportLinks",CsvTable::links},{"editorExportConnectors",CsvTable::connectors},
+            {"editorExportInputs",CsvTable::inputs},{"editorExportRoutes",CsvTable::routes},{"editorExportDecisions",CsvTable::decisions}}) {
             auto* action=window.findChild<QAction*>(name);require(action && action->isEnabled(),"Export needs no Run");
             const auto path=dir.path()+"/ตาราง-"+objectTableName(table)+".csv";bool selected=false;
             QTimer::singleShot(30,[&]{
@@ -55,10 +55,10 @@ int main(int argc,char** argv) {
         const auto sentinel=dir.path()+"/project.traffic.json";
         {QFile f(sentinel);require(f.open(QIODevice::WriteOnly),"Sentinel creation failed");require(f.write("keep")==4,"Sentinel write failed");}
         require(bytes(sentinel)=="keep","Sentinel fixture failed");bool refused=false;
-        try{writeObjectTableCsv(sentinel,window.history().document(),ObjectTable::links,{sentinel});}catch(const std::exception&){refused=true;}
+        try{writeObjectTableCsv(sentinel,window.history().document(),CsvTable::links,{sentinel});}catch(const std::exception&){refused=true;}
         require(refused && bytes(sentinel)=="keep","Protected project was replaced");
         require(QFileInfo(dir.path()).isDir(),"Failure fixture is not a directory");refused=false;
-        try{writeObjectTableCsv(dir.path(),window.history().document(),ObjectTable::links);}catch(const std::exception&){refused=true;}
+        try{writeObjectTableCsv(dir.path(),window.history().document(),CsvTable::links);}catch(const std::exception&){refused=true;}
         require(refused && QFileInfo(dir.path()).isDir(),"Failed write damaged destination");
         window.findChild<QComboBox*>("editorLanguage")->setCurrentIndex(1);
         require(menu->title()==QString::fromUtf8("ส่งออกตารางวัตถุ (CSV)"),"Thai menu missing");
