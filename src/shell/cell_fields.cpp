@@ -1,6 +1,7 @@
 #include "cell_fields.hpp"
 #include <QHeaderView>
 #include <QAbstractSpinBox>
+#include <QCheckBox>
 #include <QApplication>
 #include <QComboBox>
 #include <QKeyEvent>
@@ -62,6 +63,11 @@ Cell fieldOf(QWidget* widget) {
     if(ViewState::editing(cell.table) && cell.index==cell.table->currentIndex())return {};
     return cell;
 }
+// The tick on the current cell, when that is what the cell holds.
+QCheckBox* currentTick(const QTableView* table) {
+    auto* held=table->indexWidget(table->currentIndex());if(!held || isField(held))return nullptr;
+    auto* tick=qobject_cast<QCheckBox*>(held);return tick?tick:held->findChild<QCheckBox*>();
+}
 bool blocks(const QTableView* table) { return table->selectionMode()==QAbstractItemView::ExtendedSelection && table->selectionModel(); }
 bool moving=false; // the view focuses a cell's widget when its current cell moves
 void makeCurrent(const Cell& cell) {
@@ -76,6 +82,7 @@ std::vector<const char*> valuesOf(const QWidget* field) {
 }
 QPointer<QWidget> editing; // the field the user asked to edit
 std::vector<QVariant> original; // its value when the edit began
+QPointer<QComboBox> opening; // a list double-clicked and not yet released
 bool inside(const QWidget* widget) { return editing && (widget==editing || editing->isAncestorOf(widget)); }
 void select(const Cell& cell,Qt::FocusReason reason) {
     editing=nullptr;makeCurrent(cell);cell.table->setFocus(reason);
@@ -120,7 +127,7 @@ void begin(const Cell& cell,bool replace) {
     auto* edit=qobject_cast<QLineEdit*>(cell.field);if(!edit)edit=cell.field->findChild<QLineEdit*>();
     if(edit){if(replace)edit->selectAll();else edit->end(false);}
 }
-// A double click, Alt+Down or F4: the field as editor, a list opened.
+// Alt+Down, F4 or a double click (a list then waits for the release): the field as editor, a list opened.
 void open(const Cell& cell) {
     begin(cell,true);if(auto* combo=qobject_cast<QComboBox*>(cell.field))combo->showPopup();
 }
@@ -150,6 +157,9 @@ bool CellFields::eventFilter(QObject* object,QEvent* event) {
         select(cell,static_cast<QFocusEvent*>(event)->reason());return true;
     }
     case QEvent::MouseButtonPress: case QEvent::MouseButtonRelease: {
+        // The release of a double click opens the list. Opened on the press, the list came up under the pointer, the
+        // release picked the item there and the list was gone before it was seen (Windows, package #202).
+        if(event->type()==QEvent::MouseButtonRelease && opening){const auto list=opening;opening=nullptr;if(list==widget){list->showPopup();return true;}}
         if(inside(widget))return false;
         const auto cell=fieldOf(widget);
         const auto* mouse=static_cast<QMouseEvent*>(event);
@@ -186,7 +196,13 @@ bool CellFields::eventFilter(QObject* object,QEvent* event) {
     case QEvent::MouseButtonDblClick: {
         if(inside(widget))return false;
         const auto cell=fieldOf(widget);if(!cell.field)return false;
-        open(cell);return true;
+        if(auto* combo=qobject_cast<QComboBox*>(cell.field)){begin(cell,true);opening=combo;}else open(cell);
+        return true;
+    }
+    case QEvent::ShortcutOverride: { // Space is also the window's one-step key
+        auto* table=qobject_cast<QTableView*>(widget);const auto* key=static_cast<QKeyEvent*>(event);
+        if(!table || key->key()!=Qt::Key_Space || key->modifiers()!=Qt::NoModifier || !currentTick(table))return false;
+        event->accept();return true;
     }
     case QEvent::KeyPress: {
         const auto* key=static_cast<QKeyEvent*>(event);
@@ -198,6 +214,7 @@ bool CellFields::eventFilter(QObject* object,QEvent* event) {
             finish(cell,escape);return true;
         }
         auto* table=qobject_cast<QTableView*>(widget);if(!table)return false;
+        if(key->key()==Qt::Key_Space && key->modifiers()==Qt::NoModifier)if(auto* tick=currentTick(table);tick && tick->isEnabled()){tick->click();return true;}
         const auto cell=fieldOf(table->indexWidget(table->currentIndex()));if(!cell.field)return false;
         if(key->key()==Qt::Key_F2){begin(cell,false);return true;}
         // Excel opens a cell's list with Alt+Down; F4 alone is Windows' key for a list (Alt+F4 still closes the window).

@@ -24,7 +24,9 @@ void SignalTimingView::paintEvent(QPaintEvent*) {
     p.setFont(editorDesign::numericFont());
     p.fillRect(rect(), palette().base());
     const int label = 90, top = 4, row = 22, axis = 20;
-    const int width = std::max(1, this->width() - label - 8);
+    // The last number stands under the end of the axis, so half of it needs room past it.
+    const int right = std::max(8, p.fontMetrics().horizontalAdvance(QString::number(controller_.cycle)) / 2 + 2);
+    const int width = std::max(1, this->width() - label - right);
     if (!(controller_.cycle > 0) || !std::isfinite(controller_.cycle)) return;
     // Cycle seconds, not simulation time: the offset shifts when the cycle starts, not its shape.
     auto shape = controller_; shape.offset = 0;

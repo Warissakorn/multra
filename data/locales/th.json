@@ -350,7 +350,7 @@
   "editorConnectorWidths": "ความกว้างแต่ละช่อง (ม.)",
   "editorConnectorMarkings": "เส้นแบ่งช่อง",
   "editorConnectorLaneSide": "ฝั่งที่เพิ่ม/ลดช่อง",
-  "editorLaneSideKerb": "ฝั่งขอบทาง (ค่าเริ่มต้น)",
+  "editorLaneSideKerb": "ขอบทาง (ค่าเริ่มต้น)",
   "editorLaneSideLeft": "ซ้าย",
   "editorLaneSideRight": "ขวา",
   "editorConnectorPoints": "จำนวนจุดกลาง",

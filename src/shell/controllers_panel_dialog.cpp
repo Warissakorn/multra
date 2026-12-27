@@ -21,7 +21,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
-#include <QScreen>
+#include <QResizeEvent>
 #include <QScrollArea>
 #include <QSignalBlocker>
 #include <QSpinBox>
@@ -51,6 +51,23 @@ public:
     void show(const SignalController& c) { static_cast<SignalTimingView*>(widget())->setController(c);updateGeometry(); }
     QSize sizeHint() const override { return widget()->sizeHint(); }
     QSize minimumSizeHint() const override { return {200,std::min(sizeHint().height(),224)}; }
+};
+// The messages, four lines of them at once and the rest a scroll away: a line or two for each of eight phases took the
+// table's room while the phases were still being filled in (owner's check of package #202).
+class StatusScroll final : public QScrollArea {
+public:
+    StatusScroll(QLabel* label,QWidget* parent) : QScrollArea(parent) {
+        setObjectName("editorControllerStatusScroll");setFrameShape(QFrame::NoFrame);setWidgetResizable(true);setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        setSizePolicy(QSizePolicy::Preferred,QSizePolicy::Fixed);setWidget(label);label->installEventFilter(this);
+    }
+    QSize sizeHint() const override {
+        const auto* label=static_cast<QLabel*>(widget());const int need=label->hasHeightForWidth()?label->heightForWidth(std::max(1,viewport()->width())):label->sizeHint().height();
+        return {200,std::min(need,4*label->fontMetrics().lineSpacing()+editorDesign::space1)};
+    }
+    QSize minimumSizeHint() const override { return sizeHint(); }
+protected:
+    void resizeEvent(QResizeEvent* event) override { QScrollArea::resizeEvent(event);if(event->size().width()!=event->oldSize().width())updateGeometry(); }
+    bool eventFilter(QObject* watched,QEvent* event) override { if(watched==widget() && event->type()==QEvent::LayoutRequest)updateGeometry();return QScrollArea::eventFilter(watched,event); }
 };
 // Green, 3 s amber and 2 s all-red per phase, one after another round the cycle.
 SignalController fromTemplate(int phases, double green, const std::function<std::string(int)>& label) {
@@ -103,7 +120,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     buttonsRow->addWidget(add);buttonsRow->addWidget(remove);buttonsRow->addStretch();
     fixedLayout->addWidget(new ReflowLabel(text("editorTimingDiagram"),&dialog));
     auto* diagram=new SignalTimingView(&dialog);diagram->setStatusLabels(text("editorSignalGreen"),text("editorSignalAmber"),text("editorSignalRed"));auto* bars=new TimingScroll(diagram,&dialog);fixedLayout->addWidget(bars);
-    auto* status=new ReflowLabel(&dialog);status->setObjectName("editorControllerStatus");status->setWordWrap(true);layout->addWidget(status);
+    auto* status=new ReflowLabel(&dialog);status->setObjectName("editorControllerStatus");status->setWordWrap(true);status->setAlignment(Qt::AlignLeft|Qt::AlignTop);auto* told=new StatusScroll(status,&dialog);layout->addWidget(told);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
 
@@ -163,7 +180,7 @@ std::string ControllersPanel::editController(const std::string& id) {
         loading=false;update();
     };
     const QSize actuatedSize(1040,620),ringsSize(1180,760); // ten columns and the detector list; thirteen and eight phases
-    const auto grow=[&](const QSize& wanted){dialog.resize(dialog.size().expandedTo(wanted.boundedTo(dialog.screen()->availableGeometry().size()*0.9)));};
+    const auto grow=[&](const QSize& wanted){dialog.layout()->activate();growOnScreen(dialog,wanted);};
     actuated->changed=[&]{update();};
     // The other form takes over what this one shows. The fixed plan's own times stay with each group.
     connect(mode,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&](int chosen){
@@ -202,8 +219,8 @@ std::string ControllersPanel::editController(const std::string& id) {
         Network known;known.detectors=context_.document().network.detectors; // what a phase may name
         if(problems.isEmpty())for(const auto& issue:signalControlIssues(known,probe))
             problems<<text(issue.code)+" ("+QString::fromStdString(issue.path.substr(issue.path.find('.')+1))+")";
-        const auto told=problems+warnings;
-        status->setText(told.isEmpty()?text(c.actuated?"editorActuatedOk":"editorTimingOk"):told.join("\n"));
+        const auto lines=problems+warnings;
+        status->setText(lines.isEmpty()?text(c.actuated?"editorActuatedOk":"editorTimingOk"):lines.join("\n"));told->updateGeometry();
         status->setProperty("status",!problems.isEmpty()?QStringLiteral("error"):warnings.isEmpty()?QStringLiteral("ok"):QStringLiteral("warning"));
         status->style()->unpolish(status);status->style()->polish(status);
         buttons->button(QDialogButtonBox::Ok)->setEnabled(problems.isEmpty());

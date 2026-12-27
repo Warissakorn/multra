@@ -84,6 +84,22 @@ void sizeTables(multra::EditorWindow& window,const multra::ObjectDocks& docks) {
 }
 }
 namespace multra {
+// The bottom area just opened: Qt gave it what the canvas did not want, on a laptop the title and a strip of buttons
+// (owner's check of package #202). It opens with four and a half rows; from then on its height is the user's.
+void EditorWindow::openTablesUsable(QDockWidget* dock) {
+    auto* view=findChild<QDockWidget*>("editorCanvasDock");
+    if(changingWorkspace_||!dockInFront(dock)||dock->isFloating()||dockWidgetArea(dock)!=Qt::BottomDockWidgetArea||!view->isVisible()||view->isFloating())return;
+    layout()->activate();
+    QTableView* table=nullptr;for(auto* each:dock->findChildren<QTableView*>())if(each->isVisible()&&(!table||each->width()>table->width()))table=each;
+    if(!table)return;
+    const int most=dock->height()+view->height()-(width()<1180?250:350),rows=table->verticalHeader()->defaultSectionSize()*9/2;
+    for(int pass=0;pass<4;++pass) { // a page shorter than its layout is clipped, so what is missing shows step by step
+        const int missing=rows-table->viewport()->height();if(missing<=0)break;
+        const int before=dock->height();
+        resizeDockHeight(*this,view,dock,std::min(most,before+missing));layout()->activate();
+        if(dock->height()<=before)break;
+    }
+}
 void EditorWindow::buildWorkspace() {
     buildAutomationActions();
     action("editorExportImage",{},[this]{
@@ -241,6 +257,11 @@ void EditorWindow::buildWorkspace() {
     auto* keep=new KeepPanelSizes(this); // D431
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))dock->installEventFilter(keep);
     dragEdgeDocks(*this); // D862
+    for(auto* dock:objectDocks_->docks())connect(dock,&QDockWidget::visibilityChanged,this,[this,dock](bool front){
+        if(!front||changingWorkspace_||!isVisible())return;
+        for(auto* other:objectDocks_->docks())if(other!=dock&&!other->isHidden()&&!other->isFloating())return; // a tab picked, not the area opened
+        QTimer::singleShot(0,this,[this,dock]{openTablesUsable(dock);});
+    });
     resetWorkspace();
 }
 void EditorWindow::layoutToolbars() {

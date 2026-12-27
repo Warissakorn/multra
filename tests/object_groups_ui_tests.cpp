@@ -3,6 +3,8 @@
 #include "tab_page_helpers.hpp"
 #include "../src/shell/workspace_layout.hpp"
 #include "../src/model/network/right_of_way.hpp"
+#include <QTableView>
+#include <QHeaderView>
 #include <QAction>
 #include <QApplication>
 #include <QMouseEvent>
@@ -222,6 +224,13 @@ int main(int argc,char** argv) {
         trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");
         require(!demand->isFloating()&&std::string(shownGroup(window))=="editorObjectGroupNetwork"&&
                 strip(window,"editorObjectGroupNetwork")->currentWidget()==item<QWidget>(window,"editorLinkTable"),"Reset did not return Network/Links");
+        // Owner's check of package #202: a group opened from View on the drawing layout showed its title and half a button.
+        for(const char* group:{"editorObjectGroupControl","editorObjectGroupResults"}) {
+            trigger(window,"editorResetLayout");auto* opened=dock(window,group);opened->toggleViewAction()->trigger();settle();settle();
+            QTableView* table=nullptr;for(auto* each:opened->findChildren<QTableView*>())if(each->isVisible()&&!table)table=each;
+            require(table&&table->viewport()->height()>=4*table->verticalHeader()->defaultSectionSize()-4,"A group opened from View shows less than four rows");
+        }
+        trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");
         require(window.history().revision()==revision&&window.runState().tick==tick,"Group navigation changed the document or run");
         // Work done only for what is on show (review of D709). Qt keeps a dock behind another tab
         // "visible", so each check first proves its dock is behind, then that the work waited.

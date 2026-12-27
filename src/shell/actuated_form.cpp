@@ -18,6 +18,8 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QResizeEvent>
+#include <QScrollBar>
 #include <QSignalBlocker>
 #include <QSpinBox>
 #include <QTableWidget>
@@ -69,7 +71,7 @@ ActuatedForm::ActuatedForm(QWidget* parent,ShellText text,const ProjectDocument&
             auto all=rows();const auto added=all.back();all.pop_back();
             const auto before=std::find_if(all.begin(),all.end(),[&](const auto& r){return r.group.number>next;});
             at=static_cast<int>(before-all.begin());all.insert(before,added);rebuild(all,at);
-        } else {selectOneRow(phases_,at);refresh();}
+        } else {selectOneRow(phases_,at);refresh();showChosen();}
     });
     removeRowsOn(remove,phases_,[this]{refresh();});pasteAddsRows(phases_,add_);
     connect(up_,&QPushButton::clicked,this,[this]{move(-1);});connect(down_,&QPushButton::clicked,this,[this]{move(1);});
@@ -210,7 +212,7 @@ void ActuatedForm::rebuild(const std::vector<Row>& all,int chosen) {
             setFormNumber(cell<QDoubleSpinBox>(phases_,at,column),value<0?blank:value);
     }
     loading_=false;if(chosen>=0 && chosen<phases_->rowCount())selectOneRow(phases_,chosen);
-    showDetectors();refresh();
+    showDetectors();refresh();showChosen();
 }
 void ActuatedForm::placeAdded(bool ordered,std::size_t before) {
     auto all=rows();if(rings_!=2 || before>=all.size())return;
@@ -272,7 +274,10 @@ void ActuatedForm::showRings() {
         if(at>=0)n[at]='\n';
     }}
     for(int c=0;c<columns;++c)phases_->horizontalHeaderItem(c)->setText(names[c]);
-    phases_->horizontalHeader()->setMinimumHeight(two?2*phases_->horizontalHeader()->fontMetrics().lineSpacing()+editorDesign::space2:0);fitHeaderWidths(phases_);
+    auto* header=phases_->horizontalHeader();
+    header->setMinimumHeight(two?2*header->fontMetrics().lineSpacing()+editorDesign::space2:0);fitHeaderWidths(phases_);
+    // Three phases at least are in view, whatever else the dialog has to show.
+    phases_->setMinimumHeight(std::max(header->minimumHeight(),header->sizeHint().height())+3*editorDesign::tableRowHeight+phases_->horizontalScrollBar()->sizeHint().height()+2*phases_->frameWidth());
     for(const int column:{place,dual,together})phases_->setColumnHidden(column,!two);
     phases_->setColumnHidden(second,!secondShown_);
     up_->setVisible(!two);down_->setVisible(!two);ranges_->setVisible(!two);plan_->setVisible(two);partners_->setVisible(two);
@@ -282,8 +287,11 @@ void ActuatedForm::fitName() {
     const int others=phases_->horizontalHeader()->length()-phases_->columnWidth(name);
     phases_->setColumnWidth(name,std::max(title?title->sizeHint().width():0,phases_->viewport()->width()-others));
 }
+void ActuatedForm::showChosen() {
+    QMetaObject::invokeMethod(this,[this]{if(const int r=current();r>=0)phases_->scrollTo(phases_->model()->index(r,std::max(0,phases_->currentColumn())));},Qt::QueuedConnection);
+}
 bool ActuatedForm::eventFilter(QObject* watched,QEvent* event) {
-    if(watched==phases_->viewport() && event->type()==QEvent::Resize)fitName();
+    if(watched==phases_->viewport() && event->type()==QEvent::Resize){fitName();if(static_cast<QResizeEvent*>(event)->size().height()<static_cast<QResizeEvent*>(event)->oldSize().height())showChosen();}
     return QWidget::eventFilter(watched,event);
 }
 void ActuatedForm::showSecondMaximum(bool shown) {

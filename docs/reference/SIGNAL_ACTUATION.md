@@ -245,8 +245,9 @@ fixed plan cannot say, the lane's own phase ticked for a new detector, and *ever
   phases are ticked in the same dialog. A new detector ticks the phases of the heads on its lane at or after it, or
   on the Connector paths that leave the lane. It does not look further: **a detector on an upstream Link starts with
   no phase.** Changing the lane renews the ticks until the user changes one.
-- **Every lane of the Link** makes one detector a lane, each at the same distance from its lane's end, all with the
-  ticked phases, in one Undo step.
+- **Every lane of the Link** makes one detector a lane, each at the same distance from its lane's end, in one
+  Undo step: each calls its own lane's phase, or, once the user has changed a tick, all call the ticked phases (D887).
+- **From the toolbar** a new detector ends at its lane's stop line, or at the lane's end where there is none (D887).
 - A phase of a fixed-time controller can be ticked too. The choice is stored as an `actuation` without times and waits
   for the switch.
 

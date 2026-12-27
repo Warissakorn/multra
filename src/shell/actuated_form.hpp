@@ -41,6 +41,7 @@ private:
     void placeAdded(bool ordered, std::size_t before); // the rows a paste added, from `before` on, to their number's place
     void numberChosen(QWidget* field, int number);
     void showRings(); void fitName();
+    void showChosen(); // the chosen row in view, once the layout has settled
     bool eventFilter(QObject*,QEvent*) override;
     int numberAt(int row) const;
     std::map<int,int> renumbered() const; // the heads' numbers that moved with their phase: old to new

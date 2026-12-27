@@ -23,6 +23,13 @@ namespace multra {
 namespace {
 constexpr int phaseGroupRole=Qt::UserRole+1;
 constexpr double displayed=.0005; // half the last decimal a field shows
+// Where a zone of this length ends at its lane's last stop line, or at the lane's end where there is none.
+double beforeStopLine(const Network& n,const NetworkDetector& d,double end) {
+    std::optional<double> line;
+    for(const auto& h:n.signalHeads)
+        if(h.connectorId==d.connectorId && (!d.connectorId.empty() || h.lane.laneId==d.lane.laneId) && h.position<=end+detectorTolerance && (!line || h.position>*line))line=h.position;
+    return std::max(0.,line.value_or(end)-d.length);
+}
 }
 DetectorsPanel::DetectorsPanel(QWidget* parent,ObjectTabContext context,DetectorsPanelHooks hooks)
     : ObjectTabPanel(parent,std::move(context)),hooks_(std::move(hooks)) {
@@ -70,19 +77,19 @@ void DetectorsPanel::refresh() {
     syncing_=false;updateRowActions();
 }
 void DetectorsPanel::add() {
-    // From the toolbar there is no pointer: the end of the first lane, 2 m long, to be changed in the dialog.
+    // From the toolbar there is no pointer: the first lane, 2 m long and ending at its stop line, to be changed in the dialog.
     NetworkDetector value;value.length=2;
     for(const auto& l:context_.document().network.links)if(!l.lanes.empty()){value.lane={l.id,l.lanes.front().id};break;}
     if(const auto slot=detectorSlot(context_.document().network,value)) {
-        value.length=std::min(value.length,slotLength(*slot));value.position=slotLength(*slot)-value.length;
+        value.length=std::min(value.length,slotLength(*slot));value.position=beforeStopLine(context_.document().network,value,slotLength(*slot));
     }
-    open(value,false);
+    open(value,false,false);
 }
-void DetectorsPanel::place(const NetworkDetector& value) { open(value,false); }
+void DetectorsPanel::place(const NetworkDetector& value) { open(value,false,true); }
 void DetectorsPanel::edit(const std::string& id) {
-    for(const auto& d:context_.document().network.detectors)if(d.id==id){open(d,true);return;}
+    for(const auto& d:context_.document().network.detectors)if(d.id==id){open(d,true,true);return;}
 }
-void DetectorsPanel::open(NetworkDetector value,bool existing) {
+void DetectorsPanel::open(NetworkDetector value,bool existing,bool placed) {
     const auto& document=context_.document();const auto& network=document.network;
     const auto label=[this](const char* key){return text(key);};
     FormDialog dialog(this);dialog.setObjectName("editorDetectorDialog");dialog.setWindowTitle(text(existing?"editorEditDetector":"editorAddDetector"));
@@ -157,19 +164,25 @@ void DetectorsPanel::open(NetworkDetector value,bool existing) {
         every->setText(text("editorDetectorEveryLane").arg(lanes));
         every->setVisible(!existing && lanes>1);
     };
-    const auto bound=[&]{const double end=chosenLaneSlot(lane).length;for(auto* field:{position,length})field->setMaximum(end>0?end:10000000);};
+    const auto bound=[&]{const double end=chosenLaneSlot(lane).length;for(auto* field:{position,length}){const QSignalBlocker block(field);field->setMaximum(end>0?end:10000000);}};
     bound();setFormNumber(position,value.position);setFormNumber(length,value.length);update();
     connect(lane,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&]{
-        bound();if(!touched)fill(phasesAtDetector(network,def,candidate()));update();
+        bound();
+        if(!placed) { // until a place is typed, the zone ends at the chosen lane's own stop line
+            const QSignalBlocker block(position);const auto d=candidate();
+            setFormNumber(position,beforeStopLine(network,d,chosenLaneSlot(lane).length));
+        }
+        if(!touched)fill(phasesAtDetector(network,def,candidate()));update();
     });
+    connect(position,qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{placed=true;});
     for(auto* field:{position,length})connect(field,qOverload<double>(&QDoubleSpinBox::valueChanged),&dialog,[&]{update();});
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);form->addRow(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     buttons->button(QDialogButtonBox::Ok)->setEnabled(lane->count()>0);
-    validateDialog(dialog,buttons,[&]{commit(candidate(),refs(phases),every->isVisible() && every->isChecked(),existing);},label);
+    validateDialog(dialog,buttons,[&]{commit(candidate(),refs(phases),every->isVisible() && every->isChecked(),existing,!touched);},label);
     dialog.exec();
 }
-void DetectorsPanel::commit(const NetworkDetector& value,const std::vector<PhaseRef>& phases,bool everyLane,bool existing) {
+void DetectorsPanel::commit(const NetworkDetector& value,const std::vector<PhaseRef>& phases,bool everyLane,bool existing,bool proposed) {
     std::vector<std::string> made;
     context_.commitChange(existing?"editorEditDetector":"editorAddDetector",[&](ProjectDocument& d) {
         made.clear();std::vector<NetworkDetector> all{value};
@@ -182,7 +195,12 @@ void DetectorsPanel::commit(const NetworkDetector& value,const std::vector<Phase
                 all.push_back(std::move(each));
             }
         }
-        for(auto& each:all) {made.push_back(putDetector(d,std::move(each)));setDetectorPhases(d,made.back(),phases);}
+        for(auto& each:all) {
+            // Ticks no one changed are a lane's own proposal, so each lane gets its own; a lane without one takes the chosen lane's.
+            auto own=everyLane && proposed && d.definition?phasesAtDetector(d.network,*d.definition,each):phases;
+            if(own.empty())own=phases;
+            made.push_back(putDetector(d,std::move(each)));setDetectorPhases(d,made.back(),own);
+        }
     });
     if(hooks_.lengthUsed)hooks_.lengthUsed(value.length);
     if(hooks_.select)hooks_.select(made);

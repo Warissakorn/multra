@@ -106,6 +106,25 @@ void detectorDialog(const std::filesystem::path& data) { // ACT35
     require(std::abs(length(0) - length(1)) > 1, "The fixture's lanes are equally long"); // forcing
     require(std::abs((length(0) - both[0].position) - (length(1) - both[1].position)) < 1e-6, "The two are not at the same distance from the end");
 }
+// Owner's check of package #202: from the toolbar a new zone stood past the stop line, so no phase was proposed either.
+void newDetectorAtStopLine(const std::filesystem::path& data) {
+    auto d = test::fixture(data); auto& c = d.definition->signalControllers[0];
+    // The approach's third lane shows another phase, so "every lane" has two proposals to keep apart.
+    const auto first = d.network.signalHeads[0]; const auto link = first.lane.linkId; const auto lanes = editableLink(d, link).lanes;
+    for (auto& h : d.network.signalHeads) if (h.lane.laneId == lanes[2].id) h.groupNumber = 2;
+    test::FakeObjectTabContext fake(d, data); DetectorsPanel panel(nullptr, fake.context(), {}); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh(); bool ran = false;
+    onDialog("editorDetectorDialog", [&](QDialog* dialog) {
+        auto* lane = field<QComboBox>(dialog, "editorDetectorLane"); auto* position = field<QDoubleSpinBox>(dialog, "editorDetectorPosition");
+        lane->setCurrentIndex(lane->findData(QString::fromStdString(lanes[0].id)));
+        require(std::abs(position->value() + 2 - first.position) < 1e-6, "A new zone does not end at the stop line");
+        require(ticked(field<QListWidget>(dialog, "editorDetectorPhaseList")).size() == 1, "The lane's phase is not proposed");
+        position->setValue(20); const int was = lane->currentIndex(); lane->setCurrentIndex(was + 1); require(position->value() == 20, "A typed place was moved"); lane->setCurrentIndex(was);
+        field<QCheckBox>(dialog, "editorDetectorEveryLane")->setChecked(true); ok(dialog)->click();
+    }, ran);
+    fake.actions.at("editorAddDetector")->trigger(); const auto now = fake.history.document(); require(ran && now.network.detectors.size() == lanes.size(), "Every lane did not get one");
+    const auto holds = [&](int number) { for (const auto& g : now.definition->signalControllers[0].groups) if (g.number == number) return g.actuation ? g.actuation->detectorIds.size() : 0; return std::size_t{}; };
+    require(c.groups.size() >= 2 && holds(first.groupNumber) == lanes.size() - 1 && holds(2) == 1, "A lane's zone does not call the lane's own phase");
+}
 QDoubleSpinBox* seconds(QDialog* d, int row, int column) {
     return qobject_cast<QDoubleSpinBox*>(field<QTableWidget>(d, "editorActuatedPhases")->cellWidget(row, column));
 }
@@ -279,7 +298,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        detectorDialog(data); controllerDialog(data); window(data); running(data);
+        detectorDialog(data); newDetectorAtStopLine(data); controllerDialog(data); window(data); running(data);
         std::cout << "detector ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "detector ui tests failed: " << e.what() << "\n"; return 1; }
 }

@@ -250,7 +250,7 @@ A manual choice remains through task switches and window resizing (D432, amendin
   D764 (owner): one group is open after Reset (Network); the "+" on a group's title row, View → Objects and
   problems, or a jump to a page (a tool, Show in table, a failed check or run, D194) calls another up, stacked with
   the open ones. The group tabs and each group's page tabs sit below the table, small, like Excel's sheet tabs.
-  A group can be dragged as short as wanted: its table gives way and the page tabs stay in view (D773).
+  The first group opened gets four and a half rows (D887). A group can be dragged as short as wanted: its table gives way and the page tabs stay in view (D773).
   Every group has its own title row (name, "+", float, close): dragging it moves the whole stack, dragging a group
   tab moves that group alone (D763). A page tab's menu "Show beside", or dropping the tab on the right half, shows
   it on the group's right side (Links beside Connectors); "Move back" or the right side's close returns it. Two
@@ -308,7 +308,7 @@ A field set on a cell (a value, choice or number inside a table: the OD grid, si
 steps) reads as the cell's plain value and is edited as Excel edits a cell (D765, D770, D771): the pointer
 changes nothing (it neither opens nor selects), a click selects the cell, and a double click, **F2** or typing opens it (typing
 replaces the value). **Enter** keeps the value and **Esc** restores it, both back to the selected cell;
-Tab moves the selection without opening a field. **Alt+Down** or **F4** alone opens a list cell's list (D780); a list you can
+Tab moves the selection without opening a field; **Space** turns a selected tick (D887). **Alt+Down** or **F4** alone opens a list cell's list (D780); a list you can
 also type in is edited as text (D778). A selected cell has one frame: the block outline where the table selects
 blocks, else the current-cell frame (D776).
 

@@ -58,8 +58,8 @@ ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,Properti
     attachments_=new PropertiesSection(this,context_.text,"editorAttachmentsHeading",true);auto* form=attachments_->form();auto* page=form->parentWidget();
     // The lanes name their roads, so their fields take the whole width, each under its label.
     auto* lanes=new QWidget(attachments_);lanes->setProperty("editorStackForm",true);laneForm_=propertiesForm(lanes);attachments_->body()->insertWidget(0,lanes);
-    object_=new QComboBox(page);hooks_.row(laneForm_,"editorConnectorObject",object_);
-    from_=new QComboBox(page);to_=new QComboBox(page);
+    object_=new ElidedComboBox(page);hooks_.row(laneForm_,"editorConnectorObject",object_);
+    from_=new ElidedComboBox(page);to_=new ElidedComboBox(page);
     for (auto* box : {object_,from_,to_}) {
         box->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
         box->setMinimumContentsLength(12);
@@ -106,7 +106,7 @@ ConnectorPanel::ConnectorPanel(QWidget* parent,ObjectTabContext context,Properti
     markings_=new QLineEdit(page);hooks_.row(form,"editorConnectorMarkings",markings_);
     // M3.2.9c (D73): which side the one added or dropped lane is on. Its own undoable edit, like
     // the intermediate points; enabled only when the two ends differ by exactly one lane.
-    laneSide_=new QComboBox(page);hooks_.row(form,"editorConnectorLaneSide",laneSide_);
+    laneSide_=new ElidedComboBox(page);hooks_.row(form,"editorConnectorLaneSide",laneSide_);
     connect(laneSide_,&QComboBox::currentIndexChanged,this,[this]{
         const auto* c=shown();if(!c)return;
         const auto value=laneSide_->currentData().toString();

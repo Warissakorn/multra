@@ -21,6 +21,7 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QMimeData>
+#include <QScreen>
 #include <QSpinBox>
 #include <QTemporaryDir>
 #include <QTest>
@@ -195,6 +196,28 @@ void manyGroupsFit(const std::filesystem::path& data) { // D866: OK stays on a l
         require(dialog->height() <= 660 && dialog->rect().contains(QRect(ok->mapTo(dialog, QPoint()), ok->size())), "OK is off the dialog"); dialog->reject();
     }, ran);
     panel.edit(c.id); require(ran, "The dialog did not open");
+}
+// Owner's check of package #202: with two rings the dialog ran off a 1536 x 816 screen, and eight unfinished phases left one row in view.
+void eightFitWhileFilledIn(const std::filesystem::path& data) {
+    const auto d = fixture(data); FakeObjectTabContext fake(d, data); bool ran = false;
+    ControllersPanel panel(nullptr, fake.context()); panel.translate(); panel.refresh();
+    onDialog("editorControllerDialog", [&](QDialog* dialog) {
+        field<QComboBox>(dialog, "editorControllerMode")->setCurrentIndex(1); Form f(dialog);
+        const auto area = dialog->screen()->availableGeometry(); dialog->move(area.bottomRight() - QPoint(300, 200)); settle(); // where it cannot grow in place
+        f.rings(2); require(dialog->frameGeometry().right() <= area.right() || dialog->frameGeometry().left() == area.left(), "Two rings push the dialog off the right of the screen");
+        require(dialog->frameGeometry().bottom() <= area.bottom() || dialog->frameGeometry().top() == area.top(), "Two rings push the dialog off the bottom of the screen");
+        const int height = dialog->height();
+        for (int k = 0; k < 4; ++k) {
+            field<QPushButton>(dialog, "editorAddActuatedPhase")->click(); settle();
+            const auto row = f.table->visualRect(f.table->selectionModel()->selectedIndexes().front());
+            require(f.table->selectionModel()->selectedIndexes().front().row() == f.table->rowCount() - 1 && f.table->viewport()->rect().contains(row.center()), "An added phase is out of view");
+        }
+        require(f.table->viewport()->height() >= 3 * f.table->rowHeight(0) - 2, "Fewer than three phases are in view");
+        require(f.status->text().split('\n').size() >= 12 && dialog->height() <= height, "The messages made the dialog taller"); // forcing: sixteen lines
+        require(field<QWidget>(dialog, "editorControllerStatusScroll")->height() <= 5 * f.status->fontMetrics().lineSpacing(), "The messages took the table's room");
+        dialog->reject();
+    }, ran);
+    panel.edit(d.definition->signalControllers[0].id); require(ran, "The dialog did not open");
 }
 void pasteKeepsRows(const std::filesystem::path& data) { // D864: rows a paste adds are ordered after it, not under it
     auto d = eight(data); auto& all = control(d).groups; std::erase_if(all, [](const auto& g) { return g.number != 1 && g.number != 2 && g.number != 6; });
@@ -386,7 +409,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data); secondPhase(data); secondMaximum(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); eightFitWhileFilledIn(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data); secondPhase(data); secondMaximum(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

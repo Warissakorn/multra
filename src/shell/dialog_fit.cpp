@@ -55,5 +55,13 @@ QWidget* scrollingBody(QDialog& dialog) {
 void addFooter(QDialog& dialog, QWidget* footer) {
     if (auto* outer = qobject_cast<QVBoxLayout*>(dialog.layout())) outer->addWidget(footer);
 }
+void growOnScreen(QDialog& dialog, QSize wanted) {
+    const auto* screen = dialog.screen(); if (!screen) return;
+    const auto area = screen->availableGeometry();
+    dialog.resize(dialog.size().expandedTo(wanted.boundedTo(area.size() * 0.9)));
+    const auto frame = dialog.frameGeometry(); // on Windows its title bar and borders too
+    dialog.move(std::max(area.left(), std::min(frame.left(), area.right() + 1 - frame.width())),
+                std::max(area.top(), std::min(frame.top(), area.bottom() + 1 - frame.height())));
+}
 void fitToScreen(QDialog& dialog) { dialog.installEventFilter(new FitOnShow(&dialog)); }
 }
