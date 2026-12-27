@@ -23,6 +23,7 @@ public:
     // The dialog: a new route when `id` is empty. Its route is selected and shown when committed.
     void edit(const std::string& id);
 private:
+    std::vector<TableRow> tableRows() const;
     RoutesPanelHooks hooks_;
 };
 }

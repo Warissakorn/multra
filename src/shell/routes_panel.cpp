@@ -25,7 +25,14 @@ RoutesPanel::RoutesPanel(QWidget* parent, ObjectTabContext context, RoutesPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorRouteTable", {CellKind::id, CellKind::text, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<Route>& {
+        static const std::vector<Route> none; return d.definition ? d.definition->routes : none; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"segments", "editorRouteSegments", CellKind::text, {}, {}},
+         {"length", "editorColumnLength", CellKind::number, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorRouteTable", std::move(model)));
     bar->addAction(action("editorAddRoute", [this] { edit({}); }));
     bar->addAction(editAction("editorEditRoute", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEachAsked("editorDeleteRoute", deleteRoute));
@@ -40,9 +47,9 @@ RoutesPanel::RoutesPanel(QWidget* parent, ObjectTabContext context, RoutesPanelH
     });
 }
 void RoutesPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorRouteSegments"), text("editorColumnLength")});
+    objects_->translate();
 }
-void RoutesPanel::refresh() {
+std::vector<TableRow> RoutesPanel::tableRows() const {
     std::vector<TableRow> shown;
     const auto& document = context_.document();
     if (document.definition) {
@@ -63,7 +70,10 @@ void RoutesPanel::refresh() {
                                      editorDesign::formatValue(authoredRouteLength(scenario, origins, r.id), 2)}});
         }
     }
-    showRows(shown);
+    return shown;
+}
+void RoutesPanel::refresh() {
+    refreshObjects();
 }
 void RoutesPanel::edit(const std::string& id) {
     Route value{id, {}};
