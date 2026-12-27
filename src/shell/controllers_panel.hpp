@@ -21,5 +21,7 @@ public:
     // "new controller". The committed controller is selected and shown.
     std::string editController(const std::string& id = {});
     void editProgram(const std::string& id); // legacy programs only
+private:
+    std::vector<TableRow> tableRows() const;
 };
 }
