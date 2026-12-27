@@ -60,7 +60,7 @@ file is as it is, is in its contract.
 | `object_tab_context.hpp` | `ObjectTabContext`: what an object tab's panel needs from the window (document, revision, text, actions, History steps, refresh, show); its test adapter is `tests/fake_object_tab_context.hpp` | |
 | `object_tab_panel.hpp` | `ObjectTabPanel`: the base of an object tab's panel (context, table and revision, its actions by key); its rows' Edit, Delete and selection, and showing them when stale | |
 | `object_columns.hpp` | `ObjectColumn<T>`/`ObjectTableSpec<T>`: an object type's column metadata, and the untyped model `ObjectTable` reads | [OBJECT_TABLE](../../docs/plans/OBJECT_TABLE.md) |
-| `object_table.*` | `ObjectTable`: the metadata-driven object table (headers, rows, kept selection, formats); piloted on Study periods | [OBJECT_TABLE](../../docs/plans/OBJECT_TABLE.md) |
+| `object_table.*` | `ObjectTable`: the metadata-driven object table (headers, rows, kept selection, formats); the tabs on it are in the contract's table | [OBJECT_TABLE](../../docs/plans/OBJECT_TABLE.md) |
 | `street_segments_panel.*` | `StreetSegmentsPanel`: the Street segments object tab, its template combo and dialog, and the Street segment tool's preview and commit | [STREET_SEGMENTS](../../docs/reference/STREET_SEGMENTS.md) |
 | `nodes_panel.*` | `NodesPanel`: the Nodes object tab, its rename dialog, actions and the Node tool's commit; window parts reached through `NodesHooks` | [NODES](../../docs/reference/NODES.md) |
 | `conflicts_panel.*` | `ConflictsPanel`: the Conflict areas tab, its dialogs (rules in `conflicts_panel_rules.cpp`), priority actions and automatic areas; the window through `ConflictsHooks` | [M3_PLAN](../../docs/plans/M3_PLAN.md) |

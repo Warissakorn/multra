@@ -236,7 +236,9 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     open *Study periods*: double-click a name, start or end to edit it in place (Enter commits, one
     Undo step; a time that is not `HH:MM:SS` is refused); right-click a header to hide or show a
     column; type in the field above the table to filter rows. Should the other tabs move to this
-    table (one per commit), or does the pilot need changes first? *Owner:*
+    table (one per commit), or does the pilot need changes first?
+    *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* edit, refusal, hiding and filter behaved as
+    described. Unlike Excel: Enter does not go down a row, a header click selects and does not sort, a copy takes the headers. *Owner:* "ย้ายตาราง คงการลบ Connector ตามแนะนำ" (2026-12-27, D890)
 
 49. **Vehicle-type reader limits** (listed 2026-11-14, D560, [PROJECT_SCHEMA_DEMAND](../reference/PROJECT_SCHEMA_DEMAND.md#owned-vehicle-type-extension-d560)).
     **(a)** A missing or non-numeric `desiredSpeed.min`/`max` is refused with the JSON library's

@@ -7,6 +7,8 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ## 2026-12-27
 
+- **Seven object tables share one behaviour (D890):** edit in the cell, Enter down, filter, hidden columns ([OBJECT_TABLE](plans/OBJECT_TABLE.md)).
+  Owner: "ย้ายตาราง คงการลบ Connector ตามแนะนำ".
 - **A vehicle that stops in mid lane change is drawn into its lane (D889);** results unchanged. Owner: "ให้ภาพรถเลื่อนเข้าช่องจนจบ ตามแนะนำ".
 - **A second check of package #202 (D888):** tables, paste, CSV, automation and map passed, results equal to Linux; a Link drag that deletes a Connector
   now says so, and four screen faults are fixed. Vehicles drawn over each other were a display choice (D889).

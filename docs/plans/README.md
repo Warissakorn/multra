@@ -19,7 +19,7 @@ A plan is not evidence of completion: [ROADMAP](../ROADMAP.md) owns scopes and g
 | [M1_ACCEPTANCE.md](M1_ACCEPTANCE.md) · [M2_GATE.md](M2_GATE.md) | See how the M1 and M2 gates were judged |
 | [M5_PLAN.md](M5_PLAN.md) | Work on M5: slices, and what the gate needs |
 | [UTDF_PROBE.md](UTDF_PROBE.md) | Run or record the owner's UTDF imports (M14 U0) |
-| [OBJECT_TABLE.md](OBJECT_TABLE.md) | Move another tab to the metadata-driven table, once B48 is answered |
+| [OBJECT_TABLE.md](OBJECT_TABLE.md) | Move another tab to the metadata-driven table (accepted, D890) |
 | [CANVAS_STYLE.md](CANVAS_STYLE.md) | Draw on the canvas: the owner's answers Q1–Q12; slice D waits for a go |
 
 ## Designs behind what is built

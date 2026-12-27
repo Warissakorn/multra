@@ -1,7 +1,13 @@
 #include "../src/shell/editor_window.hpp"
 #include "ui_test_storage.hpp"
+#include "../src/commands/catalog_commands.hpp"
+#include "../src/commands/demand_commands.hpp"
+#include "../src/commands/right_of_way_commands.hpp"
 #include "../src/commands/zone_commands.hpp"
+#include "../src/shell/link_types_panel.hpp"
 #include "../src/project/json.hpp"
+#include "../src/project/mode_codec.hpp"
+#include "../src/project/demand_catalog.hpp"
 #include <nlohmann/json.hpp>
 #include <QAbstractItemView>
 #include <QAction>
@@ -15,6 +21,7 @@
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -24,6 +31,58 @@ using namespace multra;
 namespace {
 void require(bool ok, const char* message) { if (!ok) { std::cerr << message << "\n"; throw std::runtime_error(message); } }
 void settle() { for (int i = 0; i < 3; ++i) QApplication::processEvents(); }
+void typeInto(QTableWidget* table, int row, int column, const char* text) {
+    table->setCurrentCell(row, column); table->editItem(table->item(row, column)); settle();
+    auto* editor = table->viewport()->findChild<QLineEdit*>(); require(editor, "No cell editor");
+    editor->setText(text); QTest::keyClick(editor, Qt::Key_Return); settle();
+}
+// The tables moved after the pilot: each has the filter, takes its edits as one step named as its dialog's, and refuses as it does.
+void checkMovedTables(const std::filesystem::path& data) {
+    std::ifstream in(data / "projects/four-leg-signalised.traffic.json"); auto doc = parseDocument(Json::parse(in));
+    const auto& link = doc.network.links.front();
+    putTravelTimeSection(doc, {"s1", "North", {link.id, 5}, {link.id, 20}});
+    putQueueCounter(doc, {"q1", "Queue", {{doc.network.signalHeads.front().id, std::nullopt}}});
+    auto& demand = *doc.definition;
+    const auto type = resolveDemandCatalog(demand, data).vehicleTypes.front().id;
+    putSpeedDecision(doc, {"v1", "Slow", link.id, 5, {{type, 8, 10}}});
+    ReducedSpeedAreaSpec area; area.id = "a1"; area.name = "Curve"; area.linkId = link.id; area.from = 2; area.to = 9; area.speeds = {{type, 5, 6}};
+    putReducedSpeedArea(doc, area);
+    demand.modes = modesOf(resolveModes(demand, data)); demand.externalModes = false;
+    QTemporaryDir temp; const auto file = temp.filePath("moved.traffic.json");
+    { std::ofstream out(file.toStdString()); out << documentJson(doc).dump(1); }
+    EditorWindow w{data}; w.show(); settle(); w.openFile(file); settle();
+    auto* undo = w.findChild<QAction*>("editorUndo");
+    const auto tableOf = [&](const char* name) {
+        auto* table = w.findChild<QTableWidget*>(name); require(table && table->rowCount() > 0, (std::string("No rows in ") + name).c_str());
+        require(w.findChild<QLineEdit*>(QString(name) + "Filter"), "A moved table has no filter"); return table; };
+    for (const auto& [name, step] : {std::pair{"editorSectionTable", "editorEditSection"}, {"editorCounterTable", "editorEditCounter"},
+                                     {"editorSpeedDecisionTable", "editorEditSpeedDecision"}, {"editorReducedSpeedAreaTable", "editorEditReducedSpeedArea"},
+                                     {"editorModeTable", "editorEditMode"}}) {
+        auto* table = tableOf(name); const auto was = table->item(0, 1)->text(); const auto revision = w.history().revision();
+        for (int c = 0; c < table->columnCount(); ++c)
+            require(bool(table->item(0, c)->flags() & Qt::ItemIsEditable) == (c == 1), (std::string(name) + ": not only the name is edited").c_str());
+        typeInto(table, 0, 1, "Renamed");
+        require(table->item(0, 1)->text() == "Renamed" && w.history().revision() != revision && w.history().undoName() == step,
+                (std::string(name) + ": the name is not one step").c_str());
+        undo->trigger(); settle();
+        require(table->item(0, 1)->text() == was, (std::string(name) + ": Undo did not restore the name").c_str());
+    }
+    // The installed Link types take no edit until the project owns them.
+    auto* types = tableOf("editorLinkTypeTable");
+    for (int c = 0; c < types->columnCount(); ++c) require(!(types->item(0, c)->flags() & Qt::ItemIsEditable), "An installed Link type is editable");
+    auto owned = w.history().document(); const auto installed = linkTypeRowsOf(owned, data);
+    putLinkType(owned, installed.front(), installed);
+    { std::ofstream out(file.toStdString()); out << documentJson(owned).dump(1); }
+    w.openFile(file); settle(); types = tableOf("editorLinkTypeTable");
+    const auto first = [&]() -> const LinkType& { return w.history().document().definition->linkTypes.front(); };
+    typeInto(types, 0, 2, "1,750"); require(first().capacityPerLane == 1750, "The capacity was not committed");
+    typeInto(types, 0, 3, "72"); require(std::abs(first().freeSpeed - 20) < 1e-12, "The speed was not stored in m/s");
+    typeInto(types, 0, 8, "3"); require(first().rank == 3, "The rank was not committed");
+    typeInto(types, 0, 8, ""); require(!first().rank, "An empty rank did not clear it");
+    const auto revision = w.history().revision(); // each refused as the dialog's fields refuse them
+    for (const auto& [column, text] : {std::pair{2, "0"}, {2, "many"}, {3, "301"}, {8, "1.5"}, {8, "100"}}) typeInto(types, 0, column, text);
+    require(w.history().revision() == revision && types->item(0, 2)->text() == "1750", "A value outside the dialog's range was committed");
+}
 }
 int main(int argc, char** argv) {
     QApplication app(argc, argv);
@@ -58,6 +117,7 @@ int main(int argc, char** argv) {
         require(periods()[0].name == "Morning" && w.history().revision() == before + 1, "The name edit was not one step");
         require(w.history().undoName() == "editorEditPeriod", "The edit's Undo name is not the dialog's");
         require(table->item(0, 1)->text() == "Morning", "The row did not show the edit");
+        require(table->currentRow() == 1 && table->currentColumn() == 1 && selectedRowId(table) == "pm", "Enter did not go down a row"); // D890
         auto* undo = w.findChild<QAction*>("editorUndo"); require(undo, "No Undo action"); undo->trigger(); settle();
         require(periods()[0].name == "AM" && table->item(0, 1)->text() == "AM", "Undo did not restore the name");
 
@@ -77,6 +137,15 @@ int main(int argc, char** argv) {
         table->item(0, 2)->setText("seven"); settle();
         require(w.history().revision() == before && periods()[0].start == 7 * 3600, "An invalid time was committed");
         require(table->item(0, 2)->text() == "07:00:00", "A refused edit did not revert the cell");
+        typeInto(table, 0, 2, "seven");
+        require(table->currentRow() == 0 && table->currentColumn() == 2, "Enter left a refused cell");
+        typeInto(table, 1, 1, "PM peak");
+        require(table->currentRow() == 1, "Enter left the last row");
+        // D890: a longer name widens its column.
+        typeInto(table, 0, 1, "Morning peak, school term");
+        require(table->columnWidth(1) >= static_cast<QAbstractItemView*>(table)->sizeHintForColumn(1), "The name column cuts the new name");
+        undo->trigger(); undo->trigger(); settle();
+        require(periods()[0].name == "AM" && periods()[1].name == "PM", "Undo did not take both names back");
 
         // Hide and show columns: the header menu's entries; the id column cannot be hidden; Copy leaves
         // a hidden column out.
@@ -109,6 +178,7 @@ int main(int argc, char** argv) {
         filter->setText("x"); settle();
         filter->setText(""); settle();
         require(!table->isRowHidden(0) && !table->isRowHidden(1) && table->item(0, 0)->text() == "am", "Clearing the filter did not show every row in order");
+        checkMovedTables(data);
         std::cout << "object table ui tests passed\n";
         return 0;
     } catch (const std::exception& e) {

@@ -17,10 +17,9 @@ Name one package here. When a new one replaces it, rewrite this section: run, co
 
 1. [L2](#l--detectors-and-actuated-signals-m41-d853d861): the M4 gate. Its timing sheet is found (D867).
 2. [I.5](#i--utdf-probe-m14-u0): gates M13 and M14.
-3. B48, the object-table pilot ([OWNER_SITTING](OWNER_SITTING.md) item 48): the other tables wait on it.
-4. F15 and [M1](#m--the-urban-corridor-example-d876d880): nothing waits on them.
-5. G1, H1; then C12 (the agent of 2026-12-27 measured m2.6 791 ms and t-junction 60 ms, medians, on #202) and I.2, optional.
-6. [Older looks](#older-looks), whenever one comes up in use: nothing waits on them.
+3. F15 and [M1](#m--the-urban-corridor-example-d876d880): nothing waits on them.
+4. G1, H1; then C12 (the agent of 2026-12-27 measured m2.6 791 ms and t-junction 60 ms, medians, on #202) and I.2, optional.
+5. [Older looks](#older-looks), whenever one comes up in use: nothing waits on them.
 
 ---
 
@@ -126,7 +125,8 @@ them or stay open on their own gates. The full wording and steps are in
    too slow for heavy route and counter work?
 2. PRs #73–#75, interaction on curved and overlapping roads.
 3. M1.19/M1.20 Connectors: none deleted by a Link drag unexpectedly; half a lane width as the "off the Link" distance; lanes meet
-   middle on middle. A Connector the drag deletes is named now (D888): is that enough, or should the drag ask or keep it?
+   middle on middle. A Connector the drag deletes is named now (D888); the drag keeps
+   deleting it (D890, owner: "ย้ายตาราง คงการลบ Connector ตามแนะนำ").
 
 **M1.30**
 1. C8/C9 zones, OD table, parking lot (D161/D162).

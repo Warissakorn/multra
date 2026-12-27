@@ -17,13 +17,12 @@ Gates are in [ROADMAP](ROADMAP.md); what shipped is in [PROGRESS](PROGRESS.md) a
 ## Waiting on the owner
 
 The lists are [OWNER_SITTING](plans/OWNER_SITTING.md) and its [Windows sheet](plans/OWNER_SITTING_WINDOWS.md), which holds the
-order: L2 → I.5 → B48 → F15, M1 → G1, H1 → C12, I.2. What each one holds up:
+order: L2 → I.5 → F15, M1 → G1, H1 → C12, I.2. What each one holds up:
 
 | Item | What waits on it |
 |---|---|
 | L2 | The M4 gate |
 | I.5, the UTDF file in Vistro | M13 and M14; the Vistro median patch, also on Vistro's link numbering |
-| B48, the Study periods table | Moving the other object tables to it (D525) |
 | A3 and B4, a real study's counts and image | M5.7 and the M5 gate |
 | B26, B29 | Hybrid meso–micro; the Road-model follow-ups |
 | Boyles et al. 2025, the owner's copy (D315) | M11's benchmark, its only open gate item |

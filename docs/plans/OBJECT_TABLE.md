@@ -1,8 +1,18 @@
 # Contract: the metadata-driven object table (ObjectTable, D525)
 
 2026-11-12. The owner asked for object lists as Vissim and SUMO build them: each object type
-declares its columns, and one table serves every type. This contract fixes that table before any
-code; it is piloted on Study periods, and the other tabs follow only after the owner has seen it.
+declares its columns, and one table serves every type. This contract fixed that table before any
+code, with Study periods as the pilot. On 2026-12-27 the owner accepted it: "ย้ายตาราง คงการลบ Connector ตามแนะนำ"
+(D890).
+
+## Where the tabs are
+
+| Tabs | State |
+|---|---|
+| Study periods, Link types, Modes, Speed decisions, Reduced-speed areas, Queue counters, Travel-time sections | On `ObjectTable` |
+| Routes, Vehicle inputs, Routing decisions, OD matrices, Signal controllers, Detectors, Cross-sections, Street segments, Zones | To move, small ones first |
+| Links, Connectors | To move, last: they are the largest |
+| Conflict groups, the Nodes Study-area tick, Zones' connector table | Not one object per row: they wait for a revision of this contract |
 
 ## Owner's choices for the first version
 
@@ -50,6 +60,13 @@ double-click on a read-only cell, which opens the dialog as now.
 **In-place edit:** only a cell whose column has `edit` is editable (double-click, F2 or typing).
 Committing runs the window's `execute(undo, ...)`, one Undo step. A refusal shows its error as the
 window does and the cell shows the stored value again. An unchanged text commits nothing.
+Enter commits and goes to the same column of the next row shown, as in Excel; it stays on the last
+row and on a refused cell (D890). A number is read as a paste reads it (`1,800`) and refused outside
+its dialog's range. An installed catalog's cells (`ObjectTableModel::owned`) take no edit until the
+project owns it.
+
+**Column width:** a longer text, or a new object's, widens its column up to the 320 px cap (D890);
+otherwise the width stays the user's.
 
 **Hide and show columns:** right-click a header for a checkable list of the columns (titled by
 `editorTableColumns`). The id column cannot be hidden. The choice lasts for the session, per
@@ -62,20 +79,13 @@ diagnostics) clears the filter first, so a selected row is always visible.
 
 ## Out of scope
 
-Sorting; editing several rows at once; column choices saved in the project; the other twelve
-tabs (one per commit, after the owner has seen the pilot); tabs that are not one object per row
-(Conflict groups, the Nodes Study-area tick, Zones' connector table), which wait for a revision
-of this contract.
+Sorting; column choices saved in the project. A list cell (a Mode's composition, a Link type's VDF)
+is still changed in the dialog.
 
-## Order
+## Moving a tab
 
-1. This contract (D525).
-2. ObjectTable with Study periods on it, no visible change.
-3. In-place edit (Study periods: name, start, end; times as `HH:MM:SS`, hours may pass 24).
-4. Hide and show columns.
-5. Row filter.
-
-Each step is one commit with its tests (`tests/object_table_ui_tests.cpp`); the owner then tries
-the pilot on Windows (OWNER_SITTING) and decides whether the other tabs follow.
+One tab per commit: `objectTable(name, objectTableModel(...))` in its panel in place of `rowTable`,
+`fieldEdit` for each column edited in place, and its checks in `checkMovedTables` of
+`tests/object_table_ui_tests.cpp`. A double click on an edited cell opens the cell, not the dialog.
 
 Return to [the plans index](README.md).
