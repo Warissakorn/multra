@@ -174,9 +174,9 @@ void EditorWindow::buildWorkspace() {
     connect(recent,&QMenu::aboutToShow,this,fillRecent);fillRecent();
     auto* exports=new QMenu(this);exports->setObjectName("editorExportObjects");texts_["editorExportObjects"]=exports;
     findChild<QMenu*>("editorFileMenu")->addMenu(exports);
-    for(const auto& [key,table]:{std::pair{"editorExportLinks",ObjectTable::links},
-        {"editorExportConnectors",ObjectTable::connectors},{"editorExportInputs",ObjectTable::inputs},
-        {"editorExportRoutes",ObjectTable::routes},{"editorExportDecisions",ObjectTable::decisions}}) {
+    for(const auto& [key,table]:{std::pair{"editorExportLinks",CsvTable::links},
+        {"editorExportConnectors",CsvTable::connectors},{"editorExportInputs",CsvTable::inputs},
+        {"editorExportRoutes",CsvTable::routes},{"editorExportDecisions",CsvTable::decisions}}) {
         exports->addAction(action(key,{},[this,table]{
             try {exportObjectTableDialog(this,history_.document(),table,[this](const char* name){return text(name);},{file_,recoverySession_->file});}
             catch(const std::exception& error){showError(error);}
@@ -243,8 +243,9 @@ void EditorWindow::buildWorkspace() {
     setTabOrder(visibleLevel_,findChild<QToolButton*>("editorBackgroundButton"));
     setTabOrder(findChild<QToolButton*>("editorBackgroundButton"),canvas_);
     setTabOrder(canvas_,summary_->idField());setTabOrder(summary_->idField(),summary_->nameField());
-    setTabOrder(summary_->nameField(),objectDocks_->host("editorLinkTable"));setTabOrder(objectDocks_->host("editorLinkTable"),networkTables_->links());
-    setTabOrder(networkTables_->links(),networkTables_->connectors());setTabOrder(networkTables_->connectors(),networkTables_->heads());
+    setTabOrder(summary_->nameField(),objectDocks_->host("editorLinkTable"));
+    QWidget* before=objectDocks_->host("editorLinkTable");
+    for(auto* page:networkTables_->pages()){setTabOrder(before,page->filter());setTabOrder(page->filter(),page->table());before=page->table();}
     // D712: every panel's in-front state, before anything else listens to it (the group docks track theirs already).
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))trackInFront(dock);
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))

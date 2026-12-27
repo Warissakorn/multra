@@ -65,9 +65,9 @@ void EditorWindow::buildDemandTables() {
     for(auto* rows:{networkTables_->links(),networkTables_->connectors()})deleteRowOn(rows,actions_.at("editorDeleteSelected"));
     action("editorRunSettings",{},[this]{editRunSettings();});
     // The toolbar belongs to the containing dock layout, not the table viewport.
-    objectDocks_->body(networkTables_->heads())->insertWidget(0,bar); // the Control dock (D709)
-    bar->setVisible(objectDocks_->isCurrent(networkTables_->heads()));
-    objectDocks_->onPageChanged([this,bar](QWidget*){bar->setVisible(objectDocks_->isCurrent(networkTables_->heads()));});
+    objectDocks_->body(networkTables_->headsPage())->insertWidget(0,bar); // the Control dock (D709)
+    bar->setVisible(objectDocks_->isCurrent(networkTables_->headsPage()));
+    objectDocks_->onPageChanged([this,bar](QWidget*){bar->setVisible(objectDocks_->isCurrent(networkTables_->headsPage()));});
 }
 void EditorWindow::translateDemand() {
     routes_->translate();

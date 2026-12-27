@@ -41,6 +41,27 @@ void typeInto(QTableWidget* table, int row, int column, const char* text) {
     editor->setText(text); QTest::keyClick(editor, Qt::Key_Return); settle();
 }
 // The tables moved after the pilot: each has the filter, takes its edits as one step named as its dialog's, and refuses as it does.
+// Links and the canvas share one selection: Enter takes it down a row, and a row the filter hides is shown when the canvas picks it.
+void checkCanvasSelection(const std::filesystem::path& data) {
+    EditorWindow w{data}; w.show(); settle();
+    w.openFile(QString::fromStdString((data / "projects/four-leg-signalised.traffic.json").string())); settle();
+    auto* table = w.findChild<QTableWidget*>("editorLinkTable"); auto* filter = w.findChild<QLineEdit*>("editorLinkTableFilter");
+    const auto id = [&](int row) { return rowId(table, row); };
+    require(table->rowCount() >= 4, "Setup: too few links");
+    selectOneRow(table, 0); settle(); require(w.canvas()->selected() == id(0), "A row did not select its Link");
+    typeInto(table, 0, 1, "Named 0");
+    require(w.canvas()->selection() == std::vector{id(1)} && table->currentRow() == 1, "Enter did not take the canvas's selection down a row");
+    typeInto(table, 1, 1, "Named 1"); typeInto(table, 3, 1, "Named 3");
+    filter->setText("named"); settle();
+    require(!table->isRowHidden(0) && table->isRowHidden(2) && !table->isRowHidden(3), "Setup: the filter");
+    typeInto(table, 1, 1, "Other"); // no longer matches: hidden, and Enter still goes to the next row shown
+    require(filter->text() == "named" && table->isRowHidden(1), "An edit cleared the filter");
+    require(table->currentRow() == 3 && w.canvas()->selection() == std::vector{id(3)}, "Enter did not go to the next row shown");
+    w.canvas()->select(id(2)); settle();
+    require(filter->text().isEmpty() && selectedRowIds(table) == std::vector{id(2)} && w.canvas()->selected() == id(2), "The canvas's Link stayed behind the filter");
+    filter->setText("named"); settle();
+    require(selectedRowIds(table).empty() && w.canvas()->selection().empty(), "A row the filter hid kept the canvas's selection");
+}
 void checkMovedTables(const std::filesystem::path& data) {
     std::ifstream in(data / "projects/four-leg-signalised.traffic.json"); auto doc = parseDocument(Json::parse(in));
     const auto& link = doc.network.links.front();
@@ -65,7 +86,8 @@ void checkMovedTables(const std::filesystem::path& data) {
     const auto tableOf = [&](const char* name) {
         auto* table = w.findChild<QTableWidget*>(name); require(table && table->rowCount() > 0, (std::string("No rows in ") + name).c_str());
         require(w.findChild<QLineEdit*>(QString(name) + "Filter"), "A moved table has no filter"); return table; };
-    for (const auto& [name, step] : {std::pair{"editorSectionTable", "editorEditSection"}, {"editorCounterTable", "editorEditCounter"},
+    for (const auto& [name, step] : {std::pair{"editorLinkTable", "editorName"}, {"editorConnectorTable", "editorName"}, {"editorSignalTable", "editorName"},
+                                     {"editorSectionTable", "editorEditSection"}, {"editorCounterTable", "editorEditCounter"},
                                      {"editorSpeedDecisionTable", "editorEditSpeedDecision"}, {"editorReducedSpeedAreaTable", "editorEditReducedSpeedArea"},
                                      {"editorModeTable", "editorEditMode"}, {"editorDecisionTable", "editorEditDecision"},
                                      {"editorProgramTable", "editorEditController"}, {"editorZoneTable", "editorEditZone"},
@@ -205,6 +227,7 @@ int main(int argc, char** argv) {
         filter->setText(""); settle();
         require(!table->isRowHidden(0) && !table->isRowHidden(1) && table->item(0, 0)->text() == "am", "Clearing the filter did not show every row in order");
         checkMovedTables(data);
+        checkCanvasSelection(data);
         std::cout << "object table ui tests passed\n";
         return 0;
     } catch (const std::exception& e) {

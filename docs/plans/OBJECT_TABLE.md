@@ -10,7 +10,7 @@ code, with Study periods as the pilot. On 2026-12-27 the owner accepted it: "ย
 | Tabs | State |
 |---|---|
 | Study periods, Link types, Modes, Speed decisions, Reduced-speed areas, Queue counters, Travel-time sections, Routes, Vehicle inputs, Routing decisions, OD matrices, Signal controllers, Detectors, Cross-sections, Street segments, Zones | On `ObjectTable` |
-| Links, Connectors, Signal heads (`NetworkTables`) | To move, last: the largest, and they share one selection with the canvas |
+| Links, Connectors, Signal heads (`NetworkTables`) | On `ObjectTable`; the canvas's selection is theirs (`follow()`) |
 | Conflict groups, the Nodes Study-area tick, Zones' connector table | Not one object per row: they wait for a revision of this contract |
 
 ## Owner's choices for the first version
@@ -63,6 +63,10 @@ Enter commits and goes to the same column of the next row shown, as in Excel; it
 row and on a refused cell (D890). A number is read as a paste reads it (`1,800`) and refused outside
 its dialog's range. An installed catalog's cells (`ObjectTableModel::owned`) take no edit until the
 project owns it.
+
+**The canvas's selection** (Links, Connectors, Signal heads, Detectors): `follow()` selects its rows
+without sending a signal. A row the filter hides is shown, the filter cleared, when the canvas picks
+it anew; a row whose own edit took it out of the filter stays hidden.
 
 **Column width:** a longer text, or a new object's, widens its column up to the 320 px cap, or past it where the table has room (D890);
 otherwise the width stays the user's.

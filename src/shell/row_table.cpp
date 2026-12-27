@@ -65,7 +65,7 @@ QTableWidget* makeRowTable(QWidget* parent, const QString& name, int columns) {
     table->horizontalHeader()->setStretchLastSection(true);
     return table;
 }
-void showRows(QTableWidget* table, const std::vector<CellKind>& columns, const std::vector<TableRow>& rows) {
+void showRows(QTableWidget* table, const std::vector<CellKind>& columns, const std::vector<TableRow>& rows, const std::vector<bool>& readOnly) {
     const auto keep = selectedRowIds(table);
     const QSignalBlocker block(table);
     table->setRowCount(static_cast<int>(rows.size()));
@@ -75,6 +75,7 @@ void showRows(QTableWidget* table, const std::vector<CellKind>& columns, const s
             auto* cell = new QTableWidgetItem(row.cells[c]); cell->setData(Qt::UserRole, QString::fromStdString(row.id));
             const auto kind = columns.at(static_cast<std::size_t>(c));
             if (kind != CellKind::text) editorDesign::setNumericText(cell, kind == CellKind::number);
+            if (static_cast<std::size_t>(c) < readOnly.size() && readOnly[static_cast<std::size_t>(c)]) cell->setFlags(cell->flags() & ~Qt::ItemIsEditable);
             if (!row.toolTip.isEmpty()) cell->setToolTip(row.toolTip);
             table->setItem(r, c, cell);
         }

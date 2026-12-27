@@ -1,7 +1,7 @@
 #pragma once
 #include "object_tab_context.hpp"
+#include "object_table.hpp"
 #include <QObject>
-#include <cstdint>
 #include <functional>
 #include <string>
 #include <vector>
@@ -18,19 +18,21 @@ namespace multra {
 class NetworkTables final : public QObject {
 public:
     NetworkTables(QWidget* parent, ObjectTabContext, std::function<void(const std::vector<std::string>& ids)> select);
-    QTableWidget* links() const { return links_; }
-    QTableWidget* connectors() const { return connectors_; }
-    QTableWidget* heads() const { return heads_; }
+    QTableWidget* links() const { return links_->table(); }
+    QTableWidget* connectors() const { return connectors_->table(); }
+    QTableWidget* heads() const { return heads_->table(); }
+    // The Objects pages: each table under its row filter. In that order.
+    std::vector<ObjectTable*> pages() const { return {links_, connectors_, heads_}; }
+    ObjectTable* headsPage() const { return heads_; }
     void translate();
     // Rebuilds the rows when the document moved (or `modelChanged`), then follows the canvas selection.
     void refresh(bool modelChanged);
-    void invalidate() { revision_ = UINT64_MAX; } // another document: rebuild on the next refresh
+    void invalidate(); // another document: rebuild on the next refresh
     bool syncing() const { return syncing_; }
 private:
     ObjectTabContext context_;
     std::function<void(const std::vector<std::string>&)> select_;
-    QTableWidget *links_{}, *connectors_{}, *heads_{};
-    std::uint64_t revision_{UINT64_MAX};
+    ObjectTable *links_{}, *connectors_{}, *heads_{};
     bool syncing_{};
 };
 }

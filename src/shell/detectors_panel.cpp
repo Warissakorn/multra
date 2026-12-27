@@ -78,11 +78,8 @@ std::vector<TableRow> DetectorsPanel::tableRows() const {
 void DetectorsPanel::refresh() {
     syncing_=true;
     refreshObjects();
-    // The canvas selection is the selection; a cell block that already covers it stays as drawn (D490).
-    const auto& chosen=context_.selection();std::vector<std::string> wanted;
-    for(int r=0;r<tab_.table->rowCount();++r)
-        if(const auto id=rowId(tab_.table,r);std::find(chosen.begin(),chosen.end(),id)!=chosen.end())wanted.push_back(id);
-    if(wanted!=selectedIds()) {const QSignalBlocker block(tab_.table);selectRowIds(tab_.table,wanted);}
+    // The canvas selection is the selection.
+    objects_->follow(context_.selection());
     syncing_=false;updateRowActions();
 }
 void DetectorsPanel::add() {

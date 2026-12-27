@@ -2,38 +2,61 @@
 #include "signal_head_editor.hpp"
 #include "row_table.hpp"
 #include "table_grid.hpp"
-#include "table_layout.hpp"
+#include "object_table.hpp"
+#include "../commands/appearance_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../model/network/diagnostics.hpp"
 #include <QApplication>
-#include <QHeaderView>
-#include <QSignalBlocker>
 #include <QTableWidget>
 #include <algorithm>
+#include <unordered_map>
 
 // D701: the Links, Connectors and Signal heads tables and their canvas selection sync, moved off
-// EditorWindow (editor_tables.cpp) behind ObjectTabContext and the window's select-and-frame. Their
-// behaviour is unchanged.
+// EditorWindow (editor_tables.cpp) behind ObjectTabContext and the window's select-and-frame. D890: each
+// is an ObjectTable.
 namespace multra {
 namespace {
-void fill(QTableWidget* view,int row,const QStringList& values,const QString& id) {
-    for (int column=0; column<values.size(); ++column) {
-        auto* cell=new QTableWidgetItem(values[column]);
-        if(column==0||column>=2)editorDesign::setNumericText(cell,column>=2);
-        // Every row carries the object id it names; nothing reads a row back out of its text.
-        cell->setData(Qt::UserRole,id);
-        view->setItem(row,column,cell);
-    }
-}
 QString metres(double value) { return editorDesign::formatValue(value,2); }
+QString string(const std::string& value) { return QString::fromStdString(value); }
+QString laneOf(const LaneReference& r) { return string(r.linkId+" / "+r.laneId); }
+// Id, name (edited in its cell, as in Properties) and three columns read off the object.
+ObjectTableModel model(std::vector<std::pair<const char*,const char*>> derived,std::function<std::size_t(const ProjectDocument&)> count,
+                       std::function<std::vector<TableRow>(const ProjectDocument&)> rows) {
+    ObjectTableModel out{{{"id","editorColumnId",CellKind::id,{},{}},
+        {"name","editorColumnName",CellKind::text,[](auto& d,const auto& id,const auto& v){renameObject(d,id,v.toStdString());},"editorName"}},std::move(count),std::move(rows)};
+    for(const auto& [key,header]:derived)out.columns.push_back({key,header,CellKind::number,{},{}});
+    return out;
+}
 }
 NetworkTables::NetworkTables(QWidget* parent,ObjectTabContext context,std::function<void(const std::vector<std::string>&)> select)
     : QObject(parent),context_(std::move(context)),select_(std::move(select)) {
-    links_=makeRowTable(parent,"editorLinkTable",5);
-    connectors_=makeRowTable(parent,"editorConnectorTable",5);
-    heads_=makeRowTable(parent,"editorSignalTable",5);
+    links_=new ObjectTable(parent,context_,model({{"lanes","editorColumnLanes"},{"length","editorColumnLength"},{"heads","editorColumnHeads"}},
+        [](const ProjectDocument& d){return d.network.links.size();},[](const ProjectDocument& d){
+            std::unordered_map<std::string,int> heads;for(const auto& head:d.network.signalHeads)++heads[head.lane.linkId];
+            std::vector<TableRow> rows;rows.reserve(d.network.links.size());
+            for(const auto& link:d.network.links) {
+                const auto at=heads.find(link.id);
+                rows.push_back({link.id,{string(link.id),string(link.name),QString::number(link.lanes.size()),metres(polylineLength(link.geometry)),
+                    QString::number(at==heads.end()?0:at->second)}});
+            }
+            return rows;
+        }),"editorLinkTable");
+    connectors_=new ObjectTable(parent,context_,model({{"from","editorColumnFrom"},{"to","editorColumnTo"},{"length","editorColumnLength"}},
+        [](const ProjectDocument& d){return d.network.connectors.size();},[](const ProjectDocument& d){
+            std::vector<TableRow> rows;rows.reserve(d.network.connectors.size());
+            for(const auto& c:d.network.connectors)rows.push_back({c.id,{string(c.id),string(c.name),laneOf(c.from),laneOf(c.to),metres(polylineLength(c.geometry))}});
+            return rows;
+        }),"editorConnectorTable");
+    heads_=new ObjectTable(parent,context_,model({{"lane","editorColumnLane"},{"position","editorColumnPosition"},{"program","editorColumnProgram"}},
+        [](const ProjectDocument& d){return d.network.signalHeads.size();},[this](const ProjectDocument& d){
+            std::vector<TableRow> rows;rows.reserve(d.network.signalHeads.size());
+            for(const auto& head:d.network.signalHeads)rows.push_back({head.id,{string(head.id),string(head.name),
+                head.connectorId.empty()?laneOf(head.lane):string(head.connectorId),metres(head.position),
+                headLabel(d,[this](const char* key){return context_.text(key);},head)}});
+            return rows;
+        }),"editorSignalTable");
     // Selection flows one way at a time: the sync flag keeps the two views from echoing.
-    for (auto* view : {links_,connectors_,heads_})
+    for (auto* view : {links(),connectors(),heads()})
         connect(view,&QTableWidget::itemSelectionChanged,this,[this,view]{
             if (syncing_) return;
             std::vector<std::string> ids;
@@ -52,60 +75,13 @@ NetworkTables::NetworkTables(QWidget* parent,ObjectTabContext context,std::funct
             select_(ids);
         });
 }
-void NetworkTables::translate() {
-    // Name sits next to ID, as it does in every Vissim list.
-    const char* linkColumns[]={"editorColumnId","editorColumnName","editorColumnLanes","editorColumnLength","editorColumnHeads"};
-    const char* connectorColumns[]={"editorColumnId","editorColumnName","editorColumnFrom","editorColumnTo","editorColumnLength"};
-    const char* signalColumns[]={"editorColumnId","editorColumnName","editorColumnLane","editorColumnPosition","editorColumnProgram"};
-    const std::pair<QTableWidget*,const char**> views[]={{links_,linkColumns},{connectors_,connectorColumns},{heads_,signalColumns}};
-    for (const auto& [view,columns] : views) {
-        QStringList labels;
-        for (int i=0;i<view->columnCount();++i) labels<<context_.text(columns[i]);
-        view->setHorizontalHeaderLabels(labels);
-    }
-}
+void NetworkTables::translate() { for(auto* page:pages())page->translate(); }
+void NetworkTables::invalidate() { for(auto* page:pages())page->invalidate(); }
 void NetworkTables::refresh(bool modelChanged) {
-    const QSignalBlocker blockLinks(links_), blockConnectors(connectors_), blockSignals(heads_);
-    const auto& network=context_.document().network;
-    const auto isSelected=[this](const std::string& id){const auto& s=context_.selection();return std::find(s.begin(),s.end(),id)!=s.end();};
-    if (modelChanged || context_.revision()!=revision_ || links_->rowCount()!=static_cast<int>(network.links.size())) {
-        revision_=context_.revision();
-        const auto laneOf=[&](const LaneReference& r){ return QString::fromStdString(r.linkId+" / "+r.laneId); };
-        links_->setRowCount(static_cast<int>(network.links.size()));
-        for (int row=0; row<links_->rowCount(); ++row) {
-            const auto& link=network.links[static_cast<std::size_t>(row)];
-            int heads=0;
-            for (const auto& head : network.signalHeads) if (head.lane.linkId==link.id) ++heads;
-            fill(links_,row,{QString::fromStdString(link.id),QString::fromStdString(link.name),QString::number(link.lanes.size()),
-                metres(polylineLength(link.geometry)),QString::number(heads)},QString::fromStdString(link.id));
-        }
-        connectors_->setRowCount(static_cast<int>(network.connectors.size()));
-        for (int row=0; row<connectors_->rowCount(); ++row) {
-            const auto& c=network.connectors[static_cast<std::size_t>(row)];
-            fill(connectors_,row,{QString::fromStdString(c.id),QString::fromStdString(c.name),laneOf(c.from),laneOf(c.to),
-                metres(polylineLength(c.geometry))},QString::fromStdString(c.id));
-        }
-        heads_->setRowCount(static_cast<int>(network.signalHeads.size()));
-        for (int row=0; row<heads_->rowCount(); ++row) {
-            const auto& head=network.signalHeads[static_cast<std::size_t>(row)];
-            fill(heads_,row,{QString::fromStdString(head.id),QString::fromStdString(head.name),head.connectorId.empty()?laneOf(head.lane):QString::fromStdString(head.connectorId),metres(head.position),
-                headLabel(context_.document(),[this](const char* key){return context_.text(key);},head)},QString::fromStdString(head.id));
-        }
-    }
-    for (auto* view : {links_,connectors_,heads_}) fitTableColumns(view);
     syncing_=true;
-    for (auto* view : {links_,connectors_,heads_}) {
-        // A cell block that already covers exactly the canvas's rows stays as drawn (D490).
-        std::vector<int> wanted;
-        for (int row=0; row<view->rowCount(); ++row)
-            if (const auto* cell=view->item(row,0); cell && isSelected(selectableFor(network,cell->data(Qt::UserRole).toString().toStdString()))) wanted.push_back(row);
-        if (!wanted.empty() && selectedTableRows(view)==wanted) continue;
-        view->clearSelection();
-        for (int row=0; row<view->rowCount(); ++row) {
-            const auto* cell=view->item(row,0);
-            if (cell && isSelected(selectableFor(network,cell->data(Qt::UserRole).toString().toStdString())))
-                view->selectionModel()->select(view->model()->index(row,0),QItemSelectionModel::Select|QItemSelectionModel::Rows);
-        }
+    for(auto* page:pages()) {
+        if(modelChanged)page->invalidate();
+        page->refresh();page->follow(context_.selection());
     }
     syncing_=false;
 }

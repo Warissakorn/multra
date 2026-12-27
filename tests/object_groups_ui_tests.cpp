@@ -143,7 +143,7 @@ int main(int argc,char** argv) {
         // Tables workspace: the six docks share the bottom area as tabs, Network raised on Links.
         trigger(window,"editorWorkspaceTables");
         require(shownGroup(window)&&std::string(shownGroup(window))=="editorObjectGroupNetwork","Network is not the group on show");
-        require(strip(window,"editorObjectGroupNetwork")->currentWidget()==item<QWidget>(window,"editorLinkTable"),"Network does not open on Links");
+        require(strip(window,"editorObjectGroupNetwork")->currentWidget()==test::tabPage(strip(window,"editorObjectGroupNetwork"),item<QWidget>(window,"editorLinkTable")),"Network does not open on Links");
         for(const auto& group:groups)
             require(window.dockWidgetArea(dock(window,group.key))==Qt::BottomDockWidgetArea&&!dock(window,group.key)->isFloating(),"A group dock is not in the bottom area");
         // The reason for D709: bringing any group forward, Results included, moves no panel and
@@ -244,7 +244,7 @@ int main(int argc,char** argv) {
         require(dock(window,"editorObjectGroupNetwork")->isVisible()&&demand->isFloating(),"Focus forgot the docks");
         trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");
         require(!demand->isFloating()&&std::string(shownGroup(window))=="editorObjectGroupNetwork"&&
-                strip(window,"editorObjectGroupNetwork")->currentWidget()==item<QWidget>(window,"editorLinkTable"),"Reset did not return Network/Links");
+                strip(window,"editorObjectGroupNetwork")->currentWidget()==test::tabPage(strip(window,"editorObjectGroupNetwork"),item<QWidget>(window,"editorLinkTable")),"Reset did not return Network/Links");
         // Owner's check of package #202: a group opened from View on the drawing layout showed its title and half a button.
         for(const char* group:{"editorObjectGroupControl","editorObjectGroupResults"}) {
             trigger(window,"editorResetLayout");auto* opened=dock(window,group);opened->toggleViewAction()->trigger();settle();settle();

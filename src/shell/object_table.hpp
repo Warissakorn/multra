@@ -24,6 +24,9 @@ public:
     bool stale() const;
     bool selectRow(const std::string& id);     // false when no row has it
     void clearSelection();
+    // Selects exactly the rows whose objects are in the canvas's `selection`, and sends no signal. A row the filter hides
+    // is shown when that selection is new; one hidden by its own edit since stays hidden.
+    void follow(const std::vector<std::string>& selection);
     // In-place edit (D525): whether a column's cells take an edit; a double-click elsewhere is the panel's.
     bool editable(int column) const;
     // Hide and show columns (D525): the header's menu (right-click), one checkable entry per column;
@@ -36,9 +39,10 @@ public:
     QLineEdit* filter() const { return filter_; }
 private:
     void applyFilter();
-    void goDown(); // Enter in a cell editor, as in Excel; a refused edit stays on its cell
+    void goDown(int row, int column); // Enter in a cell editor, as in Excel; a refused edit stays on its cell
     void widenChanged(const std::vector<TableRow>& before);
     bool refused_{};
+    std::vector<std::string> followed_;
     void commit(const std::string& id, int column, const QString& text);
     std::vector<TableRow> shown_; // the texts the cells were built with, to tell an edit from none
     ObjectTabContext context_;

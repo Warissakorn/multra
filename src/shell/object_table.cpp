@@ -15,6 +15,7 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <exception>
+#include <set>
 #include <stdexcept>
 #include <unordered_map>
 #include <utility>
@@ -55,7 +56,7 @@ ObjectTable::ObjectTable(QWidget* parent, ObjectTabContext context, ObjectTableM
     makeSpreadsheetTable(table_); // its delegate from the start
     connect(table_->itemDelegate(), &QAbstractItemDelegate::closeEditor, this, [this](QWidget*, QAbstractItemDelegate::EndEditHint hint) {
         // Queued: the edit commits first.
-        if (hint == QAbstractItemDelegate::SubmitModelCache) QMetaObject::invokeMethod(this, [this] { goDown(); }, Qt::QueuedConnection);
+        if (hint == QAbstractItemDelegate::SubmitModelCache) QMetaObject::invokeMethod(this, [this, row = table_->currentRow(), column = table_->currentColumn()] { goDown(row, column); }, Qt::QueuedConnection);
     });
     connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* cell) {
         const auto id = cell->data(Qt::UserRole).toString().toStdString(); const int column = cell->column(); const auto text = cell->text();
@@ -106,10 +107,9 @@ void ObjectTable::commit(const std::string& id, int column, const QString& text)
     // A refusal (a parse error included) is shown by execute(); the cell then reads the stored value.
     if (!context_.execute(c.undo, [&](ProjectDocument& d) { c.edit(d, id, text); })) { refused_ = true; invalidate(); refresh(); }
 }
-void ObjectTable::goDown() {
+void ObjectTable::goDown(int row, int column) {
     if (std::exchange(refused_, false)) return;
-    const int column = table_->currentColumn();
-    for (int r = table_->currentRow() + 1; r > 0 && r < table_->rowCount(); ++r)
+    for (int r = row + 1; r < table_->rowCount(); ++r)
         if (!table_->isRowHidden(r)) { table_->setCurrentCell(r, column); return; }
 }
 // A column is sized once and then the user's (fitTableColumns), so a longer text or a new row in it was cut: it grows, up to the same cap.
@@ -146,6 +146,20 @@ bool ObjectTable::selectRow(const std::string& id) {
         }
     return false;
 }
+void ObjectTable::follow(const std::vector<std::string>& selection) {
+    const std::set<std::string> chosen(selection.begin(), selection.end());
+    const bool moved = selection != followed_; followed_ = selection;
+    std::vector<std::string> wanted; bool hidden = false;
+    for (int r = 0; r < table_->rowCount(); ++r)
+        if (auto id = rowId(table_, r); chosen.count(id)) {
+            if (table_->isRowHidden(r) && !moved) continue;
+            hidden = hidden || table_->isRowHidden(r); wanted.push_back(std::move(id));
+        }
+    if (wanted == selectedRowIds(table_)) return; // a cell block over the same rows stays as drawn (D490)
+    const QSignalBlocker block(table_);
+    if (hidden) filter_->clear(); // a selected row is always shown
+    selectRowIds(table_, wanted);
+}
 void ObjectTable::applyFilter() {
     const auto text = filter_->text().trimmed();
     for (int r = 0; r < table_->rowCount(); ++r) {
@@ -162,15 +176,11 @@ void ObjectTable::clearSelection() {
     table_->clearSelection(); table_->setCurrentItem(nullptr);
 }
 void ObjectTable::refresh() {
-    if (!stale()) return;
+    if (!stale()) { fitTableColumns(table_); return; } // the density may have changed
     const auto rows = model_.rows(context_.document());
-    std::vector<CellKind> kinds;
-    for (const auto& c : model_.columns) kinds.push_back(c.kind);
-    showRows(table_, kinds, rows);
-    const QSignalBlocker block(table_); // what a cell allows is not an edit
-    for (int r = 0; r < table_->rowCount(); ++r)
-        for (int col = 0; col < table_->columnCount(); ++col)
-            if (auto* cell = table_->item(r, col); cell && !editable(col)) cell->setFlags(cell->flags() & ~Qt::ItemIsEditable);
+    std::vector<CellKind> kinds; std::vector<bool> readOnly;
+    for (std::size_t c = 0; c < model_.columns.size(); ++c) { kinds.push_back(model_.columns[c].kind); readOnly.push_back(!editable(static_cast<int>(c))); }
+    showRows(table_, kinds, rows, readOnly);
     const auto before = std::exchange(shown_, rows);
     widenChanged(before);
     revision_ = context_.revision();
