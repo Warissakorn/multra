@@ -21,7 +21,7 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 | Amber, stopping at lines and behind vehicles, clamps | D649–D677, D721–D737 |
 | Car-following models (W99), driver values | D637–D650, D608, D609 |
 | Right-of-way: priority rules, visibility, diverges, impatience | D603, D604, D606, D607, D610–D620, D622–D624, D674, D675, D730–D732, D791 |
-| Lane-change distance, overtaking by choice, how a change is drawn | D805–D807, D815–D820, D833–D842 |
+| Lane-change distance, overtaking by choice, how a change is drawn | D805–D807, D815–D820, D833–D842, D889 |
 | Routes and the route band | D788, D792–D804, D808–D814 |
 | Vehicles without a route, laps | D684, D796, D821–D832, D846, D847 |
 | Motorcycles | D745–D763 |
@@ -51,6 +51,7 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 
 Newest first; add a line at the top with each row.
 
+- [D889](RECORD.md#d889) — a drawn lane change ends after 6.28 s also when the vehicle slows or stops
 - [D888](RECORD.md#d888) — a second check of package #202: a deleted Connector is named, the Objects button, grey menu rows
 - [D887](RECORD.md#d887) — what an agent's check of package #202 found on Windows: dialogs, panels and new detectors
 - [D886](RECORD.md#d886) — wheel steps that arrive together are drawn once; a zoom step costs less

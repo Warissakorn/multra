@@ -25,6 +25,8 @@ Point pointAt(const std::vector<RoutePart>& parts,double distance,const Geometry
     }
     return p;
 }
+double blend(double f) {return f*f*f*(10+f*(-15+6*f));} // quintic, zero first/second endpoint derivatives
+double blendMetres(const LaneChangeTrace& c) {return kDisplayLaneChangeSeconds*std::max(c.speed,5.);}
 }
 LaneChangePath::LaneChangePath(const Scenario& scenario,const Vehicle& vehicle,
     const Geometry& geometry,const Equations& equations,double maxStep):trace_(vehicle.laneChangeTrace),
@@ -84,14 +86,16 @@ LaneChangePath::LaneChangePath(const Scenario& scenario,const Vehicle& vehicle,
     const auto initial=sourcePath.pose(trace_.front().fromDistance,
         pointAt(source,trace_.front().fromDistance,geometry,equations));
     if(!initial)return;
+    lanes_.push_back(source);for(const auto route:targets)lanes_.push_back(routes.at(route));
+    starts_=starts;
     const auto guide=[&](double travel) {
         Point p=pointAt(source,trace_.front().fromDistance+travel,geometry,equations);
         // Compose blends: a second change starts at the existing guide, including
         // its derivative, rather than resetting to the centre of the engine lane.
         for(std::size_t i=0;i<trace_.size() && starts[i]<=travel;++i) {
             const auto& c=trace_[i];
-            const double f=std::clamp((travel-starts[i])/(kDisplayLaneChangeSeconds*std::max(c.speed,5.)),0.,1.);
-            const double w=f*f*f*(10+f*(-15+6*f)); // quintic, zero first/second endpoint derivatives
+            const double f=std::clamp((travel-starts[i])/blendMetres(c),0.,1.);
+            const double w=blend(f);
             const auto q=pointAt(routes.at(targets[i]),c.toDistance+travel-starts[i],geometry,equations);
             p={p.x+w*(q.x-p.x),p.y+w*(q.y-p.y)};
         }
@@ -114,7 +118,7 @@ LaneChangePath::LaneChangePath(const Scenario& scenario,const Vehicle& vehicle,
     splitRoute(trace_.front().fromRoute,trace_.front().fromDistance);
     for(std::size_t i=0;i<trace_.size();++i) {
         splitRoute(targets[i],trace_[i].toDistance-starts[i]);
-        breaks.push_back(starts[i]);breaks.push_back(starts[i]+kDisplayLaneChangeSeconds*std::max(trace_[i].speed,5.));
+        breaks.push_back(starts[i]);breaks.push_back(starts[i]+blendMetres(trace_[i]));
     }
     std::erase_if(breaks,[&](double x){return x<0 || x>end;});
     std::sort(breaks.begin(),breaks.end());
@@ -148,5 +152,32 @@ std::optional<AxleVehiclePose> LaneChangePath::pose(const Vehicle& vehicle) cons
     const auto& left=*(right-1);const double f=(x-left.travel)/(right->travel-left.travel);
     return rolling_->pose(left.arc+f*(right->arc-left.arc),
         {left.front.x+f*(right->front.x-left.front.x),left.front.y+f*(right->front.y-left.front.y)});
+}
+std::optional<AxleVehiclePose> LaneChangePath::pose(const Vehicle& vehicle,std::uint64_t tick,double timeStep,const AxleVehiclePose& settled,
+    const Geometry& geometry,const Equations& equations) const {
+    auto drawn=pose(vehicle);if(!drawn)return drawn;
+    const double travel=vehicle.distance-offset_;
+    const auto start=pointAt(lanes_.front(),trace_.front().fromDistance+travel,geometry,equations);
+    Point rolled=start,timed=start;double kept=1; // `kept`: how much of the body's turn toward the new lane is left
+    for(std::size_t i=0;i<trace_.size() && starts_[i]<=travel;++i) {
+        const auto& c=trace_[i];
+        const double byTravel=std::clamp((travel-starts_[i])/blendMetres(c),0.,1.);
+        const double byTime=tick>c.tick?std::min(static_cast<double>(tick-c.tick)*timeStep/kDisplayLaneChangeSeconds,1.):0;
+        const double w=blend(byTravel),late=blend(std::max(byTravel,byTime));
+        const auto q=pointAt(lanes_[i+1],c.toDistance+travel-starts_[i],geometry,equations);
+        rolled={rolled.x+w*(q.x-rolled.x),rolled.y+w*(q.y-rolled.y)};timed={timed.x+late*(q.x-timed.x),timed.y+late*(q.y-timed.y)};
+        if(1-w>1e-9)kept*=(1-late)/(1-w);
+    }
+    const Point shift{timed.x-rolled.x,timed.y-rolled.y};
+    if(kept>=1 && shift.x==0 && shift.y==0)return drawn;
+    Point h{settled.heading.x+kept*(drawn->heading.x-settled.heading.x),settled.heading.y+kept*(drawn->heading.y-settled.heading.y)};
+    const double n=std::hypot(h.x,h.y);if(n<=1e-9)return drawn;
+    h={h.x/n,h.y/n};
+    const Point front{drawn->front.x+shift.x,drawn->front.y+shift.y};
+    // The same rigid body about its front bumper, along the new heading.
+    const auto behind=[&](const Point& p) {
+        const double d=std::hypot(p.x-drawn->front.x,p.y-drawn->front.y);return Point{front.x-d*h.x,front.y-d*h.y};
+    };
+    return AxleVehiclePose{front,behind(drawn->rearAxle),behind(drawn->frontAxle),behind(drawn->rearBumper),h};
 }
 }

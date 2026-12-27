@@ -154,7 +154,7 @@ void EditorCanvas::drawRunItems() {
             }
             if(changed==runLaneChangePaths_.end())changed=runLaneChangePaths_.try_emplace(v.id,
                 *runFrame_.scenario,v,runGeometry_,runEquations_).first;
-            axlePose=changed->second.pose(v);
+            axlePose=changed->second.pose(v,runFrame_.tick,runFrame_.scenario->timeStep,*axlePose,runGeometry_,runEquations_);
             if(!axlePose)continue;
         }
         const Point heading=axlePose->heading;

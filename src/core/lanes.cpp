@@ -166,7 +166,7 @@ void recordLaneChange(const Scenario& s, const ScenarioIndex& index, Vehicle& ve
     events.emplace_back(LaneChangeEvent{time, vehicle.id, s.routes[vehicle.routeIndex].id, s.routes[route].id});
     vehicle.lastLaneChange = LastLaneChange{tick, vehicle.routeIndex};
     vehicle.speedGain = {}; // OVERTAKING_INCENTIVE §3 rule 6: LC2013's changed()
-    vehicle.laneChangeTrace.push_back({vehicle.routeIndex, route, vehicle.distance, distance, vehicle.speed});
+    vehicle.laneChangeTrace.push_back({vehicle.routeIndex, route, vehicle.distance, distance, vehicle.speed, false, tick});
     if (vehicle.desiredQuantile >= 0) vehicle.freeFlowFrom += distance - vehicle.distance; // SPEED_DECISIONS §4 (D223)
     vehicle.routeIndex = route; vehicle.distance = distance;
 }

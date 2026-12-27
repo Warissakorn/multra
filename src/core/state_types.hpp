@@ -58,6 +58,7 @@ struct LastLaneChange {
 struct LaneChangeTrace {
     std::uint32_t fromRoute{}, toRoute{};
     double fromDistance{}, toDistance{}, speed{}; bool lateral{}; // D203: a lateral crossing, never slid
+    std::uint64_t tick{}; // the step it was made in, so a slow or stopped changer is drawn across in time (D889)
     bool operator==(const LaneChangeTrace&) const = default;
 };
 // Display-only suffix selections made after physical lane changes. Route distance is unchanged.

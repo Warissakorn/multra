@@ -61,7 +61,7 @@ The phase-1 chord helper remains the route/front sampler, not the turning model.
 
 The engine still remaps a vehicle to its target route at the start of one tick.
 `Vehicle.laneChangeTrace` records source/target route indices, both stations before
-motion, and speed before the remap. It is snapshot-owned, runtime-only display data;
+motion, speed before the remap and the step it was made in. It is snapshot-owned, runtime-only display data;
 physics and evaluation never read it. `lastLaneChange` remains the discretionary-hold
 record. A later suffix selection records `RouteRemapTrace` (old/new routes, unchanged station,
 number of preceding physical changes). The guide validates their shared physical prefix and uses
@@ -82,8 +82,10 @@ L = 6.28 * max(speedBeforeChange, 5) metres
 The nominal duration is 6.28 s (D834, owner's choice): the mean of single lane changes
 in NHTSA DOT HS 809 702 (Lee, Olsen and Wierwille 2004), from the first lateral movement to
 settled, on interstates and highways ([evidence](../evidence/lane-change-time-sources.md)).
-It was 3 s before. The 5 m/s floor stays a display assumption from D102 (owner kept it, D834). Actual duration varies with travelled
-distance: stopped vehicles hold position and heading. Endpoint blend derivatives
+It was 3 s before. The 5 m/s floor stays a display assumption from D102 (owner kept it, D834). It is over by travel
+or by time, whichever comes first (D889): with `f_t = seconds since the change / 6.28`, each change is drawn at `max(f, f_t)`, and the body's
+remaining turn shrinks by the same share, so a vehicle that slows or stops in mid change still ends straight in its lane. The time is taken from
+the step stored in the trace, so seeking gives the same picture. A vehicle that keeps a speed of 5 m/s or more is drawn by travel alone. Endpoint blend derivatives
 vanish; a second change composes with the ongoing guide, preserving its position and
 initial tangent. An exhausted source route extends along its end tangent for display.
 Route geometry can still have a sharp corner; blending does not certify steerability.
@@ -113,7 +115,7 @@ Acceptance rows for this display slice:
 |---|---|---|
 | P3.1 | Rigid axle/body and rear rolling on the lane-change guide | Independent analytic-guide RK4, lateral-slip residual, two vehicle lengths |
 | P3.2 | Source/remapped stations form one continuous journey | Different target station offset and overlapping changes |
-| P3.3 | Stops, seeking and repaint leave pose unchanged at the same journey station | Headless query order and actual stopped Canvas frames |
+| P3.3 | Seeking and repaint give the same pose at the same step; a stop in mid change ends straight in the new lane (D889) | Headless query order and actual stopped Canvas frames |
 | P3.4 | Heading continues across joins and blend completion | Curved/polyline join, spatial convergence and no completion snap |
 | P3.5 | Cache reads every changing input and ignores zoom | Actual Canvas trace/type/network replacement, seeking, both sizes at low zoom |
 | P3.6 | Display history cannot change traffic | Trace erasure vs exact engine states/events; baseline CLI reports/CSV |

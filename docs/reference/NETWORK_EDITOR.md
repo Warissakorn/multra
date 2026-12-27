@@ -287,11 +287,10 @@ its road's display-type vehicle colour). A windshield, and on a vehicle over 7 m
 once the body is about 14 px long; zoomed far out a vehicle is floored at 4 × 2.5 px so it never
 vanishes (D97).
 
-A lane change is drawn as a 3 s slide (D102): the engine moves the vehicle to its new lane in one
+A lane change is drawn as a slide of at most 6.28 s (D834, D889; [VEHICLE_POSE](VEHICLE_POSE.md)): the engine moves the vehicle to its new lane in one
 tick, and the Run view draws it easing across from the lane it left, nose turned toward the new
-lane by its sideways over forward speed (forward floored at 5 m/s). Display only — nothing the
-engine decides or the results measure changes; a second change inside the 3 s restarts the slide
-from the lane it left.
+lane. Display only — nothing the engine decides or the results measure changes; a second change
+starts from where the vehicle is drawn.
 
 `compileDocument(document, dataDirectory)` resolves catalogs once and returns a `RunSnapshot` holding
 the revision, network and scenario values. `AuthoringDefinition` reuses the core value contracts for

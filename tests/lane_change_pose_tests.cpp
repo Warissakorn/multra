@@ -133,6 +133,44 @@ void suffixRemapKeepsTheGuide() {
     v.routeRemapTrace[0].at = 70; LaneChangePath bad(s, v, g, {});
     require(!bad.pose(v), "Invalid suffix prefix produced a guide");
 }
+// D889: the blend goes by travel or by time, whichever is further on.
+void slowChangeIsFinishedInTime() {
+    auto s = scenario(); auto v = changer(); v.laneChangeTrace.front().tick = 100;
+    LaneChangePath path(s, v, geometry, {});
+    const auto lane = [&](const Vehicle& x, const char* id) {
+        RearAxlePath track({{id, 0, 0, 100}}, s.vehicleTypes.front(), geometry, {});
+        return *track.pose(x.distance, pointAlong(geometry.at(id), x.distance));
+    };
+    const auto timed = [&](const LaneChangePath& p, const Vehicle& x, double seconds, const char* id) {
+        const auto out = p.pose(x, 100 + static_cast<std::uint64_t>(std::llround(seconds * 1000)), .001, lane(x, id), geometry, {});
+        require(out.has_value(), "A timed journey has no pose"); return *out;
+    };
+    // Keeping its speed, it is drawn as before.
+    for (const double t : {0., 1., 3.14, 6., 6.28, 7.}) {
+        v.distance = 20 + 10 * t; const auto a = at(path, v, v.distance), b = timed(path, v, t, "b");
+        near(a.front, b.front, 1e-9); near(a.heading, b.heading, 1e-6); near(a.rearBumper, b.rearBumper, 1e-5);
+    }
+    // Stopped 12 m on, it goes across evenly, never back, and stands straight in its lane when the time is over.
+    v.distance = 32; const auto held = at(path, v, 32); double y = held.front.y;
+    require(y < 1 && held.heading.y > .001, "Setup: stopped early in the change");
+    near(timed(path, v, 1.2, "b").front, held.front, 1e-9);
+    for (double t = 1.3; t < 6.28; t += .1) {
+        const auto p = timed(path, v, t, "b");
+        require(p.front.y >= y && p.front.y - y < .12 && std::abs(p.front.x - 32) < 1e-9, "A stopped changer jumps or goes back");
+        require(std::abs(std::hypot(p.front.x - p.rearBumper.x, p.front.y - p.rearBumper.y) - 4.5) < 1e-9, "Body length changed");
+        y = p.front.y;
+    }
+    const auto done = timed(path, v, 6.28, "b");
+    near(done.front, {32, 3.5}, 1e-9); near(done.heading, {1, 0}, 1e-9); near(done.rearBumper, {27.5, 3.5}, 1e-9);
+    // Moving on afterwards it stays in the lane, also where the travelled blend ends.
+    for (const double d : {40., 60., 20 + L - .01, 20 + L + .01}) { v.distance = d; near(timed(path, v, 20, "b").front, {d, 3.5}, 1e-6); near(timed(path, v, 20, "b").heading, {1, 0}, .005); }
+    // A second change starts where the first one is drawn.
+    v.distance = 32; const auto before = timed(path, v, 4, "b");
+    auto next = v; next.laneChangeTrace.push_back({1, 2, 32, 32, 0, false, 4100}); next.routeIndex = 2;
+    LaneChangePath second(s, next, geometry, {});
+    near(timed(second, next, 4, "c").front, before.front, 1e-9); near(timed(second, next, 4, "c").heading, before.heading, 1e-9);
+    near(timed(second, next, 10.28, "c").front, {32, 7}, 1e-9);
 }
-int main(){try{analyticAndSlip();curvedJoin();sourceHeadingAndConnectorPaint();overlappingAndMapping();suffixRemapKeepsTheGuide();std::cout<<"Lane-change guide tests passed\n";return 0;}
+}
+int main(){try{analyticAndSlip();curvedJoin();sourceHeadingAndConnectorPaint();overlappingAndMapping();suffixRemapKeepsTheGuide();slowChangeIsFinishedInTime();std::cout<<"Lane-change guide tests passed\n";return 0;}
 catch(const std::exception& e){std::cerr<<e.what()<<'\n';return 1;}}

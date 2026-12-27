@@ -111,9 +111,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    *Session note (Linux, no verdict):* over seeds 42–45 every vehicle finishes, and the mean delay is 71.4 s. Every number in
    it is an example.
    *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* no vehicle stood at a clear green and no lane overflowed in the pictures
-   looked at; a bus turning right at junction 5 sweeps the island's corner; queued vehicles are drawn over each other. The last is the
-   drawing, not the run (D888): a vehicle that stops in mid lane change stays drawn across the line (D102, D834). Keep that, let it
-   finish its slide while slow, or give the engine a lane-change duration, which changes results? *Owner:*
+   looked at; a bus turning right at junction 5 sweeps the island's corner; queued vehicles are drawn over each other. The last was the
+   drawing, not the run, and is changed by the owner's choice (D889): does a vehicle finishing its slide while it stands look right? *Owner:*
 
 ## Older looks
 
