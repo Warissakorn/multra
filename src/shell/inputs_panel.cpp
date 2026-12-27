@@ -19,16 +19,23 @@ InputsPanel::InputsPanel(QWidget* parent, ObjectTabContext context, InputsPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     bar_ = new QToolBar(this); layout->addWidget(bar_);
-    layout->addWidget(rowTable("editorInputTable", {CellKind::id, CellKind::text, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<VehicleInput>& {
+        static const std::vector<VehicleInput> none; return d.definition ? d.definition->inputs : none; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"route", "editorInputRoute", CellKind::text, {}, {}},
+         {"volume", "editorInputVolume", CellKind::number, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorInputTable", std::move(model)));
     bar_->addAction(action("editorAddInput", [this] { edit({}); }));
     bar_->addAction(editAction("editorEditInput", [this](const auto& id) { edit(id); }));
     bar_->addAction(deleteEachAsked("editorDeleteInput", deleteInput));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { hooks_.rowChanged(!selectedIds().empty()); });
 }
 void InputsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorInputRoute"), text("editorInputVolume")});
+    objects_->translate();
 }
-void InputsPanel::refresh() {
+std::vector<TableRow> InputsPanel::tableRows() const {
     std::vector<TableRow> shown;
     const auto& document = context_.document();
     const auto& network = document.network;
@@ -74,6 +81,9 @@ void InputsPanel::refresh() {
             shown.push_back({i.id, {QString::fromStdString(i.id), target, volume + period}});
         }
     }
-    showRows(shown);
+    return shown;
+}
+void InputsPanel::refresh() {
+    refreshObjects();
 }
 }

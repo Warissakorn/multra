@@ -26,6 +26,7 @@ public:
     // The tab's toolbar, where the window adds Preview, Catalog and the behaviour library.
     QToolBar* toolbar() const { return bar_; }
 private:
+    std::vector<TableRow> tableRows() const;
     InputsPanelHooks hooks_;
     QToolBar* bar_{};
 };
