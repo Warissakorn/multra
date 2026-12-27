@@ -16,6 +16,8 @@ public:
     void refresh();
     void edit(const std::string& id);
 private:
+    std::vector<TableRow> tableRows() const;
     std::function<std::vector<CrossSection>()> rows_;
+    std::vector<CrossSection> cached_; // rows_() as of tab_.revision
 };
 }

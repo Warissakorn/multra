@@ -30,7 +30,21 @@ CrossSectionsPanel::CrossSectionsPanel(QWidget* parent, ObjectTabContext context
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorCrossSectionTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number, CellKind::number, CellKind::number, CellKind::text, CellKind::text}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<CrossSection>& { return d.definition->crossSections; };
+    const auto field = [&](std::function<void(CrossSection&, const QString&)> set) { // owned rows only
+        return fieldEdit<CrossSection>(objects, [](auto& d, CrossSection s) { putCrossSection(d, std::move(s), {}); }, std::move(set)); };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"name", "editorColumnName", CellKind::text, field([](auto& s, const auto& v) { s.name = v.toStdString(); }), "editorEditCrossSection"},
+         {"directions", "editorCrossSectionDirections", CellKind::number, {}, {}},
+         {"lanes", "editorStreetSegmentLanes", CellKind::number, {}, {}},
+         {"laneWidth", "editorStreetSegmentLaneWidth", CellKind::number, field([](auto& s, const auto& v) { s.laneWidth = cellNumber(v, .5, 10); }), "editorEditCrossSection"},
+         {"median", "editorStreetSegmentMedian", CellKind::number, field([](auto& s, const auto& v) { s.median = cellNumber(v, 0, 100); }), "editorEditCrossSection"},
+         {"linkType", "editorLinkType", CellKind::text, {}, {}},
+         {"source", "editorLinkTypeSource", CellKind::text, field([](auto& s, const auto& v) { s.source = v.toStdString(); }), "editorEditCrossSection"}},
+        [this](const ProjectDocument&) { return cached_.size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    model.owned = ownsCrossSections;
+    layout->addWidget(objectTable("editorCrossSectionTable", std::move(model)));
     rowsEditable_ = [this] { return ownsCrossSections(context_.document()); };
     bar->addAction(action("editorAddCrossSection", [this] { edit({}); }));
     bar->addAction(editAction("editorEditCrossSection", [this](const auto& id) { edit(id); }));
@@ -38,22 +52,21 @@ CrossSectionsPanel::CrossSectionsPanel(QWidget* parent, ObjectTabContext context
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void CrossSectionsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorCrossSectionDirections"),
-        text("editorStreetSegmentLanes"), text("editorStreetSegmentLaneWidth"), text("editorStreetSegmentMedian"), text("editorLinkType"), text("editorLinkTypeSource")});
-    tab_.invalidate();
+    objects_->translate();
+}
+std::vector<TableRow> CrossSectionsPanel::tableRows() const {
+    std::vector<TableRow> shown;
+    for (const auto& s : cached_) {
+        shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name), QString::number(s.directions),
+            s.directions == 2 ? QStringLiteral("%1 + %2").arg(s.lanesForward).arg(s.lanesBackward) : QString::number(s.lanesForward),
+            editorDesign::formatValue(s.laneWidth, 2), editorDesign::formatValue(s.median, 2),
+            QString::fromStdString(s.linkType.value_or("")), QString::fromStdString(s.source)}});
+    }
+    return shown;
 }
 void CrossSectionsPanel::refresh() {
-    if (stale()) {
-        const auto rows = rows_();
-        std::vector<TableRow> shown;
-        for (const auto& s : rows) {
-            shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name), QString::number(s.directions),
-                s.directions == 2 ? QStringLiteral("%1 + %2").arg(s.lanesForward).arg(s.lanesBackward) : QString::number(s.lanesForward),
-                editorDesign::formatValue(s.laneWidth, 2), editorDesign::formatValue(s.median, 2),
-                QString::fromStdString(s.linkType.value_or("")), QString::fromStdString(s.source)}});
-        }
-        showRows(shown);
-    }
+    if (tab_.revision != context_.revision()) { cached_ = rows_(); tab_.revision = context_.revision(); objects_->invalidate(); }
+    refreshObjects();
 }
 void CrossSectionsPanel::edit(const std::string& id) {
     const auto& d = context_.document();
