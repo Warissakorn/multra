@@ -15,6 +15,7 @@ public:
     void refresh();
     void edit(const std::string& id); // empty: a new matrix
 private:
+    std::vector<TableRow> tableRows() const;
     OdChoices choices_;
 };
 }

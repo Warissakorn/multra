@@ -23,7 +23,15 @@ OdPanel::OdPanel(QWidget* parent, ObjectTabContext context, OdChoices choices)
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorOdTable", {CellKind::id, CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<OdMatrix>& { return d.zones.odMatrices; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"period", "editorOdPeriod", CellKind::id, {}, {}},
+         {"composition", "editorOdComposition", CellKind::text, {}, {}},
+         {"zones", "editorZoneTable", CellKind::number, {}, {}},
+         {"total", "editorOdTotal", CellKind::number, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorOdTable", std::move(model)));
     bar->addAction(action("editorAddOdMatrix", [this] { edit({}); }));
     bar->addAction(editAction("editorEditOdMatrix", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteOdMatrix", [](auto& d, const auto& id) { deleteOdMatrix(d, id); }));
@@ -31,31 +39,30 @@ OdPanel::OdPanel(QWidget* parent, ObjectTabContext context, OdChoices choices)
 }
 void OdPanel::translate() {
     const auto& text = context_.text;
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorOdPeriod"), text("editorOdComposition"),
-                                         text("editorZoneTable"), text("editorOdTotal")});
-    tab_.invalidate();
+    objects_->translate();
+}
+std::vector<TableRow> OdPanel::tableRows() const {
+    const auto& layer = context_.document().zones;
+    std::vector<TableRow> shown;
+    const auto modes = namesMode(layer) ? choices_.modes() : std::vector<std::pair<std::string, QString>>{};
+    for (const auto& m : layer.odMatrices) {
+        double total = 0;
+        for (const auto& row : m.cells) total = std::accumulate(row.begin(), row.end(), total);
+        // S1.1: a matrix placed by a study period shows the period's name.
+        QString period = editorDesign::formatValue(m.startTime, 0) + QStringLiteral("–") + editorDesign::formatValue(m.endTime, 0);
+        for (const auto& [pid, label] : choices_.periods()) if (pid == m.periodId) period = label;
+        // S1.2: a matrix drawing from a mode shows the mode's name.
+        QString types = QString::fromStdString(m.modeId.empty() ? m.compositionId : m.modeId);
+        if (!m.modeId.empty()) for (const auto& [mid, label] : modes) if (mid == m.modeId) types = label;
+        shown.push_back({m.id, {QString::fromStdString(m.id), period,
+                                 types, QString::number(m.zoneIds.size()),
+                                 editorDesign::formatValue(total, 0)}});
+    }
+    return shown;
 }
 void OdPanel::refresh() {
-    const auto& layer = context_.document().zones;
-    if (stale(layer.odMatrices.size())) {
-        std::vector<TableRow> shown;
-        const auto modes = namesMode(layer) ? choices_.modes() : std::vector<std::pair<std::string, QString>>{};
-        for (const auto& m : layer.odMatrices) {
-            double total = 0;
-            for (const auto& row : m.cells) total = std::accumulate(row.begin(), row.end(), total);
-            // S1.1: a matrix placed by a study period shows the period's name.
-            QString period = editorDesign::formatValue(m.startTime, 0) + QStringLiteral("–") + editorDesign::formatValue(m.endTime, 0);
-            for (const auto& [pid, label] : choices_.periods()) if (pid == m.periodId) period = label;
-            // S1.2: a matrix drawing from a mode shows the mode's name.
-            QString types = QString::fromStdString(m.modeId.empty() ? m.compositionId : m.modeId);
-            if (!m.modeId.empty()) for (const auto& [mid, label] : modes) if (mid == m.modeId) types = label;
-            shown.push_back({m.id, {QString::fromStdString(m.id), period,
-                                     types, QString::number(m.zoneIds.size()),
-                                     editorDesign::formatValue(total, 0)}});
-        }
-        showRows(shown);
-    }
-    actions_.at("editorAddOdMatrix")->setEnabled(!layer.zones.empty());
+    refreshObjects();
+    actions_.at("editorAddOdMatrix")->setEnabled(!context_.document().zones.zones.empty());
 }
 void OdPanel::edit(const std::string& id) {
     const auto& text = context_.text;
