@@ -9,9 +9,8 @@ code, with Study periods as the pilot. On 2026-12-27 the owner accepted it: "ย
 
 | Tabs | State |
 |---|---|
-| Study periods, Link types, Modes, Speed decisions, Reduced-speed areas, Queue counters, Travel-time sections | On `ObjectTable` |
-| Routes, Vehicle inputs, Routing decisions, OD matrices, Signal controllers, Detectors, Cross-sections, Street segments, Zones | To move, small ones first |
-| Links, Connectors | To move, last: they are the largest |
+| Study periods, Link types, Modes, Speed decisions, Reduced-speed areas, Queue counters, Travel-time sections, Routes, Vehicle inputs, Routing decisions, OD matrices, Signal controllers, Detectors, Cross-sections, Street segments, Zones | On `ObjectTable` |
+| Links, Connectors, Signal heads (`NetworkTables`) | To move, last: the largest, and they share one selection with the canvas |
 | Conflict groups, the Nodes Study-area tick, Zones' connector table | Not one object per row: they wait for a revision of this contract |
 
 ## Owner's choices for the first version
@@ -87,5 +86,7 @@ is still changed in the dialog.
 One tab per commit: `objectTable(name, objectTableModel(...))` in its panel in place of `rowTable`,
 `fieldEdit` for each column edited in place, and its checks in `checkMovedTables` of
 `tests/object_table_ui_tests.cpp`. A double click on an edited cell opens the cell, not the dialog.
+A tab whose cells need the whole document at once gives its `ObjectTableModel` its own `rows`
+(`tableRows()`) instead of a spec's `display`.
 
 Return to [the plans index](README.md).

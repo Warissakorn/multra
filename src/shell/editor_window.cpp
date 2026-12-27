@@ -23,7 +23,11 @@
 #include "speed_decisions_panel.hpp"
 #include "speed_areas_panel.hpp"
 #include "counters_panel.hpp"
+#include "controllers_panel.hpp"
+#include "decisions_panel.hpp"
 #include "detectors_panel.hpp"
+#include "inputs_panel.hpp"
+#include "routes_panel.hpp"
 #include "signal_status_panel.hpp"
 #include "../commands/detector_commands.hpp"
 #include "sections_panel.hpp"
@@ -318,6 +322,7 @@ void EditorWindow::refresh(bool modelChanged) {
         diagnosticRevision_=UINT64_MAX;networkTables_->invalidate();conflicts_->invalidate();detectors_->invalidate();counters_->invalidate();sections_->invalidate();
         speedDecisions_->invalidate();speedAreas_->invalidate();zones_->invalidate();crossSections_->invalidate();streetSegments_->invalidate();nodes_->invalidate();
         periods_->invalidate();modes_->invalidate();od_->invalidate();linkTypes_->invalidate();
+        routes_->invalidate();inputs_->invalidate();decisions_->invalidate();controllers_->invalidate();
         diagnostics_.clear();rejected_.clear();readiness_.clear();readinessChecked_=false;
         if(replacing)error_->clear();
         for(auto* table:findChildren<QTableWidget*>()) {

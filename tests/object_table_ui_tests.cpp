@@ -3,6 +3,8 @@
 #include "../src/commands/catalog_commands.hpp"
 #include "../src/commands/demand_commands.hpp"
 #include "../src/commands/right_of_way_commands.hpp"
+#include "../src/commands/detector_commands.hpp"
+#include "../src/commands/street_segment_commands.hpp"
 #include "../src/commands/zone_commands.hpp"
 #include "../src/shell/link_types_panel.hpp"
 #include "../src/project/json.hpp"
@@ -21,10 +23,12 @@
 #include <QTableWidget>
 #include <QTemporaryDir>
 #include <QTest>
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <string_view>
 using namespace multra;
 // D525 (docs/plans/OBJECT_TABLE.md): the metadata-driven object table, piloted on Study periods:
 // rows and headers as before, in-place edit as one Undo step, a refused edit reverting.
@@ -48,6 +52,12 @@ void checkMovedTables(const std::filesystem::path& data) {
     ReducedSpeedAreaSpec area; area.id = "a1"; area.name = "Curve"; area.linkId = link.id; area.from = 2; area.to = 9; area.speeds = {{type, 5, 6}};
     putReducedSpeedArea(doc, area);
     demand.modes = modesOf(resolveModes(demand, data)); demand.externalModes = false;
+    RoutingDecision decision; decision.id = "d1"; decision.name = "Split";
+    decision.routes.push_back({demand.routes.front().id, 1}); putRoutingDecision(doc, decision);
+    putZone(doc, {"z1", "Home", {{0, 0}, {10, 0}, {10, 10}}});
+    StreetSegment road; road.id = "road1"; road.name = "Main"; road.centreline = {{0, 50}, {80, 50}}; putStreetSegment(doc, road);
+    CrossSection section{"x1", "Two lanes", 2, 1, 1, 3.5, {}, 0, std::nullopt, "test", std::nullopt}; putCrossSection(doc, section, {});
+    NetworkDetector zone; zone.id = "det1"; zone.name = "Loop"; zone.lane = {link.id, link.lanes.front().id}; zone.position = 1; zone.length = 2; putDetector(doc, zone);
     QTemporaryDir temp; const auto file = temp.filePath("moved.traffic.json");
     { std::ofstream out(file.toStdString()); out << documentJson(doc).dump(1); }
     EditorWindow w{data}; w.show(); settle(); w.openFile(file); settle();
@@ -57,16 +67,32 @@ void checkMovedTables(const std::filesystem::path& data) {
         require(w.findChild<QLineEdit*>(QString(name) + "Filter"), "A moved table has no filter"); return table; };
     for (const auto& [name, step] : {std::pair{"editorSectionTable", "editorEditSection"}, {"editorCounterTable", "editorEditCounter"},
                                      {"editorSpeedDecisionTable", "editorEditSpeedDecision"}, {"editorReducedSpeedAreaTable", "editorEditReducedSpeedArea"},
-                                     {"editorModeTable", "editorEditMode"}}) {
+                                     {"editorModeTable", "editorEditMode"}, {"editorDecisionTable", "editorEditDecision"},
+                                     {"editorProgramTable", "editorEditController"}, {"editorZoneTable", "editorEditZone"},
+                                     {"editorStreetSegmentTable", "editorEditStreetSegment"}, {"editorCrossSectionTable", "editorEditCrossSection"},
+                                     {"editorDetectorTable", "editorEditDetector"}}) {
         auto* table = tableOf(name); const auto was = table->item(0, 1)->text(); const auto revision = w.history().revision();
+        const std::string_view key(name); // and beside the name:
+        const std::vector<int> others = key == "editorCrossSectionTable" ? std::vector{4, 5, 7} : key == "editorDetectorTable" ? std::vector{5} : std::vector<int>{};
         for (int c = 0; c < table->columnCount(); ++c)
-            require(bool(table->item(0, c)->flags() & Qt::ItemIsEditable) == (c == 1), (std::string(name) + ": not only the name is edited").c_str());
+            require(bool(table->item(0, c)->flags() & Qt::ItemIsEditable) == (c == 1 || std::count(others.begin(), others.end(), c)),
+                    (std::string(name) + ": another column than expected is edited").c_str());
         typeInto(table, 0, 1, "Renamed");
         require(table->item(0, 1)->text() == "Renamed" && w.history().revision() != revision && w.history().undoName() == step,
                 (std::string(name) + ": the name is not one step").c_str());
         undo->trigger(); settle();
         require(table->item(0, 1)->text() == was, (std::string(name) + ": Undo did not restore the name").c_str());
     }
+    for (const auto* name : {"editorRouteTable", "editorInputTable"}) { // nothing in them is one cell's value
+        auto* table = tableOf(name);
+        for (int c = 0; c < table->columnCount(); ++c) require(!(table->item(0, c)->flags() & Qt::ItemIsEditable), "A route or input cell is editable");
+    }
+    auto* sections = tableOf("editorCrossSectionTable");
+    const auto lane = [&] { return w.history().document().definition->crossSections.front().laneWidth; };
+    typeInto(sections, 0, 4, "3.25"); require(lane() == 3.25, "The lane width was not committed");
+    typeInto(sections, 0, 4, "11"); require(lane() == 3.25 && sections->item(0, 4)->text() == "3.25", "A lane width past the dialog's range was committed");
+    typeInto(tableOf("editorDetectorTable"), 0, 5, "1.5");
+    require(w.history().document().network.detectors.front().delay == 1.5, "The detector's delay was not committed");
     // The installed Link types take no edit until the project owns them.
     auto* types = tableOf("editorLinkTypeTable");
     for (int c = 0; c < types->columnCount(); ++c) require(!(types->item(0, c)->flags() & Qt::ItemIsEditable), "An installed Link type is editable");
