@@ -44,6 +44,7 @@
 #include "vehicle_color_dialog.hpp"
 #include "../project/evaluation_period.hpp"
 #include "../editor/ui_design_tokens.hpp"
+#include <set>
 #include <QApplication>
 #include <QMenu>
 #include <QAction>
@@ -164,7 +165,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     };
     canvas_->hooks.editGeometry=[this](const auto& id,const auto& points){
         const bool connector=canvas_->selectedConnector()!=nullptr;
-        execute("editorGeometry",[&](auto& d){
+        executeMove("editorGeometry",[&](auto& d){
             if (connector) changeConnectorGeometry(d,id,points); else changeGeometry(d,id,points);
         });
     };
@@ -197,11 +198,11 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     };
     canvas_->hooks.translateRequested=[this](Point delta){
         const auto ids=canvas_->selection();if(ids.empty())return;
-        execute("editorMove",[&](auto& d){translateObjects(d,ids,delta);});
+        executeMove("editorMove",[&](auto& d){translateObjects(d,ids,delta);});
     };
     canvas_->hooks.rotateRequested=[this](Point pivot,double degrees){
         const auto ids=canvas_->selection();
-        execute("editorRotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});
+        executeMove("editorRotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});
     };
     canvas_->hooks.headPlaced=[this](const HeadPlacement& placed){heads_->edit({},placed);};
     canvas_->hooks.headMoved=[this](const std::string& id,double station){
@@ -274,6 +275,16 @@ bool EditorWindow::execute(const std::string& name,const std::function<void(Proj
     try {return commitChange(name,change,generatedCommand);}
     catch(const std::exception& e){showError(e);canvas_->setDocument(&history_.document());return false;}
 }
+// NETWORK_EDITOR_CONNECTORS: an edit that moves a road deletes the Connectors whose end it leaves off the carriageway.
+// Which ones is said, with the way back (D888).
+bool EditorWindow::executeMove(const std::string& name,const std::function<void(ProjectDocument&)>& change) {
+    const auto before=history_.document().network.connectors;
+    if(!execute(name,change))return false;
+    std::set<std::string> kept;for(const auto& c:history_.document().network.connectors)kept.insert(c.id);
+    QStringList dropped;for(const auto& c:before)if(!kept.contains(c.id))dropped<<QString::fromStdString(c.name.empty()?c.id:c.name);
+    if(!dropped.isEmpty())error_->setText(text("editorConnectorsDropped").arg(dropped.size()).arg(dropped.join(", ")));
+    return true;
+}
 bool EditorWindow::confirmed(const std::string& title,const QString& question) {
     return confirm(this,[this](const std::string& key){return text(key);},title,question);
 }
@@ -293,7 +304,9 @@ void EditorWindow::showError(const std::exception& e) {
             auto select=selectableFor(network,object);
             rejected_.push_back({issue.code,issue.path,std::move(object),std::move(select),DiagnosticSeverity::draft});
         }
-    const auto translated=text(e.what()); error_->setText(translated.isEmpty()?text("editorError")+" "+QString::fromUtf8(e.what()):translated);
+    auto translated=text(e.what());
+    if(translated.isEmpty()&&rejected_.size()==1)translated=text(rejected_.front().code); // one issue in words; more keep the list, a line each
+    error_->setText(translated.isEmpty()?text("editorError")+" "+QString::fromUtf8(e.what()):translated);
     refreshDiagnostics();
     if (!rejected_.empty()) showObjectPage(objectPage("editorProblemTable"));
 }

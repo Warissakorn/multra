@@ -62,6 +62,7 @@ QString editorStyleSheet() {
         QMenuBar::item:pressed { background: palette(mid); }
         QMenu { background: palette(base); border: 1px solid palette(mid); padding: @space1px; }
         QMenu::item { min-height: @controlContentpx; padding: @padYpx @space6px; border-radius: @radiuspx; }
+        QMenu::item:disabled, QMenu::item:disabled:selected { color: palette(dark); background: transparent; }
         QMenu::separator { height: 1px; background: palette(mid); margin: @space1px @space2px; }
         QToolBar { background: palette(base); border: 0; spacing: @space1px; padding: @space1px; }
         QToolBar::separator { background: palette(mid); width: 1px; margin: @space1px; }

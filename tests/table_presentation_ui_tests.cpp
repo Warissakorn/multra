@@ -2,6 +2,7 @@
 #include "ui_test_storage.hpp"
 #include "cell_field_helpers.hpp"
 #include "../src/editor/ui_design_tokens.hpp"
+#include <QMenu>
 #include <QHBoxLayout>
 #include <QCheckBox>
 #include <QAbstractItemView>
@@ -128,6 +129,14 @@ int main(int argc,char** argv) {
         require(recipe(late),"A table built after startup missed the recipe");
         delete late;
         cellFieldLook(window);
+        { // D888: a menu row that cannot be used is paler than one that can.
+            QMenu menu(&window);menu.addAction("MMMM");menu.addAction("MMMM")->setEnabled(false);menu.show();settle();
+            const auto image=menu.grab().toImage();const double scale=image.devicePixelRatio();
+            const auto darkest=[&](int row){const auto r=menu.actionGeometry(menu.actions()[row]);int least=255;
+                for(int y=int(r.top()*scale)+2;y<int(r.bottom()*scale)-2;++y)for(int x=int(r.left()*scale)+2;x<int(r.right()*scale)-2;++x)least=std::min(least,qGray(image.pixel(x,y)));
+                return least;};
+            require(darkest(1)>darkest(0)+40,"A disabled menu row looks like an enabled one");
+        }
         // A real dialog's tables, built when its action runs.
         bool inspected=false;
         QTimer::singleShot(300,[&]{

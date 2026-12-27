@@ -16,6 +16,6 @@ void EditorWindow::rotateSelection() {
     dialog.setDoubleDecimals(2);dialog.setDoubleStep(15);dialog.setDoubleValue(90);
     dialog.setOkButtonText(text("editorConfirm"));dialog.setCancelButtonText(text("editorCancel"));
     if(dialog.exec()==QDialog::Accepted)
-        execute("editorRotate",[&](auto& d){rotateObjects(d,ids,*pivot,dialog.doubleValue());});
+        executeMove("editorRotate",[&](auto& d){rotateObjects(d,ids,*pivot,dialog.doubleValue());});
 }
 }

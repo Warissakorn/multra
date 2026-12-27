@@ -7,6 +7,8 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ## 2026-12-27
 
+- **A second check of package #202 (D888):** tables, paste, CSV, automation and map passed, results equal to Linux; a Link drag that deletes a Connector
+  now says so, and four screen faults are fixed. Vehicles drawn over each other are a display choice, asked of the owner.
 - **An agent on the owner's PC checked package #202 (D887):** results equal to Linux, a wheel step answered in 25–77 ms; the six screen faults it
   found, five of them in the way of L2, are fixed.
 - **Zooming a large network no longer falls behind the wheel (D886),** same picture ([NETWORK_CAPACITY](reference/NETWORK_CAPACITY.md)).

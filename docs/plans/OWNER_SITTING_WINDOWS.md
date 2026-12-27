@@ -19,7 +19,7 @@ Name one package here. When a new one replaces it, rewrite this section: run, co
 2. [I.5](#i--utdf-probe-m14-u0): gates M13 and M14.
 3. B48, the object-table pilot ([OWNER_SITTING](OWNER_SITTING.md) item 48): the other tables wait on it.
 4. F15 and [M1](#m--the-urban-corridor-example-d876d880): nothing waits on them.
-5. G1, H1; then C12 and I.2, optional.
+5. G1, H1; then C12 (the agent of 2026-12-27 measured m2.6 791 ms and t-junction 60 ms, medians, on #202) and I.2, optional.
 6. [Older looks](#older-looks), whenever one comes up in use: nothing waits on them.
 
 ---
@@ -38,7 +38,9 @@ Name one package here. When a new one replaces it, rewrite this section: run, co
     names and paste it into the grid of an OD matrix; copy a speed curve of more points than the dialog has and paste it on
     the first point; then paste a value that cannot fit. Do the values land as in Excel, and is the message beside the cell
     seen and clear? Nothing waits on it. *Session note (Linux, no verdict):* `table-paste-ui` covers the rules with
-    Excel's text format, not Excel itself. *Owner:*
+    Excel's text format, not Excel itself. *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):*
+    in real Excel the values came back in the same cells and `abc` and `1,5` were refused by cell; zones in another order are refused
+    with a message about size, not order. *Owner:*
 
 ## G — Object interchange
 
@@ -51,6 +53,8 @@ Name one package here. When a new one replaces it, rewrite this section: run, co
    text with one leading `'` (D368)? *Owner:*
     *Takes in C2 (D104):* Results → Export results (CSV) after a run: does it open in a spreadsheet,
     marker line first, and is it greyed before the end?
+    *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* five CSV files opened whole in Excel, Thai and `=1+1` as text; Cancel and
+    overwriting the project behaved. Not grey before the end: fixed (D888).
 
 ## H — Desktop automation on Windows
 
@@ -59,7 +63,9 @@ Name one package here. When a new one replaces it, rewrite this section: run, co
    PowerShell workflow: control the visible editor, watch playback, patch and Undo a Link,
    save/reopen and capture a screenshot. Is a duplicate endpoint refused, and do Unicode file
    paths work? From a second Windows account, does a pipe of the same name give
-   `UNTRUSTED_SERVER`? *Owner:*
+   `UNTRUSTED_SERVER`?
+   *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* the workflow, Thai paths and the duplicate endpoint passed; the second account
+   was not tried. *Owner:*
 
 ## I — UTDF probe (M14 U0)
 
@@ -67,10 +73,12 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 (§6) verbatim and dated. I.1, I.3 and I.4 are answered (D602); the golden `u0-vistro.csv` is committed.
 
 5. **First MULTRA-written file (UT10, D442, D443).** Import `tests/data/utdf/u2-u0-junction-geometric.csv` into
-   Vistro: do geometry, volumes and timing match §1–§3 (as v3 did); are the empty `[Network]` cells accepted? *Owner:*
+   Vistro: do geometry, volumes and timing match §1–§3 (as v3 did); are the empty `[Network]` cells accepted?
+   *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* not checked: Vistro 2026 has no licence there, and its demo refuses UTDF and
+   Synchro import. It needs a licensed Vistro. *Owner:*
 
 2. **Synchro import** (listed 2026-10-28; revised by D438). Can Synchro import UTDF? If so, import
-   `u0-vistro.csv`. Does it take the lanes, pockets, volumes and timing as drawn? *Owner:* Optional.
+   `u0-vistro.csv`. Does it take the lanes, pockets, volumes and timing as drawn? *Owner:* Optional. No Synchro on the owner's PC (2026-12-27).
 
 ## L — Detectors and actuated signals (M4.1, D853–D861)
 
@@ -101,11 +109,16 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    town road to you? What is out of place? Nothing waits on it; it says what the example should show next.
 
    *Session note (Linux, no verdict):* over seeds 42–45 every vehicle finishes, and the mean delay is 71.4 s. Every number in
-   it is an example. *Owner:*
+   it is an example.
+   *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* no vehicle stood at a clear green and no lane overflowed in the pictures
+   looked at; a bus turning right at junction 5 sweeps the island's corner; queued vehicles are drawn over each other. The last is the
+   drawing, not the run (D888): a vehicle that stops in mid lane change stays drawn across the line (D102, D834). Keep that, let it
+   finish its slide while slow, or give the engine a lane-change duration, which changes results? *Owner:*
 
 ## Older looks
 
-Nothing waits on these. Each closes on the owner's yes, at 100/150/200 % on Windows; the milestones they came from closed without
+*Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* M1.29 1, M1.30 1–2, 4, 6–7, 10 and M3.2.10 1, 3 behaved as described; the
+looks are still the owner's. Nothing waits on these. Each closes on the owner's yes, at 100/150/200 % on Windows; the milestones they came from closed without
 them or stay open on their own gates. The full wording and steps are in
 [the list they came from](../archive/OWNER_LOOKS_CARVED.md), under the same names. *Owner:* write the answer beside the item.
 
@@ -114,7 +127,7 @@ them or stay open on their own gates. The full wording and steps are in
    too slow for heavy route and counter work?
 2. PRs #73–#75, interaction on curved and overlapping roads.
 3. M1.19/M1.20 Connectors: none deleted by a Link drag unexpectedly; half a lane width as the "off the Link" distance; lanes meet
-   middle on middle.
+   middle on middle. A Connector the drag deletes is named now (D888): is that enough, or should the drag ask or keep it?
 
 **M1.30**
 1. C8/C9 zones, OD table, parking lot (D161/D162).

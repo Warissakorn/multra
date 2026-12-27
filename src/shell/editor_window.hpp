@@ -168,7 +168,7 @@ private:
     void endRunUntil(const char* reason);
     void toggleRun();
     void stepRun();
-    void tickRun();
+    void tickRun(); void advanceRun();
     void clearRun(const char* reason = "documentChanged");
     std::unique_ptr<RunSession> runSession_; // the single run's state (editor_run_state.hpp, D517)
     QJsonObject automationRunState() const;
@@ -368,6 +368,7 @@ private:
     // The one post-edit path: History, then the run/error/refresh follow-up. Throws on refusal;
     // execute() shows the error instead, automation returns it.
     bool commitChange(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
+    bool executeMove(const std::string& name, const std::function<void(ProjectDocument&)>& action);
     bool execute(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
     std::shared_ptr<SignalHeadEditor> heads_; // the Signal head dialog (signal_head_editor.hpp, D700); shared: its deleter is set where it is made
     void showError(const std::exception& error);

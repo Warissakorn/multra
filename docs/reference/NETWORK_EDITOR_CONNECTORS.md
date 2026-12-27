@@ -148,7 +148,7 @@ where it is, and what changes is which station of the Link each end now sits on:
 - **The end is off the Link** — by more than half a lane width, which is where the carriageway
   stops — the Connector has nothing left to connect. It is **deleted**, with the routes and signal
   heads that named it, inside the same transaction as the edit that moved it, so one Undo brings
-  the Link edit and the Connector back together.
+  the Link edit and the Connector back together. The message line names each one deleted by a gesture on the canvas (D888).
 
 That is the rule for an edit that MOVES a road: reshaping a Link, translating a selection, dragging
 a Connector's body. An edit that RE-LAYS a Link's lanes without moving the road — a lane added or

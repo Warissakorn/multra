@@ -1,5 +1,6 @@
 // M4.1 slice B1.3 (docs/reference/SIGNAL_RINGS.md §4.2, D860): two rings in the editor, row RNG13. The controller dialog
 // over the fake context, the drawn plan's waits, then a run and Problems in the real window.
+#include "dialog_fit_support.hpp"
 #include "panel_test_support.hpp"
 #include "ui_test_storage.hpp"
 #include "../src/commands/demand_commands.hpp"
@@ -213,6 +214,7 @@ void eightFitWhileFilledIn(const std::filesystem::path& data) {
             require(f.table->selectionModel()->selectedIndexes().front().row() == f.table->rowCount() - 1 && f.table->viewport()->rect().contains(row.center()), "An added phase is out of view");
         }
         require(f.table->viewport()->height() >= 3 * f.table->rowHeight(0) - 2, "Fewer than three phases are in view");
+        requireFitsScreen(*dialog); // D888: on a short screen the body scrolls and Confirm stays
         require(f.status->text().split('\n').size() >= 12 && dialog->height() <= height, "The messages made the dialog taller"); // forcing: sixteen lines
         require(field<QWidget>(dialog, "editorControllerStatusScroll")->height() <= 5 * f.status->fontMetrics().lineSpacing(), "The messages took the table's room");
         dialog->reject();

@@ -67,6 +67,8 @@ public:
 private:
     QMainWindow& window_;
     std::vector<QDockWidget*> docks_;
+    QAction* openAction_{};
+    void changeOpen(bool open);
     QDockWidget* shown_{}; // the dock on show when they were last closed together
     std::vector<QDockWidget*> reopen_; // the groups open when they were last closed together
     std::vector<class GroupTitle*> titles_;

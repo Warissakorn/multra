@@ -230,7 +230,7 @@ QDockWidget* ObjectDocks::dock(const std::string& group) const {
     throw std::out_of_range("No task group " + group);
 }
 void ObjectDocks::bindOpenAction(QAction* action) {
-    action->setCheckable(true); action->setChecked(anyOpen());
+    openAction_ = action; action->setCheckable(true); action->setChecked(anyOpen());
     // Owner on package 163: "ต้องการ 2 ครั้ง แท็ป Object ถึงแสดงขึ้นมา". Groups hidden before the window was shown
     // (a workspace preset at startup) send no visibilityChanged, so the tick could say open with none open and
     // the first press only cleared it. A press now turns what is on screen over, and the tick follows.
@@ -248,6 +248,10 @@ bool ObjectDocks::anyOpen() const {
     return false;
 }
 void ObjectDocks::setOpen(bool open) {
+    changeOpen(open);
+    if (openAction_) { const QSignalBlocker quiet(openAction_); openAction_->setChecked(anyOpen()); } // docks hidden before the window shows say nothing
+}
+void ObjectDocks::changeOpen(bool open) {
     if (!open) {
         // D764: the groups open now are the ones that come back.
         if (anyOpen()) {

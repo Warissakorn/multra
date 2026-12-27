@@ -86,7 +86,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     if(def)for(const auto& c:def->signalControllers)if(c.id==id){value=c;existing=true;}
     FormDialog dialog(this);dialog.setObjectName("editorControllerDialog");
     dialog.setWindowTitle(text(existing?"editorEditController":"editorAddController"));
-    auto* layout=new QVBoxLayout(&dialog);layout->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);layout->setSpacing(editorDesign::space2);
+    auto* layout=new QVBoxLayout(scrollingBody(dialog));layout->setContentsMargins(0,0,0,0);layout->setSpacing(editorDesign::space2); // the messages and buttons stay below it
     auto* form=new QFormLayout;form->setContentsMargins(0,0,0,0);form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);layout->addLayout(form);
     auto* templates=new QComboBox(&dialog);templates->setObjectName("editorControllerTemplate");
     templates->addItem(text("editorTemplateTwoPhase"));templates->addItem(text("editorTemplateFourPhase"));
@@ -120,8 +120,8 @@ std::string ControllersPanel::editController(const std::string& id) {
     buttonsRow->addWidget(add);buttonsRow->addWidget(remove);buttonsRow->addStretch();
     fixedLayout->addWidget(new ReflowLabel(text("editorTimingDiagram"),&dialog));
     auto* diagram=new SignalTimingView(&dialog);diagram->setStatusLabels(text("editorSignalGreen"),text("editorSignalAmber"),text("editorSignalRed"));auto* bars=new TimingScroll(diagram,&dialog);fixedLayout->addWidget(bars);
-    auto* status=new ReflowLabel(&dialog);status->setObjectName("editorControllerStatus");status->setWordWrap(true);status->setAlignment(Qt::AlignLeft|Qt::AlignTop);auto* told=new StatusScroll(status,&dialog);layout->addWidget(told);
-    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);layout->addWidget(buttons);
+    auto* status=new ReflowLabel(&dialog);status->setObjectName("editorControllerStatus");status->setWordWrap(true);status->setAlignment(Qt::AlignLeft|Qt::AlignTop);auto* told=new StatusScroll(status,&dialog);addFooter(dialog,told);
+    auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);addFooter(dialog,buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
 
 
@@ -240,7 +240,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     });
     removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
-    dialog.resize(!value.actuated?QSize(640,480):value.rings==2?ringsSize:actuatedSize);fitToScreen(dialog);
+    dialog.resize(!value.actuated?QSize(640,480):value.rings==2?ringsSize:actuatedSize);
     std::string created;
     validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){renumberSignalGroups(d,result.id,renumbered(result));created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};

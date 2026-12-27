@@ -176,6 +176,7 @@ void EditorWindow::translatePalette() {
     if(auto* dock=findChild<QDockWidget*>("editorPaletteDock")) {
         const auto title=text("editorNetworkObjects");dock->setAccessibleName(title);
         dock->setWindowTitle(compact?QString():language_->currentData().toString()=="en"?title.toUpper():title);
+        dock->toggleViewAction()->setText(title); // the menu row follows the title, which the rail leaves empty
     }
     findChild<QLabel*>("editorVisibleLevelLabel")->setVisible(!compact);
     palette_->setMinimumWidth(compact?editorDesign::compactPaletteWidth-2*editorDesign::space2:0);

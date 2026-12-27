@@ -206,6 +206,12 @@ void EditorWindow::stepRun(){
 }
 void EditorWindow::tickRun(){
     if(!runSession_->run)return;
+    QElapsedTimer spent;spent.start();advanceRun();
+    // The next tick is timed from the end of this one, so a click and a repaint always get a turn: on a large network a
+    // tick can outlast its own period, and Windows hands out timer messages before input (D888).
+    if(runSession_->timer.isActive())runSession_->timer.start(static_cast<int>(std::max<qint64>(5,16-spent.elapsed())));
+}
+void EditorWindow::advanceRun(){
     auto& run=*runSession_->run;
     auto& goal=runSession_->identity.until;
     if(goal.active) {

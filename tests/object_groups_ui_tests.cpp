@@ -3,6 +3,8 @@
 #include "tab_page_helpers.hpp"
 #include "../src/shell/workspace_layout.hpp"
 #include "../src/model/network/right_of_way.hpp"
+#include <nlohmann/json.hpp>
+#include <QLabel>
 #include <QTableView>
 #include <QHeaderView>
 #include <QAction>
@@ -170,6 +172,25 @@ int main(int argc,char** argv) {
         window.resize(1360,860);settle();
         // A jump to a page in a closed dock opens and raises that dock on that page (Recheck).
         trigger(window,"editorWorkspaceDrawing");require(!shownGroup(window),"Fixture: Drawing left a group on show");
+        require(!item<QAction>(window,"editorObjects")->isChecked(),"The Objects button is lit with no group open");
+        { // D888: a window that has only just opened, where docks hidden before the first show said nothing.
+            EditorWindow fresh(data);fresh.resize(1360,860);fresh.show();settle();settle();
+            require(item<QAction>(fresh,"editorObjects")->isChecked()==(shownGroup(fresh)!=nullptr),"The Objects button is lit at the start with no group open");
+            // Moving a Link until a Connector's end leaves the road deletes the Connector (NETWORK_EDITOR_CONNECTORS), and says so.
+            fresh.openFile(QString::fromStdString((data/"projects/four-leg-signalised.traffic.json").string()));settle();
+            const auto before=documentJson(fresh.history().document());const auto count=fresh.history().document().network.connectors.size();auto* message=item<QLabel>(fresh,"editorError");
+            fresh.canvas()->select("link-1");fresh.canvas()->hooks.translateRequested({.5,0});settle();
+            require(fresh.history().document().network.connectors.size()==count&&message->text().isEmpty(),"A move that drops nothing gave a message");
+            trigger(fresh,"editorUndo");fresh.canvas()->select("link-1");fresh.canvas()->hooks.translateRequested({0,-3.2});settle();
+            require(fresh.history().document().network.connectors.size()<count,"Fixture: the move dropped no Connector");
+            require(message->text().contains("West taper")&&message->text().contains("Ctrl+Z"),("A Connector was deleted without a word: "+message->text().toStdString()).c_str());
+            trigger(fresh,"editorUndo");require(documentJson(fresh.history().document())==before,"One Undo did not bring all of it back");
+            // A refused cell is told in words, not by its code and path.
+            fresh.openFile(QString::fromStdString((data/"projects/study-area-consistency.traffic.json").string()));settle();
+            auto* periods=item<QTableWidget>(fresh,"editorPeriodTable");require(periods->rowCount()>0,"Fixture: no study period");
+            periods->item(0,periods->columnCount()-1)->setText("00:00:00");settle();
+            require(message->text().contains("study period")&&!message->text().contains("PERIOD_INVALID"),"A refused period gave its code");
+        }
         trigger(window,"editorRecheck");
         require(shownGroup(window)&&std::string(shownGroup(window))=="editorObjectGroupProblems","Recheck did not open Problems");
         // Tool navigation opens the tool's group on its page.

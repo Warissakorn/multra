@@ -58,4 +58,6 @@ machine are in [part 2](OWNER_SITTING_WINDOWS.md), with the package to use and t
     open *Study periods*: double-click a name, start or end to edit it in place (Enter commits, one
     Undo step; a time that is not `HH:MM:SS` is refused); right-click a header to hide or show a
     column; type in the field above the table to filter rows. Should the other tabs move to this
-    table (one per commit), or does the pilot need changes first? *Owner:*
+    table (one per commit), or does the pilot need changes first?
+    *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* edit, refusal, hiding and filter behaved as
+    described. Unlike Excel: Enter does not go down a row, a header click selects and does not sort, a copy takes the headers. *Owner:*
