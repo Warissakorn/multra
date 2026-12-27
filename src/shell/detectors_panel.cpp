@@ -36,16 +36,24 @@ DetectorsPanel::DetectorsPanel(QWidget* parent,ObjectTabContext context,Detector
     auto* layout=new QVBoxLayout(this);
     layout->setContentsMargins(0,0,0,0);layout->setSpacing(editorDesign::space1);
     auto* bar=new QToolBar(this);layout->addWidget(bar);
-    layout->addWidget(rowTable("editorDetectorTable",{CellKind::id,CellKind::text,CellKind::text,CellKind::number,CellKind::number,CellKind::number,CellKind::text}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<NetworkDetector>& { return d.network.detectors; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"name", "editorColumnName", CellKind::text, fieldEdit<NetworkDetector>(objects, [](auto& d, NetworkDetector x) { putDetector(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditDetector"},
+         {"lane", "editorColumnLane", CellKind::text, {}, {}},
+         {"position", "editorDetectorPosition", CellKind::number, {}, {}},
+         {"length", "editorDetectorLength", CellKind::number, {}, {}},
+         {"delay", "editorDetectorDelay", CellKind::number, fieldEdit<NetworkDetector>(objects, [](auto& d, NetworkDetector x) { putDetector(d, std::move(x)); }, [](auto& x, const auto& v) { x.delay = cellNumber(v, 0, 3600); }), "editorEditDetector"},
+         {"phases", "editorDetectorPhases", CellKind::text, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorDetectorTable", std::move(model)));
     bar->addAction(action("editorAddDetector",[this]{add();}));
     bar->addAction(editAction("editorEditDetector",[this](const auto& id){edit(id);}));
     bar->addAction(deleteEach("editorDeleteDetector",[](auto& d,const auto& id){deleteDetector(d,id);}));
     connect(tab_.table,&QTableWidget::itemSelectionChanged,this,[this]{if(!syncing_ && hooks_.select)hooks_.select(selectedIds());});
 }
 void DetectorsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"),text("editorColumnName"),text("editorColumnLane"),
-        text("editorDetectorPosition"),text("editorDetectorLength"),text("editorDetectorDelay"),text("editorDetectorPhases")});
-    tab_.invalidate();
+    objects_->translate();
 }
 std::vector<std::string> DetectorsPanel::namesOfPhases(const std::string& id) const {
     std::vector<std::string> names;
@@ -55,20 +63,21 @@ std::vector<std::string> DetectorsPanel::namesOfPhases(const std::string& id) co
                 names.push_back(signalLabel(context_.document(),[this](const char* key){return text(key);},c.id,g.number,{}).toStdString());
     return names;
 }
-void DetectorsPanel::refresh() {
+std::vector<TableRow> DetectorsPanel::tableRows() const {
     const auto& n=context_.document().network;
-    syncing_=true;
-    if(stale(n.detectors.size())) {
-        std::vector<TableRow> rows;
-        for(const auto& d:n.detectors) {
-            QStringList phases;for(const auto& name:namesOfPhases(d.id))phases<<QString::fromStdString(name);
-            rows.push_back({d.id,{QString::fromStdString(d.id),QString::fromStdString(d.name),
-                laneSlotLabel(n,d.lane,d.connectorId,[this](const char* key){return text(key);}),
-                editorDesign::formatValue(d.position,2),editorDesign::formatValue(d.length,2),editorDesign::formatValue(d.delay,1),
-                phases.isEmpty()?text("editorDetectorUnused"):phases.join(", ")}});
-        }
-        showRows(rows);
+    std::vector<TableRow> rows;
+    for(const auto& d:n.detectors) {
+        QStringList phases;for(const auto& name:namesOfPhases(d.id))phases<<QString::fromStdString(name);
+        rows.push_back({d.id,{QString::fromStdString(d.id),QString::fromStdString(d.name),
+            laneSlotLabel(n,d.lane,d.connectorId,[this](const char* key){return text(key);}),
+            editorDesign::formatValue(d.position,2),editorDesign::formatValue(d.length,2),editorDesign::formatValue(d.delay,1),
+            phases.isEmpty()?text("editorDetectorUnused"):phases.join(", ")}});
     }
+    return rows;
+}
+void DetectorsPanel::refresh() {
+    syncing_=true;
+    refreshObjects();
     // The canvas selection is the selection; a cell block that already covers it stays as drawn (D490).
     const auto& chosen=context_.selection();std::vector<std::string> wanted;
     for(int r=0;r<tab_.table->rowCount();++r)

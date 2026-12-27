@@ -25,6 +25,7 @@ public:
     // The dialog for a new one, starting from this place (the tool's click).
     void place(const NetworkDetector&);
 private:
+    std::vector<TableRow> tableRows() const;
     void add();
     void open(NetworkDetector value, bool existing, bool placed); // placed: its position was chosen, not proposed
     void commit(const NetworkDetector&, const std::vector<struct PhaseRef>& phases, bool everyLane, bool existing, bool proposed);
