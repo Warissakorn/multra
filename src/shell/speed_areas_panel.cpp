@@ -41,7 +41,15 @@ SpeedAreasPanel::SpeedAreasPanel(QWidget* parent, ObjectTabContext context) : Ob
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorReducedSpeedAreaTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<ReducedSpeedAreaSpec>& {
+        static const std::vector<ReducedSpeedAreaSpec> none; return d.definition ? d.definition->reducedSpeedAreas : none; };
+    layout->addWidget(objectTable("editorReducedSpeedAreaTable", objectTableModel(ObjectTableSpec<ReducedSpeedAreaSpec>{
+        objects, [](const ReducedSpeedAreaSpec& x) { return x.id; },
+        {{"id", "editorColumnId", CellKind::id, [](const ReducedSpeedAreaSpec& x) { return QString::fromStdString(x.id); }},
+         {"name", "editorColumnName", CellKind::text, [](const ReducedSpeedAreaSpec& x) { return QString::fromStdString(x.name); },
+          fieldEdit<ReducedSpeedAreaSpec>(objects, [](auto& d, ReducedSpeedAreaSpec x) { putReducedSpeedArea(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditReducedSpeedArea"},
+         {"place", "editorReducedSpeedAreaPlace", CellKind::number, [this](const ReducedSpeedAreaSpec& a) { return place(a); }},
+         {"speeds", "editorSpeedDecisionSpeeds", CellKind::number, [](const ReducedSpeedAreaSpec& x) { return speeds(x); }}}})));
     bar->addAction(action("editorAddReducedSpeedArea", [this] {
         const auto& selection = context_.selection();
         if (selection.size() == 1 && findLink(context_.document().network, selection.front())) edit({}, selection.front());
@@ -50,31 +58,20 @@ SpeedAreasPanel::SpeedAreasPanel(QWidget* parent, ObjectTabContext context) : Ob
     bar->addAction(deleteEach("editorDeleteReducedSpeedArea", [](auto& d, const auto& id) { deleteReducedSpeedArea(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
-void SpeedAreasPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"),
-                                                text("editorReducedSpeedAreaPlace"), text("editorSpeedDecisionSpeeds")});
-    tab_.invalidate();
+void SpeedAreasPanel::translate() { objects_->translate(); }
+QString SpeedAreasPanel::place(const ReducedSpeedAreaSpec& a) const {
+    const auto* link = findLink(context_.document().network, a.linkId);
+    QStringList lanes;
+    for (const auto& id : a.laneIds) {
+        const auto at = link ? std::find_if(link->lanes.begin(), link->lanes.end(), [&](const auto& l) { return l.id == id; }) : std::vector<Lane>::const_iterator{};
+        lanes << (link && at != link->lanes.end() ? text("editorReducedSpeedAreaLane").arg(at - link->lanes.begin() + 1) : QString::fromStdString(id));
+    }
+    return QString("%1 %2–%3 m, %4").arg(QString::fromStdString(!link || link->name.empty() ? a.linkId : link->name)).arg(a.from, 0, 'f', 1).arg(a.to, 0, 'f', 1)
+        .arg(lanes.isEmpty() ? text("editorReducedSpeedAreaAllLanes") : lanes.join(", "));
 }
 void SpeedAreasPanel::refresh() {
     const auto& d = context_.document();
-    static const std::vector<ReducedSpeedAreaSpec> none;
-    const auto& areas = d.definition ? d.definition->reducedSpeedAreas : none;
-    if (stale(areas.size())) {
-        std::vector<TableRow> shown;
-        for (const auto& a : areas) {
-            const auto* link = findLink(d.network, a.linkId);
-            const auto linkName = !link || link->name.empty() ? a.linkId : link->name;
-            QStringList lanes;
-            for (const auto& id : a.laneIds) {
-                const auto at = link ? std::find_if(link->lanes.begin(), link->lanes.end(), [&](const auto& l) { return l.id == id; }) : std::vector<Lane>::const_iterator{};
-                lanes << (link && at != link->lanes.end() ? text("editorReducedSpeedAreaLane").arg(at - link->lanes.begin() + 1) : QString::fromStdString(id));
-            }
-            const auto where = QString("%1 %2–%3 m, %4").arg(QString::fromStdString(linkName)).arg(a.from, 0, 'f', 1).arg(a.to, 0, 'f', 1)
-                                   .arg(lanes.isEmpty() ? text("editorReducedSpeedAreaAllLanes") : lanes.join(", "));
-            shown.push_back({a.id, {QString::fromStdString(a.id), QString::fromStdString(a.name), where, speeds(a)}});
-        }
-        showRows(shown);
-    }
+    refreshObjects();
     const auto& selection = context_.selection();
     actions_.at("editorAddReducedSpeedArea")->setEnabled(selection.size() == 1 && findLink(d.network, selection.front()));
 }
