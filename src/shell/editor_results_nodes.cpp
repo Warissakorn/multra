@@ -6,7 +6,7 @@
 #include <QLabel>
 #include <QTableWidget>
 
-// S0.6 (docs/reference/NODES.md §15, D278): Results -> Nodes, the Node, leg and turn rows of the
+// S0.6 (docs/reference/NODES.md §4, D278): Results -> Nodes, the Node, leg and turn rows of the
 // finished or running single run, or of the batch, in the CSV block's order (writeNodesCsv,
 // writeBatchNodesCsv). S0.8b (§18, D290): a comparison's rows from Comparison::nodes, with no letter.
 namespace multra {

@@ -21,7 +21,7 @@
 #include <fstream>
 #include <iostream>
 using namespace multra;
-// S0.6 rows N19-N21 (docs/reference/NODES.md §15, D278): Results -> Nodes shows the Node, leg and turn
+// S0.6 rows N19-N21 (docs/reference/NODES.md §4, D278): Results -> Nodes shows the Node, leg and turn
 // rows of a single run and of a batch, as the CSV block gives them; S0.8b (D290): and of a
 // comparison, from Comparison::nodes. Each row first checks its forcing.
 namespace {

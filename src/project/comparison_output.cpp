@@ -48,7 +48,7 @@ Json sideJson(const ComparedBatch& side) {
 }
 bool hasSections(const Comparison& c) { return !c.sections.empty() || !c.unmatchedSections.empty(); }
 bool hasNodes(const Comparison& c) { return !c.nodes.empty() || !c.unmatchedNodes.empty(); }
-// S0.8a (NODES §17): a Node's rows, matched names only; its unmatched legs and turns beside them.
+// S0.8a (NODES §4): a Node's rows, matched names only; its unmatched legs and turns beside them.
 Json nodesJson(const Comparison& c) {
     auto out = Json::array();
     for (const auto& n : c.nodes) {

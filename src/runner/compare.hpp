@@ -33,7 +33,7 @@ struct Unmatched {
     bool empty() const { return baseOnly.empty() && alternativeOnly.empty() && ambiguous.empty(); }
     bool operator==(const Unmatched&) const = default;
 };
-// S0.8a (D289, NODES §17): a Node's rows, matched by Node name, then legs and turns by name within
+// S0.8a (D289, NODES §4): a Node's rows, matched by Node name, then legs and turns by name within
 // the Node. Delay in s for the Node, its in-legs and turns; mean queue in m for the legs.
 struct ComparisonLegRow {
     std::string name; Difference delay, queueMean;

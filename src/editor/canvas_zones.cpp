@@ -143,7 +143,7 @@ void EditorCanvas::drawNodes() {
         if (lit) drawNodeLegs(node);
     }
 }
-// S0.7 (NODES §16): the highlighted Node's legs, each Link's span outside the polygon up to its
+// S0.7 (NODES §6): the highlighted Node's legs, each Link's span outside the polygon up to its
 // crossing, clipped to the Link's own surface. In-legs are solid, out-legs dashed. A Node with an
 // issue has no legs (§3), so only its outline is lit.
 void EditorCanvas::drawNodeLegs(const Node& node) {

@@ -81,6 +81,8 @@ Add newly archived entries to the top of the newest file, or start a new one.
 - [`MESO_NETWORK-2026-12-27.md`](MESO_NETWORK-2026-12-27.md), [`MESO_NETWORK_IMPLEMENTED.md`](MESO_NETWORK_IMPLEMENTED.md) — the contract before its slices were merged (D885)
 - [`STREET_SEGMENTS-2026-12-27.md`](STREET_SEGMENTS-2026-12-27.md), [`STREET_SEGMENTS_IMPLEMENTED.md`](STREET_SEGMENTS_IMPLEMENTED.md) — the contract before its slices were merged (D885)
 - [`STUDY_AREA-2026-12-27.md`](STUDY_AREA-2026-12-27.md), [`STUDY_AREA_IMPLEMENTED.md`](STUDY_AREA_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`NODES-2026-12-27.md`](NODES-2026-12-27.md) — the contract before its slices were merged (D885)
+- [`NODE_ANALYSIS-2026-12-27.md`](NODE_ANALYSIS-2026-12-27.md) — the contract before its slices were merged (D885)
 - [`ROADMAP-implemented-2026-12-27.md`](ROADMAP-implemented-2026-12-27.md) — the slice histories of M0, M1.23, M1.28, M3.2.8a.1, M3.3–M3.9, M4.1, M4.2, M5.1 and M6
 - [`PARALLEL_SESSIONS.md`](PARALLEL_SESSIONS.md), [`PROCEDURE_SCHEMA_SLICE.md`](PROCEDURE_SCHEMA_SLICE.md), [`OBJECT_PANELS_NODES_CONFLICTS.md`](OBJECT_PANELS_NODES_CONFLICTS.md) — finished plans, out of `plans/`
 

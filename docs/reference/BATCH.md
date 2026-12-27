@@ -200,7 +200,7 @@ M5.8b (below, D149).
     name within it. Their unmatched names are listed per Node, as `"Node / name"` on the CSV line.
 - **Quantity.** Mean delay for movements, sections and the network; mean queue length for
   approaches. For a Node: delay of the Node, each in-leg and each turn, and the in-leg's mean
-  queue. A Node's and a leg's delay is each seed's vehicle-weighted mean (NODES §13).
+  queue. A Node's and a leg's delay is each seed's vehicle-weighted mean (NODES §4).
 - **Paired statistic (D526, INPUT_STREAMS §7 choice 3).** When both batches are `perInput`, each
   row pairs the seeds that have a value on both sides (`m` pairs) and works on the per-seed
   differences `dᵢ = alternativeᵢ − baseᵢ`:
@@ -299,7 +299,7 @@ the **base** and a chosen file as the **alternative** — the roles of `--projec
   CSV therefore never names a file whose bytes did not produce that side.
 - **Table.** Movements, sections and approaches: name, base n and mean, alternative n and mean,
   difference, ±95 % half-width (s for delay, m for queue). Node, leg and turn rows are in Results →
-  Nodes (NODES §18, D290). The df is in Copy and Export. The note
+  Nodes (NODES §4, D290). The df is in Copy and Export. The note
   carries the marker and the measure (independent runs and Welch's 95 % interval, or under `perInput` runs paired by seed and the paired-t interval, D526; an interval that
   spans 0 is seed noise), both names, the seeds, the evaluation period and cool-down, each side's
   overloaded seeds and unfinished movements, the unmatched names, and the network mean delay

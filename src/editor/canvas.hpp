@@ -113,7 +113,7 @@ public:
     // green where a side has priority, red where it gives way and amber while undetermined.
     void setHighlightedConflict(std::string id);
     const std::string& highlightedConflict() const { return highlightedConflict_; }
-    // S0.7 (NODES §16): the Node the shell's Nodes table has selected, drawn lit with its legs.
+    // S0.7 (NODES §6): the Node the shell's Nodes table has selected, drawn lit with its legs.
     void setHighlightedNode(std::string id);
     const std::string& highlightedNode() const { return highlightedNode_; }
     // S3.3b (STREET_SEGMENTS §16): the StreetSegment the StreetSegments table has selected: its centreline and generated Links lit,
