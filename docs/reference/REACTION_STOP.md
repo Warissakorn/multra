@@ -1,13 +1,14 @@
 # The stop laws under a reaction delay
 
+> **Status:** implemented: R9 (D661).
+
 Written 2026-11-25 (D659). D658 found that neither LINE_STOP's line law (D652) nor LINE_QUEUE's queue law (D656)
 was measured with PERCEPTION §5's `reactionTime`. The owner chose to contract it for every model first
 (PROTOTYPE_QUEUE §6, choice 1: "ตามแนะนำ").
 
 This contract follows LINE_QUEUE's pattern:
 - options are measured before code ([evidence](../evidence/reaction-stop-options.md));
-- **the owner chooses** (§6);
-- no engine change is committed with it.
+- **the owner chooses** (§6).
 
 Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
 

@@ -71,7 +71,7 @@ current; NEXT keeps each section's open lines. Links are rewritten for this fold
 
 ## Parallel sessions of 2026-11-23 — merged
 
-Briefs: [PARALLEL_SESSIONS](../plans/PARALLEL_SESSIONS.md). All four merged (A D626–D627, B D630, C D634, D no ID).
+Briefs: [PARALLEL_SESSIONS](PARALLEL_SESSIONS.md). All four merged (A D626–D627, B D630, C D634, D no ID).
 **Left:** the owner's look at the Thai Results strip at 1024 on Windows (C). The bucket rebuild after each
 source insertion is done (D635, benchmark −0.81 %).
 

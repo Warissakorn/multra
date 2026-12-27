@@ -21,7 +21,7 @@
 // table. Derived again when the revision or either result changes; a stale result proposes nothing.
 // Selecting a Node row selects that Node; a row without a Node points at Suggest nodes.
 namespace multra {
-// D523: the Nodes tab is a panel; these are the hooks its contract lists (docs/plans/OBJECT_PANELS_NODES_CONFLICTS.md).
+// D523: the Nodes tab is a panel; these are the hooks its contract lists (docs/archive/OBJECT_PANELS_NODES_CONFLICTS.md).
 void EditorWindow::buildNodes() {
     nodes_ = new NodesPanel(objectDocks_->host("editorNodeTable"), objectTabContext(), {
         [this](const std::string& id) { editCoarse(id); }, [this] { return file_; },

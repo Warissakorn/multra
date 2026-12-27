@@ -1,5 +1,8 @@
 # Dynamic assignment (Micro) — the between-run path-cost loop (M9, D549)
 
+> **Status:** implemented (D549, D551); M9 is closed (D719). What each slice built is in
+> [DYNAMIC_ASSIGNMENT_IMPLEMENTED](DYNAMIC_ASSIGNMENT_IMPLEMENTED.md).
+
 Written 2026-11-13 as a contract, before code. ROADMAP M9 asks for:
 - an iterative between-run path-cost loop over the existing routing decisions;
 - costs in a separate file with provenance;

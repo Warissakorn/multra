@@ -1,5 +1,7 @@
 # M6_S2_RUN — M6 kind S2: the delay runs, S2-c (D538), S2-b and S2-a (D539)
 
+> **Status:** run; M6's verdicts are the re-run of D739 ([m6-rerun](../evidence/m6-rerun.md)).
+
 Contract for S2-c ([m6-benchmark-options](../evidence/m6-benchmark-options.md) §6). The engine's
 delay on a one-lane signalised approach is compared with van Leeuwaarden's FCTL mean delay
 ([FCTL_REFERENCE](FCTL_REFERENCE.md), D529). Written before code and before any engine figure;

@@ -1,5 +1,7 @@
 # M13 A3: permitted and protected-permitted turns (contract, D376)
 
+> **Status:** implemented (D377, §7).
+
 Slice A3 of [NODE_ANALYSIS](NODE_ANALYSIS.md). It removes most `NODE_ANALYSIS_PERMITTED` refusals by
 running HCM 7 Ch. 31 §3's QAP procedure for selected lane groups (Steps 1–7, PDF p. 2986–3015),
 with the lane-flow terms Ch. 31 §2 adds for permitted turns. The scope follows the choices decided

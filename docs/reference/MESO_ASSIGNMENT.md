@@ -1,5 +1,7 @@
 # Meso dynamic assignment by M9's loop (M11.5, D550)
 
+> **Status:** implemented, placed decisions too (D550, D551; §9, §11).
+
 Written 2026-11-13 as a contract, before code. [MESO_NETWORK](MESO_NETWORK.md) §5a loads fixed
 paths "until M9" and says M11.5 replaces them with M9's loop. M9's loop
 ([DYNAMIC_ASSIGNMENT](DYNAMIC_ASSIGNMENT.md), D549) takes its costs from a provider, so M11.5 is a

@@ -3,18 +3,9 @@
 **Stack: C++20, CMake, Qt 6 Widgets** (D15 superseded the TypeScript stack). This file maps
 modules, boundaries and interfaces; milestone status and gates live only in [ROADMAP](ROADMAP.md).
 
-Project-owned Demand catalogs (schema 18) store types, behavior snapshots, composition
-weights and authoring names. `resolveDemandCatalog` supplies the UI and compiler;
-`putDemandCatalog` captures ownership atomically through History. Names/compositions
-stay outside core; only the expanded input rates and existing vehicle contracts run.
-Schema 20 adds opt-in physical routing stations. `station_routing` derives shared-prefix
-route alternatives and clips lateral awareness spans; `core/routing` selects once at the
-recognition tick using passage-time/type weights. See [POSITIONED_ROUTING](reference/POSITIONED_ROUTING.md)
-for the conservative tick boundary and limits. Schema 19 adds composition periods and complete type routing matrices.
-`demand_time_types` supplies validation and expansion before conditioned routing;
-placed decisions key route families by type. Scheduled demand time selects legacy weights,
-including downstream decisions without `position`; source queues never reselect. Legacy compilation
-order and schema-17/18 bytes stay unchanged without the new fields.
+Read [Module dependencies](#module-dependencies) before adding an include, [Boundaries](#boundaries) before adding a target or
+moving a responsibility, [Contracts](#contracts) for the functions other modules call, and [Systems](#systems) for where each
+level lives. What one file holds is in its module's README.
 
 ## Module dependencies
 
@@ -53,16 +44,16 @@ with JavaScript-style deep-freeze; callers must treat published states as snapsh
 
 Accepted lane changes capture a snapshot-owned `LaneChangeTrace` before station remapping.
 Only the Qt-free Run pose target reads it, reconstructing a spatial front guide with
-continuous rear rolling, including overlapping changes and stopped vehicles. Engine
-occupancy still changes instantly; scalar following/conflict/evaluation contracts stay
+continuous rear rolling, including overlapping changes and stopped vehicles. Without the lateral
+keys engine occupancy changes instantly; scalar following/conflict/evaluation contracts stay
 unchanged. See [VEHICLE_POSE.md](reference/VEHICLE_POSE.md).
 
-| CMake target | Location | Dependencies | Status |
+| CMake target | Location | Dependencies | What it holds |
 |---|---|---|---|
 | `multra_vehicle_pose` | `src/editor/vehicle_pose.*`, `rear_axle_pose.*`, `lane_change_pose.*` | Model geometry, core route/type contracts; no Qt | Route front sampler, spatial rear-axle tracks and composed lane-change guides, independently testable headless |
-| `multra_macro`, `multra_meso`, `multra_analysis` | `src/macro/`, `src/meso/`, `src/analysis/` | Standard C++ library only; none links another (D494) | The Macro four-step steps and assignment, the Meso link-transmission loading and the HCM 7 Node method; see Remaining systems |
-| `multra_core` | `src/core/` | Standard C++ library only | M0 engine implemented; crossing admission (`conflicts.*`, M3.2.3a); mandatory lane changes and cooperation (`lanes.*`, M3.2.8b) — spans and dead ends arrive as data, the core never sees a lane; parking lots (`parking.*`, M8.4a) — gate routes and exits arrive as data, the core never sees a zone |
-| `multra_model` | `src/model/network/`, `src/model/demand/` | Core contracts/validation; the Macro, Meso and analysis targets its compilers fill | M0 authoring model and compiler implemented; fixed-time Signal Controllers compiled to core programs (`signal_control.*`, M2.7b), with pure template timing/NEMA checks (`nema.*`, M14); authored right-of-way controls (`control.hpp`, `right_of_way.*`, M3.2.2a); lane families and lateral spans (`routeLaneFamily` in `routing.cpp`, `lane_family.cpp`, M3.2.8b) |
+| `multra_macro`, `multra_meso`, `multra_analysis` | `src/macro/`, `src/meso/`, `src/analysis/` | Standard C++ library only; none links another (D494) | The Macro four-step steps and assignment, the Meso link-transmission loading and the HCM 7 Node method; see [Systems](#systems) |
+| `multra_core` | `src/core/` | Standard C++ library only | The Micro engine; crossing admission (`conflicts.*`, M3.2.3a); mandatory lane changes and cooperation (`lanes.*`, M3.2.8b) — spans and dead ends arrive as data, the core never sees a lane; parking lots (`parking.*`, M8.4a) — gate routes and exits arrive as data, the core never sees a zone |
+| `multra_model` | `src/model/network/`, `src/model/demand/` | Core contracts/validation; the Macro, Meso and analysis targets its compilers fill | M0 authoring model and compiler implemented; Signal Controllers compiled to core programs or actuated phases (`signal_control.*`, M2.7b, M4.1), with pure template timing/NEMA checks (`nema.*`, M14); authored right-of-way controls (`control.hpp`, `right_of_way.*`, M3.2.2a); lane families and lateral spans (`routeLaneFamily` in `routing.cpp`, `lane_family.cpp`, M3.2.8b) |
 | `multra_eval` | `src/eval/` | Core events and states | Completed-trip diagnostic; per-movement delay/travel time and approach queues for one run (M2.5); M3.2.8c diagnostics (lane changes, segment times, stop-line discharge, arrival phases, dead-end waits); queue discharge/startup observer with type selection, shared-prefix routing, proven lateral/source passage reconstruction and rank-scoped remap invalidation; same-tick source-sink types come from core's pure `upcomingArrivals` replay |
 | `multra_runner` | `src/runner/` | Core and eval only | Multi-seed batches and their seed-ordered aggregate (M5.2, [BATCH](reference/BATCH.md)); scenario comparison, alternative minus base with a Welch 95 % CI (`compare.*`, M5.8a, BATCH §7) |
 | `multra_project` | `src/project/` | Model, evaluation types, runner, nlohmann/json | M0 loading/output; the authoring codec (reads project schemas 1 to the latest, `kLatestSchema` in `document.hpp`); evaluation spec and report output, single-run, batch and comparison (`batch_output.*`, `comparison_output.*`, the D152 seed scheduler `parallel_seeds.*`, sharing `csv_format.hpp` and the LOS pack/formatting in `los_output.*`); revision run snapshots; optional captured-byte input manifests/SHA-256 |
@@ -89,7 +80,8 @@ not affect traffic following or reservations. Derived paths are shared per route
 cleared on Run-network replacement or a different immutable Scenario snapshot. Minimum
 visible size does not alter physical axle dimensions. Lane changes compose continuous
 front guides and use the same rolling solution; their cache keys include each vehicle's
-complete physical-change/routing-remap traces, selected route and type. Between-lanes engine occupancy remains unmodelled.
+complete physical-change/routing-remap traces, selected route and type. The engine models a body between lanes
+only where a behaviour carries the lateral keys ([LATERAL](reference/LATERAL.md)); otherwise a change is instant.
 See [VEHICLE_POSE.md](reference/VEHICLE_POSE.md) for the equation, defaults, numerical budget and limits.
 
 Qt and JSON are not linked into the core. Set `MULTRA_BUILD_DESKTOP=OFF` to build
@@ -171,35 +163,45 @@ the document and never persisted as a second editable object. Each contract owns
 | History, keyboard moves, rotation, route crossbars and form refreshes | [EDITOR_WORKFLOW](reference/EDITOR_WORKFLOW.md) |
 | Live automation through `History` over a local socket | [DESKTOP_AUTOMATION](reference/DESKTOP_AUTOMATION.md) |
 
-## Remaining systems
+## Systems
 
-M3.3 proposes one effective behavior resolver for compiled segment/type assignments;
-[DRIVING_BEHAVIOUR](reference/DRIVING_BEHAVIOUR.md) defines class/default/legacy
-precedence and tick selection. M3.3.2a stores the project-owned library and road
-assignments (schema 21, `project/behaviour_library`, `commands/behaviour_commands`);
-M3.3.2b compiles them into `segmentBehaviours` and every consumer selects through
-`effectiveBehaviour` (front segment, legacy type-only when unassigned). Model state
-and lateral occupancy are later slices.
+**Behaviour.** The project owns the library and the road assignments (`project/behaviour_library`,
+`commands/behaviour_commands`); they compile into `segmentBehaviours`, and every consumer selects through
+`effectiveBehaviour` (the front segment's, or the vehicle type's when none is assigned)
+([DRIVING_BEHAVIOUR](reference/DRIVING_BEHAVIOUR.md)).
 
-M3's right-of-way seam ([M3_CONTRACT.md](reference/M3_CONTRACT.md)) has landed in slices M3.2.2a–M3.2.6:
+**Demand.** Project-owned Demand catalogs (schema 18) store types, behavior snapshots, composition
+weights and authoring names. `resolveDemandCatalog` supplies the UI and compiler;
+`putDemandCatalog` captures ownership atomically through History. Names/compositions
+stay outside core; only the expanded input rates and existing vehicle contracts run.
+Schema 20 adds opt-in physical routing stations. `station_routing` derives shared-prefix
+route alternatives and clips lateral awareness spans; `core/routing` selects once at the
+recognition tick using passage-time/type weights. See [POSITIONED_ROUTING](reference/POSITIONED_ROUTING.md)
+for the conservative tick boundary and limits. Schema 19 adds composition periods and complete type routing matrices.
+`demand_time_types` supplies validation and expansion before conditioned routing;
+placed decisions key route families by type. Scheduled demand time selects legacy weights,
+including downstream decisions without `position`; source queues never reselect. Legacy compilation
+order and schema-17/18 bytes stay unchanged without the new fields.
+
+**Right-of-way.** M3's right-of-way seam ([M3_CONTRACT.md](reference/M3_CONTRACT.md)) has landed in slices M3.2.2a–M3.2.6:
 authored waiting lines, conflict areas, priority rules (gap time/headway), Stop/Yield controls and
 queue counters are project-codec objects; `resolveRightOfWay` resolves them once into runtime
 conflict zones and route incidence, admitted by `core/conflicts.*`. Derived merges still run on
 M3.1 `PriorityRule`s (D59).
 
-| System | Location | Required boundary |
+| System | Location | What it is, and its boundary |
 |---|---|---|
-| Extended commands | `src/commands/` | Multi-selection and future object edits use the same transaction path |
-| Extended demand/control | `src/model/demand/` | M1 typed routes/inputs/fixed-time programs exist; M2 added intervals, compositions, routing decisions with per-interval turning proportions (M2.1.1–M2.4) and fixed-time Signal Controllers (M2.7b); partial/dynamic routing (M2.1) and actuated control (M4) remain |
+| Commands | `src/commands/` | Every edit, multi-selection included, takes the same transaction path |
+| Demand and control | `src/model/demand/` | Routes, inputs with intervals, compositions, routing decisions with per-interval turning proportions, Signal Controllers fixed-time (M2.7b) and actuated in one or two rings (M4.1); partial routing (M2.1) remains |
 | Movement evaluation | `src/eval/` | One-run delay and queues exist (M2.5); multi-seed means are M5.2's runner; travel-time sections are `sections.*` (M5.4), owned by `MovementAccumulator`; LOS letters and groups are pure `los.*` (M5.5) |
 | Batch runner | `src/runner/` | Implemented (M5.2; comparison M5.8a, D148): independent seeds, deterministic aggregation; editor use is M5.6 (batch) and M5.8b (comparison, D149) |
-| Reports | `src/report/` | Reserved for the M5.5/M5.6 LOS report table; data formatting stays in `src/project/` (D131) |
-| Meso engine | `src/meso/` | Implemented through M11.4b, gate open (D293–D301, [contract](reference/MESO_NETWORK.md)): imports nothing; `compileMesoNetwork` (`src/model/demand/meso_compile.*`) derives its links, nodes and turns from the drawn network and its Nodes. The link and node models, `loadMeso` and `runMeso` (`src/project/meso_run.*`) are the link-transmission engine; loading is deterministic with no seed (D292) |
-| Analytical junction capacity | `src/analysis/` | A1 implemented (M13, D370–D372, [contract](reference/NODE_ANALYSIS.md)): imports nothing; HCM 7 Ch. 19 for pretimed protected exclusive lane groups. `compileNodeAnalysis` (`src/model/demand/node_analysis_compile.*`) derives lane groups from a Node's Micro detail and programs; `src/project/node_analysis_run.*` analyses every Node. Analytical, not simulated |
-| Macro four-step model | `src/macro/` | Implemented through M10.4, gate closed (D787; D273–D277, D470–D485): imports nothing; `compileMacroNetwork` (`src/model/demand/macro_compile.*`) derives its graph and `assignMacro` runs multi-class Frank–Wolfe; `src/project/macro_run.*` runs one study period. `trip_generation.*`, `trip_distribution.*` and `mode_choice.*` are the other three steps, run singly or by `src/project/procedure_run.*`; their parameters are project-owned sets or `data/` |
+| Reports | `src/report/` | No code: reserved; formatting stays in `src/project/` (D131) |
+| Meso engine | `src/meso/` | M11 (D293–D301, D550, [contract](reference/MESO_NETWORK.md)): imports nothing; `compileMesoNetwork` (`src/model/demand/meso_compile.*`) derives its links, nodes and turns from the drawn network and its Nodes. The link and node models, `loadMeso` and `runMeso` (`src/project/meso_run.*`) are the link-transmission engine; loading is deterministic with no seed (D292) |
+| Analytical junction capacity | `src/analysis/` | M13 ([contract](reference/NODE_ANALYSIS.md)): imports nothing; HCM 7 Ch. 19 and 31, pretimed or on an actuated controller's average plan. `compileNodeAnalysis` (`src/model/demand/node_analysis_compile.*`) derives lane groups from a Node's Micro detail and programs; `src/project/node_analysis_run.*` analyses every Node. Analytical, not simulated |
+| Macro four-step model | `src/macro/` | M10 (D273–D277, D470–D485): imports nothing; `compileMacroNetwork` (`src/model/demand/macro_compile.*`) derives its graph and `assignMacro` runs multi-class Frank–Wolfe; `src/project/macro_run.*` runs one study period. `trip_generation.*`, `trip_distribution.*` and `mode_choice.*` are the other three steps, run singly or by `src/project/procedure_run.*`; their parameters are project-owned sets or `data/` |
 | Zones, OD and parking | `src/model/demand/`, `src/project/od_demand.*`, `src/core/parking.*` | Implemented (M8, [contract](reference/ZONES_AND_PARKING.md)): Zone, ZoneConnector, OdMatrix and ParkingLot are authoring objects shared by every level; OD compiles to ordinary inputs; never a second editable network. Node, Street segment and StudyPeriod are implemented too ([NODES](reference/NODES.md), [STREET_SEGMENTS](reference/STREET_SEGMENTS.md), [STUDY_AREA](reference/STUDY_AREA.md); [D175 workflow](plans/MULTI_LEVEL_WORKFLOW.md)) |
 
-Adding a command must never teach `project/` its implementation. The corresponding boundary check now runs with the M1 document/command implementation.
+Adding a command must never teach `project/` its implementation; `multra-check-architecture` holds that boundary.
 
 ## Data and enforcement
 

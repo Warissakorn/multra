@@ -1,5 +1,7 @@
 # M6_U_RUN — M6 kind U: minor-movement capacity, U-c and U-a (D542), and the Stop follow-up split (D543)
 
+> **Status:** run; M6's verdicts are the re-run of D739 ([m6-rerun](../evidence/m6-rerun.md)).
+
 Contract for kind U ([m6-benchmark-options](../evidence/m6-benchmark-options.md) §5–§6). The
 engine's capacity for a Stop-controlled rank-2 minor movement is compared, at five major flows,
 with the closed-form capacity at the engine's own effective `t_c` and `t_f` (U-c, a verification

@@ -1,6 +1,8 @@
 # LINE_SETBACK — a set-back at holding lines (contract)
 
-Written 2026-11-26 (D669). It is a contract with measured options; **nothing is implemented**. The owner asked
+> **Status:** implemented as `lineSetback` (schema 88, D670); since D677 it is 1 m where a behaviour does not set it.
+
+Written 2026-11-26 (D669). It is a contract with measured options. The owner asked
 whether `lineRest` should stop a suitable distance short of the line, then chose "ตามแนะนำ": sources first (D668), then
 this contract for a key with default 0. The measurements are in [line-setback-options](../evidence/line-setback-options.md).
 

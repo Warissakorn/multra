@@ -1,13 +1,14 @@
 # The prototype behind a standing car: ending the crawl
 
+> **Status:** implemented: P17 (D662), on REACTION_STOP's R9 (D661).
+
 Written 2026-11-25 (D657). LINE_QUEUE (D655–D656) stopped W74 and W99 queues at rest behind a standing car. It
 left the prototype's crawl as its own question, because every option it measured traded the crawl for clamps.
 The owner asked for this contract ("เรื่องการคืบของ prototype (เขียนสัญญาก่อน)").
 
 This contract follows LINE_QUEUE's pattern:
 - options are measured before code ([evidence](../evidence/prototype-queue-options.md));
-- **the owner chooses** (§6);
-- no engine change is committed with it.
+- **the owner chooses** (§6).
 
 Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
 

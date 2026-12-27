@@ -9,6 +9,7 @@ the whole directory.
 
 | File | What it holds |
 |---|---|
+| [`NEXT-state-2026-12-27.md`](NEXT-state-2026-12-27.md) | The whole of NEXT before it was cut to open items again (2026-12-27, D883) |
 | [`NEXT-state-2026-11-27.md`](NEXT-state-2026-11-27.md) | The whole of NEXT before it was cut to about 10,000 characters (2026-11-27, D682) |
 | [`patches/`](patches/) | The measuring patches of options not chosen, moved from `docs/evidence/` (D682); each evidence file links its own |
 | [`NEXT-state-2026-11-26.md`](NEXT-state-2026-11-26.md) | Text cut from NEXT when it was compacted to open items (2026-11-26): the W99 and line-stop slice history (D637–D667: LINE_STOP, LINE_QUEUE, PROTOTYPE_QUEUE, REACTION_STOP, STOP_PROFILE) |
@@ -26,6 +27,7 @@ Add newly archived entries to the top of the newest file, or start a new one.
 
 | File | Milestones and decisions in entry titles | Entries |
 |---|---|---|
+| [`PROGRESS-LOG-2026-12-27.md`](PROGRESS-LOG-2026-12-27.md) | D680–D744: UI geometry, panels out of the window, the M6 re-run, M9's close | 9 |
 | [`PROGRESS-LOG-2026-12-22.md`](PROGRESS-LOG-2026-12-22.md) | The development pipeline and an early sanitizer (D678–D679); the owner's Windows checks F8 and F12 pass on package #155 | 2 |
 | [`PROGRESS-LOG-2026-12-02.md`](PROGRESS-LOG-2026-12-02.md) | `lineRest` always on, `lineSetback` 1 m by default (D677); The owner's F8 and F12 findings: cell editors, unused tables, kept values (D676) | 2 |
 | [`PROGRESS-LOG-2026-12-01.md`](PROGRESS-LOG-2026-12-01.md) | The node-analysis clamps: diagnosed, E1 fixed, E2 measured and kept out (D672–D675) | 1 |
@@ -69,6 +71,10 @@ Add newly archived entries to the top of the newest file, or start a new one.
 | [`PROGRESS-M0-backlog-and-questions.md`](PROGRESS-M0-backlog-and-questions.md) | M0 checklist and question register | 1 |
 
 ## Other docs
+
+- [`OWNER_SITTING-2026-12-27.md`](OWNER_SITTING-2026-12-27.md), [`OWNER_SITTING_WINDOWS-2026-12-27.md`](OWNER_SITTING_WINDOWS-2026-12-27.md) — both owner sheets whole, before they were cut to open items: every answered item with the owner's words, and packages #157–#200
+- [`ROADMAP-implemented-2026-12-27.md`](ROADMAP-implemented-2026-12-27.md) — the slice histories of M0, M1.23, M1.28, M3.2.8a.1, M3.3–M3.9, M4.1, M4.2, M5.1 and M6
+- [`PARALLEL_SESSIONS.md`](PARALLEL_SESSIONS.md), [`PROCEDURE_SCHEMA_SLICE.md`](PROCEDURE_SCHEMA_SLICE.md), [`OBJECT_PANELS_NODES_CONFLICTS.md`](OBJECT_PANELS_NODES_CONFLICTS.md) — finished plans, out of `plans/`
 
 - [`OWNER_SITTING-B33-B36-2026-10-31.md`](OWNER_SITTING-B33-B36-2026-10-31.md) — whole answered T/transition/J6 contract and ownership choices, archived after approval
 

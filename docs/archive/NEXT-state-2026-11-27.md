@@ -42,7 +42,7 @@ The single live to-do, **open items only**: what shipped is in [PROGRESS](../PRO
   [OWNER_LOOKS_CARVED](../plans/OWNER_LOOKS_CARVED.md) M3.2.10 and M3.2.13 (now with item 4, M3.2.4e/M3.2.12 on
   Windows), M3.2.8a.1, M3.4, M6. Branching stays read-only (D624); a visibility key only for a study with a flared
   approach and a cited default.
-- **Parallel sessions of 2026-11-23** ([PARALLEL_SESSIONS](../plans/PARALLEL_SESSIONS.md)): all four merged (A
+- **Parallel sessions of 2026-11-23** ([PARALLEL_SESSIONS](PARALLEL_SESSIONS.md)): all four merged (A
   D626–D627, B D630, C D634, D no ID). C's owner look is under *Tables like Excel* below.
 - **Priority rules like Vissim** ([PRIORITY_RULES](../reference/PRIORITY_RULES.md), D604–D617; item 51 passed): a
   class picker in place of typed class ids if the owner asks.

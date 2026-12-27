@@ -1,5 +1,7 @@
 # The subarea workflow and the cross-level consistency report (M12)
 
+> **Status:** implemented (D553, D554, D784); M12 is closed (D785).
+
 Written 2026-11-14 (D553) as the M12 contract, before any code. The owner picked M12 ("ทำต่อตามแนะนำ")
 and answered its four choices with the recommended option (§8). It builds on S5's study area, which
 replaced M12's stored cut with a run-time cut (D175, [STUDY_AREA](STUDY_AREA.md)). It fixes:

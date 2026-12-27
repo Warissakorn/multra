@@ -149,6 +149,16 @@ void checkProgress(const Documents& docs, std::vector<std::string>& errors) {
     for (auto at=body.find("\n## "); at!=std::string::npos; at=body.find("\n## ",at+1)) ++entries;
     if (entries>12) errors.push_back("docs/PROGRESS.md: "+std::to_string(entries)+" entries; keep about ten and move the oldest whole to docs/archive/");
 }
+// NEXT is read whole every session, so it holds open items only (D682, D883). Characters, not bytes: it quotes Thai.
+constexpr std::size_t kNextCharacters=10000;
+void checkNext(const Documents& docs, std::vector<std::string>& errors) {
+    const auto found=docs.find("docs/NEXT.md");
+    if (found==docs.end()) return;
+    const auto characters=static_cast<std::size_t>(std::count_if(found->second.begin(),found->second.end(),
+        [](char c){ return (static_cast<unsigned char>(c)&0xC0u)!=0x80u; }));
+    if (characters>kNextCharacters)
+        errors.push_back("docs/NEXT.md: "+std::to_string(characters)+" characters; keep open items only, at most "+std::to_string(kNextCharacters));
+}
 // A BA acceptance row id names one row, so its tests (`TEST(group, baNN_…)`) sit in one group. A row
 // whose own text asks every module to keep its keys absent is checked in each module's group.
 void checkRowIds(const Documents& tests, std::vector<std::string>& errors) {
@@ -171,6 +181,7 @@ std::vector<std::string> check(const Documents& docs, const std::set<std::string
     std::vector<std::string> errors;
     checkFacts(docs,files,latestSchema,errors);
     checkProgress(docs,errors);
+    checkNext(docs,errors);
     checkRowIds(tests,errors);
     // One parse per target document: RECORD.md alone is the target of ~330 anchored links.
     std::map<std::string, std::set<std::string>> anchorsOf;
@@ -267,6 +278,12 @@ int selfTest() {
     docs["docs/PROGRESS.md"]+="## thirteenth\n```\n## fenced, not an entry\n```\n";
     if (check(docs,files).size()!=1) return 1;
     docs["docs/PROGRESS.md"]="";
+    docs["docs/README.md"]+="[Next](NEXT.md)\n"; files.insert("docs/NEXT.md");
+    docs["docs/NEXT.md"]=""; for (std::size_t i=0;i<kNextCharacters;++i) docs["docs/NEXT.md"]+="\xe0\xb8\x81"; // Thai, 3 bytes each
+    if (!check(docs,files).empty()) return 1;
+    docs["docs/NEXT.md"]+="x";
+    if (check(docs,files).size()!=1) return 1;
+    docs["docs/NEXT.md"]="";
     Documents tests{{"tests/a.cpp","TEST(weave, ba7_a) {}\nTEST(weave, ba7_b) {}\nTEST(codec, ba30_x) {}\nTEST(span, ba30_y) {}\n"}};
     if (!check(docs,files,0,tests).empty()) return 1; // one group per row; BA30 is every module's
     tests["tests/b.cpp"]="TEST(stopfloor, ba7_c) {}\n";
@@ -300,6 +317,6 @@ int main(int argc,char** argv) {
                 tests.emplace(entry.path().lexically_relative(root).generic_string(),read(entry.path()));
     const auto errors=check(docs,files,std::stoi(latest[1]),tests);
     for (const auto& error:errors) std::cerr << error << '\n';
-    if (errors.empty()) std::cout << "Documentation links, anchors, maintained indexes, module maps, stated facts, PROGRESS size and BA row ids passed\n";
+    if (errors.empty()) std::cout << "Documentation links, anchors, maintained indexes, module maps, stated facts, NEXT and PROGRESS sizes and BA row ids passed\n";
     return errors.empty() ? 0 : 1;
 }

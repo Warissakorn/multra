@@ -1,7 +1,7 @@
 # Owner looks carved out of the sitting
 
 Owner looks unanswered for more than 14 days, carved out of [OWNER_SITTING](OWNER_SITTING.md) under the
-2026-10-09 review's R4 (b): D201 (2026-10-16) and [D602](../decisions/RECORD.md#d602) (2026-11-20). They stay
+2026-10-09 review's R4 (b): D201 (2026-10-16) and [D602](../decisions/RECORD-D600-D799.md#d602) (2026-11-20). They stay
 open and close nothing; [ROADMAP](../ROADMAP.md) points here from M1, M3.2 and M14. Full steps are in the
 sheets' history (`git log -p` on OWNER_SITTING.md and OWNER_SITTING_WINDOWS.md). When the owner answers one,
 record the words and date here, then move the result to its ROADMAP/PROGRESS line.

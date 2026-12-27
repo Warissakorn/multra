@@ -1,12 +1,13 @@
 # PRINCIPLES — rules that do not get relitigated
 
 > These are commitments, not preferences. Breaking one is allowed, but only by editing this
-> file first and recording why in `PROGRESS.md`. A rule silently broken in code is how a
+> file first and recording why as a [decision](decisions/README.md). A rule silently broken in code is how a
 > project loses its shape.
 >
 > Rules 1–4 are load-bearing for correctness. Rules 5–9 are load-bearing for the project
 > surviving across sessions. Section 3 is inherited from a prior effort in this domain —
-> those were measured, not guessed.
+> those were measured, not guessed. "Rule N" elsewhere in the docs means
+> [AGENTS' hard rules](../AGENTS.md#hard-rules), which number the daily short form.
 
 ---
 
@@ -38,10 +39,10 @@ screen that exposes it says so, permanently, not in a dismissible tooltip.
 
 ### 5. The build is never left red
 A session that cannot get to green reverts to the last green commit and records why in
-`PROGRESS.md`. A red build costs the next session an hour before it can do anything.
+[PROGRESS](PROGRESS.md). A red build costs the next session an hour before it can do anything.
 
-### 6. Files stay near ~500 lines
-Checked with `multra-check-file-sizes .` before committing. Split along the seam
+### 6. Files stay at or under 500 lines
+`multra-check-file-sizes .` fails above that. Split along the seam
 already in the file (rendering vs. logic, one concept per file), never at an arbitrary
 midpoint.
 

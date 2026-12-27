@@ -1,5 +1,7 @@
 # Parallel sessions — 2026-11-23
 
+> **Status:** all four slices are done (D627, D630, D634, D635).
+
 Four slices that need no owner choice, chosen from [NEXT](../NEXT.md) so that they touch disjoint files
 and can run at the same time, each in its own cloud session on its own branch. This file is the brief
 each session receives; it is not evidence of completion. Status stays in NEXT and ROADMAP.
@@ -80,7 +82,7 @@ adding to it").
 From NEXT *Tables like Excel*, the bullet **Left from the compactness review**.
 
 - Read [EDITOR_WORKFLOW](../reference/EDITOR_WORKFLOW.md), the compactness-review entry it came from
-  ([archived NEXT](../archive/NEXT-state-2026-11-19.md)), D490, D318–D320, and `src/shell/README.md`.
+  ([archived NEXT](NEXT-state-2026-11-19.md)), D490, D318–D320, and `src/shell/README.md`.
   Entry points: `src/shell/editor_results.cpp`, `results_levels.*`, `data/locales/`.
 - 1: at a 1024 px wide window in Thai, every Results tab is reachable without the strip scrolling, or the
   overflow is a deliberate, discoverable control. Prefer shorter labels or a compact layout over a new

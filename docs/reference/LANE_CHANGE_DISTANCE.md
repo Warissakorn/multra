@@ -2,7 +2,7 @@
 
 Written 2026-12-15 (D806). The owner settled three choices on 2026-12-15, relayed from another of
 their sessions: write this contract and its failure-first rows before the code; a fixed default of
-200 m; route (i) (D201, discretionary changes) is not started until this is done and reported.
+200 m; route (i) (D201, discretionary changes) starts after it (it did: D815, [OVERTAKING_INCENTIVE](OVERTAKING_INCENTIVE.md)).
 Rule 4 applies: nothing here is validated.
 
 ## 1. The gap

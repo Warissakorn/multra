@@ -1,5 +1,7 @@
 # DIFFUSION — removing a vehicle stuck waiting for a lane change, as Vissim (G3, D613)
 
+> **Status:** implemented, off unless a behaviour sets `diffusionTime` (D613).
+
 The owner's choices, 2026-11-21, on [realism-gaps-vissim-sumo-aimsun](../evidence/realism-gaps-vissim-sumo-aimsun.md)
 G3 (in chat, as recommended): **as Vissim** (only a vehicle stopped waiting for a necessary lane change),
 **remove and count separately**, **off by default, set per driver behaviour**. Not validated (rule 4).

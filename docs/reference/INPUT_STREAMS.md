@@ -3,7 +3,7 @@
 **Status on 2026-11-12: slices 1–4 are done (D506, D510, D512).** A project carries the switch as
 `definition.randomStreams` (schema 74); a new project is `perInput`, a file saved before keeps
 `shared`; Run settings sets it; run, batch and comparison output state it and a comparison refuses
-two mappings (IS8). Slice 4 (choice 2) is next. Milestone status lives in [ROADMAP](../ROADMAP.md).
+two mappings (IS8). Milestone status lives in [ROADMAP](../ROADMAP.md).
 Verification platform for the measurements quoted here: Linux, GCC 13.3.
 
 ## 1. The problem

@@ -1,12 +1,14 @@
 # Stopping at the line, for every line and every model
 
+> **Status:** implemented. The stop law (L3F, D652) covers every model and has been always on since D677; its queue, delay and
+> set-back parts are LINE_QUEUE, REACTION_STOP and LINE_SETBACK. The options below are the history.
+
 Written 2026-11-24 (D651). The owner asked for the program to be as realistic and efficient as possible
 ("ถ้าต้องการให้โปรแกรมสมจริง มีประสิทธิภาพที่สุด").
 
 This contract follows LINE_APPROACH's pattern (D254–D258):
 - the options are measured before any code, in the [evidence](../evidence/line-stop-options.md);
-- **the owner chooses** (§7);
-- no engine change is committed with it.
+- **the owner chooses** (§7).
 
 Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
 
@@ -223,9 +225,9 @@ The owner asked whether `lineRest` should stop a suitable distance short of the 
 - neither cites field data.
 
 An NGSIM look on an unverified stop-bar stand-in puts first cars about 1 m short. The recommendation is §3's L2 as a
-key with default 0, so no result changes. Nothing is implemented.
+key with default 0, so no result changes.
 
-The contract and its measured options are [LINE_SETBACK](LINE_SETBACK.md) (D669).
+The contract, its measured options and what was built are in [LINE_SETBACK](LINE_SETBACK.md) (D669, D670, D677).
 
 ## 11. `lineRest` always on (D677)
 

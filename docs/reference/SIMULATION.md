@@ -1,8 +1,8 @@
 # Simulation core and network model
 
 Current engine/model reference. **Not yet validated.** The default following model is a reduced,
-Wiedemann-inspired prototype; W74 is selectable per behaviour since D138 ([W74](W74.md)); there is
-no W99; nothing is calibrated to Vissim. Mandatory lane changing exists (M3.2.8b, below). Discretionary changes (D95) and their
+Wiedemann-inspired prototype; W74 ([W74](W74.md), D138) and W99 ([W99](W99.md), D642) are
+selectable per behaviour; nothing is calibrated to Vissim. Mandatory lane changing exists (M3.2.8b, below). Discretionary changes (D95) and their
 hold (D101) are **off** in shipped data (A53); changes by choice come from LC2013's incentive,
 which the shipped default behaviour carries (D841, [OVERTAKING_INCENTIVE](OVERTAKING_INCENTIVE.md)). Derived merge priority and authored crossing/merge
 areas with Stop/Yield are implemented using deterministic thresholds and occupancy checks,

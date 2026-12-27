@@ -1,5 +1,7 @@
 # YIELD_IMPATIENCE — a waiting driver accepts less: Aimsun's gap reduction and SUMO's impatience (G7, D618)
 
+> **Status:** implemented in the engine, the project and the dialogs (D618, D619).
+
 The owner's choices, 2026-11-21, on [realism-gaps-vissim-sumo-aimsun](../evidence/realism-gaps-vissim-sumo-aimsun.md) G7.
 
 - **Owner words (verbatim):**

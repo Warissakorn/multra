@@ -1,5 +1,7 @@
 # Gap seeking (D455, D458)
 
+> **Status:** both slices implemented (D455, D458).
+
 A mandatory changer whose change is refused for lack of a gap seeks one. This contract extends
 cooperative braking ([M3_8_CONTRACT](M3_8_CONTRACT.md) §2, M3.2.8c), and it has two slices:
 - the follower opens a gap (slice 1, D455);

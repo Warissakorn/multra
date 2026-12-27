@@ -1,5 +1,7 @@
 # Contract: the Nodes and Conflicts tabs as panels (D523)
 
+> **Status:** done; both tabs are panels (`nodes_panel.*`, `conflicts_panel.*`), as every object tab is since D701.
+
 2026-11-12. The last two steps of D521 (object tabs as panels, part of the `EditorWindow` split, D505).
 The owner chose to finish the split and asked for this contract before any code.
 
@@ -74,4 +76,4 @@ when the page becomes current.
 2. Nodes as a panel; `editor_nodes.cpp` goes.
 3. Conflicts as a panel; `editor_priority.cpp` goes.
 
-Return to [the plans index](README.md).
+Return to [the plans index](../plans/README.md).
