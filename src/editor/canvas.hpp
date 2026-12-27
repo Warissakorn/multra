@@ -86,6 +86,9 @@ public:
     bool runHeadingUp() const { return runHeadingUp_; }
     std::optional<std::uint64_t> runFollow() const { return runFollow_; }
     void redraw();
+    // Rebuild the drawing once before the next paint, however many calls ask: a fast wheel sends steps
+    // quicker than a large network can be drawn, and each used to be drawn in full (D886).
+    void scheduleRedraw();
     void fitNetwork();
     void cancel();                                        // forget the gesture AND repaint
     void clearSelection(bool cancelGesture = true);       // includes table-owned highlights
@@ -184,6 +187,7 @@ private:
     // The grid spacing the cached background was drawn with; redraw() drops the cache when
     // `grid` no longer matches it. Zoom and pan invalidate the cache inside QGraphicsView.
     double cachedGrid_{1};
+    bool redrawPending_{}; // scheduleRedraw(); any redraw() answers it
     DisplayCatalog display_;
     std::optional<int> visibleLevel_;
     bool backgroundVisible_{true}, creating_{}, wireframe_{};
@@ -291,6 +295,8 @@ private:
         std::optional<std::vector<ConnectorPath>> paths;
         std::optional<std::vector<std::vector<Point>>> boundaries;
         std::optional<ConnectorSurface> surface;
+        std::optional<ConnectorLaneWidths> widths;
+        std::size_t fromAt{}, toAt{}; // where the two Links stood last time: a hint, checked by id
         std::map<std::string,std::pair<NetworkSignalHead,std::optional<RoadCrossbar>>> heads; // by head id (D881)
     };
     mutable std::map<std::string,CachedConnector> connectorCache_;
@@ -299,6 +305,7 @@ private:
     const std::vector<ConnectorPath>& cachedPaths(const Connector&) const;
     const std::vector<std::vector<Point>>& cachedBoundaries(const Connector&) const;
     const ConnectorSurface& cachedSurface(const Connector&) const;
+    const ConnectorLaneWidths& cachedLaneWidths(const Connector&) const;
     // signalCrossbar, kept with its Connector: it reads that Connector, its two Links and the driving side.
     std::optional<RoadCrossbar> cachedHeadBar(const NetworkSignalHead&) const;
     // conflictGroups_ belongs to these values; redraw() measures the groups again only when one changed (D881).

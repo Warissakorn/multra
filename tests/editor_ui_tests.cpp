@@ -17,6 +17,8 @@
 #include <QTest>
 #include <QInputDialog>
 #include <QTimer>
+#include <QGraphicsScene>
+#include <QGraphicsLineItem>
 #include <QMessageBox>
 #include <QAbstractButton>
 #include <QWheelEvent>
@@ -73,6 +75,11 @@ int main(int argc,char** argv){
         require(c->mapToScene(centre)!=beforePan,"Pan did not change viewport");
         const double scale=c->transform().m11();QWheelEvent wheel(QPointF(centre),QPointF(c->viewport()->mapToGlobal(centre)),{},QPoint(0,120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);
         QApplication::sendEvent(c->viewport(),&wheel);require(c->transform().m11()>scale&&c->transform().m22()<0,"Zoom lost world orientation");
+        // D886: steps that arrive together are drawn once, before the paint. redraw() clears the scene.
+        QApplication::processEvents();c->scene()->addLine(0,0,1,1)->setData(0,"probe");
+        const auto undrawn=[&]{for(const auto* x:c->scene()->items())if(x->data(0).toString()=="probe")return true;return false;};
+        for(int i=0;i<3;++i){QWheelEvent next(QPointF(centre),QPointF(c->viewport()->mapToGlobal(centre)),{},QPoint(0,120),Qt::NoButton,Qt::NoModifier,Qt::NoScrollPhase,false);QApplication::sendEvent(c->viewport(),&next);}
+        require(undrawn(),"Each wheel step rebuilt the drawing");QApplication::processEvents();require(!undrawn(),"Zoom left the old drawing");
         c->select(id); // Switching tools cleared the previous edit target.
         item<QSpinBox>(w,"editorLaneCount")->setValue(3);item<QLineEdit>(w,"editorLaneWidths")->setText("3, 3.5, 4");action(w,"editorApplyLanes");
         require(w.history().document().network.links[0].lanes.size()==3,"Lane count not applied");

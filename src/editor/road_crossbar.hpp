@@ -8,6 +8,15 @@ namespace multra {
 // A run signal state's shape (D199), so it reads without hue: stop is the full bar, caution thins
 // its middle third, go opens it. none is the plain stroke every edit-mode bar uses.
 enum class SignalCue { none, stop, caution, go };
+// A line across a lane that never moves once drawn: its bounds are worked out once. Qt strokes the line
+// again at every question about it, and a large network asks for thousands at each zoom step (D886).
+class FixedLineItem : public QGraphicsLineItem {
+public:
+    FixedLineItem(const QLineF& line, const QPen& pen) : QGraphicsLineItem(line) { setPen(pen); bounds_ = QGraphicsLineItem::boundingRect(); }
+    QRectF boundingRect() const override { return bounds_; }
+private:
+    QRectF bounds_;
+};
 // The hit region is wider than the visible cosmetic stroke, at every zoom; a cue changes only paint.
 class RoadCrossbarItem : public QGraphicsLineItem {
 public:

@@ -1,5 +1,6 @@
 #include "canvas.hpp"
 #include "canvas_style.hpp"
+#include "road_crossbar.hpp"
 #include "../model/network/right_of_way.hpp"
 #include <QGraphicsLineItem>
 #include <QGraphicsPathItem>
@@ -12,6 +13,13 @@
 // start line, a second click (plain since D306) the end line and hands both over; Esc drops a half-placed section. A
 // line is drawn across every lane of its Link, where evaluation measures it.
 namespace multra {
+namespace {
+QGraphicsLineItem* addFixedLine(QGraphicsScene& scene, const std::pair<Point, Point>& bar, const QPen& pen) {
+    auto* item = new FixedLineItem({bar.first.x, bar.first.y, bar.second.x, bar.second.y}, pen);
+    scene.addItem(item);
+    return item;
+}
+}
 std::optional<SectionLine> EditorCanvas::sectionLineAt(Point p) const {
     if (!document_) return std::nullopt;
     // The same pick a queue counter's explicit point uses, widened from its lane to the Link.
@@ -48,7 +56,7 @@ void EditorCanvas::drawSections() {
                 QPainterPath path(QPointF(bar->first.x, bar->first.y)); path.lineTo(bar->second.x, bar->second.y);
                 auto pen = canvasStyle::previewPen(canvasStyle::advisory(), draft ? 4 : 3); pen.setCapStyle(Qt::FlatCap);
                 QGraphicsItem* item = draft ? static_cast<QGraphicsItem*>(addPreviewPath(path, link.level * 100. + 11.6, pen))
-                                           : scene_.addLine(bar->first.x, bar->first.y, bar->second.x, bar->second.y, pen);
+                                           : addFixedLine(scene_, *bar, pen);
                 item->setZValue(link.level * 100. + 11.6);
                 item->setData(0, QStringLiteral("travel-time-section")); item->setData(1, QString::fromStdString(id));
                 item->setData(2, QString::fromLatin1(end));
@@ -65,7 +73,7 @@ void EditorCanvas::drawSections() {
                     const auto bar = waitingLineBar(n, {{link.id, lane.id, {}, {}, {}}, d.station});
                     if (!bar) continue;
                     QPen pen(canvasStyle::advisory(), 3, Qt::DotLine); pen.setCosmetic(true); pen.setCapStyle(Qt::FlatCap);
-                    auto* item = scene_.addLine(bar->first.x, bar->first.y, bar->second.x, bar->second.y, pen);
+                    auto* item = addFixedLine(scene_, *bar, pen);
                     item->setZValue(link.level * 100. + 11.6);
                     item->setData(0, QStringLiteral("speed-decision")); item->setData(1, QString::fromStdString(d.id));
                 }

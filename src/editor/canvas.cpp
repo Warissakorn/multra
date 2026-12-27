@@ -108,7 +108,20 @@ std::pair<std::string, double> EditorCanvas::hit(Point p,bool connectors) const 
     const auto hits=hitObjects(p,connectors);
     return hits.empty()?std::pair<std::string,double>{}:hits.front();
 }
+void EditorCanvas::scheduleRedraw() {
+    if (redrawPending_) return;
+    redrawPending_ = true;
+    QMetaObject::invokeMethod(this, [this] { if (redrawPending_) redraw(); }, Qt::QueuedConnection);
+}
 void EditorCanvas::redraw() {
+    redrawPending_=false;
+    // The whole viewport is repainted below, so no item reports its own area while the drawing is replaced:
+    // summing one region over thousands of items was a quarter of a zoom step on a large network (D886).
+    struct Quiet {
+        QGraphicsView& view; ViewportUpdateMode mode;
+        explicit Quiet(QGraphicsView& v):view(v),mode(v.viewportUpdateMode()){view.setViewportUpdateMode(NoViewportUpdate);}
+        ~Quiet(){view.setViewportUpdateMode(mode);view.viewport()->update();}
+    } const quiet(*this);
     previewRouteEnd_=nullptr;previewTint_=nullptr;runItems_.clear();runVehicles_.clear();runBaked_.clear();labels_.clear();scene_.clear();pruneConnectorCache();
     if (runLayerBaked_) { runLayerBaked_=false; resetCachedContent(); }
     if (grid != cachedGrid_) { cachedGrid_ = grid; resetCachedContent(); }
@@ -193,7 +206,7 @@ void EditorCanvas::redraw() {
     extent=extent.united(visible.adjusted(-visible.width(),-visible.height(),visible.width(),visible.height()));
     scene_.setSceneRect(extent);
     updateMapOverlay();placeLabels(); // place after reserving the HUD/map overlays
-    bakeRunLayer();drawRunItems();viewport()->update();
+    bakeRunLayer();drawRunItems();
 }
 double EditorCanvas::minimumViewScale() const {
     if (!document_ || !document_->map) return 0.05;
@@ -260,7 +273,7 @@ bool EditorCanvas::event(QEvent* e) {
     return handled;
 }
 void EditorCanvas::wheelEvent(QWheelEvent* e) {
-    clearHover();
+    clearHover();scheduleRedraw(); // asked before the view moves, so it comes before the paint that asks for
     const auto before=mapToScene(e->position().toPoint());
     const double old=viewScale(), next=std::clamp(old*std::pow(1.0015,e->angleDelta().y()),minimumViewScale(),100.0);
     // Reserve the next viewport before changing scale, so Qt cannot clamp its scroll
@@ -270,6 +283,6 @@ void EditorCanvas::wheelEvent(QWheelEvent* e) {
     scene_.setSceneRect(scene_.sceneRect().united(nextView.adjusted(-nextView.width(),-nextView.height(),nextView.width(),nextView.height())));
     scale(next/old,next/old);scheduleMapUpdate();
     const auto after=mapToScene(e->position().toPoint());
-    const auto centre=mapToScene(viewport()->rect().center()); centerOn(centre+before-after); redraw(); e->accept();
+    const auto centre=mapToScene(viewport()->rect().center()); centerOn(centre+before-after); e->accept();
 }
 }

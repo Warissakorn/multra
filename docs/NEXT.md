@@ -37,8 +37,8 @@ order: L2 → I.5 → B48 → F15, M1 → G1, H1 → C12, I.2. What each one hol
 
 ## Open without the owner
 
-**Large networks ([NETWORK_CAPACITY](reference/NETWORK_CAPACITY.md)).** Two costs still grow with the network: each zoom step
-redraws everything, and each edit checks the whole document.
+**Large networks ([NETWORK_CAPACITY](reference/NETWORK_CAPACITY.md)).** Two costs still grow with the network: a zoom
+rebuilds the whole drawing (once per paint since D886), and each edit checks the whole document.
 
 **Editor.**
 - `EditorWindow` keeps the Objects dock, Problems and the Results tables; every tab of authored objects is a panel

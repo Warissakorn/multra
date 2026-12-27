@@ -1,23 +1,26 @@
 #include "canvas.hpp"
 #include "../model/network/path_owner.hpp"
+#include <string_view>
+#include <unordered_set>
 namespace multra {
 namespace {
 // A Connector whose Link is gone still has to compare equal to itself from one frame to the
 // next, so a missing Link is a value like any other rather than a special case.
 const Link kNoLink{};
-const Link& linkOf(const Network& network,const std::string& id) {
-    for(const auto& link:network.links)if(link.id==id)return link;
+const Link& linkOf(const Network& network,const std::string& id,std::size_t& at) {
+    if(at<network.links.size() && network.links[at].id==id)return network.links[at];
+    for(at=0;at<network.links.size();++at)if(network.links[at].id==id)return network.links[at];
     return kNoLink;
 }
 }
 EditorCanvas::CachedConnector& EditorCanvas::connectorEntry(const Connector& c) const {
     const auto& network=document_->network;
-    const Link& from=linkOf(network,c.from.linkId);
-    const Link& to=linkOf(network,c.to.linkId);
     auto& entry=connectorCache_[c.id];
+    const Link& from=linkOf(network,c.from.linkId,entry.fromAt);
+    const Link& to=linkOf(network,c.to.linkId,entry.toAt);
     if(entry.connector==c && entry.side==network.drivingSide && entry.from==from && entry.to==to)
         return entry;
-    entry={c,from,to,network.drivingSide,{},{},{},{}};
+    entry={c,from,to,network.drivingSide,{},{},{},{},entry.fromAt,entry.toAt,{}};
     return entry;
 }
 // Deleted Connectors would otherwise keep their entries for the life of the window. This is the
@@ -26,10 +29,9 @@ EditorCanvas::CachedConnector& EditorCanvas::connectorEntry(const Connector& c) 
 // would dangle one. std::map nodes are stable, so inserting during a frame is safe.
 void EditorCanvas::pruneConnectorCache() {
     if(!document_)  { connectorCache_.clear(); return; }
-    std::erase_if(connectorCache_,[&](const auto& entry) {
-        for(const auto& c:document_->network.connectors)if(c.id==entry.first)return false;
-        return true;
-    });
+    std::unordered_set<std::string_view> live;
+    for(const auto& c:document_->network.connectors)live.insert(c.id);
+    std::erase_if(connectorCache_,[&](const auto& entry){return !live.contains(entry.first);});
 }
 const std::vector<ConnectorPath>& EditorCanvas::cachedPaths(const Connector& c) const {
     auto& entry=connectorEntry(c);
@@ -67,5 +69,10 @@ const ConnectorSurface& EditorCanvas::cachedSurface(const Connector& c) const {
     auto& entry=connectorEntry(c);
     if(!entry.surface)entry.surface=connectorSurface(document_->network,c);
     return *entry.surface;
+}
+const ConnectorLaneWidths& EditorCanvas::cachedLaneWidths(const Connector& c) const {
+    auto& entry=connectorEntry(c);
+    if(!entry.widths)entry.widths=connectorLaneWidths(document_->network,c);
+    return *entry.widths;
 }
 }

@@ -305,7 +305,7 @@ void EditorCanvas::drawConflicts() {
             item->setData(0,QStringLiteral("derived-line"));item->setData(1,QString::fromStdString(a.id));
         }
     }
-    for (const auto& line : n.rightOfWay.waitingLines) {
+    if (lineTool) for (const auto& line : n.rightOfWay.waitingLines) { // D603
         const int level = levelOf(n, line.point.path);
         if (!levelVisible(level)) continue;
         auto point = line.point;
@@ -318,7 +318,6 @@ void EditorCanvas::drawConflicts() {
         const auto control = std::find_if(n.rightOfWay.stopControls.begin(), n.rightOfWay.stopControls.end(),
                                           [&](const auto& c) { return c.waitingLineId == line.id; });
         const bool controlled = control != n.rightOfWay.stopControls.end();
-        if (!lineTool) continue; // D603
         const bool stop = controlled && control->mode == StopMode::stop;
         const bool picked = stopTool && line.id == selectedStopLine_;
         QPen pen(dragged || picked ? canvasStyle::active() : line.id==hoverWaitingLine_ ? canvasStyle::hover() : stop ? canvasStyle::error() : canvasStyle::warning(), dragged || stop ? 3 : 2,
