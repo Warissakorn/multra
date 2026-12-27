@@ -18,15 +18,22 @@ DecisionsPanel::DecisionsPanel(QWidget* parent, ObjectTabContext context) : Obje
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorDecisionTable", {CellKind::id, CellKind::text, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<RoutingDecision>& {
+        static const std::vector<RoutingDecision> none; return d.definition ? d.definition->routingDecisions : none; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"name", "editorDecisionName", CellKind::text, fieldEdit<RoutingDecision>(objects, [](auto& d, RoutingDecision x) { putRoutingDecision(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditDecision"},
+         {"routes", "editorDecisionRoutes", CellKind::number, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorDecisionTable", std::move(model)));
     bar->addAction(action("editorAddDecision", [this] { edit({}); }));
     bar->addAction(editAction("editorEditDecision", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEachAsked("editorDeleteDecision", deleteRoutingDecision));
 }
 void DecisionsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorDecisionName"), text("editorDecisionRoutes")});
+    objects_->translate();
 }
-void DecisionsPanel::refresh() {
+std::vector<TableRow> DecisionsPanel::tableRows() const {
     std::vector<TableRow> shown;
     if (const auto& definition = context_.document().definition) {
         const auto& def = *definition;
@@ -45,6 +52,9 @@ void DecisionsPanel::refresh() {
             shown.push_back({x.id, {QString::fromStdString(x.id), QString::fromStdString(x.name), flows.join(", ")}});
         }
     }
-    showRows(shown);
+    return shown;
+}
+void DecisionsPanel::refresh() {
+    refreshObjects();
 }
 }

@@ -17,5 +17,7 @@ public:
     void refresh();
     // The dialog: a new decision when `id` is empty. Its decision is selected and shown when committed.
     void edit(const std::string& id);
+private:
+    std::vector<TableRow> tableRows() const;
 };
 }
