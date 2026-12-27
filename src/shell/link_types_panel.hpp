@@ -14,6 +14,8 @@ public:
     void translate();
     void refresh();
     void edit(const std::string& id);
+private:
+    std::vector<LinkType> rows_; // as of tab_.revision
 };
 // The installed or owned Link types; empty when the catalog cannot be read (Run Macro reports it).
 std::vector<LinkType> linkTypeRowsOf(const ProjectDocument&, const std::filesystem::path& data);

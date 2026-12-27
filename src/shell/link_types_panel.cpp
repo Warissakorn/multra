@@ -18,6 +18,8 @@
 #include <QToolBar>
 #include <QVBoxLayout>
 #include <algorithm>
+#include <cmath>
+#include <stdexcept>
 
 // S2.4 (MACRO_NETWORK §4, §9, D277): the Link types tab, its own panel since D521. Installed types
 // (data/link-types/; none ship) are listed read-only until the first Add owns them; each change is
@@ -40,32 +42,44 @@ LinkTypesPanel::LinkTypesPanel(QWidget* parent, ObjectTabContext context) : Obje
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorLinkTypeTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number, CellKind::text, CellKind::text, CellKind::text, CellKind::text, CellKind::number}));
+    const auto owned = [](const ProjectDocument& d) -> const std::vector<LinkType>& { return d.definition->linkTypes; };
+    const auto field = [&](std::function<void(LinkType&, const QString&)> set) {
+        return fieldEdit<LinkType>(owned, [](auto& d, LinkType t) { putLinkType(d, std::move(t), {}); }, std::move(set)); };
+    const char* undo = "editorEditLinkType";
+    auto model = objectTableModel(ObjectTableSpec<LinkType>{
+        [this](const ProjectDocument&) -> const std::vector<LinkType>& { return rows_; }, [](const LinkType& t) { return t.id; },
+        {{"id", "editorColumnId", CellKind::id, [](const LinkType& t) { return QString::fromStdString(t.id); }},
+         {"name", "editorColumnName", CellKind::text, [](const LinkType& t) { return QString::fromStdString(t.name); },
+          field([](auto& t, const auto& v) { t.name = v.toStdString(); }), undo},
+         {"capacity", "editorLinkTypeCapacity", CellKind::number, [](const LinkType& t) { return editorDesign::formatValue(t.capacityPerLane, 0); },
+          field([](auto& t, const auto& v) { t.capacityPerLane = std::round(cellNumber(v, 1, 100000)); }), undo},
+         {"speed", "editorLinkTypeSpeed", CellKind::number, [](const LinkType& t) { return editorDesign::formatValue(t.freeSpeed * 3.6, 1); },
+          field([](auto& t, const auto& v) { t.freeSpeed = cellNumber(v, 1, 300) / 3.6; }), undo},
+         {"vdf", "editorLinkTypeVdf", CellKind::text, [](const LinkType& t) { return QString::fromStdString(t.vdfId); }},
+         {"modes", "editorLinkTypeModes", CellKind::text, [this](const LinkType& t) { return t.modes.empty() ? text("editorLinkTypeAllModes") : joined(t.modes); }},
+         {"source", "editorLinkTypeSource", CellKind::text, [](const LinkType& t) { return QString::fromStdString(t.source); },
+          field([](auto& t, const auto& v) { t.source = v.toStdString(); }), undo},
+         {"basis", "editorLinkTypeBasis", CellKind::text, [this](const LinkType& t) {
+             return text(t.capacityBasis == "ultimate" ? "editorCapacityBasisUltimate" : "editorCapacityBasisPractical"); }},
+         {"rank", "editorLinkTypeRank", CellKind::number, [](const LinkType& t) { return t.rank ? QString::number(*t.rank) : QString(); },
+          field([](auto& t, const auto& v) {
+              if (v.trimmed().isEmpty()) { t.rank.reset(); return; } // unranked
+              const double rank = cellNumber(v, 0, 99); if (rank != std::floor(rank)) throw std::runtime_error("editorTableNumberInvalid");
+              t.rank = static_cast<int>(rank); }), undo}}});
+    model.owned = ownsLinkTypes;
+    layout->addWidget(objectTable("editorLinkTypeTable", std::move(model)));
     rowsEditable_ = [this] { return ownsLinkTypes(context_.document()); };
     bar->addAction(action("editorAddLinkType", [this] { edit({}); }));
     bar->addAction(editAction("editorEditLinkType", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteLinkType", [](auto& d, const auto& id) { deleteLinkType(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
-void LinkTypesPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorLinkTypeCapacity"),
-        text("editorLinkTypeSpeed"), text("editorLinkTypeVdf"), text("editorLinkTypeModes"), text("editorLinkTypeSource"), text("editorLinkTypeBasis"),
-        text("editorLinkTypeRank")});
-    tab_.invalidate();
-}
+void LinkTypesPanel::translate() { objects_->translate(); }
 void LinkTypesPanel::refresh() {
-    if (stale()) {
-        const auto rows = linkTypeRowsOf(context_.document(), context_.data);
-        std::vector<TableRow> shown;
-        for (const auto& t : rows) {
-            shown.push_back({t.id, {QString::fromStdString(t.id), QString::fromStdString(t.name), editorDesign::formatValue(t.capacityPerLane, 0),
-                                     editorDesign::formatValue(t.freeSpeed * 3.6, 1), QString::fromStdString(t.vdfId),
-                                     t.modes.empty() ? text("editorLinkTypeAllModes") : joined(t.modes), QString::fromStdString(t.source),
-                                     text(t.capacityBasis == "ultimate" ? "editorCapacityBasisUltimate" : "editorCapacityBasisPractical"),
-                                     t.rank ? QString::number(*t.rank) : QString()}});
-        }
-        showRows(shown);
+    if (tab_.revision != context_.revision()) {
+        rows_ = linkTypeRowsOf(context_.document(), context_.data); tab_.revision = context_.revision(); objects_->invalidate();
     }
+    refreshObjects();
 }
 void LinkTypesPanel::edit(const std::string& id) {
     const auto& d = context_.document();
