@@ -6,10 +6,10 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 
 ## Package for the next sitting
 
-**#204** ([run](https://github.com/Warissakorn/multra/actions/runs/52151921357), `fb642ea0` on
-`claude/funny-sagan-9gvs2d`; built 2026-12-27, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-10). Early sanitizer #300 passed on
-the same commit. Over #202 it adds the faults two checks of #202 found (D887, D888) and a stopped vehicle's drawn lane change that ends
-(D889). The object tables' move (D890) came after it.
+**#205** ([run](https://github.com/Warissakorn/multra/actions/runs/52163985036), `6a7a3107` on
+`claude/funny-sagan-9gvs2d`; built 2026-12-27, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-10). Early sanitizer #305 passed on
+the same commit. Over #204 it adds one behaviour for every object table (D890). Over #202, the last one checked on the owner's PC, also the
+faults found there (D887, D888) and a stopped vehicle's drawn lane change that ends (D889).
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
@@ -81,7 +81,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 ## L — Detectors and actuated signals (M4.1, D853–D861)
 
-2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #204,
+2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #205,
    and [a real sheet](../evidence/l2-timing-sheet.md), or one of your own). It closes M4 with M4.1.
    - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
    - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
@@ -103,7 +103,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 ## M — The urban corridor example (D876–D880)
 
-1. **Is it plausible?** (listed 2026-12-24; package #204). *File → Open example → Urban corridor, eight junctions*: Run it
+1. **Is it plausible?** (listed 2026-12-24; package #205). *File → Open example → Urban corridor, eight junctions*: Run it
    fast. Do the layout, the turning lanes, the 6 m corners, the queues and the drivers at the eight junctions look like a
    town road to you? What is out of place? Nothing waits on it; it says what the example should show next.
 
