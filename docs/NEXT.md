@@ -10,7 +10,7 @@ Gates are in [ROADMAP](ROADMAP.md); what shipped is in [PROGRESS](PROGRESS.md) a
 **Milestone: M4.1, actuated signals.** Its code is in (D853–D870). What closes M4 is the owner's timing-sheet exercise,
 [L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861).
 
-1. **The owner has package #201** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)) for L2 and the lag check.
+1. **The owner has package #202** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)) for L2 and the lag check.
 2. **While L2 waits,** take work from *Open without the owner* below, one topic at a time.
 3. After L2: the owner chooses the next milestone.
 
