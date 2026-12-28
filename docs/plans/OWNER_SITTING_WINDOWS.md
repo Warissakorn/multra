@@ -10,7 +10,7 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 `claude/funny-sagan-9gvs2d`; built 2026-12-27, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-10). Early sanitizer #305 passed on
 the same commit. Over #204 it adds one behaviour for every object table (D890). Over #202, the last one checked on the owner's PC, also the
 faults found there (D887, D888) and a stopped vehicle's drawn lane change that ends (D889). It does not have what its own check
-found (D891).
+found (D891, D892).
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 

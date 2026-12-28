@@ -108,8 +108,9 @@ sibling branch too (M3_CONTRACT, branching). Its rows, written before the code:
 | A68 | .3 | A car to B standing beyond the branching area (its rear past the extent) | It holds nobody to C. The forcing is asserted first: its rear is past the extent and it is standing |
 | A69 | .3 | Every scenario without a branching: the four TS baselines, `crossing.json`, a straight road | Byte-identical events; `branchings` empty |
 | A70 | .3 | A copied state with a body inside the split | Exact replay; no new `SimState` field |
+| A71 | .3 | D892: a Connector leaving 10 m before its Link's end, the lane past it cut again by another | One entry per piece of the lane; a car standing on either branch with its rear in the area holds the other; no clamp; all drain |
 
-A64 and A67–A70 pass (2026-11-22, Linux).
+A64 and A67–A70 pass (2026-11-22, Linux); A71 passes (2026-12-28, Linux).
 
 ## 2. T-junction fixture specification
 

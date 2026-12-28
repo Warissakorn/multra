@@ -10,7 +10,7 @@ Gates are in [ROADMAP](ROADMAP.md); what shipped is in [PROGRESS](PROGRESS.md) a
 **Milestone: M4.1, actuated signals.** Its code is in (D853–D870). What closes M4 is the owner's timing-sheet exercise,
 [L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861).
 
-1. **The owner has package #205** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)) for L2 and the lag check.
+1. **The owner has package #205** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)) for L2 and the lag check; D891 and D892 are not in it.
 2. **While L2 waits,** take work from *Open without the owner* below, one topic at a time.
 3. After L2: the owner chooses the next milestone.
 
@@ -30,8 +30,7 @@ order: L2 → I.5 → F15, M1 → G1, H1 → C12, I.2. What each one holds up:
 | *Go* on slice D of the canvas ([CANVAS_STYLE](plans/CANVAS_STYLE.md)) | That slice |
 | The verdict on lag and Run in the urban corridor (D881, D882); measured on #205: zoom and pan 25–42 ms median, 77 ms at most | Whether zoom needs more work |
 
-**Asked in chat, not answered:** (1) should a car waiting past the point where a Connector leaves mid-Link hold the turning traffic
-behind it (D891)? It runs through today; the fix extends D623 and changes M2.6's results. (2) Fill the white gaps between Connectors in template-made junctions only? D460 keeps the holes.
+**Asked in chat, not answered:** fill the white gaps between Connectors in template-made junctions only? D460 keeps the holes.
 
 **On GitHub:** the owner makes `Native C++` a required check before merging to main.
 

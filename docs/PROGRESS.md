@@ -8,7 +8,8 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 ## 2026-12-28
 
 - **An agent on the owner's PC checked package #205 (D891):** tables, zoom (25–42 ms median), panel buttons at 20× (26 of 26) and the earlier fixes passed;
-  six screen faults are fixed. A left turner that runs through a waiting car on the M2.6 template is asked, not changed.
+  six screen faults are fixed. **On the owner's yes a left turner no longer runs through a waiting
+  car** where a Connector leaves before its Link's end (D892): M2.6's left turns are delayed 5–7 s more, no other example changes.
 
 ## 2026-12-27
 

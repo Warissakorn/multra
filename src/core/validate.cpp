@@ -454,6 +454,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         const auto& b = s.branchings[i];
         const auto p = "branchings[" + std::to_string(i) + "]";
         if (b.firstSegmentId == b.secondSegmentId) add("DUPLICATE_ID", p);
+        if (!std::isfinite(b.secondStart) || b.secondStart < 0) add("INVALID_POSITION", p + ".secondStart");
         const auto side = [&](const std::string& id, double length, const std::string& name) {
             const auto on = segments.find(id);
             if (on == segments.end()) add("UNKNOWN_SEGMENT", p + name + "SegmentId");
