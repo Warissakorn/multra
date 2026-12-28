@@ -7,6 +7,9 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ## 2026-12-28
 
+- **An agent on the owner's PC checked package #206 (D893):** its CLI numbers equal Linux's, tables, paste and zoom (34 ms median) passed; the
+  Objects area's height and an input's lost vehicle type are fixed. **Edit dialogs confirmed unchanged now change nothing;** a conflict area's could
+  have changed a run.
 - **An agent on the owner's PC checked package #205 (D891):** tables, zoom (25–42 ms median), panel buttons at 20× (26 of 26) and the earlier fixes passed;
   six screen faults are fixed. **On the owner's yes a left turner no longer runs through a waiting
   car** where a Connector leaves before its Link's end (D892): M2.6's left turns are delayed 5–7 s more, no other example changes.

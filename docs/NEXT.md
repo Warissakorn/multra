@@ -28,7 +28,7 @@ order: L2 → I.5 → F15, M1 → G1, H1 → C12, I.2. What each one holds up:
 | Boyles et al. 2025, the owner's copy (D315) | M11's benchmark, its only open gate item |
 | inD (the owner applies at its site), or other independent field data | M6's calibration; weaving times and capacity |
 | *Go* on slice D of the canvas ([CANVAS_STYLE](plans/CANVAS_STYLE.md)) | That slice |
-| The verdict on lag and Run in the urban corridor (D881, D882); measured on #205: zoom and pan 25–42 ms median, 77 ms at most | Whether zoom needs more work |
+| The verdict on lag and Run in the urban corridor (D881, D882); measured on #206: zoom and pan 34 ms median, 57 ms at most | Whether zoom needs more work |
 
 **Asked in chat, not answered:** fill the white gaps between Connectors in template-made junctions only? D460 keeps the holes.
 

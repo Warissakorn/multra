@@ -1,4 +1,5 @@
 #include "field_memory.hpp"
+#include "form_values.hpp"
 #include "speed_areas_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/demand_commands.hpp"
@@ -91,7 +92,7 @@ void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
     std::vector<VehicleType> types;
     try { types = resolveDemandCatalog(document.definition.value_or(AuthoringDefinition{}), context_.data, false).vehicleTypes; }
     catch (const std::exception& e) { context_.showError(e); return; }
-    QDialog dialog(this); dialog.setObjectName("editorReducedSpeedAreaDialog");
+    FormDialog dialog(this); dialog.setObjectName("editorReducedSpeedAreaDialog");
     dialog.setWindowTitle(text(id.empty() ? "editorAddReducedSpeedArea" : "editorEditReducedSpeedArea"));
     auto* form = new QFormLayout(&dialog);
     form->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
@@ -100,7 +101,7 @@ void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
     form->addRow(text("editorColumnName"), name);
     const auto station = [&](const char* object, double value) {
         auto* s = new QDoubleSpinBox(&dialog); s->setObjectName(object);
-        s->setRange(0, length); s->setDecimals(2); s->setSuffix(" m"); s->setFont(editorDesign::numericFont()); s->setValue(value);
+        s->setRange(0, length); s->setDecimals(2); s->setSuffix(" m"); s->setFont(editorDesign::numericFont()); setFormNumber(s, value);
         return s;
     };
     auto* from = station("editorReducedSpeedAreaFrom", edited.from); form->addRow(text("editorReducedSpeedAreaFrom"), from);
@@ -109,7 +110,7 @@ void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
     braking->setObjectName("editorReducedSpeedAreaDecelerationOn"); braking->setChecked(edited.deceleration.has_value());
     auto* deceleration = new QDoubleSpinBox(&dialog); deceleration->setObjectName("editorReducedSpeedAreaDeceleration");
     deceleration->setRange(0.1, 10); deceleration->setDecimals(2); deceleration->setSuffix(" m/s²");
-    deceleration->setFont(editorDesign::numericFont()); deceleration->setValue(edited.deceleration.value_or(2));
+    deceleration->setFont(editorDesign::numericFont()); setFormNumber(deceleration, edited.deceleration.value_or(2));
     deceleration->setEnabled(braking->isChecked()); connect(braking, &QCheckBox::toggled, deceleration, &QWidget::setEnabled);
     form->addRow(braking, deceleration);
     const auto scope = "speedArea/" + QString::fromStdString(id) + "/"; // F12: unticked numbers kept (field_memory.hpp)
@@ -135,7 +136,7 @@ void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
         const auto spin = [&](const char* end, double value) {
             auto* s = new QDoubleSpinBox(line); s->setObjectName(QString::fromStdString("speed." + t.id + "." + end));
             s->setRange(0, 100); s->setDecimals(2); s->setSuffix(" m/s"); s->setFont(editorDesign::numericFont());
-            s->setValue(value); s->setEnabled(on->isChecked()); box->addWidget(s);
+            setFormNumber(s, value); s->setEnabled(on->isChecked()); box->addWidget(s);
             connect(on, &QCheckBox::toggled, s, &QWidget::setEnabled);
             return s;
         };
@@ -148,22 +149,24 @@ void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
     buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() != QDialog::Accepted) return;
-    edited.name = name->text().toStdString(); edited.from = from->value(); edited.to = to->value();
-    edited.deceleration = braking->isChecked() ? std::optional<double>(deceleration->value()) : std::nullopt;
-    edited.laneIds.clear();
-    for (const auto& [lane, box] : lanes) if (box->isChecked()) edited.laneIds.push_back(lane);
-    if (edited.laneIds.empty()) { context_.showError(std::invalid_argument("INVALID_LANE")); return; } // empty would mean every lane
-    if (edited.laneIds.size() == lanes.size()) edited.laneIds.clear();
-    edited.speeds.clear();
-    for (const auto& row : rows)
-        if (row.on->isChecked()) edited.speeds.push_back({row.type, row.min->value(), row.max->value()});
-    // Validation names an inverted stretch, an empty range or no lane; a refused edit changes nothing.
+    // Validation names an inverted stretch, an empty range or no lane, in the dialog, which stays open (D893).
     std::string made;
-    if (!context_.execute(id.empty() ? "editorAddReducedSpeedArea" : "editorEditReducedSpeedArea", [&](auto& d) { made = putReducedSpeedArea(d, edited); }))
-        return;
+    validateDialog(dialog, buttons, [&] {
+        auto next = edited;
+        next.name = name->text().toStdString(); next.from = formNumber(from); next.to = formNumber(to);
+        next.deceleration = braking->isChecked() ? std::optional<double>(formNumber(deceleration)) : std::nullopt;
+        next.laneIds.clear();
+        for (const auto& [lane, box] : lanes) if (box->isChecked()) next.laneIds.push_back(lane);
+        if (next.laneIds.empty()) throw std::invalid_argument("INVALID_LANE"); // empty would mean every lane
+        if (next.laneIds.size() == lanes.size()) next.laneIds.clear();
+        else keepOrder(edited.laneIds, next.laneIds, [](const auto& lane) { return lane; });
+        next.speeds.clear();
+        for (const auto& row : rows)
+            if (row.on->isChecked()) next.speeds.push_back({row.type, formNumber(row.min), formNumber(row.max)});
+        keepOrder(edited.speeds, next.speeds, [](const auto& s) { return s.vehicleTypeId; });
+        context_.commitChange(id.empty() ? "editorAddReducedSpeedArea" : "editorEditReducedSpeedArea", [&](auto& d) { made = putReducedSpeedArea(d, next); });
+    }, [this](const char* key) { return text(key); });
+    if (dialog.exec() != QDialog::Accepted) return;
     context_.show(this);
     refresh();
     selectRow(made);

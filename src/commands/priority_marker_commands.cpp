@@ -44,8 +44,8 @@ void setPriorityRule(ProjectDocument& d, const std::string& ruleId, const std::s
     auto& controls = d.network.rightOfWay.stopControls;
     const auto line = r.waitingLineId;
     const auto c = std::find_if(controls.begin(), controls.end(), [&](const auto& x) { return x.waitingLineId == line; });
-    if (c != controls.end() && !c->conflictAreaIds.empty()) { if (control) c->mode = *control; return; }
-    if (c != controls.end()) controls.erase(c);
+    if (c != controls.end() && control) { c->mode = *control; return; } // the same record, so an unchanged one stays (D893)
+    if (c != controls.end()) { if (c->conflictAreaIds.empty()) controls.erase(c); return; }
     if (control) controls.push_back({allocateId(d, "stop"), "", line, *control, {}});
 }
 void removePriorityRule(ProjectDocument& d, const std::string& ruleId) {

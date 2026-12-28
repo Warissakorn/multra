@@ -12,6 +12,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <cmath>
+#include <tuple>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QKeySequence>
@@ -245,20 +246,20 @@ void ConflictsPanel::edit(const std::string& id) {
     // Parameter names stay as the file spells them, so an author can find them there.
     auto* gap = new QDoubleSpinBox(&dialog); gap->setObjectName("editorConflictGap");
     gap->setRange(0.1, 60); gap->setDecimals(1); gap->setSuffix(" s");
-    gap->setValue(rule != row.priorityRules.end() ? rule->gapTime : std::max(0.1, defaults.gapTime));
+    setFormNumber(gap, rule != row.priorityRules.end() ? rule->gapTime : std::max(0.1, defaults.gapTime));
     auto* headway = new QDoubleSpinBox(&dialog); headway->setObjectName("editorConflictHeadway");
     headway->setRange(0.1, 500); headway->setDecimals(1); headway->setSuffix(" m");
-    headway->setValue(rule != row.priorityRules.end() ? rule->headway : std::max(0.1, defaults.headway));
+    setFormNumber(headway, rule != row.priorityRules.end() ? rule->headway : std::max(0.1, defaults.headway));
     // VISIBILITY (D607): how far short of its line the yielding driver judges the gap; 100 m when unset.
     auto* visibility = new QDoubleSpinBox(&dialog); visibility->setObjectName("editorConflictVisibility");
     visibility->setRange(1.1, 1000); visibility->setDecimals(1); visibility->setSuffix(" m");
-    visibility->setValue(rule != row.priorityRules.end() && rule->visibility ? *rule->visibility : AuthoredPriorityRule::kDefaultVisibility);
+    setFormNumber(visibility, rule != row.priorityRules.end() && rule->visibility ? *rule->visibility : AuthoredPriorityRule::kDefaultVisibility);
     std::size_t pairCount=1;
-    bool hasBranching=false;
+    bool hasBranching=false,automaticMembers=false; // automatic pairs of the group are authored by an edit
     for(const auto& g:conflictGroups(context_.document().network,automatic_))if(conflictGroupContains(g,id)) {
         pairCount=g.areaIds.size();
         for(const auto& key:g.automaticKeys)for(const auto& a:automatic_)if(a.key==key) {
-            if(a.kind==ConflictKind::branching)hasBranching=true;else ++pairCount;
+            if(a.kind==ConflictKind::branching)hasBranching=true;else {++pairCount;automaticMembers=true;}
         }
     }
     form->addRow(new ReflowLabel(text("editorConflictGroupEdit").arg(pairCount), &dialog));
@@ -289,15 +290,20 @@ void ConflictsPanel::edit(const std::string& id) {
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() != QDialog::Accepted) return;
+    // Confirmed as it opened, it changes nothing. The numbers go to every area of the group, and a control set again would
+    // cover every area at its line, so neither is written unless it was asked for (D893).
+    const auto given = [&] { return std::tuple{name->text(), priority->currentIndex(), formNumber(gap), formNumber(headway), formNumber(visibility), reduction.value()}; };
+    const auto opened = given(); const int openedControl = control->currentIndex(), openedPriority = priority->currentIndex();
+    if (dialog.exec() != QDialog::Accepted || (given() == opened && control->currentIndex() == openedControl)) return;
+    const bool controlChanged = control->currentIndex() != openedControl || priority->currentIndex() != openedPriority || automaticMembers;
     const auto chosen = static_cast<ConflictPriority>(priority->currentData().toInt());
     const int mode = control->currentData().toInt();
     context_.execute("editorEditConflict", [&](auto& d) {
-        setConflictGroupControl(d, id, name->text().toStdString(), chosen, gap->value(), headway->value());
-        const double seen = visibility->value(); // the key is written only when it is not the default
+        setConflictGroupControl(d, id, name->text().toStdString(), chosen, formNumber(gap), formNumber(headway));
+        const double seen = formNumber(visibility); // the key is written only when it is not the default
         setConflictGroupVisibility(d, id, std::abs(seen - AuthoredPriorityRule::kDefaultVisibility) < 1e-9 ? std::nullopt : std::optional{seen});
         setConflictGroupGapReduction(d, id, reduction.value());
-        if (chosen != ConflictPriority::undetermined)
+        if (controlChanged && chosen != ConflictPriority::undetermined)
             setConflictGroupStopControl(d, id, mode < 0 ? std::nullopt : std::optional{static_cast<StopMode>(mode)});
     });
 }

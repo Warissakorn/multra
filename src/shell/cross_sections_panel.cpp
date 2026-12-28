@@ -93,9 +93,9 @@ void CrossSectionsPanel::edit(const std::string& id) {
     auto* forward = count("editorCrossSectionLanesForward", 1, value.lanesForward);
     auto* backward = count("editorCrossSectionLanesBackward", 1, std::max(1, value.lanesBackward));
     auto* width = new QDoubleSpinBox(&dialog); width->setObjectName("editorCrossSectionLaneWidth");
-    width->setRange(0.5, 10); width->setDecimals(2); width->setSingleStep(0.25); width->setSuffix(" m"); width->setValue(value.laneWidth);
+    width->setRange(0.5, 10); width->setDecimals(2); width->setSingleStep(0.25); width->setSuffix(" m"); setFormNumber(width, value.laneWidth);
     auto* median = new QDoubleSpinBox(&dialog); median->setObjectName("editorCrossSectionMedian");
-    median->setRange(0, 100); median->setDecimals(2); median->setSingleStep(0.5); median->setSuffix(" m"); median->setValue(value.median);
+    median->setRange(0, 100); median->setDecimals(2); median->setSingleStep(0.5); median->setSuffix(" m"); setFormNumber(median, value.median);
     auto* type = new QComboBox(&dialog); type->setObjectName("editorCrossSectionLinkType");
     type->addItem(text("editorLinkTypeNone"), QString());
     try {
@@ -108,7 +108,7 @@ void CrossSectionsPanel::edit(const std::string& id) {
     // J1 (D390): the posted speed copied onto generated Links; 0 shows "(none)" and leaves theirs alone.
     auto* speed = new QDoubleSpinBox(&dialog); speed->setObjectName("editorCrossSectionSpeed");
     speed->setRange(0, 200); speed->setDecimals(1); speed->setSingleStep(5); speed->setSuffix(" km/h");
-    speed->setSpecialValueText(text("editorLinkTypeNone")); speed->setValue(value.speedLimit.value_or(0));
+    speed->setSpecialValueText(text("editorLinkTypeNone")); setFormNumber(speed, value.speedLimit.value_or(0));
     auto* source = new QLineEdit(QString::fromStdString(value.source), &dialog); source->setObjectName("editorCrossSectionSource");
     backward->setEnabled(value.directions == 2);
     connect(directions, &QComboBox::currentIndexChanged, &dialog, [=](int index) { backward->setEnabled(index == 1); });
@@ -129,14 +129,14 @@ void CrossSectionsPanel::edit(const std::string& id) {
         next.directions = directions->currentData().toInt();
         next.lanesForward = forward->value();
         next.lanesBackward = next.directions == 2 ? backward->value() : 0;
-        if (width->value() != value.laneWidth) next.laneWidth = width->value(); // untouched keeps the stored metres
-        if (median->value() != value.median) next.median = median->value();
+        next.laneWidth = formNumber(width); // untouched keeps the stored metres
+        next.median = formNumber(median);
         // Per-lane widths are kept only while the lanes and the uniform width are unchanged.
         if (next.lanesForward != value.lanesForward || next.lanesBackward != value.lanesBackward || next.laneWidth != value.laneWidth)
             next.laneWidths.clear();
         const auto chosen = type->currentData().toString().toStdString();
         next.linkType = chosen.empty() ? std::nullopt : std::optional(chosen);
-        if (speed->value() != value.speedLimit.value_or(0)) next.speedLimit = speed->value() > 0 ? std::optional(speed->value()) : std::nullopt;
+        if (formNumber(speed) != value.speedLimit.value_or(0)) next.speedLimit = formNumber(speed) > 0 ? std::optional(formNumber(speed)) : std::nullopt;
         next.source = source->text().toStdString();
         if (source->text().trimmed().isEmpty()) { source->setFocus(); throw std::invalid_argument("editorSourceRequired"); }
         context_.commitChange(id.empty() ? "editorAddCrossSection" : "editorEditCrossSection", [&](auto& doc) { created = putCrossSection(doc, next, installed); });

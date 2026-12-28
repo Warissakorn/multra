@@ -105,11 +105,11 @@ void ConflictsPanel::editRule(const std::string& id) {
         const auto& p = m.point.path;
         form->addRow(new QLabel(text("editorPriorityMarkerTitle").arg(k + 1).arg(QString::fromStdString(p.connectorId.empty() ? p.linkId : p.connectorId)), &dialog));
         Row row{new QDoubleSpinBox(&dialog), new QDoubleSpinBox(&dialog), new QDoubleSpinBox(&dialog), new QLineEdit(joined(m.vehicleClassIds), &dialog)};
-        row.gap->setObjectName("editorPriorityMarkerGap" + suffix); row.gap->setRange(0.1, 60); row.gap->setDecimals(1); row.gap->setSuffix(" s"); row.gap->setValue(m.gapTime);
-        row.headway->setObjectName("editorPriorityMarkerHeadway" + suffix); row.headway->setRange(0, 500); row.headway->setDecimals(1); row.headway->setSuffix(" m"); row.headway->setValue(m.headway);
+        row.gap->setObjectName("editorPriorityMarkerGap" + suffix); row.gap->setRange(0.1, 60); row.gap->setDecimals(1); row.gap->setSuffix(" s"); setFormNumber(row.gap, m.gapTime);
+        row.headway->setObjectName("editorPriorityMarkerHeadway" + suffix); row.headway->setRange(0, 500); row.headway->setDecimals(1); row.headway->setSuffix(" m"); setFormNumber(row.headway, m.headway);
         // 0 is "no limit" (the key absent); km/h as the file writes it.
         row.speed->setObjectName("editorPriorityMarkerSpeed" + suffix); row.speed->setRange(0, 200); row.speed->setDecimals(0); row.speed->setSuffix(" km/h");
-        row.speed->setSpecialValueText(text("editorPriorityNoLimit")); row.speed->setValue(m.maxSpeed.value_or(0));
+        row.speed->setSpecialValueText(text("editorPriorityNoLimit")); setFormNumber(row.speed, m.maxSpeed.value_or(0));
         row.classes->setObjectName("editorPriorityMarkerClasses" + suffix); row.classes->setPlaceholderText(text("editorPriorityEveryType"));
         form->addRow("gapTime", row.gap);
         form->addRow("headway", row.headway);
@@ -127,8 +127,8 @@ void ConflictsPanel::editRule(const std::string& id) {
     if (dialog.exec() != QDialog::Accepted) return;
     std::vector<MarkerNumbers> numbers;
     for (const auto& row : rows)
-        numbers.push_back({row.gap->value(), row.headway->value(),
-                           row.speed->value() > 0 ? std::optional{row.speed->value()} : std::nullopt, split(row.classes->text()), row.reduction.value()});
+        numbers.push_back({formNumber(row.gap), formNumber(row.headway),
+                           formNumber(row.speed) > 0 ? std::optional{formNumber(row.speed)} : std::nullopt, split(row.classes->text()), row.reduction.value()});
     const int mode = control->currentData().toInt();
     context_.execute("editorEditPriorityRule", [&](auto& d) {
         setPriorityRule(d, id, name->text().toStdString(), split(classes->text()), numbers,

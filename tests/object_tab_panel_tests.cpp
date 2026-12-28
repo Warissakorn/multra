@@ -11,6 +11,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QSpinBox>
+#include <QLabel>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QTableWidget>
@@ -202,19 +203,20 @@ void speedAreas(const std::filesystem::path& data) {
     fake.history.undo(); fake.refresh();
     require(areas().front().laneIds.size() == lanes.size() - 1, "Edit was not one Undo step");
 
-    // Refusals change nothing: an inverted stretch (validation) and no lane (the dialog itself).
+    // Refusals change nothing, name the reason in the dialog and leave it open with what was typed (D893).
     panel.selectRow(made.id);
-    auto kept = fake.history.revision(); auto errors = fake.errors.size();
-    speedAreaDialog([&] { fake.actions.at("editorEditReducedSpeedArea")->trigger(); }, [](QDialog& d) {
-        in<QDoubleSpinBox>(d, "editorReducedSpeedAreaTo")->setValue(10);
-    });
-    require(fake.errors.size() == errors + 1 && fake.history.revision() == kept && areas().front().to == 60, "An inverted stretch was accepted");
-    errors = fake.errors.size();
-    speedAreaDialog([&] { fake.actions.at("editorEditReducedSpeedArea")->trigger(); }, [&](QDialog& d) {
-        for (const auto& lane : lanes) in<QCheckBox>(d, "lane." + lane.id)->setChecked(false);
-    });
-    require(fake.errors.size() == errors + 1 && fake.errors.back() == "INVALID_LANE", "No lane was not reported");
-    require(fake.history.revision() == kept, "No lane changed the area");
+    const auto kept = fake.history.revision();
+    const auto refused = [&](const std::function<void(QDialog&)>& fill, const char* code) {
+        bool ran = false, held = false;
+        onDialog("editorReducedSpeedAreaDialog", [&](QDialog* d) {
+            fill(*d); d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+            held = d->isVisible() && d->findChild<QLabel*>("editorFormError")->text().startsWith(code); d->reject();
+        }, ran);
+        fake.actions.at("editorEditReducedSpeedArea")->trigger();
+        require(ran && held && fake.history.revision() == kept && areas().front().to == 60, code);
+    };
+    refused([](QDialog& d) { in<QDoubleSpinBox>(d, "editorReducedSpeedAreaTo")->setValue(10); }, "INVALID_");
+    refused([&](QDialog& d) { for (const auto& lane : lanes) in<QCheckBox>(d, "lane." + lane.id)->setChecked(false); }, "INVALID_LANE");
 
     // Delete: one step.
     panel.selectRow(made.id);

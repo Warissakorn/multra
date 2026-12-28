@@ -57,6 +57,10 @@ double formNumber(const QDoubleSpinBox* field) {
         return original.toDouble();
     return field->value();
 }
+void showNameStart(QLineEdit* field) {
+    const auto start=[field]{field->setCursorPosition(0);field->setToolTip(field->text().toHtmlEscaped());};
+    start();QObject::connect(field,&QLineEdit::editingFinished,field,start);
+}
 void validateDialog(FormDialog& dialog,QDialogButtonBox* buttons,const std::function<void()>& commit,
                     const std::function<QString(const char*)>& text) {
     auto* error=new ReflowLabel(&dialog);error->setObjectName("editorFormError");error->setWordWrap(true);

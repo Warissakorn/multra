@@ -255,13 +255,16 @@ int main(int argc,char** argv) {
         trigger(window,"editorResetLayout");raise(window,"editorObjectGroupDemand");settle();settle();
         {
             auto* front=dock(window,"editorObjectGroupDemand");auto* objects=item<QAction>(window,"editorObjects");
-            const int before=front->height(),set=before>230?before-60:before+60;
-            resizeDockHeight(window,item<QDockWidget>(window,"editorCanvasDock"),front,set);settle();
-            const int height=front->height();require(std::abs(height-before)>20,"Fixture: the area did not change height");
-            for(int round=0;round<3;++round) {
-                objects->trigger();settle();require(!front->isVisible(),"Fixture: the area did not close");
-                objects->trigger();settle();settle();
-                require(front->isVisible()&&std::abs(front->height()-height)<=5,"The Objects area reopened at another height");
+            const int canvasHeight=item<QDockWidget>(window,"editorCanvasDock")->height();
+            const int start=front->height();
+            for(const int set:{start>230?start-60:start+60,start+canvasHeight-200}) { // the second taller than it opens by itself (D893)
+                resizeDockHeight(window,item<QDockWidget>(window,"editorCanvasDock"),front,set);settle();
+                const int height=front->height();require(std::abs(height-start)>20,"Fixture: the area did not change height");
+                for(int round=0;round<3;++round) {
+                    objects->trigger();settle();require(!front->isVisible(),"Fixture: the area did not close");
+                    objects->trigger();settle();settle();
+                    require(front->isVisible()&&std::abs(front->height()-height)<=5,"The Objects area reopened at another height");
+                }
             }
         }
         trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");

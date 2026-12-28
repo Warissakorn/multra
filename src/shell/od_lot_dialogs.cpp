@@ -1,3 +1,4 @@
+#include "form_values.hpp"
 #include "field_memory.hpp"
 #include "table_paste.hpp"
 #include "row_table.hpp"
@@ -25,7 +26,7 @@ namespace multra {
 namespace {
 QDoubleSpinBox* number(QWidget* parent, double value, double low, double high, int decimals) {
     auto* field = new QDoubleSpinBox(parent); field->setRange(low, high); field->setDecimals(decimals);
-    field->setFont(editorDesign::numericFont()); field->setProperty("numeric", true); field->setValue(value);
+    field->setFont(editorDesign::numericFont()); field->setProperty("numeric", true); setFormNumber(field, value);
     return field;
 }
 // Rows and columns big enough for the spin box each cell holds.
@@ -118,12 +119,12 @@ std::optional<OdMatrix> editOdMatrix(QWidget* parent, const OdMatrix& matrix, co
     QObject::connect(buttons(dialog, layout, text), &QDialogButtonBox::accepted, &dialog, [&] {
         if (shown.empty()) { error->setText(text("OD_ZONE_UNKNOWN")); return; }
         const auto periodId = period->currentData().toString().toStdString();
-        if (periodId.empty() && !(end->value() > start->value())) { error->setText(text("OD_PERIOD_INVALID")); return; }
+        if (periodId.empty() && !(formNumber(end) > formNumber(start))) { error->setText(text("OD_PERIOD_INVALID")); return; }
         const bool byModeChosen = source->currentIndex() == 1;
         if (byModeChosen && mode->currentIndex() < 0) { error->setText(text("UNKNOWN_MODE")); return; }
         OdMatrix edited = matrix;
         edited.periodId = periodId;
-        edited.startTime = periodId.empty() ? start->value() : 0; edited.endTime = periodId.empty() ? end->value() : 0;
+        edited.startTime = periodId.empty() ? formNumber(start) : 0; edited.endTime = periodId.empty() ? formNumber(end) : 0;
         edited.compositionId = byModeChosen ? std::string{} : types->currentData().toString().toStdString();
         edited.modeId = byModeChosen ? mode->currentData().toString().toStdString() : std::string{};
         edited.zoneIds = shown;
@@ -174,7 +175,7 @@ std::optional<std::optional<ParkingLot>> editParkingLot(QWidget* parent, const s
     auto* add = new QPushButton(text("editorLotAddDwell"), body); add->setObjectName("editorLotAddDwell"); edits->addWidget(add);
     auto* remove = new QPushButton(text("editorLotRemoveDwell"), body); remove->setObjectName("editorLotRemoveDwell"); edits->addWidget(remove);
     QObject::connect(add, &QPushButton::clicked, &dialog, [&] {
-        const double last = dwell->rowCount() ? qobject_cast<QDoubleSpinBox*>(dwell->cellWidget(dwell->rowCount() - 1, 0))->value() : 0;
+        const double last = dwell->rowCount() ? formNumber(qobject_cast<QDoubleSpinBox*>(dwell->cellWidget(dwell->rowCount() - 1, 0))) : 0;
         append(last + 10, 1);
     });
     removeRowsOn(remove, dwell);
@@ -188,11 +189,11 @@ std::optional<std::optional<ParkingLot>> editParkingLot(QWidget* parent, const s
         lot.capacity = static_cast<std::uint32_t>(capacity->value());
         lot.initialOccupancy = static_cast<std::uint32_t>(initial->value());
         lot.initialCompositionId = types->currentData().toString().toStdString();
-        lot.gateServiceTime = service->value();
+        lot.gateServiceTime = formNumber(service);
         lot.dwell.clear();
         for (int r = 0; r < dwell->rowCount(); ++r)
-            lot.dwell.push_back({qobject_cast<QDoubleSpinBox*>(dwell->cellWidget(r, 0))->value(),
-                                 qobject_cast<QDoubleSpinBox*>(dwell->cellWidget(r, 1))->value()});
+            lot.dwell.push_back({formNumber(qobject_cast<QDoubleSpinBox*>(dwell->cellWidget(r, 0))),
+                                 formNumber(qobject_cast<QDoubleSpinBox*>(dwell->cellWidget(r, 1)))});
         result = std::optional<ParkingLot>{std::move(lot)}; dialog.accept(); // the structural tier checks the rest
     });
     dialog.resize(520, 520);

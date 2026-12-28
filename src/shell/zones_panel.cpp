@@ -2,6 +2,7 @@
 #include "table_paste.hpp"
 #include "editor_interaction.hpp"
 #include "zones_panel.hpp"
+#include "form_values.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/zone_commands.hpp"
 #include "street_segment_zone_dialog.hpp"
@@ -212,7 +213,7 @@ void ZonesPanel::editConnector(const std::string& id) {
     form->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
     form->setHorizontalSpacing(editorDesign::space2); form->setVerticalSpacing(editorDesign::space1);
     auto* share = new QDoubleSpinBox(&dialog); share->setObjectName("editorZoneConnectorShare");
-    share->setRange(0.01, 1e6); share->setDecimals(2); share->setValue(c->share);
+    share->setRange(0.01, 1e6); share->setDecimals(2); setFormNumber(share, c->share);
     form->addRow(text("editorZoneConnectorShare"), share);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
@@ -221,7 +222,7 @@ void ZonesPanel::editConnector(const std::string& id) {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
-    auto edited = *c; edited.share = share->value();
+    auto edited = *c; edited.share = formNumber(share);
     context_.execute("editorEditZoneConnector", [&](auto& d) { putZoneConnector(d, edited); });
 }
 bool ZonesPanel::commitTool(std::vector<Point> polygon) {

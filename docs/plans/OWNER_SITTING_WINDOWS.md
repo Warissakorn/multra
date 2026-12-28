@@ -10,6 +10,7 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 `claude/funny-sagan-9gvs2d`; built 2026-12-28, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-11). Early sanitizer #308 passed on
 the same commit. Over #205, the last one checked on the owner's PC, it adds what that check found put right (D891) and a turning car that waits
 behind one standing past a split before the Link's end (D892), which changes M2.6's left turns.
+An agent checked it on the owner's PC (2026-12-28, no verdict): what it found is fixed after this package (D893), so #206 does not have those fixes.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
@@ -113,7 +114,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    looked at; a bus turning right at junction 5 sweeps the island's corner; queued vehicles are drawn over each other. The last was the
    drawing, not the run, and is changed by the owner's choice (D889): does a vehicle finishing its slide while it stands look right?
    *Session note (an agent on the owner's PC, package #205, 2026-12-28, no verdict):* seven changes seen ended straight within 5.5 s; one still picture in 20 had
-   two vehicles overlapping, one of them in mid change. *Owner:*
+   two vehicles overlapping, one of them in mid change.
+   *Session note (an agent on the owner's PC, package #206, 2026-12-28, no verdict):* one vehicle in mid change was drawn over a waiting one. *Owner:*
 
 ## Older looks
 

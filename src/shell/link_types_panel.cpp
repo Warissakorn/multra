@@ -98,9 +98,9 @@ void LinkTypesPanel::edit(const std::string& id) {
     form->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
     auto* name = new QLineEdit(QString::fromStdString(value.name), &dialog); name->setObjectName("editorLinkTypeName");
     auto* capacity = new QDoubleSpinBox(&dialog); capacity->setObjectName("editorLinkTypeCapacity");
-    capacity->setRange(1, 100000); capacity->setDecimals(0); capacity->setValue(value.capacityPerLane);
+    capacity->setRange(1, 100000); capacity->setDecimals(0); setFormNumber(capacity, value.capacityPerLane);
     auto* speed = new QDoubleSpinBox(&dialog); speed->setObjectName("editorLinkTypeSpeed");
-    speed->setRange(1, 300); speed->setDecimals(1); speed->setValue(value.freeSpeed * 3.6);
+    speed->setRange(1, 300); speed->setDecimals(1); setFormNumber(speed, value.freeSpeed * 3.6);
     auto* vdf = new QComboBox(&dialog); vdf->setObjectName("editorLinkTypeVdf");
     for (const auto& v : vdfs) vdf->addItem(QString::fromStdString(v.id), QString::fromStdString(v.id));
     vdf->setCurrentIndex(std::max(0, vdf->findData(QString::fromStdString(value.vdfId))));
@@ -123,8 +123,8 @@ void LinkTypesPanel::edit(const std::string& id) {
     validateDialog(dialog, buttons, [&] {
         auto next = value;
         next.name = name->text().toStdString();
-        next.capacityPerLane = capacity->value();
-        if (speed->value() != value.freeSpeed * 3.6) next.freeSpeed = speed->value() / 3.6; // untouched keeps the stored m/s
+        next.capacityPerLane = formNumber(capacity);
+        if (formNumber(speed) != value.freeSpeed * 3.6) next.freeSpeed = formNumber(speed) / 3.6; // untouched keeps the stored m/s
         next.vdfId = vdf->currentData().toString().toStdString();
         next.modes.clear();
         for (const auto& m : modes->text().split(',', Qt::SkipEmptyParts)) next.modes.push_back(m.trimmed().toStdString());

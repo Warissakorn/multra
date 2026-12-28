@@ -246,10 +246,12 @@ void InputsPanel::edit(const std::string& id,const std::string& preselectedRoute
         }
         {
             const auto chosen=type->currentData().toString();
+            if(chosen!=current) { // left alone, a type stored beside the composition stays (D893)
             const bool composition=chosen.startsWith("composition:");
             const auto id=chosen.mid(chosen.indexOf(':')+1).toStdString();
             candidate.compositionId=composition?id:std::string{};
             candidate.vehicleTypeId=composition?std::string{}:id;
+            }
         }
         candidate.vehiclesPerHour=formNumber(volume);candidate.startTime=formNumber(start);candidate.endTime=formNumber(end);
         // Left alone, the fields the author saw stay unwritten and the input keeps whatever

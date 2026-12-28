@@ -330,7 +330,7 @@
   "EDIT_HEAD_REFERENCE": "Choose either a lane or a connector for a signal head, not both.",
   "editorRecover": "Recover work",
   "editorEmbedCatalogs": "Embed catalogs for portable save",
-  "editorConnectorsDropped": "%1 Connector(s) no longer reached the road and were deleted, with the routes, vehicle inputs and signal heads that used them: %2. Ctrl+Z brings everything back.",
+  "editorConnectorsDropped": "%1 Connector(s) deleted (Ctrl+Z brings everything back): %2. They no longer reached the road; the routes, vehicle inputs and signal heads that used them went too.",
   "editorRecovered": "Recovered as an unsaved project. Save to choose its destination.",
   "editorNoRecovery": "No recoverable work was found.",
   "editorRecoveryFound": "Unsaved work from a previous session is available. Review recovery copies?",

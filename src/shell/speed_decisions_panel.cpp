@@ -126,6 +126,7 @@ void SpeedDecisionsPanel::edit(const std::string& id, const std::string& linkId)
         auto candidate=edited;candidate.name=name->text().toStdString();candidate.station=formNumber(station);
         candidate.speeds.clear();
         for(const auto& row:rows)if(row.on->isChecked())candidate.speeds.push_back({row.type,formNumber(row.min),formNumber(row.max)});
+        keepOrder(edited.speeds,candidate.speeds,[](const auto& s){return s.vehicleTypeId;});
         context_.commitChange(id.empty()?"editorAddSpeedDecision":"editorEditSpeedDecision",[&](auto& d){made=putSpeedDecision(d,candidate);});
     },[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return;

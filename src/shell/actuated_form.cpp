@@ -119,7 +119,7 @@ void ActuatedForm::append(const SignalGroup& g,bool drawn,int origin) {
         connect(n,qOverload<int>(&QSpinBox::valueChanged),this,tell);
     }
     auto* where=new QTableWidgetItem;where->setFlags(Qt::ItemIsEnabled|Qt::ItemIsSelectable);phases_->setItem(r,place,where);
-    auto* title=new QLineEdit(QString::fromStdString(g.name),phases_);phases_->setCellWidget(r,name,title);
+    auto* title=new QLineEdit(QString::fromStdString(g.name),phases_);showNameStart(title);phases_->setCellWidget(r,name,title);
     connect(title,&QLineEdit::textChanged,this,tell);
     // Blank until someone enters it; `drawn` rows (added by hand) have no plan to take anything from.
     const bool unset=drawn || a.minGreen<=0;

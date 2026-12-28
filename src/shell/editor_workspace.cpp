@@ -93,7 +93,7 @@ void EditorWindow::openTablesUsable() {
     layout()->activate();
     QTableView* table=nullptr;for(auto* each:dock->findChildren<QTableView*>())if(each->isVisible()&&(!table||each->width()>table->width()))table=each;
     const int most=dock->height()+view->height()-(width()<1180?250:350);
-    if(tablesHeight_>0){resizeDockHeight(*this,view,dock,std::min(most,tablesHeight_));return;}
+    if(tablesHeight_>0){resizeDockHeight(*this,view,dock,tablesHeight_);return;} // Qt keeps the canvas its least height, as in a drag (D893)
     if(!table)return;
     const int rows=table->verticalHeader()->defaultSectionSize()*9/2;
     for(int pass=0;pass<4;++pass) { // a page shorter than its layout is clipped, so what is missing shows step by step
