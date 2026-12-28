@@ -5,6 +5,11 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ---
 
+## 2026-12-28
+
+- **An agent on the owner's PC checked package #205 (D891):** tables, zoom (25–42 ms median), panel buttons at 20× (26 of 26) and the earlier fixes passed;
+  six screen faults are fixed. A left turner that runs through a waiting car on the M2.6 template is asked, not changed.
+
 ## 2026-12-27
 
 - **The object tables share one behaviour (D890):** edit in the cell, Enter down, filter, hidden columns ([OBJECT_TABLE](plans/OBJECT_TABLE.md)).

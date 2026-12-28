@@ -161,7 +161,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     const auto append=[&](const SignalGroup& g,int from,int origin){ // `from`: its place in value.groups; -1 for an added one
         const int r=groups->rowCount();groups->insertRow(r);
         auto* n=new QSpinBox(groups);n->setRange(1,999);n->setValue(g.number);n->setProperty("group",from);n->setProperty("origin",origin);groups->setCellWidget(r,number,n);
-        auto* title=new QLineEdit(QString::fromStdString(g.name),groups);groups->setCellWidget(r,name,title);
+        auto* title=new QLineEdit(QString::fromStdString(g.name),groups);title->setCursorPosition(0);groups->setCellWidget(r,name,title); // a long name shows its start
         groups->setCellWidget(r,start,second(g.greenStart));groups->setCellWidget(r,end,second(g.greenEnd));
         groups->setCellWidget(r,amber,second(g.amber));
         auto* derived=new QTableWidgetItem;derived->setFlags(Qt::ItemIsEnabled);editorDesign::setNumericText(derived,true);groups->setItem(r,green,derived);
@@ -240,7 +240,7 @@ std::string ControllersPanel::editController(const std::string& id) {
     });
     removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
-    dialog.resize(!value.actuated?QSize(640,480):value.rings==2?ringsSize:actuatedSize);
+    dialog.resize(!value.actuated?QSize(860,480):value.rings==2?ringsSize:actuatedSize);
     std::string created;
     validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){renumberSignalGroups(d,result.id,renumbered(result));created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};

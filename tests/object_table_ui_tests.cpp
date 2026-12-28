@@ -16,6 +16,13 @@
 #include <QLabel>
 #include <QApplication>
 #include <QLineEdit>
+#include <QClipboard>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTimer>
+#include <QToolButton>
 #include <QMenu>
 #include "../src/shell/table_grid.hpp"
 #include "../src/shell/object_table.hpp"
@@ -59,6 +66,12 @@ void checkCanvasSelection(const std::filesystem::path& data) {
     require(table->currentRow() == 3 && w.canvas()->selection() == std::vector{id(3)}, "Enter did not go to the next row shown");
     w.canvas()->select(id(2)); settle();
     require(filter->text().isEmpty() && selectedRowIds(table) == std::vector{id(2)} && w.canvas()->selected() == id(2), "The canvas's Link stayed behind the filter");
+    // D891: names pasted onto cells that have none.
+    require(!w.history().document().network.links.empty() && table->rowCount() >= 6, "Setup: too few links");
+    for (int r : {4, 5}) typeInto(table, r, 1, "");
+    require(table->item(4, 1)->text().isEmpty() && table->item(5, 1)->text().isEmpty(), "Setup: the names are not empty");
+    QApplication::clipboard()->setText("Pasted 4\nPasted 5"); table->setCurrentCell(4, 1); table->setFocus(); QTest::keySequence(table, QKeySequence::Paste); settle();
+    require(table->item(4, 1)->text() == "Pasted 4" && table->item(5, 1)->text() == "Pasted 5", "Names were not pasted onto empty cells");
     filter->setText("named"); settle();
     require(selectedRowIds(table).empty() && w.canvas()->selection().empty(), "A row the filter hid kept the canvas's selection");
 }
@@ -130,6 +143,35 @@ void checkMovedTables(const std::filesystem::path& data) {
     const auto revision = w.history().revision(); // each refused as the dialog's fields refuse them
     for (const auto& [column, text] : {std::pair{2, "0"}, {2, "many"}, {3, "301"}, {8, "1.5"}, {8, "100"}}) typeInto(types, 0, column, text);
     require(w.history().revision() == revision && types->item(0, 2)->text() == "1750", "A value outside the dialog's range was committed");
+    // D891: a refusal is said again after the user closed the same words, and Undo takes a message with it.
+    auto* line = w.findChild<QLabel*>("editorError"); auto* close = line->findChild<QToolButton*>("editorMessageClose");
+    require(line->isVisible() && !line->text().isEmpty(), "A refused cell says nothing");
+    close->click(); settle(); require(!line->isVisible(), "Setup: the message did not close");
+    typeInto(types, 0, 3, "301"); require(line->isVisible(), "A second refused cell says nothing after the first message was closed");
+    undo->trigger(); settle(); require(line->text().isEmpty(), "Undo left the old message");
+    // D891: Delete on several rows asks first; it took a whole table on Ctrl+A.
+    const auto count = [&] { return w.history().document().definition->linkTypes.size(); }; const auto all = count();
+    require(all > 1, "Setup: one Link type");
+    const auto answer = [&](QMessageBox::StandardButton button) { QTimer::singleShot(0, [button] {
+        auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()); require(box, "Several rows were deleted unasked"); box->button(button)->click(); }); };
+    const auto deleteAll = [&](QMessageBox::StandardButton button) { types->setFocus(); types->selectAll(); settle(); answer(button); QTest::keyClick(types, Qt::Key_Delete); settle(); };
+    deleteAll(QMessageBox::No); require(count() == all, "Cancel deleted the rows");
+    deleteAll(QMessageBox::Yes); require(count() == 0, "Confirm did not delete the rows");
+    undo->trigger(); settle(); require(count() == all, "The rows were not one step");
+    // D891: a source left out keeps the dialog open, with what was typed.
+    for (const auto& [action, prefix, table] : {std::tuple{"editorAddLinkType", "editorLinkType", "editorLinkTypeTable"}, {"editorAddCrossSection", "editorCrossSection", "editorCrossSectionTable"}}) {
+        auto* rows = tableOf(table); const int before = rows->rowCount(); bool seen = false;
+        QTimer::singleShot(0, [&, prefix] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget()); require(dialog, "No dialog");
+            auto* name = dialog->findChild<QLineEdit*>(QString(prefix) + "Name"); name->setText("Typed");
+            auto* ok = dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok); ok->click(); settle();
+            auto* error = dialog->findChild<QLabel*>("editorFormError");
+            seen = dialog->isVisible() && name->text() == "Typed" && error && error->isVisible() && !error->text().isEmpty();
+            dialog->findChild<QLineEdit*>(QString(prefix) + "Source")->setText("Test"); ok->click(); if (dialog->isVisible()) dialog->reject();
+        });
+        w.findChild<QAction*>(action)->trigger(); settle();
+        require(seen, "A missing source closed the dialog or said nothing"); require(rows->rowCount() == before + 1, "The named source was refused");
+    }
 }
 }
 int main(int argc, char** argv) {

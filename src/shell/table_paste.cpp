@@ -145,7 +145,8 @@ Take take(QTableView* table, const QModelIndex& index, const QString& value, boo
         return Take::taken;
     }
     const bool edits = table->editTriggers() != QAbstractItemView::NoEditTriggers; const auto flags = index.flags(); const auto shown = index.data(Qt::DisplayRole).toString();
-    if (edits && (flags & Qt::ItemIsUserCheckable) && shown.isEmpty()) {
+    // Every QTableWidgetItem says it can be ticked; only one with a state has a box. An empty name is not one.
+    if (edits && (flags & Qt::ItemIsUserCheckable) && index.data(Qt::CheckStateRole).isValid() && shown.isEmpty()) {
         const auto on = tick(value); if (!on) return Take::refused;
         if (write) table->model()->setData(index, *on ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
         return Take::taken;

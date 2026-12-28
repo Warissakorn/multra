@@ -9,7 +9,8 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 **#205** ([run](https://github.com/Warissakorn/multra/actions/runs/52163985036), `6a7a3107` on
 `claude/funny-sagan-9gvs2d`; built 2026-12-27, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-10). Early sanitizer #305 passed on
 the same commit. Over #204 it adds one behaviour for every object table (D890). Over #202, the last one checked on the owner's PC, also the
-faults found there (D887, D888) and a stopped vehicle's drawn lane change that ends (D889).
+faults found there (D887, D888) and a stopped vehicle's drawn lane change that ends (D889). It does not have what its own check
+found (D891).
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
@@ -111,7 +112,9 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    it is an example.
    *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* no vehicle stood at a clear green and no lane overflowed in the pictures
    looked at; a bus turning right at junction 5 sweeps the island's corner; queued vehicles are drawn over each other. The last was the
-   drawing, not the run, and is changed by the owner's choice (D889): does a vehicle finishing its slide while it stands look right? *Owner:*
+   drawing, not the run, and is changed by the owner's choice (D889): does a vehicle finishing its slide while it stands look right?
+   *Session note (an agent on the owner's PC, package #205, 2026-12-28, no verdict):* seven changes seen ended straight within 5.5 s; one still picture in 20 had
+   two vehicles overlapping, one of them in mid change. *Owner:*
 
 ## Older looks
 

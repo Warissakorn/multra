@@ -2,6 +2,7 @@
 #include "../editor/ui_design_tokens.hpp"
 #include "../model/demand/signal_control.hpp"
 #include <QPainter>
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -23,7 +24,11 @@ void SignalTimingView::paintEvent(QPaintEvent*) {
     QPainter p(this);
     p.setFont(editorDesign::numericFont());
     p.fillRect(rect(), palette().base());
-    const int label = 90, top = 4, row = 22, axis = 20;
+    const int top = 4, row = 22, axis = 20;
+    const auto nameOf = [](const SignalGroup& g) { return QString::number(g.number) + (g.name.empty() ? QString() : "  " + QString::fromStdString(g.name)); };
+    int label = 90; // the names' room: as wide as they are, up to a third of the picture (D891)
+    for (const auto& g : controller_.groups) label = std::max(label, p.fontMetrics().horizontalAdvance(nameOf(g)) + 8);
+    label = std::min(label, std::max(90, this->width() / 3));
     // The last number stands under the end of the axis, so half of it needs room past it.
     const int right = std::max(8, p.fontMetrics().horizontalAdvance(QString::number(controller_.cycle)) / 2 + 2);
     const int width = std::max(1, this->width() - label - right);
@@ -39,7 +44,7 @@ void SignalTimingView::paintEvent(QPaintEvent*) {
         const int y = top + static_cast<int>(k) * row;
         p.setPen(palette().text().color());
         p.drawText(QRect(0, y, label - 6, row - 4), Qt::AlignRight | Qt::AlignVCenter,
-                   QString::number(g.number) + (g.name.empty() ? QString() : "  " + QString::fromStdString(g.name)));
+                   p.fontMetrics().elidedText(nameOf(g), Qt::ElideRight, label - 6));
         // One sample per pixel column, merged into runs: exact to a pixel at any cycle length.
         int start = 0; SignalColor current = signalGroupColorAt(shape, g, 0);
         for (int x = 1; x <= width; ++x) {

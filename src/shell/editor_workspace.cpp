@@ -85,14 +85,17 @@ void sizeTables(multra::EditorWindow& window,const multra::ObjectDocks& docks) {
 }
 namespace multra {
 // The bottom area just opened: Qt gave it what the canvas did not want, on a laptop the title and a strip of buttons
-// (owner's check of package #202). It opens with four and a half rows; from then on its height is the user's.
-void EditorWindow::openTablesUsable(QDockWidget* dock) {
-    auto* view=findChild<QDockWidget*>("editorCanvasDock");
-    if(changingWorkspace_||!dockInFront(dock)||dock->isFloating()||dockWidgetArea(dock)!=Qt::BottomDockWidgetArea||!view->isVisible()||view->isFloating())return;
+// (owner's check of package #202). It opens with four and a half rows, or as high as it was closed (D891).
+void EditorWindow::openTablesUsable() {
+    auto* view=findChild<QDockWidget*>("editorCanvasDock");QDockWidget* dock=nullptr; // the one in front: several may have opened together
+    for(auto* each:objectDocks_->docks())if(dockInFront(each)&&!each->isFloating()&&dockWidgetArea(each)==Qt::BottomDockWidgetArea)dock=each;
+    if(changingWorkspace_||!dock||!view->isVisible()||view->isFloating())return;
     layout()->activate();
     QTableView* table=nullptr;for(auto* each:dock->findChildren<QTableView*>())if(each->isVisible()&&(!table||each->width()>table->width()))table=each;
+    const int most=dock->height()+view->height()-(width()<1180?250:350);
+    if(tablesHeight_>0){resizeDockHeight(*this,view,dock,std::min(most,tablesHeight_));return;}
     if(!table)return;
-    const int most=dock->height()+view->height()-(width()<1180?250:350),rows=table->verticalHeader()->defaultSectionSize()*9/2;
+    const int rows=table->verticalHeader()->defaultSectionSize()*9/2;
     for(int pass=0;pass<4;++pass) { // a page shorter than its layout is clipped, so what is missing shows step by step
         const int missing=rows-table->viewport()->height();if(missing<=0)break;
         const int before=dock->height();
@@ -259,9 +262,10 @@ void EditorWindow::buildWorkspace() {
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))dock->installEventFilter(keep);
     dragEdgeDocks(*this); // D862
     for(auto* dock:objectDocks_->docks())connect(dock,&QDockWidget::visibilityChanged,this,[this,dock](bool front){
-        if(!front||changingWorkspace_||!isVisible())return;
+        if(changingWorkspace_||!isVisible())return;
+        if(!front){if(dock->isHidden()&&!dock->isFloating()&&dockWidgetArea(dock)==Qt::BottomDockWidgetArea)tablesHeight_=dock->height();return;}
         for(auto* other:objectDocks_->docks())if(other!=dock&&!other->isHidden()&&!other->isFloating())return; // a tab picked, not the area opened
-        QTimer::singleShot(0,this,[this,dock]{openTablesUsable(dock);});
+        QTimer::singleShot(0,this,[this]{openTablesUsable();});
     });
     resetWorkspace();
 }
@@ -327,7 +331,7 @@ void EditorWindow::focusCanvas(bool enabled) {
     layoutToolbars();changingWorkspace_=false;canvas_->setFocus();
 }
 void EditorWindow::resetWorkspace() {
-    changingWorkspace_=true;
+    changingWorkspace_=true;tablesHeight_=0;
     {const QSignalBlocker blocked(actions_.at("editorFocusCanvas"));actions_.at("editorFocusCanvas")->setChecked(false);}
     workspaceBeforeFocus_.clear();setProperty("editorAutoPalette",true);
     actions_.at("editorPaletteIconsOnly")->setChecked(false);translatePalette(); // the view is transient (B17)

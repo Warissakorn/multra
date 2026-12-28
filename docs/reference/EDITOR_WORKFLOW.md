@@ -324,7 +324,7 @@ groups, phases, stages, factors, runs, nests, attributes). In Study periods a pa
 What a selection acts on is the same in every table (D849, `row_table`). An action on one object (Edit, Up,
 Down, Export) needs exactly one selected row; **Delete** and **Remove** act on every selected row, an object
 table's Delete as one Undo step; each is dimmed while it has nothing to act on. In a table of objects a
-double click or **Enter** opens the row and the **Delete** key deletes, asking first where the button asks;
+double click or **Enter** opens the row and the **Delete** key deletes, asking first where the button asks and always for two rows or more (D891);
 rows added, edited or deleted elsewhere keep the rest selected. In a table whose cells are edited, rows go
 by its Remove button, and the row that takes their place is selected.
 

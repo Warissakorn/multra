@@ -1,4 +1,5 @@
 #include "cross_sections_panel.hpp"
+#include "form_values.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/street_segment_commands.hpp"
 #include "../project/link_type_codec.hpp"
@@ -78,7 +79,7 @@ void CrossSectionsPanel::edit(const std::string& id) {
         if (found == installed.end()) return;
         value = *found;
     }
-    QDialog dialog(this); dialog.setObjectName("editorCrossSectionDialog");
+    FormDialog dialog(this); dialog.setObjectName("editorCrossSectionDialog");
     dialog.setWindowTitle(text(id.empty() ? "editorAddCrossSection" : "editorEditCrossSection"));
     auto* form = new QFormLayout(&dialog);
     form->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
@@ -120,27 +121,28 @@ void CrossSectionsPanel::edit(const std::string& id) {
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
     buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() != QDialog::Accepted) return;
-    const auto before = value;
-    value.name = name->text().toStdString();
-    value.directions = directions->currentData().toInt();
-    value.lanesForward = forward->value();
-    value.lanesBackward = value.directions == 2 ? backward->value() : 0;
-    if (width->value() != before.laneWidth) value.laneWidth = width->value(); // untouched keeps the stored metres
-    if (median->value() != before.median) value.median = median->value();
-    // Per-lane widths are kept only while the lanes and the uniform width are unchanged.
-    if (value.lanesForward != before.lanesForward || value.lanesBackward != before.lanesBackward || value.laneWidth != before.laneWidth)
-        value.laneWidths.clear();
-    const auto chosen = type->currentData().toString().toStdString();
-    value.linkType = chosen.empty() ? std::nullopt : std::optional(chosen);
-    if (speed->value() != before.speedLimit.value_or(0)) value.speedLimit = speed->value() > 0 ? std::optional(speed->value()) : std::nullopt;
-    value.source = source->text().toStdString();
+    // Committed while the dialog is open: a refusal after it closed threw away what was typed (D891).
     std::string created;
-    if (context_.execute(id.empty() ? "editorAddCrossSection" : "editorEditCrossSection", [&](auto& doc) { created = putCrossSection(doc, value, installed); })) {
-        context_.show(this);
-        selectRow(created);
-    }
+    validateDialog(dialog, buttons, [&] {
+        auto next = value;
+        next.name = name->text().toStdString();
+        next.directions = directions->currentData().toInt();
+        next.lanesForward = forward->value();
+        next.lanesBackward = next.directions == 2 ? backward->value() : 0;
+        if (width->value() != value.laneWidth) next.laneWidth = width->value(); // untouched keeps the stored metres
+        if (median->value() != value.median) next.median = median->value();
+        // Per-lane widths are kept only while the lanes and the uniform width are unchanged.
+        if (next.lanesForward != value.lanesForward || next.lanesBackward != value.lanesBackward || next.laneWidth != value.laneWidth)
+            next.laneWidths.clear();
+        const auto chosen = type->currentData().toString().toStdString();
+        next.linkType = chosen.empty() ? std::nullopt : std::optional(chosen);
+        if (speed->value() != value.speedLimit.value_or(0)) next.speedLimit = speed->value() > 0 ? std::optional(speed->value()) : std::nullopt;
+        next.source = source->text().toStdString();
+        if (source->text().trimmed().isEmpty()) { source->setFocus(); throw std::invalid_argument("editorSourceRequired"); }
+        context_.commitChange(id.empty() ? "editorAddCrossSection" : "editorEditCrossSection", [&](auto& doc) { created = putCrossSection(doc, next, installed); });
+    }, [this](const char* key) { return text(key); });
+    if (dialog.exec() != QDialog::Accepted) return;
+    context_.show(this);
+    selectRow(created);
 }
 }

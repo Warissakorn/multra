@@ -346,7 +346,8 @@ private:
     void placeSignalStatus(); // D863: opens or closes the status panel as the run and the layout have it
     void buildWorkspace();
     void resetWorkspace();
-    void openTablesUsable(QDockWidget* dock);
+    void openTablesUsable();
+    int tablesHeight_{}; // the bottom area's when it was last closed; 0: never, or reset
     void setWorkspacePreset(int preset);
     void layoutToolbars();
     void focusCanvas(bool enabled);

@@ -125,8 +125,8 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     files->addAction(action("editorSave",QKeySequence::Save,[this]{saveDialog();}));
     action("editorSaveAs",QKeySequence::SaveAs,[this]{saveDialog(true);});
     files->addSeparator();
-    files->addAction(action("editorUndo",QKeySequence::Undo,[this]{clearRun();history_.undo();refresh();}));
-    files->addAction(action("editorRedo",QKeySequence::Redo,[this]{clearRun();history_.redo();refresh();}));
+    files->addAction(action("editorUndo",QKeySequence::Undo,[this]{clearRun();history_.undo();error_->clear();rejected_.clear();refresh();}));
+    files->addAction(action("editorRedo",QKeySequence::Redo,[this]{clearRun();history_.redo();error_->clear();rejected_.clear();refresh();}));
     buildHistory();
     auto* tools=addToolBar(QString());texts_["editorTools"]=tools; tools->setObjectName("editorTools");
     tool_=new QComboBox(this); tool_->setObjectName("editorTool");
@@ -277,7 +277,8 @@ bool EditorWindow::commitChange(const std::string& name,const std::function<void
 }
 bool EditorWindow::execute(const std::string& name,const std::function<void(ProjectDocument&)>& change,bool generatedCommand) {
     try {return commitChange(name,change,generatedCommand);}
-    catch(const std::exception& e){showError(e);canvas_->setDocument(&history_.document());return false;}
+    // Cleared first: each refused edit is said, also with the words the user just closed (D891).
+    catch(const std::exception& e){error_->clear();showError(e);canvas_->setDocument(&history_.document());return false;}
 }
 // NETWORK_EDITOR_CONNECTORS: an edit that moves a road deletes the Connectors whose end it leaves off the carriageway.
 // Which ones is said, with the way back (D888).

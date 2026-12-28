@@ -261,6 +261,8 @@
   "editorAddHead": "Add signal head",
   "editorEditHead": "Edit signal head",
   "editorDeleteHead": "Delete signal head",
+  "editorDeleteRowsWarning": "Delete the %1 selected objects? One Undo restores all of them.",
+  "editorSourceRequired": "Enter the source of the values first: every value says where it comes from.",
   "editorDeleteDemandWarning": "Delete %1 object(s)? Deleting a route also removes its vehicle inputs. Undo restores the whole change.",
   "editorRouteSegments": "Links and connectors in travel order",
   "editorRouteHelp": "Choose connected links and connectors in travel order. On the canvas, Ctrl + right-click the start Link, trace the desired branches, then left-click each destination Link. Crossbars mark the start and end; the blue tint shows the lanes the route's vehicles can use.",

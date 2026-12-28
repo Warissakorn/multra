@@ -84,9 +84,14 @@ protected:
         deleteRowOn(tab_.table, delete_);
         updateRowActions(); return delete_;
     }
+    // Several rows are asked for once: Ctrl+A and Delete, which empties a spreadsheet's cells, took a whole table (D891).
+    bool mayDelete(const std::string& key, const std::vector<std::string>& ids) {
+        return ids.size() < 2 || confirm(this, context_.text, key, text("editorDeleteRowsWarning").arg(ids.size()));
+    }
     // The usual delete: each selected object, one Undo step; one refusal leaves them all (D385).
     QAction* deleteEach(const std::string& key, const std::function<void(ProjectDocument&, const std::string& id)>& remove) {
         return deleteAction(key, [this, key, remove](const auto& ids) {
+            if (!mayDelete(key, ids)) return;
             context_.execute(key, [&](auto& d) { for (const auto& id : ids) remove(d, id); }); });
     }
     // deleteEach() for objects that others follow (a route's inputs): one question for all the rows first.

@@ -71,6 +71,7 @@ ConflictsPanel::ConflictsPanel(QWidget* parent, ObjectTabContext context, Confli
     bar->addAction(action("editorDeriveStopLines", [this] {
         context_.execute("editorDeriveStopLines", [&](auto& d) { deriveStopLines(d); }); }));
     bar->addAction(deleteAction("editorDeleteConflict", [this](const auto& ids) { // D617: areas and rules share the table
+        if (!mayDelete("editorDeleteConflict", ids)) return;
         std::vector<std::string> rules, areas; // told apart before the change removes any
         for (const auto& id : ids) (isRule(id) ? rules : areas).push_back(id);
         context_.execute(areas.empty() ? "editorDeletePriorityRule" : "editorDeleteConflict", [&](auto& d) {

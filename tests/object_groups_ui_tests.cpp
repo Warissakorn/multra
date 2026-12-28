@@ -251,6 +251,19 @@ int main(int argc,char** argv) {
             QTableView* table=nullptr;for(auto* each:opened->findChildren<QTableView*>())if(each->isVisible()&&!table)table=each;
             require(table&&table->viewport()->height()>=4*table->verticalHeader()->defaultSectionSize()-4,"A group opened from View shows less than four rows");
         }
+        // D891: closed and opened again, the area is as high as it was, with several groups in it too.
+        trigger(window,"editorResetLayout");raise(window,"editorObjectGroupDemand");settle();settle();
+        {
+            auto* front=dock(window,"editorObjectGroupDemand");auto* objects=item<QAction>(window,"editorObjects");
+            const int before=front->height(),set=before>230?before-60:before+60;
+            resizeDockHeight(window,item<QDockWidget>(window,"editorCanvasDock"),front,set);settle();
+            const int height=front->height();require(std::abs(height-before)>20,"Fixture: the area did not change height");
+            for(int round=0;round<3;++round) {
+                objects->trigger();settle();require(!front->isVisible(),"Fixture: the area did not close");
+                objects->trigger();settle();settle();
+                require(front->isVisible()&&std::abs(front->height()-height)<=5,"The Objects area reopened at another height");
+            }
+        }
         trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");
         require(window.history().revision()==revision&&window.runState().tick==tick,"Group navigation changed the document or run");
         // Work done only for what is on show (review of D709). Qt keeps a dock behind another tab

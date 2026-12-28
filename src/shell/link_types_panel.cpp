@@ -1,4 +1,4 @@
-#include "editor_interaction.hpp"
+#include "form_values.hpp"
 #include "link_types_panel.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/catalog_commands.hpp"
@@ -92,7 +92,7 @@ void LinkTypesPanel::edit(const std::string& id) {
         if (found == installed.end()) return;
         value = *found;
     }
-    QDialog dialog(this); dialog.setObjectName("editorLinkTypeDialog");
+    FormDialog dialog(this); dialog.setObjectName("editorLinkTypeDialog");
     dialog.setWindowTitle(text(id.empty() ? "editorAddLinkType" : "editorEditLinkType"));
     auto* form = new QFormLayout(&dialog);
     form->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
@@ -118,21 +118,23 @@ void LinkTypesPanel::edit(const std::string& id) {
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
     buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     form->addRow(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() != QDialog::Accepted) return;
-    value.name = name->text().toStdString();
-    value.capacityPerLane = capacity->value();
-    if (speed->value() != value.freeSpeed * 3.6) value.freeSpeed = speed->value() / 3.6; // untouched keeps the stored m/s
-    value.vdfId = vdf->currentData().toString().toStdString();
-    value.modes.clear();
-    for (const auto& m : modes->text().split(',', Qt::SkipEmptyParts)) value.modes.push_back(m.trimmed().toStdString());
-    value.source = source->text().toStdString();
-    value.rank = rank->value() < 0 ? std::nullopt : std::optional(rank->value());
+    // Committed while the dialog is open: a refusal after it closed threw away what was typed (D891).
     std::string created;
-    if (context_.execute(id.empty() ? "editorAddLinkType" : "editorEditLinkType", [&](auto& doc) { created = putLinkType(doc, value, installed); })) {
-        context_.show(this);
-        selectRow(created);
-    }
+    validateDialog(dialog, buttons, [&] {
+        auto next = value;
+        next.name = name->text().toStdString();
+        next.capacityPerLane = capacity->value();
+        if (speed->value() != value.freeSpeed * 3.6) next.freeSpeed = speed->value() / 3.6; // untouched keeps the stored m/s
+        next.vdfId = vdf->currentData().toString().toStdString();
+        next.modes.clear();
+        for (const auto& m : modes->text().split(',', Qt::SkipEmptyParts)) next.modes.push_back(m.trimmed().toStdString());
+        next.source = source->text().toStdString();
+        next.rank = rank->value() < 0 ? std::nullopt : std::optional(rank->value());
+        if (source->text().trimmed().isEmpty()) { source->setFocus(); throw std::invalid_argument("editorSourceRequired"); }
+        context_.commitChange(id.empty() ? "editorAddLinkType" : "editorEditLinkType", [&](auto& doc) { created = putLinkType(doc, next, installed); });
+    }, [this](const char* key) { return text(key); });
+    if (dialog.exec() != QDialog::Accepted) return;
+    context_.show(this);
+    selectRow(created);
 }
 }
