@@ -97,6 +97,8 @@ void tooltips(EditorWindow& window) {
     bool found=false;for(auto* widget:QApplication::topLevelWidgets())if(auto* popup=qobject_cast<QTextEdit*>(widget))
         found=found || (popup->objectName()=="editorBoundedTooltip" && popup->isVisible() && popup->toPlainText()=="Object detail");
     require(found,"Canvas item tooltip did not use bounded popup");
+    for(auto* widget:QApplication::topLevelWidgets())if(widget->objectName()=="editorBoundedTooltip" && widget->isVisible())
+        require(widget->width()<200,"A short tooltip is as wide as a long one");
     // Scrolling the canvas under a still pointer moves the item away: the popup must not stay behind.
     QTextEdit* shown=nullptr;for(auto* widget:QApplication::topLevelWidgets())
         if(widget->objectName()=="editorBoundedTooltip" && widget->isVisible())shown=qobject_cast<QTextEdit*>(widget);

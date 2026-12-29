@@ -29,10 +29,12 @@ TEST(stop_control_model, the_gesture_puts_the_control_on_the_line_the_area_gives
     CHECK(h.execute("stop", [&](ProjectDocument& d) { setAreaControl(d, p.area, StopMode::stop); }));
     const auto* c = controlOf(h.document(), p.area);
     CHECK(c && c->mode == StopMode::stop);
+    const auto id = c->id;
     CHECK(c->waitingLineId == h.document().network.rightOfWay.conflictAreas.front().second.waitingLineId);
     CHECK(resolve(h.document()).zones.front().control == ZoneControl::stop);
     CHECK(h.execute("yield", [&](ProjectDocument& d) { setAreaControl(d, p.area, StopMode::yield); }));
     CHECK(h.document().network.rightOfWay.stopControls.size() == 1 && controlOf(h.document(), p.area)->mode == StopMode::yield);
+    CHECK(controlOf(h.document(), p.area)->id == id); // another mode, the same record (D894)
     CHECK(resolve(h.document()).zones.front().control == ZoneControl::yield);
     CHECK(h.execute("none", [&](ProjectDocument& d) { setAreaControl(d, p.area, std::nullopt); }));
     CHECK(h.document().network.rightOfWay.stopControls.empty());

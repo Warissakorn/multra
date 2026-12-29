@@ -172,6 +172,15 @@ void setAreaControl(ProjectDocument& d, const std::string& areaId, std::optional
     std::vector<std::string> behind;
     for (const auto& x : row.conflictAreas) if (yieldingLine(x) == line) behind.push_back(x.id);
     auto& controls = row.stopControls;
+    // Another mode for the line's control is the same record (D894). The same mode set again makes a new one, as before: the
+    // shipped examples' builders do so, and every id after it in their files depends on it.
+    if (const auto own = std::find_if(controls.begin(), controls.end(), [&](const auto& c) { return c.waitingLineId == line; }); mode && own != controls.end() && own->mode != *mode) {
+        for (auto& c : controls) if (c.waitingLineId != line)
+            std::erase_if(c.conflictAreaIds, [&](const auto& id) { return std::find(behind.begin(), behind.end(), id) != behind.end(); });
+        own->mode = *mode; own->conflictAreaIds = behind;
+        std::erase_if(controls, [&](const auto& c) { return c.waitingLineId != line && c.conflictAreaIds.empty() && !lineServesPriorityMarkers(row, c.waitingLineId); });
+        return;
+    }
     for (auto& c : controls) std::erase_if(c.conflictAreaIds, [&](const auto& id) {
         return c.waitingLineId == line || std::find(behind.begin(), behind.end(), id) != behind.end(); });
     std::erase_if(controls, [&](const auto& c) { // the line's own control is replaced; a marker rule's elsewhere stays (D616)

@@ -51,6 +51,7 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 
 Newest first; add a line at the top with each row.
 
+- [D894](RECORD.md#d894) — Edit on an automatic conflict area opens its dialog instead of authoring it; a check of package #207
 - [D893](RECORD.md#d893) — an edit dialog confirmed as it opened changes nothing; a check of package #206
 - [D892](RECORD.md#d892) — a Connector leaving before its Link's end and the lane past the split hold each other; M2.6's left turns change
 - [D891](RECORD.md#d891) — a check of package #205: Delete on several rows asks, paste onto an empty name, dialogs that keep what was typed

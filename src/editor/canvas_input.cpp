@@ -103,7 +103,8 @@ void EditorCanvas::mousePressEvent(QMouseEvent* e) {
         groupDrag_=true; groupDragging_=false; groupOffset_={}; dragStart_=p; dragPress_=e->pos();
         redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;
     }
-    if (selection_.size()==1 && (startHeadDrag(picked.first,e->pos()) || startDetectorDrag(picked.first,e->pos()))) {redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;}
+    // The handle of the selected object comes before a head or zone drawn over it (D894).
+    if (vertex_<0 && selection_.size()==1 && (startHeadDrag(picked.first,e->pos()) || startDetectorDrag(picked.first,e->pos()))) {redraw(); if(hooks.selectionChanged) hooks.selectionChanged(); return;}
     if (const auto* geometry=selectedGeometry()) {
         const auto handles=handleGeometry();
         const bool end=selectedConnector() && vertex_>=0 && (vertex_==0 || vertex_==static_cast<int>(geometry->size())-1);

@@ -226,13 +226,17 @@ bool ConflictsPanel::select(const std::string& id) {
     return false;
 }
 void ConflictsPanel::edit(const std::string& id) {
-    if (isAutomaticKey(id)) { authorConflict(id); return; } // Enter on an automatic row authors it
     if (isRule(id)) { editRule(id); return; } // D617
-    const auto& row = context_.document().network.rightOfWay;
-    const auto a = std::find_if(row.conflictAreas.begin(), row.conflictAreas.end(), [&](const auto& x) { return x.id == id; });
-    if (a == row.conflictAreas.end()) return;
-    const auto rule = std::find_if(row.priorityRules.begin(), row.priorityRules.end(), [&](const auto& x) { return x.conflictAreaId == id; });
     const auto defaults = hooks_.priorityDefaults();
+    // An automatic row opens as it would be authored, on a copy: only a confirmed change makes it the user's (D894).
+    const bool automatic = isAutomaticKey(id);
+    auto shown = context_.document(); std::string at = id;
+    if (automatic) try { at = authorConflictGroup(shown, id, defaults); }
+        catch (const std::exception&) { authorConflict(id); return; } // refused there too, and told
+    const auto& row = shown.network.rightOfWay;
+    const auto a = std::find_if(row.conflictAreas.begin(), row.conflictAreas.end(), [&](const auto& x) { return x.id == at; });
+    if (a == row.conflictAreas.end()) return;
+    const auto rule = std::find_if(row.priorityRules.begin(), row.priorityRules.end(), [&](const auto& x) { return x.conflictAreaId == at; });
     QDialog dialog(this); dialog.setObjectName("editorConflictDialog"); dialog.setWindowTitle(text("editorEditConflict"));
     auto* form = new QFormLayout(&dialog);
     form->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);
@@ -255,13 +259,14 @@ void ConflictsPanel::edit(const std::string& id) {
     visibility->setRange(1.1, 1000); visibility->setDecimals(1); visibility->setSuffix(" m");
     setFormNumber(visibility, rule != row.priorityRules.end() && rule->visibility ? *rule->visibility : AuthoredPriorityRule::kDefaultVisibility);
     std::size_t pairCount=1;
-    bool hasBranching=false,automaticMembers=false; // automatic pairs of the group are authored by an edit
+    bool hasBranching=false,automaticMembers=false,passive=false; // automatic pairs of the group are authored by an edit
     for(const auto& g:conflictGroups(context_.document().network,automatic_))if(conflictGroupContains(g,id)) {
         pairCount=g.areaIds.size();
         for(const auto& key:g.automaticKeys)for(const auto& a:automatic_)if(a.key==key) {
-            if(a.kind==ConflictKind::branching)hasBranching=true;else {++pairCount;automaticMembers=true;}
+            if(a.kind==ConflictKind::branching)hasBranching=true;else {++pairCount;automaticMembers=true;passive=passive || a.priority==ConflictPriority::undetermined;}
         }
     }
+    if(automatic && passive)priority->setCurrentIndex(priority->findData(static_cast<int>(ConflictPriority::undetermined)));
     form->addRow(new ReflowLabel(text("editorConflictGroupEdit").arg(pairCount), &dialog));
     if(hasBranching)form->addRow(new ReflowLabel(text("editorConflictGroupReadOnly"),&dialog));
     form->addRow(text("editorColumnName"), name);
@@ -277,7 +282,7 @@ void ConflictsPanel::edit(const std::string& id) {
     control->addItem(text("editorControlNone"), -1);
     control->addItem(text("editorControlYield"), static_cast<int>(StopMode::yield));
     control->addItem(text("editorControlStop"), static_cast<int>(StopMode::stop));
-    const auto current = controlOf(row, id);
+    const auto current = controlOf(row, at);
     control->setCurrentIndex(control->findData(current ? static_cast<int>(*current) : -1));
     const auto decided = [priority] {
         return static_cast<ConflictPriority>(priority->currentData().toInt()) != ConflictPriority::undetermined; };
@@ -295,17 +300,19 @@ void ConflictsPanel::edit(const std::string& id) {
     const auto given = [&] { return std::tuple{name->text(), priority->currentIndex(), formNumber(gap), formNumber(headway), formNumber(visibility), reduction.value()}; };
     const auto opened = given(); const int openedControl = control->currentIndex(), openedPriority = priority->currentIndex();
     if (dialog.exec() != QDialog::Accepted || (given() == opened && control->currentIndex() == openedControl)) return;
-    const bool controlChanged = control->currentIndex() != openedControl || priority->currentIndex() != openedPriority || automaticMembers;
+    const bool controlChanged = control->currentIndex() != openedControl || priority->currentIndex() != openedPriority || (automaticMembers && !automatic);
     const auto chosen = static_cast<ConflictPriority>(priority->currentData().toInt());
     const int mode = control->currentData().toInt();
-    context_.execute("editorEditConflict", [&](auto& d) {
-        setConflictGroupControl(d, id, name->text().toStdString(), chosen, formNumber(gap), formNumber(headway));
+    const bool done = context_.execute("editorEditConflict", [&](auto& d) {
+        if (automatic) at = authorConflictGroup(d, id, defaults);
+        setConflictGroupControl(d, at, name->text().toStdString(), chosen, formNumber(gap), formNumber(headway));
         const double seen = formNumber(visibility); // the key is written only when it is not the default
-        setConflictGroupVisibility(d, id, std::abs(seen - AuthoredPriorityRule::kDefaultVisibility) < 1e-9 ? std::nullopt : std::optional{seen});
-        setConflictGroupGapReduction(d, id, reduction.value());
+        setConflictGroupVisibility(d, at, std::abs(seen - AuthoredPriorityRule::kDefaultVisibility) < 1e-9 ? std::nullopt : std::optional{seen});
+        setConflictGroupGapReduction(d, at, reduction.value());
         if (controlChanged && chosen != ConflictPriority::undetermined)
-            setConflictGroupStopControl(d, id, mode < 0 ? std::nullopt : std::optional{static_cast<StopMode>(mode)});
+            setConflictGroupStopControl(d, at, mode < 0 ? std::nullopt : std::optional{static_cast<StopMode>(mode)});
     });
+    if (done && automatic) select(at);
 }
 void ConflictsPanel::addCrossings() {
     const auto sel = context_.selection();

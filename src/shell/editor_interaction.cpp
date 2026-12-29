@@ -233,7 +233,9 @@ private:
         QTextOption option;option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
         popup_->document()->setDefaultTextOption(option);
         popup_->setPlainText(text); // No HTML interpretation of object names or localized text.
-        const int width=std::min(360,bounds.width());
+        // As wide as its text, up to 360 px: a short name left most of a dark box empty (D894).
+        popup_->document()->setTextWidth(-1);
+        const int width=std::min({360,bounds.width(),static_cast<int>(std::ceil(popup_->document()->idealWidth()))+32});
         popup_->document()->setTextWidth(width-32);
         const int height=std::min(bounds.height(),static_cast<int>(std::ceil(popup_->document()->size().height()))+16);
         popup_->resize(width,std::max(32,height));

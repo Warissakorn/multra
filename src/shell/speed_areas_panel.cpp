@@ -153,11 +153,12 @@ void SpeedAreasPanel::edit(const std::string& id, const std::string& linkId) {
     std::string made;
     validateDialog(dialog, buttons, [&] {
         auto next = edited;
+        if (!(formNumber(from) < formNumber(to))) { to->setFocus(); throw std::invalid_argument("editorReducedSpeedAreaOrder"); }
         next.name = name->text().toStdString(); next.from = formNumber(from); next.to = formNumber(to);
         next.deceleration = braking->isChecked() ? std::optional<double>(formNumber(deceleration)) : std::nullopt;
         next.laneIds.clear();
         for (const auto& [lane, box] : lanes) if (box->isChecked()) next.laneIds.push_back(lane);
-        if (next.laneIds.empty()) throw std::invalid_argument("INVALID_LANE"); // empty would mean every lane
+        if (next.laneIds.empty()) throw std::invalid_argument("editorReducedSpeedAreaNoLane"); // empty would mean every lane
         if (next.laneIds.size() == lanes.size()) next.laneIds.clear();
         else keepOrder(edited.laneIds, next.laneIds, [](const auto& lane) { return lane; });
         next.speeds.clear();

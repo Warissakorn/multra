@@ -215,8 +215,8 @@ void speedAreas(const std::filesystem::path& data) {
         fake.actions.at("editorEditReducedSpeedArea")->trigger();
         require(ran && held && fake.history.revision() == kept && areas().front().to == 60, code);
     };
-    refused([](QDialog& d) { in<QDoubleSpinBox>(d, "editorReducedSpeedAreaTo")->setValue(10); }, "INVALID_");
-    refused([&](QDialog& d) { for (const auto& lane : lanes) in<QCheckBox>(d, "lane." + lane.id)->setChecked(false); }, "INVALID_LANE");
+    refused([](QDialog& d) { in<QDoubleSpinBox>(d, "editorReducedSpeedAreaTo")->setValue(10); }, "editorReducedSpeedAreaOrder");
+    refused([&](QDialog& d) { for (const auto& lane : lanes) in<QCheckBox>(d, "lane." + lane.id)->setChecked(false); }, "editorReducedSpeedAreaNoLane");
 
     // Delete: one step.
     panel.selectRow(made.id);

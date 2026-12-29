@@ -10,6 +10,7 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 `claude/funny-sagan-9gvs2d`; built 2026-12-28, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-11). Early sanitizer #310 passed on
 the same commit. Over #206, the last one checked on the owner's PC, it adds what that check found put right: an edit dialog confirmed as it opened
 changes nothing, and the Objects area reopens at the height it was dragged to (D893). No simulation rule changed.
+An agent checked it on the owner's PC (2026-12-29, no verdict): what it found is fixed after this package (D894), so #207 does not have those fixes.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
@@ -114,7 +115,8 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    drawing, not the run, and is changed by the owner's choice (D889): does a vehicle finishing its slide while it stands look right?
    *Session note (an agent on the owner's PC, package #205, 2026-12-28, no verdict):* seven changes seen ended straight within 5.5 s; one still picture in 20 had
    two vehicles overlapping, one of them in mid change.
-   *Session note (an agent on the owner's PC, package #206, 2026-12-28, no verdict):* one vehicle in mid change was drawn over a waiting one. *Owner:*
+   *Session note (an agent on the owner's PC, package #206, 2026-12-28, no verdict):* one vehicle in mid change was drawn over a waiting one.
+   *Session note (the same, package #207, 2026-12-29, no verdict):* none in 20 still pictures at four junctions. *Owner:*
 
 ## Older looks
 

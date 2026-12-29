@@ -236,6 +236,13 @@ void window(const std::filesystem::path& data) { // ACT37-ACT39
     require(canvas.selection().size() == 2, "Shift-click beside a zone's end added nothing");
     canvas.select(id); settle(); QTest::mouseClick(canvas.viewport(), Qt::LeftButton, {}, at(head->position, y)); settle();
     require(canvas.selection() == std::vector<std::string>{head->id}, "A click beside a zone's end did not choose the head");
+    // D894: the end of a chosen Link is its own handle, also under a zone that reaches it.
+    execute(w, id, 200 - small.length); canvas.select(c.main); canvas.centerOn(185, 0); settle();
+    const auto zone = detectors()[0]; const auto roadEnd = [&] { const auto& links = w.history().document().network.links; return std::find_if(links.begin(), links.end(), [&](const auto& l) { return l.id == c.main; })->geometry.back(); };
+    require(std::abs(roadEnd().x - 200) < 1e-9, "Fixture: the Link's end is elsewhere");
+    drag(at(199.9, y > 0 ? .4 : -.4), at(209.9, y > 0 ? .4 : -.4));
+    require(std::abs(roadEnd().x - 210) < 1.5 && detectors()[0].length == zone.length, "The end of a chosen Link under a zone did not move");
+    field<QAction>(&w, "editorUndo")->trigger(); settle();
     // A row and the canvas are one selection, both ways.
     canvas.clearSelection(); settle(); auto* table = field<QTableWidget>(&w, "editorDetectorTable");
     require(table->rowCount() == 1 && table->selectedItems().isEmpty(), "The row outlived the canvas selection");

@@ -5,6 +5,11 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ---
 
+## 2026-12-29
+
+- **An agent on the owner's PC checked package #207 (D894):** D893's fixes hold, the CLI numbers are the same, and a corridor run reached 600 s with no
+  error. **Opening an automatic conflict area no longer makes it give way;** its dialog opens first. A Link's end under a detector can be dragged.
+
 ## 2026-12-28
 
 - **An agent on the owner's PC checked package #206 (D893):** its CLI numbers equal Linux's, tables, paste and zoom (34 ms median) passed; the

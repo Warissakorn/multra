@@ -10,10 +10,12 @@
 #include <QApplication>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDockWidget>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QTableView>
 #include <QTableWidget>
+#include <QTabWidget>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
@@ -64,6 +66,10 @@ int main(int argc, char** argv) {
                 const auto name = action->objectName().toStdString();
                 auto* table = name.starts_with("editorEdit") ? tableOf(action) : nullptr;
                 if (!table) continue;
+                for (QWidget* up = table; up; up = up->parentWidget()) { // as a user opens it: the automatic conflict areas are listed only on show
+                    if (auto* tabs = up->parentWidget() ? qobject_cast<QTabWidget*>(up->parentWidget()->parentWidget()) : nullptr; tabs && tabs->indexOf(up) >= 0) tabs->setCurrentWidget(up);
+                    if (auto* dock = qobject_cast<QDockWidget*>(up)) { dock->show(); dock->raise(); QApplication::processEvents(); break; }
+                }
                 for (int row = 0; row < std::min(3, table->model()->rowCount()); ++row) {
                     table->selectRow(row); QApplication::processEvents();
                     if (!action->isEnabled()) continue;
@@ -100,9 +106,9 @@ int main(int argc, char** argv) {
                     if ((name = qobject_cast<QLineEdit*>(groups->cellWidget(0, c)))) { groups->setFocus(); groups->setCurrentCell(0, c); }
             }
             if (!name) { dialog->reject(); return; }
-            for (const char c : std::string("North approach through and right turn lane")) QTest::keyClick(QApplication::focusWidget(), c);
+            for (const char c : std::string("North approach through & right turn lane")) QTest::keyClick(QApplication::focusWidget(), c);
             QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
-            start = name->cursorPosition() == 0 && name->toolTip().startsWith("North approach"); dialog->reject();
+            start = name->cursorPosition() == 0 && name->toolTip() == "North approach through & right turn lane"; dialog->reject();
         });
         edit->trigger();
         if (!start) { std::cerr << "A long group name does not show its start\n"; ++failures; }
