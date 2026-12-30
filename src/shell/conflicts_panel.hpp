@@ -41,6 +41,7 @@ private:
     ConflictsHooks hooks_;
     std::vector<AutomaticConflict> automatic_;
     std::uint64_t automaticRevision_{UINT64_MAX};
+    std::vector<ConflictGroup> rowGroups_; // what the rows were built from
     QAction* cycle_{};
 };
 }

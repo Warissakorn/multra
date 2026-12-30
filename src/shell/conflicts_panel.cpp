@@ -94,7 +94,6 @@ void ConflictsPanel::refresh() {
     const auto& n = context_.document().network;
     const auto& row = n.rightOfWay;
     const auto keep = selectedIds(); auto kept = keep;
-    const auto places = selectedTableRows(tab_.table);
     // The automatic areas: derived from the drawing, so recomputed when it changes -- and only
     // while something shows them. Hidden, they are forgotten rather than left stale.
     const bool shown = hooks_.automaticShown();
@@ -103,7 +102,6 @@ void ConflictsPanel::refresh() {
     hooks_.showAutomatic(automatic_);
     const auto groups = conflictGroups(n, automatic_);
     if (stale(groups.size() + ruleCount())) {
-        const int before = tab_.table->rowCount();
         std::vector<TableRow> shown;
         const auto verdict = row.conflictAreas.empty() ? RightOfWayResolution{} : resolveRightOfWay(n, runtimeSections(n), {1, 1});
         for (const auto& g:groups) { // the groups; the rules follow (D617)
@@ -164,14 +162,17 @@ void ConflictsPanel::refresh() {
             if(std::any_of(keep.begin(),keep.end(),[&](const auto& id){return conflictGroupContains(g,id);}))kept.push_back(g.key);
         }
         for (auto& rule : ruleRows()) shown.push_back(std::move(rule)); // D617
+        // Undo names a group anew, with no member in common, and may move its row: it is the new group of the same two roads.
+        for (const auto& was : rowGroups_) {
+            if (std::find(keep.begin(), keep.end(), was.key) == keep.end() || std::any_of(groups.begin(), groups.end(), [&](const auto& g) { return conflictGroupContains(g, was.key); })) continue;
+            for (const auto& g : groups)
+                if (g.firstOwner == was.firstOwner && g.secondOwner == was.secondOwner && g.geometryKind == was.geometryKind &&
+                    std::none_of(rowGroups_.begin(), rowGroups_.end(), [&](const auto& x) { return conflictGroupContains(x, g.key); })) { kept.push_back(g.key); break; }
+        }
+        rowGroups_ = groups;
         showRows(shown);
         const QSignalBlocker block(tab_.table);
         selectRowIds(tab_.table, kept);
-        // Undo names a group anew, with no member in common: with as many rows as before, it keeps its place.
-        if (tab_.table->rowCount() == before && selectedIds().empty()) {
-            std::vector<std::string> there; for (const int r : places) there.push_back(rowId(tab_.table, r));
-            selectRowIds(tab_.table, there);
-        }
     }
     hooks_.highlight(selected());
     // What each action needs: two roads to cross, a Connector to take over, a row to act on.

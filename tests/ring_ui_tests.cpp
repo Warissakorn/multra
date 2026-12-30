@@ -85,6 +85,12 @@ void fromOneRing(const std::filesystem::path& data) {
         // A tick taken off stays off over one ring and back; the first free number is given, in its place.
         f.box(2, dual)->setChecked(false); f.box(3, dual)->setChecked(true); f.rings(1); f.rings(2);
         require(!f.box(2, dual)->isChecked() && f.box(3, dual)->isChecked(), "One ring and back changed dual entry");
+        // D895: dragged as narrow as it goes, no field runs out of the form; on a screen too small for that it scrolls sideways.
+        { const auto size = dialog->size(); dialog->resize(1, size.height()); settle();
+          auto* mode = field<QComboBox>(dialog, "editorControllerMode"); auto* page = dialog->findChild<QScrollArea*>();
+          require(page && page->isAncestorOf(mode) && page->widget()->width() - page->viewport()->width() <= page->horizontalScrollBar()->maximum() &&
+                  (page->horizontalScrollBar()->maximum() == 0 || page->widget()->minimumSizeHint().width() > dialog->screen()->availableGeometry().width() * 0.8 - 20),
+                  "The narrowed controller dialog hides its right side"); dialog->resize(size); settle(); }
         add->click(); settle();
         require(f.phases().startsWith("1:N 2:") && f.table->rowCount() == 5 && f.box(1, dual)->isChecked() && !f.ok()->isEnabled(), "The added phase is not the first free number with blank times");
         for (int column : {minimum, maximum, passage, allRed}) f.seconds(1, column)->setValue(5);

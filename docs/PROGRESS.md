@@ -5,6 +5,11 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ---
 
+## 2026-12-30
+
+- **An agent on the owner's PC checked package #208 (D895):** D894's fixes hold and the CLI numbers are the same. Its tooltip was wrapped to the last
+  one's width; that, the row chosen after Undo, keys after a toolbar click and narrowed dialogs are fixed. The cut first letter did not appear again.
+
 ## 2026-12-29
 
 - **An agent on the owner's PC checked package #207 (D894):** D893's fixes hold, the CLI numbers are the same, and a corridor run reached 600 s with no

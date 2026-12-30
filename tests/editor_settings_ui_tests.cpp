@@ -99,6 +99,15 @@ void tooltips(EditorWindow& window) {
     require(found,"Canvas item tooltip did not use bounded popup");
     for(auto* widget:QApplication::topLevelWidgets())if(widget->objectName()=="editorBoundedTooltip" && widget->isVisible())
         require(widget->width()<200,"A short tooltip is as wide as a long one");
+    // D895: and the next one is not wrapped to the last one's width.
+    const auto sizeOf=[&](const QString& text) {
+        object->setToolTip(text);QHelpEvent ask(QEvent::ToolTip,position,canvas->viewport()->mapToGlobal(position));QApplication::sendEvent(canvas->viewport(),&ask);settle();
+        for(auto* widget:QApplication::topLevelWidgets())if(widget->objectName()=="editorBoundedTooltip" && widget->isVisible())return widget->size();
+        return QSize();
+    };
+    const QString longer="Northbound through and left turn group";
+    const auto fresh=sizeOf(longer);const auto narrow=sizeOf("A & B");const auto after=sizeOf(longer);
+    require(narrow.width()<fresh.width() && after==fresh && fresh.height()<=narrow.height(),"A tooltip after a short one is wrapped to the short one's width");
     // Scrolling the canvas under a still pointer moves the item away: the popup must not stay behind.
     QTextEdit* shown=nullptr;for(auto* widget:QApplication::topLevelWidgets())
         if(widget->objectName()=="editorBoundedTooltip" && widget->isVisible())shown=qobject_cast<QTextEdit*>(widget);

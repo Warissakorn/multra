@@ -9,8 +9,9 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 **#208** ([run](https://github.com/Warissakorn/multra/actions/runs/52467615193), `e6b0a253` on
 `claude/funny-sagan-9gvs2d`; built 2026-12-29, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-12). Early sanitizer #312 passed on
 the same commit. Over #207, the last one checked on the owner's PC, it adds what that check found put right: an automatic conflict area opens its
-dialog before anything changes, and a Link's end under a detector can be dragged (D894). No simulation rule changed. Still open: a cut first letter
-in the two-ring dialog's note, seen on Windows at 125 % only.
+dialog before anything changes, and a Link's end under a detector can be dragged (D894). No simulation rule changed.
+An agent checked it on the owner's PC (2026-12-30, no verdict): what it found is fixed after this package (D895), so #208 does not have those fixes.
+The cut first letter seen on #207 in the two-ring dialog's note did not appear again; the owner may close it.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 

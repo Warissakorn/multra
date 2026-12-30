@@ -51,6 +51,7 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 
 Newest first; add a line at the top with each row.
 
+- [D895](RECORD.md#d895) — a check of package #208: tooltip width, the row chosen after Undo, keys after a toolbar click, narrowed dialogs
 - [D894](RECORD.md#d894) — Edit on an automatic conflict area opens its dialog instead of authoring it; a check of package #207
 - [D893](RECORD.md#d893) — an edit dialog confirmed as it opened changes nothing; a check of package #206
 - [D892](RECORD.md#d892) — a Connector leaving before its Link's end and the lane past the split hold each other; M2.6's left turns change

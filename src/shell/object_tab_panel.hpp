@@ -50,7 +50,14 @@ protected:
     // D522: this tab's selection follows a canvas selection being cleared (the tabs whose objects the
     // canvas selects; the others keep their row, as before).
     void followCanvasClear() { if (context_.selectionHub) context_.selectionHub->onCleared([this] { clearSelection(); }); }
-    QAction* action(const std::string& key, const std::function<void()>& run) { return actions_[key] = context_.action(key, run); }
+    // A toolbar button takes no focus, so a click on one gives it to the scroll area around the page; the table's keys
+    // (Enter, Delete, P) then did nothing until a row was clicked again (D895).
+    QAction* action(const std::string& key, const std::function<void()>& run) {
+        return actions_[key] = context_.action(key, [this, run] {
+            run();
+            if (auto* at = window()->focusWidget(); tab_.table && tab_.table->isVisible() && at && at->isAncestorOf(tab_.table)) tab_.table->setFocus();
+        });
+    }
     QString text(const std::string& key) const { return context_.text(key); }
     // The tab's table; the panel's own row signals are connected after it, so they see the actions already followed.
     QTableWidget* rowTable(const QString& name, const std::vector<CellKind>& columns) {

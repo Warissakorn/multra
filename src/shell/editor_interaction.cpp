@@ -234,10 +234,11 @@ private:
         popup_->document()->setDefaultTextOption(option);
         popup_->setPlainText(text); // No HTML interpretation of object names or localized text.
         // As wide as its text, up to 360 px: a short name left most of a dark box empty (D894).
-        popup_->document()->setTextWidth(-1);
-        const int width=std::min({360,bounds.width(),static_cast<int>(std::ceil(popup_->document()->idealWidth()))+32});
-        popup_->document()->setTextWidth(width-32);
-        const int height=std::min(bounds.height(),static_cast<int>(std::ceil(popup_->document()->size().height()))+16);
+        // Measured apart: the popup's own document wraps to the width it was last shown at (D895).
+        QTextDocument plain;plain.setDefaultFont(popup_->font());plain.setPlainText(text);
+        const int width=std::min({360,bounds.width(),static_cast<int>(std::ceil(plain.idealWidth()))+32});
+        plain.setDefaultTextOption(option);plain.setTextWidth(width-32);
+        const int height=std::min(bounds.height(),static_cast<int>(std::ceil(plain.size().height()))+16);
         popup_->resize(width,std::max(32,height));
         int x=pointer.x()+12,y=pointer.y()+18;
         if(y+popup_->height()>bounds.bottom()+1)y=pointer.y()-popup_->height()-8;
