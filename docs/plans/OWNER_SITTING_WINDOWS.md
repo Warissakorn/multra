@@ -6,12 +6,10 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 
 ## Package for the next sitting
 
-**#208** ([run](https://github.com/Warissakorn/multra/actions/runs/52467615193), `e6b0a253` on
-`claude/funny-sagan-9gvs2d`; built 2026-12-29, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-12). Early sanitizer #312 passed on
-the same commit. Over #207, the last one checked on the owner's PC, it adds what that check found put right: an automatic conflict area opens its
-dialog before anything changes, and a Link's end under a detector can be dragged (D894). No simulation rule changed.
-An agent checked it on the owner's PC (2026-12-30, no verdict): what it found is fixed after this package (D895), so #208 does not have those fixes.
-The cut first letter seen on #207 in the two-ring dialog's note did not appear again. *Owner (2026-12-30):* "ปิดเรื่องอักษรแรกถูกตัด". Closed.
+**#209** ([run](https://github.com/Warissakorn/multra/actions/runs/52688844819), `0e730ca5` on
+`claude/funny-sagan-9gvs2d`; built 2026-12-30, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-13). Early sanitizer #315 passed on
+the same commit. Over #208, the last one checked on the owner's PC, it adds what that check found put right: a tooltip as wide as its own text, the
+same conflict area chosen after Undo, table keys after a toolbar click, and dialogs no narrower than their content (D895). No simulation rule changed.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
@@ -83,7 +81,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 ## L — Detectors and actuated signals (M4.1, D853–D861)
 
-2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #208,
+2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #209,
    and [a real sheet](../evidence/l2-timing-sheet.md), or one of your own). It closes M4 with M4.1.
    - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
    - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
@@ -105,7 +103,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 ## M — The urban corridor example (D876–D880)
 
-1. **Is it plausible?** (listed 2026-12-24; package #208). *File → Open example → Urban corridor, eight junctions*: Run it
+1. **Is it plausible?** (listed 2026-12-24; package #209). *File → Open example → Urban corridor, eight junctions*: Run it
    fast. Do the layout, the turning lanes, the 6 m corners, the queues and the drivers at the eight junctions look like a
    town road to you? What is out of place? Nothing waits on it; it says what the example should show next.
 
