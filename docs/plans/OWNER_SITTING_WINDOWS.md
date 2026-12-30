@@ -11,7 +11,7 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 the same commit. Over #207, the last one checked on the owner's PC, it adds what that check found put right: an automatic conflict area opens its
 dialog before anything changes, and a Link's end under a detector can be dragged (D894). No simulation rule changed.
 An agent checked it on the owner's PC (2026-12-30, no verdict): what it found is fixed after this package (D895), so #208 does not have those fixes.
-The cut first letter seen on #207 in the two-ring dialog's note did not appear again; the owner may close it.
+The cut first letter seen on #207 in the two-ring dialog's note did not appear again. *Owner (2026-12-30):* "ปิดเรื่องอักษรแรกถูกตัด". Closed.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
