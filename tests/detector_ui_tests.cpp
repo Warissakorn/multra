@@ -112,7 +112,9 @@ void newDetectorAtStopLine(const std::filesystem::path& data) {
     // The approach's third lane shows another phase, so "every lane" has two proposals to keep apart.
     const auto first = d.network.signalHeads[0]; const auto link = first.lane.linkId; const auto lanes = editableLink(d, link).lanes;
     for (auto& h : d.network.signalHeads) if (h.lane.laneId == lanes[2].id) h.groupNumber = 2;
-    test::FakeObjectTabContext fake(d, data); DetectorsPanel panel(nullptr, fake.context(), {}); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh(); bool ran = false;
+    test::FakeObjectTabContext fake(d, data); auto shown = fake.context();
+    shown.text = [](const std::string& key) { return QString::fromStdString(key == "editorDetectorCallsEach" ? "A sentence far wider than the dialog, as the Thai one is: the ticks are for the chosen lane, every other lane gets its own" : key); }; // its real length
+    DetectorsPanel panel(nullptr, shown, {}); fake.refresh = [&] { panel.refresh(); }; panel.translate(); panel.refresh(); bool ran = false;
     onDialog("editorDetectorDialog", [&](QDialog* dialog) {
         auto* lane = field<QComboBox>(dialog, "editorDetectorLane"); auto* position = field<QDoubleSpinBox>(dialog, "editorDetectorPosition");
         lane->setCurrentIndex(lane->findData(QString::fromStdString(lanes[0].id)));
@@ -120,8 +122,10 @@ void newDetectorAtStopLine(const std::filesystem::path& data) {
         require(ticked(field<QListWidget>(dialog, "editorDetectorPhaseList")).size() == 1, "The lane's phase is not proposed");
         position->setValue(20); const int was = lane->currentIndex(); lane->setCurrentIndex(was + 1); require(position->value() == 20, "A typed place was moved"); lane->setCurrentIndex(was);
         QLabel* title{}; for (auto* l : dialog->findChildren<QLabel*>()) if (l->buddy() == field<QListWidget>(dialog, "editorDetectorPhaseList")) title = l;
-        const auto one = title->text(); field<QCheckBox>(dialog, "editorDetectorEveryLane")->setChecked(true);
+        dialog->resize(dialog->minimumSizeHint()); settle(); const auto one = title->text(); const int wide = dialog->width(); field<QCheckBox>(dialog, "editorDetectorEveryLane")->setChecked(true);
         require(title->text() != one, "Every lane does not say whose phases are ticked"); // D896
+        settle(); require(dialog->width() == wide, "Every lane widened the dialog"); // D898
+        require(title->height() >= title->heightForWidth(title->width()), "The lanes' note is cut");
         ok(dialog)->click();
     }, ran);
     fake.actions.at("editorAddDetector")->trigger(); const auto now = fake.history.document(); require(ran && now.network.detectors.size() == lanes.size(), "Every lane did not get one");

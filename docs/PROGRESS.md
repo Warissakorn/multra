@@ -7,6 +7,8 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ## 2026-12-31
 
+- **An agent on the owner's PC checked package #210 (D898):** every fix of D896 holds there, lists in cells opened 60 times of 60 by double click, and the CLI numbers are the
+  same. Two small things it noticed are put right after #210.
 - **An agent on the owner's PC entered the L2 timing sheet in package #209** in 3 min 58 s, equal to the sheet, and it ran without error; Linux gives the
   same numbers. **The owner passed L2, and M4 is closed (D897);** adaptive and external control go on as M4.3. What got in its way is fixed (D896); the double click is the one not reproduced here.
 

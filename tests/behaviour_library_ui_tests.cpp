@@ -20,6 +20,8 @@
 #include <QLineEdit>
 #include <QListWidget>
 #include <QPushButton>
+#include <QScrollBar>
+#include <QTest>
 #include <QStandardPaths>
 #include <QTableWidget>
 #include <QTemporaryDir>
@@ -100,6 +102,7 @@ void buildLibrary(QDialog& d) {
         auto* overrides = item<QTableWidget>(e, "editorBehaviourTypeOverrides");
         require(overrides->rowCount() == 1, "Override table lacks the class");
         auto* choice = qobject_cast<QComboBox*>(overrides->cellWidget(0, 1));
+        QTest::qWait(30); require(overrides->horizontalScrollBar()->maximum() == 0, "The class scrolls out of view when its list opens"); // D898
         choice->setCurrentIndex(choice->findData(QString(kDefault) + "-copy")); confirm(e);
     });
 }

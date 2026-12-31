@@ -1,5 +1,6 @@
 #include "editor_interaction.hpp"
 #include "row_table.hpp"
+#include "table_layout.hpp"
 #include "behaviour_library_dialog.hpp"
 #include "behaviour_editor.hpp"
 #include "../commands/behaviour_commands.hpp"
@@ -17,6 +18,7 @@
 #include <QListWidget>
 #include <QPushButton>
 #include <QStringList>
+#include <QStyle>
 #include <QTabWidget>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -84,6 +86,11 @@ bool editType(QWidget* parent, LinkBehaviourType& t, const AuthoringDefinition& 
         const auto o = std::find_if(t.overrides.begin(), t.overrides.end(), [&](const auto& x) { return x.classId == c.id; });
         overrides->setCellWidget(r, 1, behaviourChoice(overrides, d, o == t.overrides.end() ? std::string{} : o->behaviourId, text("editorBehaviourInherit")));
     }
+    // D898: both columns in view. A table narrower than its columns scrolled the class away as its list was opened.
+    overrides->resizeColumnToContents(0); fitHeaderWidths(overrides);
+    int list = overrides->columnWidth(1);
+    for (int r = 0; r < overrides->rowCount(); ++r) list = std::max(list, overrides->cellWidget(r, 1)->sizeHint().width() + 1);
+    overrides->setMinimumWidth(std::min(640, overrides->verticalHeader()->sizeHint().width() + overrides->columnWidth(0) + list + 2 * overrides->frameWidth() + overrides->style()->pixelMetric(QStyle::PM_ScrollBarExtent)));
     form->addRow(text("editorBehaviourOverrides"), overrides);
     okCancel(dialog, form, text);
     if (dialog.exec() != QDialog::Accepted) return false;

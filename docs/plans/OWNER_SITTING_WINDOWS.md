@@ -11,6 +11,7 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 the same commit. Over #209, the last one used on the owner's PC, it adds what got in the way of the L2 entry put right (D896): Esc on a changed
 controller asks, a list on a cell opens on each double click (not reproduced on Linux: try it several times), a group chosen from the View menu comes
 to the front, and *Place on every lane* says whose phases are ticked. No simulation rule changed.
+An agent checked it on the owner's PC on 2026-12-31: all of this holds, and lists in cells opened 60 times of 60 by double click. It does not have D898.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 

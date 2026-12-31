@@ -1,5 +1,6 @@
 #include "detectors_panel.hpp"
 #include "form_values.hpp"
+#include "editor_interaction.hpp"
 #include "lane_slots.hpp"
 #include "signal_head_editor.hpp"
 #include "../commands/detector_commands.hpp"
@@ -120,7 +121,7 @@ void DetectorsPanel::open(NetworkDetector value,bool existing,bool placed) {
 
     const AuthoringDefinition none;const auto& def=document.definition?*document.definition:none;
     auto* phases=new QListWidget(&dialog);phases->setObjectName("editorDetectorPhaseList");
-    auto* title=new QLabel(text("editorDetectorCalls"),&dialog);title->setBuddy(phases);form->addRow(title);form->addRow(phases);
+    auto* title=new ReflowLabel(text("editorDetectorCalls"),&dialog);title->setWordWrap(true);title->setBuddy(phases);form->addRow(title);form->addRow(phases);
     const auto candidate=[&] {
         auto out=value;const auto chosen=chosenLaneSlot(lane);
         out.name=name->text().toStdString();out.lane=chosen.lane;out.connectorId=chosen.connectorId;
