@@ -51,6 +51,7 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 
 Newest first; add a line at the top with each row.
 
+- [D897](RECORD.md#d897) — the owner passes the timing-sheet gate: M4 closed, M4.3 carved out
 - [D896](RECORD.md#d896) — the L2 entry on package #209: Esc on a changed controller asks, lists in cells, groups chosen from the View menu
 - [D895](RECORD.md#d895) — a check of package #208: tooltip width, the row chosen after Undo, keys after a toolbar click, narrowed dialogs
 - [D894](RECORD.md#d894) — Edit on an automatic conflict area opens its dialog instead of authoring it; a check of package #207

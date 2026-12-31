@@ -400,7 +400,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](../plans/UTDF_P
    phase. In an open list the lit row follows the pointer, so it is not the chosen lane until it is clicked. Where
    two Connectors cross, the click can take the other one (4 of 84); the preview shows which before the click.
    **Passed** 2026-12-23, after this answer: "L1 ผ่าน เริ่ม B1".
-2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #200,
+2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #209,
    and [a real sheet](../evidence/l2-timing-sheet.md), or one of your own). It closes M4 with M4.1.
    - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
    - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
@@ -412,10 +412,17 @@ The junction, the steps and the answer table are on [UTDF_PROBE](../plans/UTDF_P
 
    *Session note (Linux, no verdict):* `ring-ui` makes this plan in the same dialog, and four heads are left to change. The
    sheet's own geometry may differ from the example's; the exercise is the plan. *Owner:*
+   *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* the plan was made through the dialog, read back equal to the
+   sheet, and ran to its end with nothing in orange or red. What was in its way (the dialog off the screen, one phase in view, new detectors
+   past the stop line) is fixed after #202 (D887).
+   *Session note (an agent on the owner's PC, package #209, 2026-12-31, no verdict):* entered on the screen in 3 min 58 s after one rehearsal, equal to the
+   sheet in every cell, nothing in orange or red; it ran to 1200 s with no error, 494 vehicles and 26.5 s mean delay, the same on Linux from the same file.
+   Still to be answered by the owner: do the numbers and rings match the sheet, and may the agent's entry stand for yours?
    *Owner, 2026-12-23, on #193 (the example, not the timing sheet):* "เมื่อเปิดโปรแกรมใหม่ เปิดไฟล์ สี่แยกสัญญาณแปดเฟสสอง
    ring แล้วกดเริ่มจำลอง มีการเปลี่ยนสถานะ window จากเป็นจอ เป็นไม่เต็ม และขยายใหญ่ขึ้น"; "panel object เมื่อขยายให้สูงขึ้น
    ไม่สามารถย่อกลับได้". Both fixed after #193 (D862). On #195: maximise, Run, and drag the lower panel down again.
    Properties is new there too (D863): select a Link, a Connector and a signal head. Is what you need under the first headings?
+   *Owner:* 2026-12-31, on the agent's entry in package #209: "L2 ผ่าน ปิด M4 ได้เลย". **Passed**; M4 closed (D897).
 
 ## M — The urban corridor example (D876–D880)
 

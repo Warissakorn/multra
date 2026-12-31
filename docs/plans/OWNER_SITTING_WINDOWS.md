@@ -16,11 +16,10 @@ Name one package here. When a new one replaces it, rewrite this section: run, co
 
 ## Order
 
-1. [L2](#l--detectors-and-actuated-signals-m41-d853d861): the M4 gate. Its timing sheet is found (D867).
-2. [I.5](#i--utdf-probe-m14-u0): gates M13 and M14.
-3. F15 and [M1](#m--the-urban-corridor-example-d876d880): nothing waits on them.
-4. G1, H1; then C12 (the agent of 2026-12-27 measured m2.6 791 ms and t-junction 60 ms, medians, on #202) and I.2, optional.
-5. [Older looks](#older-looks), whenever one comes up in use: nothing waits on them.
+1. [I.5](#i--utdf-probe-m14-u0): gates M13 and M14.
+2. F15 and [M1](#m--the-urban-corridor-example-d876d880): nothing waits on them.
+3. G1, H1; then C12 (the agent of 2026-12-27 measured m2.6 791 ms and t-junction 60 ms, medians, on #202) and I.2, optional.
+4. [Older looks](#older-looks), whenever one comes up in use: nothing waits on them.
 
 ---
 
@@ -79,31 +78,6 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 2. **Synchro import** (listed 2026-10-28; revised by D438). Can Synchro import UTDF? If so, import
    `u0-vistro.csv`. Does it take the lanes, pockets, volumes and timing as drawn? *Owner:* Optional. No Synchro on the owner's PC (2026-12-27).
-
-## L — Detectors and actuated signals (M4.1, D853–D861)
-
-2. **The M4 gate: an eight-phase plan from a real timing sheet** (listed 2026-12-23, D857–D861; package #209,
-   and [a real sheet](../evidence/l2-timing-sheet.md), or one of your own). It closes M4 with M4.1.
-   - Look first at *File → Open example → Four-leg junction, eight phases in two rings*: run it once.
-   - Open *Four-leg signalised junction* under a new name and start a clock. *Signal controllers → the controller →
-     Operation: Actuated by detectors → Two rings.* Give each approach the number of its through phase; its signal heads
-     follow. *Add phase* for the turns. Enter the sheet's times and confirm.
-   - Give each right-turn signal head its turn's phase, then place a detector on each lane at the line. Is anything left in
-     orange or red? Run. **How many minutes?** The gate is under 8, with no error.
-   - Do the numbers, the drawn rings and the words match how you read the sheet?
-
-   *Session note (Linux, no verdict):* `ring-ui` makes this plan in the same dialog, and four heads are left to change. The
-   sheet's own geometry may differ from the example's; the exercise is the plan. *Owner:*
-   *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* the plan was made through the dialog, read back equal to the
-   sheet, and ran to its end with nothing in orange or red. What was in its way (the dialog off the screen, one phase in view, new detectors
-   past the stop line) is fixed after #202 (D887).
-   *Session note (an agent on the owner's PC, package #209, 2026-12-31, no verdict):* entered on the screen in 3 min 58 s after one rehearsal, equal to the
-   sheet in every cell, nothing in orange or red; it ran to 1200 s with no error, 494 vehicles and 26.5 s mean delay, the same on Linux from the same file.
-   Still to be answered by the owner: do the numbers and rings match the sheet, and may the agent's entry stand for yours?
-   *Owner, 2026-12-23, on #193 (the example, not the timing sheet):* "เมื่อเปิดโปรแกรมใหม่ เปิดไฟล์ สี่แยกสัญญาณแปดเฟสสอง
-   ring แล้วกดเริ่มจำลอง มีการเปลี่ยนสถานะ window จากเป็นจอ เป็นไม่เต็ม และขยายใหญ่ขึ้น"; "panel object เมื่อขยายให้สูงขึ้น
-   ไม่สามารถย่อกลับได้". Both fixed after #193 (D862). On #195: maximise, Run, and drag the lower panel down again.
-   Properties is new there too (D863): select a Link, a Connector and a signal head. Is what you need under the first headings?
 
 ## M — The urban corridor example (D876–D880)
 

@@ -62,7 +62,7 @@ D882 (faster runs and edits) is not in a package yet. On package #200 (#199 coul
   in the engine, the project (schema 91), the editor and the outputs per phase.
 - **Slices B1.1–B1.4 are in (D858–D861, [SIGNAL_RINGS](../reference/SIGNAL_RINGS.md)):** two rings with a barrier in the
   engine, the project file (schema 92), the editor and an example.
-  **Next: the M4 gate** ([L2](../plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)).
+  **Next: the M4 gate** ([L2](OWNER_SITTING_WINDOWS-2026-12-27.md)).
 - **Owner on #193:** two layout faults (D862), Properties as folding headings and the review's eight findings (D863) are
   fixed after it ([the review](../evidence/ui-review-2026-12-23.md)); so are a code review's seven and a crash (D864).
 - **Owner on #194:** the signal status moved in a run, UI density and text off its middle: fixed after it (D865).

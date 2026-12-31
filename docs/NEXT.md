@@ -7,21 +7,19 @@ Gates are in [ROADMAP](ROADMAP.md); what shipped is in [PROGRESS](PROGRESS.md) a
 
 ## Now
 
-**Milestone: M4.1, actuated signals.** Its code is in (D853–D870). What closes M4 is the owner's timing-sheet exercise,
-[L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861).
+**No milestone is chosen.** M4 closed on 2026-12-31 (D897); the owner chooses the next one from [ROADMAP](ROADMAP.md).
 
-1. **The owner has package #209** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)) for L2 and the lag check.
-2. **While L2 waits,** take work from *Open without the owner* below, one topic at a time.
-3. After L2: the owner chooses the next milestone.
+1. **The owner has package #209** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)).
+2. **Until the owner chooses,** take work from *Open without the owner* below, one topic at a time.
 
 ## Waiting on the owner
 
 The lists are [OWNER_SITTING](plans/OWNER_SITTING.md) and its [Windows sheet](plans/OWNER_SITTING_WINDOWS.md), which holds the
-order: L2 → I.5 → F15, M1 → G1, H1 → C12, I.2. What each one holds up:
+order: I.5 → F15, M1 → G1, H1 → C12, I.2. What each one holds up:
 
 | Item | What waits on it |
 |---|---|
-| L2 | The M4 gate |
+| The next milestone | The order of the work |
 | I.5, the UTDF file in Vistro | M13 and M14; the Vistro median patch, also on Vistro's link numbering |
 | A3 and B4, a real study's counts and image | M5.7 and the M5 gate |
 | B26, B29 | Hybrid meso–micro; the Road-model follow-ups |

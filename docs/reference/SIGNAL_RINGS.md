@@ -1,7 +1,7 @@
 # Two rings with a barrier (M4.1 slice B1, D857–D861)
 
 Written 2026-12-23. **The engine (B1.1, D858), the project file (B1.2, D859) the editor (B1.3, D860) and an example
-project (B1.4, D861) are implemented; the M4 gate waits for the owner's exercise (§8).** It extends
+project (B1.4, D861) are implemented; the M4 gate passed on 2026-12-31 (D897).** It extends
 [SIGNAL_ACTUATION](SIGNAL_ACTUATION.md) from one phase at a time to two rings timing side by side, for the M4 gate's
 eight-phase, two-ring, two-barrier plan. Everything there holds unless §3 changes it.
 
@@ -153,7 +153,7 @@ coordination and force-off, volume-density, conditional reservice, more than two
 | B1.2 | The project: schema 92, compile, checks, RNG12: §4.1 | **Implemented** (D859, [evidence](../evidence/signal-actuation.md)) |
 | B1.3 | The editor, mockup first: §4.2, RNG13 | **Implemented** (D860, [evidence](../evidence/signal-actuation.md)) |
 | B1.4 | The eight-phase example, RNG15 | **Implemented** (D861, [evidence](../evidence/signal-actuation.md)) |
-| Gate | M4: the owner builds a plan from a real timing sheet in under 8 minutes ([L2](../plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)) | Waits for the owner (sheet: D867) |
+| Gate | M4: the owner builds a plan from a real timing sheet in under 8 minutes ([L2](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md), passed) | **Passed** 2026-12-31 (D897; sheet: D867) |
 
 ## 8. Owner choices
 

@@ -12,7 +12,7 @@ gates here are authoritative; the live queue is [NEXT](NEXT.md).
 | [M1](#m1--network-editor) network editor | Usability accepted (D49); M1.22, M1.23 and the M1.26, M1.28–M1.30 gates open |
 | M2 demand, run, first numbers | Closed (D53, D143); M2.1, M2.7, M2.8 go on |
 | M3 right-of-way and driving | M3.2 closed (D625); M3.2.8a.1, M3.2.10, M3.2.13 and M3.3–M3.9 open |
-| [M4](#m4--signal-control) signal control | **Current.** Code in; the timing-sheet gate is the owner's |
+| [M4](#m4--signal-control) signal control | Closed (D897); M4.3 carved out, open |
 | [M5](#m5--evaluation-and-reporting) evaluation and reporting | Slices in; M5.1, M5.7 and the gate open |
 | M6 calibration and validation | **Gate** open on U and S2 |
 | [M7](#m7--desktop-packaging) desktop packaging | Not started beyond CI packages |
@@ -248,30 +248,34 @@ nothing. Open: W74 and the lane-change fields in the panel; lane changes on a ci
 
 ## M4 — Signal control
 
-Controllers, signal groups, programs, fixed-time and actuated, detectors, ring-barrier.
+**Closed 2026-12-31 by the owner (D897, "L2 ผ่าน ปิด M4 ได้เลย").** Controllers, signal groups, programs, fixed-time and actuated,
+detectors, ring-barrier.
 
 **Done when:** an eight-phase two-ring, two-barrier plan is built from a real timing sheet in under 8 minutes with zero validation errors, and runs.
 
 ### M4.1 — Detectors and controller integration
 
-**Open: the owner's timing-sheet exercise remains** ([L2](plans/OWNER_SITTING_WINDOWS.md#l--detectors-and-actuated-signals-m41-d853d861)). [history](archive/ROADMAP-implemented-2026-12-27.md).
+**Closed (D897).** The [timing sheet](evidence/l2-timing-sheet.md) was entered in 3 min 58 s with no validation error, and ran. [history](archive/ROADMAP-implemented-2026-12-27.md).
 
 - **In:** detectors and single-ring actuated control in the engine, the project, the editor and the outputs (A1–A4, D853–D856,
   [SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)); two rings (B1.1–B1.4, D858–D861, [SIGNAL_RINGS](reference/SIGNAL_RINGS.md));
   a detector's delay (D868); protected-permitted turns (D869, [PERMITTED_TURNS](reference/PERMITTED_TURNS.md)); a second maximum
   by time of day (D870).
-- **Open:** adaptive logic and external-control interfaces, which need explicit protocols and deterministic recorded inputs, with
-  no wall-clock dependency in core.
 
 **Gate:** passage/occupancy/aggregation fixtures, controller state-transition tests, dangling-reference cleanup and the M4 real
 timing-sheet exercise.
 
 ### M4.2 — Amber stop-or-go
 
-**Implemented 2026-10-09 (D147, [AMBER](reference/AMBER.md), [gate evidence](evidence/m4.2-amber.md)); the owner closes it.**
+**Implemented 2026-10-09 (D147, [AMBER](reference/AMBER.md), [gate evidence](evidence/m4.2-amber.md)); closed with M4 (D897).**
 Carved out by D143 (R2): D36 ran amber as red, which biased every signalised delay an M5 table reports. **Gate:** analytic amber
 fixtures, both outcomes (AM1–AM8, in); before/after over at least 40 seeds (D88, in); same-build replay (in). The cited `w74`
 preset stays out of the auto-loaded catalog and gets no `amberDeceleration` until this milestone is revisited (D201, B13).
+
+### M4.3 — Adaptive logic and external control
+
+**Open, not scheduled.** Carved out of M4.1 when M4 closed (D897). Adaptive logic and external-control interfaces need explicit
+protocols and deterministic recorded inputs, with no wall-clock dependency in core. **Gate:** set when the owner schedules it.
 
 ## M5 — Evaluation and reporting
 
