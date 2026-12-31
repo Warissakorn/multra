@@ -604,6 +604,8 @@
   "editorDetectorPhases": "เฟสที่ใช้",
   "editorDetectorUnused": "ยังไม่มีเฟสใช้",
   "editorDetectorCalls": "เรียกและต่อเขียวให้เฟส",
+  "editorDetectorCallsEach": "เรียกและต่อเขียวให้เฟส (ที่ติ๊กเป็นของช่องที่เลือก ช่องอื่นได้เฟสตามหัวสัญญาณของช่องนั้น)",
+  "editorControllerDiscard": "ปิดโดยไม่บันทึกหรือไม่ ค่าที่แก้ในหน้าต่างนี้จะหายทั้งหมด",
   "editorDetectorDistance": "ถึงเส้นหยุด %1 ม.",
   "editorDetectorNoStopLine": "ไม่มีเส้นหยุดข้างหน้าบนช่องนี้",
   "editorDetectorEveryLane": "วางทุกช่องของ Link นี้ (%1 ช่อง)",

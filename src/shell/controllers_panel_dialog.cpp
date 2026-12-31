@@ -5,6 +5,7 @@
 #include "actuated_form.hpp"
 #include "clock_spans.hpp"
 #include "controllers_panel.hpp"
+#include "confirm.hpp"
 #include "../commands/demand_commands.hpp"
 #include "form_values.hpp"
 #include "dialog_fit.hpp"
@@ -241,6 +242,9 @@ std::string ControllersPanel::editController(const std::string& id) {
     removeRowsOn(remove,groups,[&]{update();});pasteAddsRows(groups,add);
     load(value);
     dialog.resize(!value.actuated?QSize(860,480):value.rings==2?ringsSize:actuatedSize);
+    // Eight phases typed in are not lost to one Esc (D896, package #209).
+    const auto opened=read();const auto openedTimes=times->text();
+    dialog.setLeave([&]{return (read()==opened && times->text()==openedTimes) || confirm(&dialog,[this](const std::string& key){return text(key.c_str());},"editorEditController",text("editorControllerDiscard"));});
     std::string created;
     validateDialog(dialog,buttons,[&]{const auto result=read();context_.commitChange("editorEditController",[&](auto& d){renumberSignalGroups(d,result.id,renumbered(result));created=putSignalController(d,result);});},[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return {};

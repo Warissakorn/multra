@@ -73,6 +73,8 @@ ObjectDocks::ObjectDocks(QMainWindow& window) : window_(window) {
         // D764: every group keeps its title row, tabbed or alone: name, "+", float and close.
         auto* title = new GroupTitle(dock, [this] { return docks_; }, [this](QDockWidget* other) { callUp(other); });
         dock->setTitleBarWidget(title); titles_.push_back(title);
+        // D896: a group chosen from the View menu comes to the front of the ones already open; Qt only adds its tab.
+        connections_.push_back(QObject::connect(dock->toggleViewAction(), &QAction::triggered, dock, [this, dock](bool on) { if (on) callUp(dock); }));
         auto* body = new QWidget(dock); auto* layout = new QVBoxLayout(body);
         layout->setContentsMargins(editorDesign::space1,editorDesign::space1,editorDesign::space1,0);
         layout->setSpacing(editorDesign::space1);

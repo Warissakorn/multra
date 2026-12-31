@@ -13,7 +13,13 @@ public:
     using QDialog::QDialog;
     void setValidation(std::function<bool()> validate){validate_=std::move(validate);}
     void accept() override {if(!validate_||validate_())QDialog::accept();}
+    // D896: Esc and the window's own close ask first when this says no; the Cancel button is the author's answer already.
+    void setLeave(std::function<bool()> leave){leave_=std::move(leave);}
+protected:
+    void keyPressEvent(QKeyEvent*) override;
+    void closeEvent(QCloseEvent*) override;
 private:
+    std::function<bool()> leave_;
     std::function<bool()> validate_;
 };
 // Display rounded numbers without rewriting untouched source precision or out-of-display-range values.

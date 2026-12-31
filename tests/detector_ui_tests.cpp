@@ -119,7 +119,10 @@ void newDetectorAtStopLine(const std::filesystem::path& data) {
         require(std::abs(position->value() + 2 - first.position) < 1e-6, "A new zone does not end at the stop line");
         require(ticked(field<QListWidget>(dialog, "editorDetectorPhaseList")).size() == 1, "The lane's phase is not proposed");
         position->setValue(20); const int was = lane->currentIndex(); lane->setCurrentIndex(was + 1); require(position->value() == 20, "A typed place was moved"); lane->setCurrentIndex(was);
-        field<QCheckBox>(dialog, "editorDetectorEveryLane")->setChecked(true); ok(dialog)->click();
+        QLabel* title{}; for (auto* l : dialog->findChildren<QLabel*>()) if (l->buddy() == field<QListWidget>(dialog, "editorDetectorPhaseList")) title = l;
+        const auto one = title->text(); field<QCheckBox>(dialog, "editorDetectorEveryLane")->setChecked(true);
+        require(title->text() != one, "Every lane does not say whose phases are ticked"); // D896
+        ok(dialog)->click();
     }, ran);
     fake.actions.at("editorAddDetector")->trigger(); const auto now = fake.history.document(); require(ran && now.network.detectors.size() == lanes.size(), "Every lane did not get one");
     const auto holds = [&](int number) { for (const auto& g : now.definition->signalControllers[0].groups) if (g.number == number) return g.actuation ? g.actuation->detectorIds.size() : 0; return std::size_t{}; };

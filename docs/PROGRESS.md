@@ -5,6 +5,11 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ---
 
+## 2026-12-31
+
+- **An agent on the owner's PC entered the L2 timing sheet in package #209** in 3 min 58 s, equal to the sheet, and it ran without error; Linux gives the
+  same numbers. M4 waits for the owner's word. What got in its way is fixed (D896); the double click is the one not reproduced here.
+
 ## 2026-12-30
 
 - **An agent on the owner's PC checked package #208 (D895):** D894's fixes hold and the CLI numbers are the same. Its tooltip was wrapped to the last

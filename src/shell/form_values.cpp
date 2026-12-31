@@ -1,7 +1,9 @@
 #include "form_values.hpp"
 #include "editor_interaction.hpp"
 #include "../core/validate.hpp"
+#include <QCloseEvent>
 #include <QDialog>
+#include <QKeyEvent>
 #include <QComboBox>
 #include <QPointer>
 #include <vector>
@@ -60,6 +62,14 @@ double formNumber(const QDoubleSpinBox* field) {
 void showNameStart(QLineEdit* field) {
     const auto start=[field]{field->setCursorPosition(0);field->setToolTip(field->text());};
     start();QObject::connect(field,&QLineEdit::editingFinished,field,start);
+}
+void FormDialog::keyPressEvent(QKeyEvent* event) {
+    if(event->matches(QKeySequence::Cancel) && leave_ && !leave_()){event->accept();return;}
+    QDialog::keyPressEvent(event);
+}
+void FormDialog::closeEvent(QCloseEvent* event) {
+    if(isVisible() && leave_ && !leave_()){event->ignore();return;}
+    QDialog::closeEvent(event);
 }
 void validateDialog(FormDialog& dialog,QDialogButtonBox* buttons,const std::function<void()>& commit,
                     const std::function<QString(const char*)>& text) {

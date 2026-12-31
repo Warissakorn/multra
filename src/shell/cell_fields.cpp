@@ -1,5 +1,6 @@
 #include "cell_fields.hpp"
 #include <QHeaderView>
+#include <QAbstractItemView>
 #include <QAbstractSpinBox>
 #include <QCheckBox>
 #include <QApplication>
@@ -225,6 +226,17 @@ bool CellFields::eventFilter(QObject* object,QEvent* event) {
         QKeyEvent typed(QEvent::KeyPress,key->key(),key->modifiers(),text,key->isAutoRepeat(),key->count());
         QApplication::sendEvent(QApplication::focusWidget()?QApplication::focusWidget():cell.field,&typed);
         return true;
+    }
+    case QEvent::Hide: {
+        // D896: a list that closes gives its cell back, as Excel's does. Left as the editor, it takes the next double click
+        // itself, a press to open and a press to close: the likely reason one double click of three opened on Windows (package #209).
+        auto* combo=qobject_cast<QComboBox*>(editing.data());
+        if(!combo || combo->isEditable() || !widget->isWindow() || widget->parentWidget()!=combo)return false;
+        QMetaObject::invokeMethod(combo,[combo]{ // once the list has told what was picked
+            if(editing!=combo || combo->view()->isVisible() || !combo->hasFocus())return;
+            if(const auto cell=fieldOf(combo);cell.field)finish(cell,false);
+        },Qt::QueuedConnection);
+        return false;
     }
     case QEvent::Show: case QEvent::FontChange: {
         // D683: a field set on a cell widens its column to the field's width, rather than run past its cell.

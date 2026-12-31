@@ -102,8 +102,9 @@ void cellFieldLook(QWidget& window) {
      QApplication::sendEvent(combo,&twice);settle();require(!combo->view()->isVisible(),"The list opened before the button was released");
      QMouseEvent up(QEvent::MouseButtonRelease,QPointF(5,5),combo->mapToGlobal(QPointF(5,5)),Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
      QApplication::sendEvent(combo,&up);settle();require(combo->view()->isVisible(),"A double click did not open the list");}
-    combo->hidePopup();settle();
-    require(!plain(shot(combo),combo->width()-22,combo->width()-1),"A clicked table combo has no arrow");
+    combo->hidePopup();settle(); // D896: closed, it is the cell's value again
+    require(table->hasFocus()&&plain(shot(combo),combo->width()-22,combo->width()-1),"A closed table combo is still the editor");
+    QTest::keyClick(table,Qt::Key_Z);settle();require(combo->hasFocus()&&!plain(shot(combo),combo->width()-22,combo->width()-1),"An edited table combo has no arrow");
     QTest::mouseDClick(spin,Qt::LeftButton);settle();
     require(!plain(shot(spin),spin->width()-18,spin->width()-1),"A clicked table spin box has no buttons");
     // Space turns a tick on the selected cell, alone or centred in a holder.

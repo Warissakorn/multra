@@ -157,9 +157,10 @@ void DetectorsPanel::open(NetworkDetector value,bool existing,bool placed) {
     fill(current);
     title->setVisible(phases->count()>0);phases->setVisible(phases->count()>0);
     phases->setMaximumHeight(8*(editorDesign::controlHeight));
-    connect(phases,&QListWidget::itemChanged,&dialog,[&]{touched=true;});
+    std::function<void()> update;connect(every,&QCheckBox::toggled,&dialog,[&]{update();});
+    connect(phases,&QListWidget::itemChanged,&dialog,[&]{touched=true;update();});
 
-    const auto update=[&] {
+    update=[&] {
         const auto d=candidate();
         std::optional<double> gap; // to the nearest stop line ahead on the same lane or path
         for(const auto& h:network.signalHeads)
@@ -169,6 +170,8 @@ void DetectorsPanel::open(NetworkDetector value,bool existing,bool placed) {
         std::size_t lanes=0;for(const auto& l:network.links)if(l.id==d.lane.linkId)lanes=l.lanes.size();
         every->setText(text("editorDetectorEveryLane").arg(lanes));
         every->setVisible(!existing && lanes>1);
+        // The list shows the chosen lane's phases; untouched, each lane gets its own (commit below).
+        title->setText(text(!existing && lanes>1 && every->isChecked() && !touched?"editorDetectorCallsEach":"editorDetectorCalls"));
     };
     const auto bound=[&]{const double end=chosenLaneSlot(lane).length;for(auto* field:{position,length}){const QSignalBlocker block(field);field->setMaximum(end>0?end:10000000);}};
     bound();setFormNumber(position,value.position);setFormNumber(length,value.length);update();

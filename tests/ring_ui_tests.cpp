@@ -21,6 +21,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QMimeData>
 #include <QScreen>
 #include <QSpinBox>
@@ -152,12 +153,12 @@ void eightPhases(const std::filesystem::path& data) {
         f.table->selectRow(1); settle(); require(field<QLabel>(dialog, "editorRingPartners")->text() == "editorRingPartners", "The partners are not told");
         f.ok()->click();
     }, ran);
-    panel.edit(control(d).id); require(ran && fake.history.document().definition->signalControllers == d.definition->signalControllers, "Opening and confirming changed the plan");
+    panel.edit(d.definition->signalControllers[0].id); require(ran && fake.history.document().definition->signalControllers == d.definition->signalControllers, "Opening and confirming changed the plan");
     ran = false;
     onDialog("editorControllerDialog", [&](QDialog* dialog) {
         Form f(dialog); f.renumber(0, 6); require(f.phases() == "6:P2 1:P1 3:P3 4:P4 5:P5 2:P6 7:P7 8:P8", "A lagging order was lost to a renumbering"); f.ok()->click();
     }, ran);
-    panel.edit(control(d).id); require(ran && shown(fake.history.document()) == shown(d), "The heads did not follow a swap");
+    panel.edit(d.definition->signalControllers[0].id); require(ran && shown(fake.history.document()) == shown(d), "The heads did not follow a swap");
 }
 // D864, a session's review: numbers changed in either form keep heads, times and detectors with their phase.
 void numbersKeepTheirPhase(const std::filesystem::path& data) {
@@ -227,6 +228,26 @@ void eightFitWhileFilledIn(const std::filesystem::path& data) {
     }, ran);
     panel.edit(d.definition->signalControllers[0].id); require(ran, "The dialog did not open");
 }
+// D896 (package #209): one Esc threw away eight phases typed in.
+void leavingAsks(const std::filesystem::path& data) {
+    const auto d = eight(data); FakeObjectTabContext fake(d, data); ControllersPanel panel(nullptr, fake.context()); panel.translate(); panel.refresh();
+    const auto leave = [&](bool change, bool escape, QMessageBox::StandardButton answer) {
+        int asked = 0; bool ran = false, stayed = false;
+        onDialog("editorControllerDialog", [&](QDialog* dialog) {
+            if (change) field<QLineEdit>(dialog, "editorControllerName")->setText("Changed");
+            QTimer::singleShot(0, dialog, [&] { if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) { ++asked; box->button(answer)->click(); } });
+            if (escape) QTest::keyClick(dialog, Qt::Key_Escape); else dialog->close();
+            settle(); stayed = dialog->isVisible(); if (stayed) dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Cancel)->click();
+        }, ran);
+        const auto before = fake.history.revision(); panel.edit(d.definition->signalControllers[0].id);
+        require(ran && fake.history.revision() == before, "Leaving the dialog wrote something"); return std::pair{asked, stayed};
+    };
+    for (const bool escape : {true, false}) {
+        require(leave(false, escape, QMessageBox::No) == std::pair{0, false}, "Leaving an unchanged dialog asks");
+        require(leave(true, escape, QMessageBox::No) == std::pair{1, true}, "A changed dialog closed without the author's yes"); // and Cancel then closes it unasked
+        require(leave(true, escape, QMessageBox::Yes) == std::pair{1, false}, "The author's yes did not close the dialog");
+    }
+}
 void pasteKeepsRows(const std::filesystem::path& data) { // D864: rows a paste adds are ordered after it, not under it
     auto d = eight(data); auto& all = control(d).groups; std::erase_if(all, [](const auto& g) { return g.number != 1 && g.number != 2 && g.number != 6; });
     for (auto& h : d.network.signalHeads) h.groupNumber = 1;
@@ -238,7 +259,7 @@ void pasteKeepsRows(const std::filesystem::path& data) { // D864: rows a paste a
         const double wanted[] = {11, 12, 13, 16}; for (int r = 0; r < 4; ++r) require(f.seconds(r, minimum)->value() == wanted[r] && f.seconds(r, maximum)->value() == wanted[r] + 20, "Pasted times are on another phase");
         dialog->reject();
     }, ran);
-    panel.edit(control(d).id); require(ran, "The dialog did not open");
+    panel.edit(d.definition->signalControllers[0].id); require(ran, "The dialog did not open");
 }
 void plan() { // worked by hand: ring 1 is 15+5+30 = 50 s to its last green's end, ring 2 20+5+30 = 55 s; side B 30 s and none
     RingPlanView view(nullptr, {});
@@ -364,7 +385,7 @@ void secondMaximum(const std::filesystem::path& data) {
         field<QComboBox>(dialog, "editorControllerMode")->setCurrentIndex(0); require(!times->isVisible(), "Fixed time asks for a second maximum's times"); field<QComboBox>(dialog, "editorControllerMode")->setCurrentIndex(1); settle();
         f.ok()->click();
     }, ran);
-    panel.edit(control(d).id); auto want = d; control(want).secondMaxTimes = {{21600, 28800}}; control(want).groups[1].actuation->secondMaxGreen = 80;
+    panel.edit(d.definition->signalControllers[0].id); auto want = d; control(want).secondMaxTimes = {{21600, 28800}}; control(want).groups[1].actuation->secondMaxGreen = 80;
     require(ran && fake.history.document().definition->signalControllers == want.definition->signalControllers, "The second maximum is not what was entered, or something else changed");
 }
 // PMT10 (PERMITTED_TURNS §6, D869): a turn's second phase and its giving way, in one confirmation of the head's dialog.
@@ -417,7 +438,7 @@ int main(int argc, char** argv) {
     QApplication app(argc, argv); useTestStorage();
     try {
         require(argc > 1, "Expected data directory"); const std::filesystem::path data(argv[1]);
-        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); eightFitWhileFilledIn(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data); secondPhase(data); secondMaximum(data);
+        plan(); fromOneRing(data); fromFixedToEight(data); numbersKeepTheirPhase(data); manyGroupsFit(data); eightFitWhileFilledIn(data); leavingAsks(data); pasteKeepsRows(data); eightPhases(data); running(data); windowKeepsItsSize(data); secondPhase(data); secondMaximum(data);
         std::cout << "ring ui tests passed\n"; return 0;
     } catch (const std::exception& e) { std::cerr << "ring ui tests failed: " << e.what() << "\n"; return 1; }
 }

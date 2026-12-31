@@ -604,6 +604,8 @@
   "editorDetectorPhases": "Phases",
   "editorDetectorUnused": "No phase uses it",
   "editorDetectorCalls": "Calls and extends these phases",
+  "editorDetectorCallsEach": "Calls and extends (ticks are for the chosen lane; every other lane gets its own signal head's phase)",
+  "editorControllerDiscard": "Close without saving? What you changed in this window will be lost.",
   "editorDetectorDistance": "%1 m before the stop line",
   "editorDetectorNoStopLine": "No stop line ahead on this lane",
   "editorDetectorEveryLane": "Place on every lane of this Link (%1 lanes)",

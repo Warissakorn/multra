@@ -10,6 +10,7 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 `claude/funny-sagan-9gvs2d`; built 2026-12-30, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-13). Early sanitizer #315 passed on
 the same commit. Over #208, the last one checked on the owner's PC, it adds what that check found put right: a tooltip as wide as its own text, the
 same conflict area chosen after Undo, table keys after a toolbar click, and dialogs no narrower than their content (D895). No simulation rule changed.
+It does not have D896.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
@@ -96,6 +97,9 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
    *Session note (an agent on the owner's PC, package #202, 2026-12-27, no verdict):* the plan was made through the dialog, read back equal to the
    sheet, and ran to its end with nothing in orange or red. What was in its way (the dialog off the screen, one phase in view, new detectors
    past the stop line) is fixed after #202 (D887).
+   *Session note (an agent on the owner's PC, package #209, 2026-12-31, no verdict):* entered on the screen in 3 min 58 s after one rehearsal, equal to the
+   sheet in every cell, nothing in orange or red; it ran to 1200 s with no error, 494 vehicles and 26.5 s mean delay, the same on Linux from the same file.
+   Still to be answered by the owner: do the numbers and rings match the sheet, and may the agent's entry stand for yours?
    *Owner, 2026-12-23, on #193 (the example, not the timing sheet):* "เมื่อเปิดโปรแกรมใหม่ เปิดไฟล์ สี่แยกสัญญาณแปดเฟสสอง
    ring แล้วกดเริ่มจำลอง มีการเปลี่ยนสถานะ window จากเป็นจอ เป็นไม่เต็ม และขยายใหญ่ขึ้น"; "panel object เมื่อขยายให้สูงขึ้น
    ไม่สามารถย่อกลับได้". Both fixed after #193 (D862). On #195: maximise, Run, and drag the lower panel down again.
