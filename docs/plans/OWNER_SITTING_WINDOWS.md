@@ -6,11 +6,11 @@ in [the sheet of 2026-12-27](../archive/OWNER_SITTING_WINDOWS-2026-12-27.md).
 
 ## Package for the next sitting
 
-**#209** ([run](https://github.com/Warissakorn/multra/actions/runs/52688844819), `0e730ca5` on
-`claude/funny-sagan-9gvs2d`; built 2026-12-30, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-13). Early sanitizer #315 passed on
-the same commit. Over #208, the last one checked on the owner's PC, it adds what that check found put right: a tooltip as wide as its own text, the
-same conflict area chosen after Undo, table keys after a toolbar click, and dialogs no narrower than their content (D895). No simulation rule changed.
-It does not have D896.
+**#210** ([run](https://github.com/Warissakorn/multra/actions/runs/52913345151), `0519a8d8` on
+`claude/funny-sagan-9gvs2d`; built 2026-12-31, both jobs passed; artifact `multra-windows-x64`, kept until 2027-01-14). Early sanitizer #318 passed on
+the same commit. Over #209, the last one used on the owner's PC, it adds what got in the way of the L2 entry put right (D896): Esc on a changed
+controller asks, a list on a cell opens on each double click (not reproduced on Linux: try it several times), a group chosen from the View menu comes
+to the front, and *Place on every lane* says whose phases are ticked. No simulation rule changed.
 
 Name one package here. When a new one replaces it, rewrite this section: run, commit, date, both jobs' result, what it adds.
 
@@ -81,7 +81,7 @@ The junction, the steps and the answer table are on [UTDF_PROBE](UTDF_PROBE.md);
 
 ## M — The urban corridor example (D876–D880)
 
-1. **Is it plausible?** (listed 2026-12-24; package #209). *File → Open example → Urban corridor, eight junctions*: Run it
+1. **Is it plausible?** (listed 2026-12-24; package #210). *File → Open example → Urban corridor, eight junctions*: Run it
    fast. Do the layout, the turning lanes, the 6 m corners, the queues and the drivers at the eight junctions look like a
    town road to you? What is out of place? Nothing waits on it; it says what the example should show next.
 
