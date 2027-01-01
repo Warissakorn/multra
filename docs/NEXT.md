@@ -7,10 +7,13 @@ Gates are in [ROADMAP](ROADMAP.md); what shipped is in [PROGRESS](PROGRESS.md) a
 
 ## Now
 
-**No milestone is chosen.** M4 closed on 2026-12-31 (D897); the owner chooses the next one from [ROADMAP](ROADMAP.md).
+**M5 is the milestone** (owner, 2027-01-01: "เริ่ม M5 ตามแนะนำ").
 
-1. **The owner has package #210** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)).
-2. **Until the owner chooses,** take work from *Open without the owner* below, one topic at a time.
+1. **M5.1 waits on the owner's choices 1–5** in [NODE_REPORT §3](reference/NODE_REPORT.md#3-the-owners-choices) (D899). Once chosen, slices R1 → R2 → R3
+   there: delay from the approach's start and queue at the stop line, the report table, M2.6 with its Node.
+2. **M5.7 waits on the owner's study** (A3, B4). Do R1 before the rehearsal: until then a Node's letter depends on its polygon.
+3. **The owner has package #210** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)).
+4. **Until the owner chooses,** take work from *Open without the owner* below, one topic at a time.
 
 ## Waiting on the owner
 
@@ -19,7 +22,7 @@ order: I.5 → F15, M1 → G1, H1 → C12, I.2. What each one holds up:
 
 | Item | What waits on it |
 |---|---|
-| The next milestone | The order of the work |
+| Choices 1–5 of [NODE_REPORT §3](reference/NODE_REPORT.md#3-the-owners-choices) (B64) | M5.1, and M5.7 after it |
 | I.5, the UTDF file in Vistro | M13 and M14; the Vistro median patch, also on Vistro's link numbering |
 | A3 and B4, a real study's counts and image | M5.7 and the M5 gate |
 | B26, B29 | Hybrid meso–micro; the Road-model follow-ups |

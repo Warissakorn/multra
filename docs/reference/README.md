@@ -137,6 +137,7 @@ Groups: [Engine](#engine-and-car-following) · [Lines and clamps](#stopping-at-l
 | Contract | Open it for |
 |---|---|
 | **[BATCH](BATCH.md)** | Seeds, means, 95 % CI, scenario comparison |
+| [NODE_REPORT](NODE_REPORT.md) | Where a Node's delay and queue are measured, and the report table (M5.1; the owner chooses first) |
 | [TRAVEL_TIME_SECTIONS](TRAVEL_TIME_SECTIONS.md) · [LOS](LOS.md) | Section delay · the letter put on it |
 | [DISCHARGE](DISCHARGE.md) · [PRIORITY_LINES](PRIORITY_LINES.md) | Queue discharge and startup · counts and follow-up at a waiting line |
 

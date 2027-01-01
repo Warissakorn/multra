@@ -5,6 +5,11 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ---
 
+## 2027-01-01
+
+- **The owner chose M5** ("เริ่ม M5 ตามแนะนำ"). The contract of what is left of M5.1 is written with its options measured (D899,
+  [NODE_REPORT](reference/NODE_REPORT.md)): on M2.6 one approach gets LOS C or D from the same run by how the Node is drawn. No code changed.
+
 ## 2026-12-31
 
 - **An agent on the owner's PC checked package #210 (D898):** every fix of D896 holds there, lists in cells opened 60 times of 60 by double click, and the CLI numbers are the

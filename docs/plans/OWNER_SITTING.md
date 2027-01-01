@@ -53,3 +53,6 @@ machine are in [part 2](OWNER_SITTING_WINDOWS.md), with the package to use and t
    under `NODE_ANALYSIS_PARTIAL` for the approaches missing a turn, or keep showing them; (e) HCM
    storage traced upstream to the previous Node or pocket start, or the in-leg Link's length; (f)
    Node-analysis volumes read from the planned CountSet rather than stored on the Node. *Owner:*
+64. **The junction table of M5** (listed 2027-01-01, D899). Choices 1–5 of [NODE_REPORT §3](../reference/NODE_REPORT.md#3-the-owners-choices), (a)
+   recommended throughout: delay from the approach's start, queue at the stop line, no percentile queue now, a formatted report table, results on the
+   canvas after M5.7. M5.1 waits on it. *Owner:*
