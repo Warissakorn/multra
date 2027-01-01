@@ -26,8 +26,9 @@ keeps its schema and bytes.
 | `json.*` | Section accessors that fail with a named, translatable code; `parseNetwork`; `output.cpp` writes the run's state and event JSON | [PROJECT_SCHEMA](../../docs/reference/PROJECT_SCHEMA.md) |
 | `observed_schema.*` | Bounded structural JSON hints for desktop automation (50,000 values, depth 32); no required fields, ranges or version rules | [DESKTOP_AUTOMATION](../../docs/reference/DESKTOP_AUTOMATION.md) |
 | `junction_template_codec.*` | Strict structural loader, installed/owned catalog resolution in filename order, field paths and schema-61/63 guards | [JUNCTION_TEMPLATES §3–§4](../../docs/reference/JUNCTION_TEMPLATES.md) |
-| `junction_recipe_codec.*` | Partial Node recipe and independent compass-direction codec, without site defaults | [JUNCTION_TEMPLATES §4](../../docs/reference/JUNCTION_TEMPLATES.md) |
+| `junction_recipe_codec.*` | Partial Node recipe and independent compass-direction codec, without site defaults; its corner radius, schema 96 (D879) | [JUNCTION_TEMPLATES §4](../../docs/reference/JUNCTION_TEMPLATES.md) |
 | `node_codec.*` | `network.nodes` and each Node's `analysis` (an approach `speedLimit` only below 60, D390) | [NODES §2](../../docs/reference/NODES.md), [NODE_ANALYSIS §4](../../docs/reference/NODE_ANALYSIS.md) |
+| `actuation_codec.*` | `network.detectors`, a controller's `actuated` and a group's `actuation`, schema 91 (D854); two rings, schema 92 (D859); a detector's `delay`, schema 93 (D868); the guard of a head's `permittedGroup`, schema 94 (D869); a second maximum green, schema 95 (D870) | [SIGNAL_ACTUATION §10.1](../../docs/reference/SIGNAL_ACTUATION.md), [SIGNAL_RINGS §4.1](../../docs/reference/SIGNAL_RINGS.md) |
 | `street_segment_codec.*` | `network.streetSegments`, a Link's `streetSegmentId`, owned `definition.crossSections` | [STREET_SEGMENTS §3, §4](../../docs/reference/STREET_SEGMENTS.md) |
 | `zone_codec.*` | The zone layer: zones, zone connectors (with direct Street segment targets), OD matrices, parking lots, and their structural checks | [ZONES_AND_PARKING](../../docs/reference/ZONES_AND_PARKING.md) |
 | `study_area_codec.*` | `studyArea` at the root | [STUDY_AREA §3, §5](../../docs/reference/STUDY_AREA.md) |
@@ -88,6 +89,7 @@ keeps its schema and bytes.
 | `comparison_output.*` | Scenario comparison JSON and CSV | [BATCH §7](../../docs/reference/BATCH.md) |
 | `parallel_seeds.*` | `runSeedsParallel`: the runner's seeds on worker threads; the runner stays thread-free | [BATCH](../../docs/reference/BATCH.md) |
 | `los_output.*` | The LOS pack loader and LOS cells | [LOS](../../docs/reference/LOS.md) |
+| `signal_output.*` | The phases of actuated controllers in the run and batch JSON and CSV (D856) | [SIGNAL_ACTUATION §12](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `node_output.*` | Each Node's turns, legs and conflicts as evaluation specs, and their rows | [NODES §4](../../docs/reference/NODES.md) |
 | `macro_input.*` | What a Macro run reads from a document | [MACRO_NETWORK §3-§6](../../docs/reference/MACRO_NETWORK.md) |
 | `macro_run.*` | One Macro run of a named period, shared by the CLI and the editor; `runNamedMacro` runs a saved definition without changing the document | [MACRO_NETWORK §7, §9](../../docs/reference/MACRO_NETWORK.md) |
@@ -122,6 +124,7 @@ keeps its schema and bytes.
 | `side_files.*` | The `<project>.macro.json` and `<project>.meso.json` side files | [STUDY_AREA §8, §9](../../docs/reference/STUDY_AREA.md) |
 | `export_marking.*` | Program-drawn objects a study-area run rests on, and the marking every export carries | [STUDY_AREA §8, §10, §11](../../docs/reference/STUDY_AREA.md) |
 | `node_analysis_run.*` | M13: HCM on every Node that carries `analysis`; `node_analysis_output.cpp` writes the JSON and CSV | [NODE_ANALYSIS](../../docs/reference/NODE_ANALYSIS.md) |
+| `node_analysis_actuated.*` | M13 A8.2: a Node under one actuated controller. Refusals, detection per lane group, the average plan as synthesized programs for `analyseNode`, and k | [NODE_ANALYSIS_A8](../../docs/reference/NODE_ANALYSIS_A8.md) |
 | `node_analysis_permitted.*` | M13 A3: one permitted or protected-permitted far-turn lane group (`analysePermitted`), the shared lane's Eq. 31-59 share for lane flows, and a protected lane group's queue service time g_s | [NODE_ANALYSIS_A3](../../docs/reference/NODE_ANALYSIS_A3.md) |
 | `utdf_export.*` | UTDF 8 for Synchro/Vistro (U1, U2a): Network, Nodes, Links, Lanes with phases and volumes, Timeplans, Phases; geometric or mirrored; NEMA refusals or unsignalised opt-in; report notes; CRLF, no BOM, never mutates | [UTDF_EXPORT](../../docs/reference/UTDF_EXPORT.md) |
 | `utdf_signals.*` | U2a: a written Node's controller checked by nemaCheck, its turn groups, and the [Timeplans]/[Phases] records (D439 neutrals, all-red from the ring gap) | [UTDF_EXPORT](../../docs/reference/UTDF_EXPORT.md) |

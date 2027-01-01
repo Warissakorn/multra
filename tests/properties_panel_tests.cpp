@@ -62,7 +62,7 @@ void connectorPage(const std::filesystem::path& data) {
     auto* points = field((QSpinBox*)nullptr, "editorConnectorPoints");
     auto* fromCount = field((QSpinBox*)nullptr, "editorFromLaneCount");
     auto* hint = field((QLabel*)nullptr, "editorConnectorHint");
-    require(validations.size() == 1 && translated.size() == 3, "The page did not register its check and labels through the hooks");
+    require(validations.size() == 1 && translated.size() == 1, "The page did not register its check and labels through the hooks");
 
     // Nothing selected: the creation form only.
     panel.refresh();

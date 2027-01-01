@@ -32,10 +32,20 @@ void SectionAccumulator::bind(const SimState& state) {
     for (const auto& section : sections_) {
         start_.emplace_back(*state.index, section.start); finish_.emplace_back(*state.index, section.end);
     }
+    slotOfRoute_.clear();
+    for (std::size_t r = 0; r < s.routes.size(); ++r) slotOfRoute_.emplace(s.routes[r].id, r); // the first of an id
     sectionsOfRoute_.assign(s.routes.size(), {});
     for (std::size_t r = 0; r < s.routes.size(); ++r)
         for (std::size_t k = 0; k < sections_.size(); ++k)
             if (!(start_[k].on(r).empty() && finish_[k].on(r).empty())) sectionsOfRoute_[r].push_back(k);
+    placesOfRoute_.assign(s.routes.size(), {});
+    for (std::size_t r = 0; r < s.routes.size(); ++r) {
+        auto& places = placesOfRoute_[r];
+        for (const auto k : sectionsOfRoute_[r])
+            for (const auto* line : {&start_[k], &finish_[k]}) places.insert(places.end(), line->on(r).begin(), line->on(r).end());
+        std::sort(places.begin(), places.end());
+        places.erase(std::unique(places.begin(), places.end()), places.end());
+    }
 }
 bool SectionAccumulator::inPeriod(double time) const {
     constexpr double slack = 1e-9; // the period's bounds, as MovementAccumulator applies them
@@ -54,9 +64,8 @@ void SectionAccumulator::observe(const SimState& state) {
     if (sections_.empty() || !state.scenario) return;
     bind(state);
     const auto slot = [&](const std::string& id) {
-        const auto& routes = state.scenario->routes;
-        return static_cast<std::uint32_t>(std::find_if(routes.begin(), routes.end(),
-            [&](const auto& r) { return r.id == id; }) - routes.begin());
+        const auto at = slotOfRoute_.find(id);
+        return static_cast<std::uint32_t>(at == slotOfRoute_.end() ? state.scenario->routes.size() : at->second);
     };
     std::map<std::uint64_t, DepartedEvent> departed;
     std::map<std::uint64_t, const ArrivedEvent*> arrived;
@@ -96,7 +105,15 @@ void SectionAccumulator::observe(const SimState& state) {
             from = *mapped; fromRoute = change.to; // mapping coordinates does not add travelled metres
         }
         const double moved = std::max(0.0, distance - from);
-        for (const std::size_t k : sectionsOfRoute_[route]) {
+        // Most steps reach no line at all: on one route with no landing, crossing() needs a line in (from, distance], or
+        // at `from` on entry (D882).
+        bool reaches = landed || fromRoute != route;
+        if (!reaches) {
+            const auto& places = placesOfRoute_[route];
+            const auto next = entry ? std::lower_bound(places.begin(), places.end(), from) : std::upper_bound(places.begin(), places.end(), from);
+            reaches = next != places.end() && *next <= distance;
+        }
+        if (reaches) for (const std::size_t k : sectionsOfRoute_[route]) {
             const auto passage = [&](const LinePlaces& line, std::size_t n) {
                 const double at = line.on(route)[n];
                 const auto& priors = line.on(fromRoute);

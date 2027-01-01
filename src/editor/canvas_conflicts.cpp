@@ -205,7 +205,7 @@ void EditorCanvas::updateConflictRelated() {
     conflictRelated_.clear();
     if (!document_ || tool_ != Tool::conflict || highlightedConflict_.empty()) return;
     const auto& n = document_->network;
-    const auto groups = conflictGroups(n, automatic_);
+    const auto& groups = measuredConflictGroups();
     const auto group = std::find_if(groups.begin(), groups.end(), [&](const auto& g) { return g.key == highlightedConflict_; });
     const auto member = [&](const std::string& id) { return id == highlightedConflict_ || (group != groups.end() && conflictGroupContains(*group, id)); };
     for (const auto& a : n.rightOfWay.conflictAreas) if (member(a.id))
@@ -216,7 +216,7 @@ void EditorCanvas::updateConflictRelated() {
 void EditorCanvas::drawConflicts() {
     if (!document_) return;
     const auto& n = document_->network;
-    conflictGroups_=conflictGroups(n,automatic_);
+    measuredConflictGroups();
     // Separate bands follow each participant's driving direction; grouping uses measured polygons.
     const auto draw=[&](const std::string& id,ConflictKind kind,ConflictPriority priority,const ConflictSide& first,const ConflictSide& second,bool automatic,ConflictGeometryKind geometryKind) {
         std::string key=id;
@@ -305,7 +305,7 @@ void EditorCanvas::drawConflicts() {
             item->setData(0,QStringLiteral("derived-line"));item->setData(1,QString::fromStdString(a.id));
         }
     }
-    for (const auto& line : n.rightOfWay.waitingLines) {
+    if (lineTool) for (const auto& line : n.rightOfWay.waitingLines) { // D603
         const int level = levelOf(n, line.point.path);
         if (!levelVisible(level)) continue;
         auto point = line.point;
@@ -318,7 +318,6 @@ void EditorCanvas::drawConflicts() {
         const auto control = std::find_if(n.rightOfWay.stopControls.begin(), n.rightOfWay.stopControls.end(),
                                           [&](const auto& c) { return c.waitingLineId == line.id; });
         const bool controlled = control != n.rightOfWay.stopControls.end();
-        if (!lineTool) continue; // D603
         const bool stop = controlled && control->mode == StopMode::stop;
         const bool picked = stopTool && line.id == selectedStopLine_;
         QPen pen(dragged || picked ? canvasStyle::active() : line.id==hoverWaitingLine_ ? canvasStyle::hover() : stop ? canvasStyle::error() : canvasStyle::warning(), dragged || stop ? 3 : 2,

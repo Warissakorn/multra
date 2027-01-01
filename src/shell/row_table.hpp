@@ -16,6 +16,8 @@ namespace multra {
 //   - Delete and Remove act on every selected row.
 // A row table shows objects or results and is read-only: a double click or Enter opens the row, the Delete key deletes.
 // In a table whose cells are edited (cell_fields), Enter and typing belong to the cell; rows go by its Remove button.
+// D863: words in the middle of a table that has no rows; empty words, or a row, take them away.
+void setEmptyNote(QTableWidget* table, const QString& words);
 QTableWidget* makeRowTable(QWidget* parent, const QString& name, int columns);
 
 // What a column holds: an id or number in tabular digits, a number right-aligned.
@@ -23,8 +25,8 @@ enum class CellKind { id, text, number };
 // One row: the id of its object, its cells' texts and, if any, every cell's tooltip.
 struct TableRow { std::string id; QStringList cells; QString toolTip{}; };
 // Shows exactly these rows. Each cell carries its row's id; the rows selected before stay selected by id, the columns
-// are fitted, and no selection signal is sent.
-void showRows(QTableWidget*, const std::vector<CellKind>& columns, const std::vector<TableRow>& rows);
+// are fitted, and no selection signal is sent. `readOnly`: the columns whose cells take no edit (none given: as the table is).
+void showRows(QTableWidget*, const std::vector<CellKind>& columns, const std::vector<TableRow>& rows, const std::vector<bool>& readOnly = {});
 
 // The one row a selected cell is on; -1 for none or several.
 int selectedRow(const QTableWidget*);

@@ -1,6 +1,7 @@
 #include "right_of_way_commands.hpp"
 #include "../model/network/right_of_way.hpp"
 #include "../model/network/priority_markers.hpp"
+#include "../model/demand/signal_control.hpp"
 #include "detail.hpp"
 #include <algorithm>
 #include <cmath>
@@ -63,6 +64,21 @@ std::vector<std::string> addCrossingAreas(ProjectDocument& d, const std::string&
                                             yielding == first ? ConflictPriority::firstYields : ConflictPriority::secondYields});
         putPriorityRule(d, {"", "", id, defaults.gapTime, defaults.headway});
         created.push_back(id);
+    }
+    return created;
+}
+std::vector<std::string> yieldPermittedTurn(ProjectDocument& d, const std::string& headId, const PriorityDefaults& defaults) {
+    const auto& heads = d.network.signalHeads;
+    const auto head = std::find_if(heads.begin(), heads.end(), [&](const auto& h) { return h.id == headId; });
+    if (head == heads.end()) throw std::invalid_argument("EDIT_UNKNOWN_OBJECT");
+    std::vector<std::string> created;
+    if (!d.definition) return created;
+    for (const auto& x : unyieldedCrossings(d.network, d.definition->signalControllers, *head)) {
+        if (x.authored) continue;
+        requireDefaults(defaults);
+        created.push_back(putConflictArea(d, {"", "", ConflictKind::crossing, {x.turn, x.overlap.first.from, x.overlap.first.to, ""},
+                                              {x.other, x.overlap.second.from, x.overlap.second.to, ""}, ConflictPriority::firstYields}));
+        putPriorityRule(d, {"", "", created.back(), defaults.gapTime, defaults.headway});
     }
     return created;
 }
@@ -156,6 +172,15 @@ void setAreaControl(ProjectDocument& d, const std::string& areaId, std::optional
     std::vector<std::string> behind;
     for (const auto& x : row.conflictAreas) if (yieldingLine(x) == line) behind.push_back(x.id);
     auto& controls = row.stopControls;
+    // Another mode for the line's control is the same record (D894). The same mode set again makes a new one, as before: the
+    // shipped examples' builders do so, and every id after it in their files depends on it.
+    if (const auto own = std::find_if(controls.begin(), controls.end(), [&](const auto& c) { return c.waitingLineId == line; }); mode && own != controls.end() && own->mode != *mode) {
+        for (auto& c : controls) if (c.waitingLineId != line)
+            std::erase_if(c.conflictAreaIds, [&](const auto& id) { return std::find(behind.begin(), behind.end(), id) != behind.end(); });
+        own->mode = *mode; own->conflictAreaIds = behind;
+        std::erase_if(controls, [&](const auto& c) { return c.waitingLineId != line && c.conflictAreaIds.empty() && !lineServesPriorityMarkers(row, c.waitingLineId); });
+        return;
+    }
     for (auto& c : controls) std::erase_if(c.conflictAreaIds, [&](const auto& id) {
         return c.waitingLineId == line || std::find(behind.begin(), behind.end(), id) != behind.end(); });
     std::erase_if(controls, [&](const auto& c) { // the line's own control is replaced; a marker rule's elsewhere stays (D616)

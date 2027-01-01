@@ -42,7 +42,17 @@ SpeedDecisionsPanel::SpeedDecisionsPanel(QWidget* parent, ObjectTabContext conte
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorSpeedDecisionTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<SpeedDecisionSpec>& {
+        static const std::vector<SpeedDecisionSpec> none; return d.definition ? d.definition->speedDecisions : none; };
+    layout->addWidget(objectTable("editorSpeedDecisionTable", objectTableModel(ObjectTableSpec<SpeedDecisionSpec>{
+        objects, [](const SpeedDecisionSpec& x) { return x.id; },
+        {{"id", "editorColumnId", CellKind::id, [](const SpeedDecisionSpec& x) { return QString::fromStdString(x.id); }},
+         {"name", "editorColumnName", CellKind::text, [](const SpeedDecisionSpec& x) { return QString::fromStdString(x.name); },
+          fieldEdit<SpeedDecisionSpec>(objects, [](auto& d, SpeedDecisionSpec x) { putSpeedDecision(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditSpeedDecision"},
+         {"place", "editorSpeedDecisionLink", CellKind::number, [this](const SpeedDecisionSpec& s) {
+             const auto* link = findLink(context_.document().network, s.linkId);
+             return QString("%1 @ %2 m").arg(QString::fromStdString(!link || link->name.empty() ? s.linkId : link->name)).arg(s.station, 0, 'f', 1); }},
+         {"speeds", "editorSpeedDecisionSpeeds", CellKind::number, [](const SpeedDecisionSpec& x) { return speeds(x); }}}})));
     bar->addAction(action("editorAddSpeedDecision", [this] {
         const auto& selection = context_.selection();
         if (selection.size() == 1 && findLink(context_.document().network, selection.front())) edit({}, selection.front());
@@ -51,25 +61,10 @@ SpeedDecisionsPanel::SpeedDecisionsPanel(QWidget* parent, ObjectTabContext conte
     bar->addAction(deleteEach("editorDeleteSpeedDecision", [](auto& d, const auto& id) { deleteSpeedDecision(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
-void SpeedDecisionsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"),
-                                                    text("editorSpeedDecisionLink"), text("editorSpeedDecisionSpeeds")});
-    tab_.invalidate();
-}
+void SpeedDecisionsPanel::translate() { objects_->translate(); }
 void SpeedDecisionsPanel::refresh() {
     const auto& d = context_.document();
-    static const std::vector<SpeedDecisionSpec> none;
-    const auto& decisions = d.definition ? d.definition->speedDecisions : none;
-    if (stale(decisions.size())) {
-        std::vector<TableRow> shown;
-        for (const auto& s : decisions) {
-            const auto* link = findLink(d.network, s.linkId);
-            const auto linkName = !link || link->name.empty() ? s.linkId : link->name;
-            shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name),
-                                     QString("%1 @ %2 m").arg(QString::fromStdString(linkName)).arg(s.station, 0, 'f', 1), speeds(s)}});
-        }
-        showRows(shown);
-    }
+    refreshObjects();
     const auto& selection = context_.selection();
     actions_.at("editorAddSpeedDecision")->setEnabled(selection.size() == 1 && findLink(d.network, selection.front()));
 }
@@ -131,6 +126,7 @@ void SpeedDecisionsPanel::edit(const std::string& id, const std::string& linkId)
         auto candidate=edited;candidate.name=name->text().toStdString();candidate.station=formNumber(station);
         candidate.speeds.clear();
         for(const auto& row:rows)if(row.on->isChecked())candidate.speeds.push_back({row.type,formNumber(row.min),formNumber(row.max)});
+        keepOrder(edited.speeds,candidate.speeds,[](const auto& s){return s.vehicleTypeId;});
         context_.commitChange(id.empty()?"editorAddSpeedDecision":"editorEditSpeedDecision",[&](auto& d){made=putSpeedDecision(d,candidate);});
     },[this](const char* key){return text(key);});
     if(dialog.exec()!=QDialog::Accepted)return;

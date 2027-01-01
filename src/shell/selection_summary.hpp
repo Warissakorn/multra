@@ -18,6 +18,8 @@ public:
     SelectionSummary(QWidget* parent, ObjectTabContext, std::function<void(QFormLayout*, const std::string&, QWidget*)> row);
     void refresh();
     void setInfo(const QString&);
+    // D863: No. and Name only while an object is selected.
+    void showObject(bool);
     // The fields in focus order, for the window's tab chain.
     QLineEdit* idField() const { return id_; }
     QLineEdit* nameField() const { return name_; }

@@ -50,7 +50,7 @@ bool differs(const Network& n,const Node& node,const JunctionTemplate& type,cons
         const auto expected=nemaTiming(type.phasing,recipe.signal.value_or(JunctionSignal{}),timeStep,"junction.signal",phases.numbers);
         if(!expected.issues.empty())return true;
         const auto& actual=*std::find_if(controllers.begin(),controllers.end(),[&](const auto& c){return c.id==*signalIds.begin();});
-        if(actual.cycle!=expected.controller.cycle||actual.offset!=expected.controller.offset||actual.groups.size()!=expected.controller.groups.size())return true;
+        if(actual.actuated||actual.cycle!=expected.controller.cycle||actual.offset!=expected.controller.offset||actual.groups.size()!=expected.controller.groups.size())return true;
         for(const auto& g:expected.controller.groups) {
             const auto a=std::find_if(actual.groups.begin(),actual.groups.end(),[&](const auto& a){return a.number==g.number;});
             if(a==actual.groups.end()||a->greenStart!=g.greenStart||a->greenEnd!=g.greenEnd||a->amber!=g.amber)return true;
@@ -81,6 +81,14 @@ bool differs(const Network& n,const Node& node,const JunctionTemplate& type,cons
         return false;
     }
     if(type.control=="allWayStop")return true; // Generation is deferred by B31/D399.
+    // D879: a kerb turn whose stop lines stand nearer its corner than the recipe's radius needs. A smaller radius
+    // cannot be told from a drawing whose stop lines stand back for the crossing pavement, so it is not reported.
+    if(recipe.cornerRadius)for(const auto& leg:layout.membership.inLegs)for(const auto& exit:layout.membership.outLegs) {
+        const auto *a=linkOf(n,leg.linkId),*b=linkOf(n,exit.linkId);if(!a||!b||legArm(*a)==legArm(*b))continue;
+        const auto corner=kerbCorner(laneBoundaryGeometry(*a,0,n.drivingSide).back(),directionAlong(a->geometry,polylineLength(a->geometry),true),
+                                     laneBoundaryGeometry(*b,0,n.drivingSide).front(),directionAlong(b->geometry,0,false),n.drivingSide);
+        if(corner&&std::min(corner->before,corner->after)<*recipe.cornerRadius*std::tan(corner->angle/2)-1e-6)return true;
+    }
     if(layout.approaches.size()!=static_cast<std::size_t>(type.legs))return true;
     if(type.control=="twoWayStop") {
         struct Turn {std::string arm;int rank{};};std::map<std::string,Turn> turns;

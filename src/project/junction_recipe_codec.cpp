@@ -38,7 +38,7 @@ Json lengthsJson(const std::vector<std::optional<double>>& values) {
 }
 }
 NodeJunction parseJunctionRecipe(const Json& j, const std::string& path) {
-    keys(j,{"templateId","major","legs","signal"},path);
+    keys(j,{"templateId","major","legs","signal","cornerRadius"},path);
     NodeJunction out;
     if (!j.contains("templateId") || !j.at("templateId").is_string()) invalid(path+".templateId");
     out.templateId = j.at("templateId").get<std::string>();
@@ -69,6 +69,7 @@ NodeJunction parseJunctionRecipe(const Json& j, const std::string& path) {
             out.legs[id] = std::move(row);
         }
     }
+    optionalNumber(j,"cornerRadius",out.cornerRadius,path);
     if (j.contains("signal")) {
         const auto& s = j.at("signal"); const auto at = path+".signal";
         keys(s,{"cycle","phases"},at);
@@ -119,6 +120,7 @@ Json junctionRecipeJson(const NodeJunction& r) {
         }
         j["signal"] = std::move(signal);
     }
+    if (r.cornerRadius) j["cornerRadius"] = *r.cornerRadius;
     return j;
 }
 ApproachDirections parseApproachDirections(const Json& j, const std::string& path) {

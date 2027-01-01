@@ -7,6 +7,7 @@
 #include "../editor/ui_design_tokens.hpp"
 #include "../project/macro_run.hpp"
 #include "../model/network/right_of_way.hpp"
+#include "../model/demand/signal_control.hpp"
 #include <set>
 #include <QComboBox>
 #include <QToolButton>
@@ -68,6 +69,13 @@ void EditorWindow::recheck() {
         for (const auto& area : n.rightOfWay.conflictAreas)
             if (area.kind==ConflictKind::crossing && belowConflictMinimum(area.first.exitStation-area.first.entryStation,area.second.exitStation-area.second.entryStation))
                 diagnostics_.push_back({"CONFLICT_BELOW_MINIMUM",area.id,area.name.empty()?area.id:area.name,{},DiagnosticSeverity::advisory});
+        // SIGNAL_RINGS §4.2: two phases that may be green together though their traffic meets.
+        if (const auto& def=history_.document().definition) for (const auto& c : def->signalControllers) for (const auto& [a,b] : crossingPhases(n,c,n.signalHeads))
+            diagnostics_.push_back({"SIGNAL_PHASES_CROSS",c.id,(c.name.empty()?c.id:c.name)+": "+std::to_string(a)+" + "+std::to_string(b),c.id,DiagnosticSeverity::advisory});
+        // PERMITTED_TURNS §4 (D869): a turn with a second phase that nothing makes give way to traffic green with it.
+        if (const auto& def=history_.document().definition) for (const auto& h : n.signalHeads)
+            if (const auto crossings=unyieldedCrossings(n,def->signalControllers,h); !crossings.empty())
+                diagnostics_.push_back({"PERMITTED_TURN_CROSSES",h.id,(h.name.empty()?h.id:h.name)+" \u00d7 "+crossings.front().otherHeadId,h.id,DiagnosticSeverity::advisory});
     } else diagnostics_.clear();
     readiness_.clear();
     for (auto& r : readiness(history_.document(),data_,level,readinessPeriod_->currentData().toString().toStdString(),&sources))
@@ -108,14 +116,9 @@ void EditorWindow::refreshDiagnostics() {
         rows.push_back({r.code,r.path,r.objectId,r.selectId,r.severity==ReadinessSeverity::advisory?DiagnosticSeverity::advisory:DiagnosticSeverity::runtime});
         severities.push_back(text(r.severity==ReadinessSeverity::refusal?"editorRefusalSeverity":r.severity==ReadinessSeverity::warning?"editorSeamWarning":"editorAdvisorySeverity"));
     }
-    problemTable_->setRowCount(rows.empty()?1:static_cast<int>(rows.size()));
-    if (rows.empty()) {
-        auto* note=new QTableWidgetItem(text("editorNoProblems"));
-        problemTable_->setItem(0,0,note);
-        for (int column=1; column<4; ++column) problemTable_->setItem(0,column,new QTableWidgetItem());
-        problemTable_->resizeColumnToContents(0);
-        return;
-    }
+    problemTable_->setRowCount(static_cast<int>(rows.size()));
+    setEmptyNote(problemTable_,rows.empty()?text("editorNoProblems"):QString()); // D863: not a row, which reads as a problem
+    if (rows.empty()) { for (const int column : {0,2,3}) problemTable_->resizeColumnToContents(column); return; }
     for (int row=0; row<static_cast<int>(rows.size()); ++row) {
         const auto& item=rows[static_cast<std::size_t>(row)];
         const auto& message=messages[static_cast<std::size_t>(row)];

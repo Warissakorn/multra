@@ -40,7 +40,7 @@ void routes(const std::filesystem::path& data) {
     auto* table = panel.table();
     require(table->rowCount() == static_cast<int>(routes().size()) && routes().size() == 12, "The rows are not the fixture's twelve routes");
     require(table->horizontalHeaderItem(2)->text() == "editorColumnLength", "Headers are not the context's text");
-    require(table->item(0, 1)->text().startsWith("link-1 → connector-11"), "A row does not show the authored ids");
+    require(table->item(0, 1)->text().contains("(link-1 → connector-11"), "A row does not show the authored ids");
     require(table->item(0, 2)->text().toDouble() > 0, "A row shows no compiled length");
     for (const auto* key : {"editorAddRoute", "editorEditRoute", "editorDeleteRoute"})
         require(fake.actions.count(key) == 1, "A panel action was not registered through the context");
@@ -276,7 +276,7 @@ void heads(const std::filesystem::path& data) {
         fake.context().execute("editorEditController", [&](auto& d) {
             made = putSignalController(d, {{}, "Ramp", 60, 0, {{1, "Ramp", 0, 25, 3}, {2, "Main", 30, 55, 3}}}); });
         return made;
-    });
+    }, [] { return PriorityDefaults{3, 7}; });
     const auto ok = [](QDialog* d) { d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click(); };
 
     // Edit head-62 (link-4 / lane-5, controller-61 group 1): its station and group (2, so the next head's

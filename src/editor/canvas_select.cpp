@@ -10,6 +10,8 @@ std::optional<int> EditorCanvas::objectLevel(const std::string& id) const {
     for (const auto& connector : document_->network.connectors) if (connector.id == id) return connector.level;
     for (const auto& head : document_->network.signalHeads) if (head.id == id)
         if (const auto at = headPosition(head)) return at->second;
+    for (const auto& x : document_->network.detectors) if (x.id == id)
+        if (const auto zone = detectorShape(x)) return zone->first.level;
     return {};
 }
 void EditorCanvas::setVisibleLevel(std::optional<int> level) {
@@ -65,6 +67,8 @@ std::vector<std::string> EditorCanvas::inRectangle(Point a, Point b) const {
         if (levelVisible(connector.level) && connectorShape(connector).intersects(box)) result.push_back(connector.id);
     for(const auto& h:document_->network.signalHeads)if(const auto at=headPosition(h))
         if(levelVisible(at->second) && headShape(h).intersects(box))result.push_back(h.id);
+    for (const auto& x : document_->network.detectors) if (const auto zone = detectorShape(x))
+        if (levelVisible(zone->first.level) && zone->second.intersects(box)) result.push_back(x.id);
     return result;
 }
 void EditorCanvas::look(QPointF centre, double pixelsPerMetre) {

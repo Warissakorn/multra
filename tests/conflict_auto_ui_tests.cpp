@@ -10,6 +10,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
+#include <QDialog>
 #include <QFile>
 #include <QGraphicsItem>
 #include <QGraphicsPathItem>
@@ -20,6 +21,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QTimer>
+#include <QToolButton>
 #include <iostream>
 #include <set>
 using namespace multra;
@@ -151,6 +153,35 @@ int main(int argc, char** argv) {
         require(row >= 0, "The passive crossing has no row");
         table->setFocus(); selectOneRow(table,row); QApplication::processEvents();
         require(!w.findChild<QAction*>("editorDeleteConflict")->isEnabled(), "Delete is enabled on an automatic row");
+        // D894: Edit on it opens its dialog, undecided. Confirmed or cancelled there it stays automatic; a side chosen makes it the user's.
+        {
+            const auto untouched = w.history().revision();
+            const auto answer = [&](int side, bool accept) {
+                bool ran = false; QTimer::singleShot(0, [&] {
+                    auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget()); if (!d) return;
+                    auto* priority = d->findChild<QComboBox*>("editorConflictPriority"); ran = priority && priority->currentData().toInt() == static_cast<int>(ConflictPriority::undetermined);
+                    if (priority && side >= 0) priority->setCurrentIndex(side);
+                    accept ? d->accept() : d->reject();
+                });
+                act(w, "editorEditConflict")->trigger(); QApplication::processEvents(); require(ran, "Edit on a passive row did not open it undecided");
+            };
+            answer(-1, true); answer(0, false);
+            // D895: after a click on a toolbar button the keys still go to the table.
+            for (auto* button : w.findChildren<QToolButton*>()) if (button->defaultAction() == act(w, "editorEditConflict") && button->isVisible()) {
+                QTimer::singleShot(0, [] { if (auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget())) d->reject(); });
+                QTest::mouseClick(button, Qt::LeftButton); QApplication::processEvents(); require(w.focusWidget() == table, "A toolbar click took the keys from the table"); break;
+            }
+            require(network().rightOfWay.empty() && w.history().revision() == untouched, "A passive row opened and closed was authored");
+            answer(0, true);
+            require(network().rightOfWay.conflictAreas.size() == 1 && network().rightOfWay.conflictAreas.front().priority == ConflictPriority::firstYields &&
+                    c->highlightedConflict() == network().rightOfWay.conflictAreas.front().id, "A side chosen in the dialog was not kept and selected");
+            act(w, "editorUndo")->trigger(); QApplication::processEvents(); require(w.history().revision() == untouched, "The dialog was not one Undo step");
+            // D895: authored, the row moved to the top; undone, the same two roads stay chosen where they were.
+            require(table->currentRow() >= 0 && table->item(table->currentRow(), 0)->data(Qt::UserRole).toString().toStdString() == passive.key, "Undo left another conflict area chosen");
+            row = -1; for (int r = 0; r < table->rowCount(); ++r) if (table->item(r, 0)->data(Qt::UserRole).toString().toStdString() == passive.key) row = r;
+            w.activateWindow(); require(QTest::qWaitForWindowActive(&w), "The window is not active after its dialogs");
+            table->setFocus(); selectOneRow(table, row); QApplication::processEvents();
+        }
         QTest::keyClick(table, Qt::Key_P); QApplication::processEvents();
         require(network().rightOfWay.conflictAreas.size() == 1 && network().rightOfWay.conflictAreas.front().kind == ConflictKind::crossing,
                 "P on the passive row did not author it");

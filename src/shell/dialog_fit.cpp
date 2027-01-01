@@ -19,6 +19,18 @@ public:
         const int frame = 2 * frameWidth();
         return widget()->sizeHint() + QSize(frame + verticalScrollBar()->sizeHint().width(), frame);
     }
+    // Never narrower than its content: narrowed, a dialog hid its right side (D895). It scrolls sideways only where
+    // 80 % of the screen is less than that.
+    QSize minimumSizeHint() const override {
+        auto least = QScrollArea::minimumSizeHint();
+        if (widget()) least.setWidth(std::min(widget()->minimumSizeHint().width() + 2 * frameWidth() + verticalScrollBar()->sizeHint().width(),
+                                              static_cast<int>(screen()->availableGeometry().width() * 0.8)));
+        return least;
+    }
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (watched == widget() && event->type() == QEvent::LayoutRequest) updateGeometry();
+        return QScrollArea::eventFilter(watched, event);
+    }
 };
 class FitOnShow : public QObject {
 public:
@@ -40,7 +52,7 @@ public:
 }
 QScrollArea* scrollPage(QWidget* content, QWidget* parent) {
     auto* scroll = new FullScroll(parent); scroll->setWidgetResizable(true); scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff); scroll->setWidget(content);
+    scroll->setWidget(content);
     return scroll;
 }
 QWidget* scrollingBody(QDialog& dialog) {
@@ -54,6 +66,14 @@ QWidget* scrollingBody(QDialog& dialog) {
 }
 void addFooter(QDialog& dialog, QWidget* footer) {
     if (auto* outer = qobject_cast<QVBoxLayout*>(dialog.layout())) outer->addWidget(footer);
+}
+void growOnScreen(QDialog& dialog, QSize wanted) {
+    const auto* screen = dialog.screen(); if (!screen) return;
+    const auto area = screen->availableGeometry();
+    dialog.resize(dialog.size().expandedTo(wanted.boundedTo(area.size() * 0.9)));
+    const auto frame = dialog.frameGeometry(); // on Windows its title bar and borders too
+    dialog.move(std::max(area.left(), std::min(frame.left(), area.right() + 1 - frame.width())),
+                std::max(area.top(), std::min(frame.top(), area.bottom() + 1 - frame.height())));
 }
 void fitToScreen(QDialog& dialog) { dialog.installEventFilter(new FitOnShow(&dialog)); }
 }

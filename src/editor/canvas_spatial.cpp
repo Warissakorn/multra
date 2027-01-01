@@ -52,6 +52,7 @@ QPainterPath EditorCanvas::objectShape(const std::string& id) const {
     for(const auto& l:document_->network.links)if(l.id==id)return linkShape(l);
     for(const auto& c:document_->network.connectors)if(c.id==id)return connectorShape(c);
     for(const auto& h:document_->network.signalHeads)if(h.id==id)return headShape(h);
+    for(const auto& x:document_->network.detectors)if(x.id==id)if(const auto zone=detectorShape(x))return zone->second;
     return {};
 }
 void EditorCanvas::drawCopyPreview() {

@@ -26,14 +26,12 @@ void EditorWindow::buildPalette() {
     auto* dock=new QDockWidget(this);dock->setObjectName("editorPaletteDock");texts_["editorNetworkObjects"]=dock;
     dock->setFeatures(QDockWidget::DockWidgetMovable|QDockWidget::DockWidgetFloatable);
     auto* body=new QWidget(dock);auto* layout=new QVBoxLayout(body);
-    layout->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
+    layout->setContentsMargins(editorDesign::space2,editorDesign::space1,editorDesign::space2,editorDesign::space1);
     layout->setSpacing(editorDesign::space1);
     // B17: a transient view toggle. Its checked state is the only record of the view; nothing saves it.
     auto* iconsOnly=action("editorPaletteIconsOnly",{},[this]{setProperty("editorAutoPalette",false);showPaletteView();});iconsOnly->setCheckable(true);
     auto* view=new QToolButton(body);view->setObjectName("editorPaletteViewButton");view->setDefaultAction(iconsOnly);
     view->setToolButtonStyle(Qt::ToolButtonIconOnly);view->setArrowType(Qt::LeftArrow);
-    auto* header=new QHBoxLayout;header->setContentsMargins(0,0,0,0);header->addStretch(1);header->addWidget(view);
-    layout->addLayout(header);
     palette_=new QTreeWidget(body);palette_->setObjectName("editorObjectPalette");
     palette_->setHeaderHidden(true);palette_->setRootIsDecorated(true);palette_->setIndentation(editorDesign::space3);
     palette_->setColumnCount(2);
@@ -44,7 +42,12 @@ void EditorWindow::buildPalette() {
             auto size=QStyledItemDelegate::sizeHint(option,index);
             if(!parent()->property("compact").toBool())return size;
             if(index.siblingAtColumn(0).data(Qt::UserRole+1).toBool())size.setHeight(4);
-            else size.setHeight(editorDesign::controlHeight+editorDesign::space1); // a centred icon keeps the named row's height
+            else { // a centred icon keeps the named row's height, or less so that every tool shows without scrolling (D863)
+                const auto* tree=static_cast<QTreeWidget*>(parent());int tools=0;const int groups=tree->topLevelItemCount();
+                for(int i=0;i<groups;++i)tools+=tree->topLevelItem(i)->childCount();
+                const int most=editorDesign::controlHeight,room=(tree->viewport()->height()-4*groups)/std::max(1,tools);
+                size.setHeight(std::clamp(room,editorDesign::iconSize+editorDesign::space1,most));
+            }
             return size;
         }
     protected:
@@ -67,6 +70,7 @@ void EditorWindow::buildPalette() {
         bool eventFilter(QObject* watched,QEvent* event) override {
             if(event->type()==QEvent::Resize)
                 if(auto* tree=qobject_cast<QTreeWidget*>(watched->parent())){
+                    if(tree->property("compact").toBool())emit tree->itemDelegate()->sizeHintChanged({}); // the rows share the height
                     const int keys=tree->property("compact").toBool()?0:24;
                     tree->header()->resizeSection(1,keys);tree->header()->resizeSection(0,std::max(1,static_cast<QWidget*>(watched)->width()-keys));
                 }
@@ -77,15 +81,15 @@ void EditorWindow::buildPalette() {
     struct Group {const char* key;std::initializer_list<int> modes;};
     const Group groups[]={
         {"editorPaletteGeometry",{0,1,14,5,2}},
-        {"editorPaletteControl",{8,9,15}},
+        {"editorPaletteControl",{8,16,9,15}},
         {"editorPaletteDemand",{6,7,12}},
         {"editorPaletteMeasurement",{10,11,13}},
         {"editorPaletteTools",{3,4}}
     };
-    const char* shortcuts[]={"S","L","X","M","K","C","R","V","H","A","Q","T","Z","N","O","W"};
+    const char* shortcuts[]={"S","L","X","M","K","C","R","V","H","A","Q","T","Z","N","O","W","D"};
     const EditorIcon icons[]={EditorIcon::select,EditorIcon::link,EditorIcon::split,EditorIcon::measure,
         EditorIcon::image,EditorIcon::connector,EditorIcon::route,EditorIcon::input,EditorIcon::signal,
-        EditorIcon::conflict,EditorIcon::counter,EditorIcon::section,EditorIcon::zone,EditorIcon::zone,EditorIcon::road,EditorIcon::stopLine};
+        EditorIcon::conflict,EditorIcon::counter,EditorIcon::section,EditorIcon::zone,EditorIcon::zone,EditorIcon::road,EditorIcon::stopLine,EditorIcon::detector};
     for(const auto& group:groups){
         auto* root=new QTreeWidgetItem(palette_);root->setData(0,Qt::UserRole,QString::fromLatin1(group.key));
         root->setFlags(Qt::ItemIsEnabled);root->setData(0,Qt::UserRole+1,true);
@@ -102,7 +106,9 @@ void EditorWindow::buildPalette() {
         }
     }
     visibleLevel_=new QComboBox(body);visibleLevel_->setObjectName("editorVisibleLevel");
-    auto* label=new QLabel(body);label->setObjectName("editorVisibleLevelLabel");label->setProperty("editorEyebrow",true);texts_["editorVisibleLevel"]=label;layout->addWidget(label);layout->addWidget(visibleLevel_);
+    auto* label=new QLabel(body);label->setObjectName("editorVisibleLevelLabel");label->setProperty("editorEyebrow",true);texts_["editorVisibleLevel"]=label;
+    auto* footer=new QHBoxLayout;footer->setContentsMargins(0,0,0,0);footer->addWidget(label,1);footer->addWidget(view); // the tools take the row it had (D865)
+    layout->addLayout(footer);layout->addWidget(visibleLevel_);
     connect(palette_,&QTreeWidget::currentItemChanged,this,[this](QTreeWidgetItem* current){
         if(!current||current->data(0,Qt::UserRole+1).toBool())return;
         tool_->setCurrentIndex(current->data(0,Qt::UserRole).toInt());
@@ -146,7 +152,7 @@ void EditorWindow::translatePalette() {
     palette_->setAccessibleName(text("editorNetworkObjects"));
     visibleLevel_->setAccessibleName(text("editorVisibleLevel"));
     canvas_->setAccessibleDescription(text("editorKeyboardHelp"));
-    const char* modes[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect","editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool"};
+    const char* modes[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect","editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool","editorDetectorTool"};
     // Icons only hides the words, never the name: tooltip and accessible text keep name and chord.
     const bool compact=actions_.at("editorPaletteIconsOnly")->isChecked();
     palette_->setProperty("compact",compact);palette_->setColumnHidden(1,compact);
@@ -166,6 +172,12 @@ void EditorWindow::translatePalette() {
         root->setData(0,Qt::AccessibleTextRole,name);
     }
     if(auto* view=findChild<QToolButton*>("editorPaletteViewButton"))view->setArrowType(compact?Qt::RightArrow:Qt::LeftArrow);
+    // D863: the rail is narrower than its title, which showed as "…"; the tools name themselves in their tooltips.
+    if(auto* dock=findChild<QDockWidget*>("editorPaletteDock")) {
+        const auto title=text("editorNetworkObjects");dock->setAccessibleName(title);
+        dock->setWindowTitle(compact?QString():language_->currentData().toString()=="en"?title.toUpper():title);
+        dock->toggleViewAction()->setText(title); // the menu row follows the title, which the rail leaves empty
+    }
     findChild<QLabel*>("editorVisibleLevelLabel")->setVisible(!compact);
     palette_->setMinimumWidth(compact?editorDesign::compactPaletteWidth-2*editorDesign::space2:0);
     // Icons only keeps the level choice usable: short labels in a field as wide as the column.

@@ -232,7 +232,7 @@ QJsonObject EditorWindow::automationRequest(const QJsonObject& request) {
                     pauseRun();
                     auto& run=*runSession_->run;
                     for(int i=0;i<steps && !run.finished();++i)run.step();
-                    canvas_->setRunFrame(run.state());refreshRun();
+                    showRunFrame(run.state());refreshRun();
                 }
             }
         } else if(command=="results.get") {

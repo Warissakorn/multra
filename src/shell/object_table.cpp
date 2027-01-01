@@ -2,7 +2,9 @@
 #include "table_paste.hpp"
 #include "row_table.hpp"
 #include "table_grid.hpp"
+#include "table_layout.hpp"
 #include "../editor/ui_design_tokens.hpp"
+#include <QAbstractItemDelegate>
 #include <QAction>
 #include <QHeaderView>
 #include <QLineEdit>
@@ -13,9 +15,22 @@
 #include <QVBoxLayout>
 #include <algorithm>
 #include <exception>
+#include <set>
+#include <stdexcept>
+#include <unordered_map>
+#include <utility>
 
 // D525 (docs/plans/OBJECT_TABLE.md): the metadata-driven object table.
 namespace multra {
+double cellNumber(const QString& text) {
+    if (const auto number = cellFigure(text)) return *number;
+    throw std::runtime_error("editorTableNumberInvalid");
+}
+double cellNumber(const QString& text, double least, double most) {
+    const double number = cellNumber(text);
+    if (number < least || number > most) throw std::runtime_error("editorTableNumberInvalid");
+    return number;
+}
 ObjectTable::ObjectTable(QWidget* parent, ObjectTabContext context, ObjectTableModel model, const QString& objectName)
     : QWidget(parent), context_(std::move(context)), model_(std::move(model)) {
     auto* layout = new QVBoxLayout(this);
@@ -38,6 +53,11 @@ ObjectTable::ObjectTable(QWidget* parent, ObjectTabContext context, ObjectTableM
     // An edit commits after the editor closes: the commit rebuilds the rows, the cell included.
     if (std::any_of(model_.columns.begin(), model_.columns.end(), [](const auto& c) { return bool(c.edit); }))
         table_->setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
+    makeSpreadsheetTable(table_); // its delegate from the start
+    connect(table_->itemDelegate(), &QAbstractItemDelegate::closeEditor, this, [this](QWidget*, QAbstractItemDelegate::EndEditHint hint) {
+        // Queued: the edit commits first.
+        if (hint == QAbstractItemDelegate::SubmitModelCache) QMetaObject::invokeMethod(this, [this, row = table_->currentRow(), column = table_->currentColumn()] { goDown(row, column); }, Qt::QueuedConnection);
+    });
     connect(table_, &QTableWidget::itemChanged, this, [this](QTableWidgetItem* cell) {
         const auto id = cell->data(Qt::UserRole).toString().toStdString(); const int column = cell->column(); const auto text = cell->text();
         QMetaObject::invokeMethod(this, [this, id, column, text] { commit(id, column, text); }, Qt::QueuedConnection);
@@ -76,7 +96,8 @@ bool ObjectTable::columnShown(const std::string& key) const {
     return false;
 }
 bool ObjectTable::editable(int column) const {
-    return column >= 0 && column < static_cast<int>(model_.columns.size()) && bool(model_.columns[static_cast<std::size_t>(column)].edit);
+    return column >= 0 && column < static_cast<int>(model_.columns.size()) && bool(model_.columns[static_cast<std::size_t>(column)].edit) &&
+           (!model_.owned || model_.owned(context_.document()));
 }
 void ObjectTable::commit(const std::string& id, int column, const QString& text) {
     if (!editable(column)) return;
@@ -84,7 +105,28 @@ void ObjectTable::commit(const std::string& id, int column, const QString& text)
     if (row == shown_.end() || row->cells.value(column) == text) return; // unchanged: nothing to commit
     const auto& c = model_.columns[static_cast<std::size_t>(column)];
     // A refusal (a parse error included) is shown by execute(); the cell then reads the stored value.
-    if (!context_.execute(c.undo, [&](ProjectDocument& d) { c.edit(d, id, text); })) { invalidate(); refresh(); }
+    if (!context_.execute(c.undo, [&](ProjectDocument& d) { c.edit(d, id, text); })) { refused_ = true; invalidate(); refresh(); }
+}
+void ObjectTable::goDown(int row, int column) {
+    if (std::exchange(refused_, false)) return;
+    for (int r = row + 1; r < table_->rowCount(); ++r)
+        if (!table_->isRowHidden(r)) { table_->setCurrentCell(r, column); return; }
+}
+// A column is sized once and then the user's (fitTableColumns), so a longer text or a new row in it was cut: it grows, up to the same cap.
+void ObjectTable::widenChanged(const std::vector<TableRow>& before) {
+    std::unordered_map<std::string, const TableRow*> was;
+    for (const auto& row : before) was.emplace(row.id, &row);
+    for (int c = 0; c < table_->columnCount(); ++c) {
+        bool changed = false;
+        for (const auto& row : shown_) {
+            const auto old = was.find(row.id);
+            if ((changed = old == was.end() || old->second->cells.value(c) != row.cells.value(c))) break;
+        }
+        if (changed) widenTableColumn(table_, c);
+    }
+}
+bool ObjectTable::stale() const {
+    return revision_ != context_.revision() || table_->rowCount() != static_cast<int>(model_.count(context_.document()));
 }
 void ObjectTable::translate() {
     QStringList headers;
@@ -104,6 +146,20 @@ bool ObjectTable::selectRow(const std::string& id) {
         }
     return false;
 }
+void ObjectTable::follow(const std::vector<std::string>& selection) {
+    const std::set<std::string> chosen(selection.begin(), selection.end());
+    const bool moved = selection != followed_; followed_ = selection;
+    std::vector<std::string> wanted; bool hidden = false;
+    for (int r = 0; r < table_->rowCount(); ++r)
+        if (auto id = rowId(table_, r); chosen.count(id)) {
+            if (table_->isRowHidden(r) && !moved) continue;
+            hidden = hidden || table_->isRowHidden(r); wanted.push_back(std::move(id));
+        }
+    if (wanted == selectedRowIds(table_)) return; // a cell block over the same rows stays as drawn (D490)
+    const QSignalBlocker block(table_);
+    if (hidden) filter_->clear(); // a selected row is always shown
+    selectRowIds(table_, wanted);
+}
 void ObjectTable::applyFilter() {
     const auto text = filter_->text().trimmed();
     for (int r = 0; r < table_->rowCount(); ++r) {
@@ -120,16 +176,13 @@ void ObjectTable::clearSelection() {
     table_->clearSelection(); table_->setCurrentItem(nullptr);
 }
 void ObjectTable::refresh() {
-    if (revision_ == context_.revision() && table_->rowCount() == static_cast<int>(model_.count(context_.document()))) return;
+    if (!stale()) { fitTableColumns(table_); return; } // the density may have changed
     const auto rows = model_.rows(context_.document());
-    std::vector<CellKind> kinds;
-    for (const auto& c : model_.columns) kinds.push_back(c.kind);
-    showRows(table_, kinds, rows);
-    const QSignalBlocker block(table_); // what a cell allows is not an edit
-    for (int r = 0; r < table_->rowCount(); ++r)
-        for (int col = 0; col < table_->columnCount(); ++col)
-            if (auto* cell = table_->item(r, col); cell && !editable(col)) cell->setFlags(cell->flags() & ~Qt::ItemIsEditable);
-    shown_ = rows;
+    std::vector<CellKind> kinds; std::vector<bool> readOnly;
+    for (std::size_t c = 0; c < model_.columns.size(); ++c) { kinds.push_back(model_.columns[c].kind); readOnly.push_back(!editable(static_cast<int>(c))); }
+    showRows(table_, kinds, rows, readOnly);
+    const auto before = std::exchange(shown_, rows);
+    widenChanged(before);
     revision_ = context_.revision();
     applyFilter();
 }

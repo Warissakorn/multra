@@ -1,4 +1,5 @@
 #include "results_levels.hpp"
+#include <algorithm>
 #include <QComboBox>
 #include <set>
 #include "editor_interaction.hpp"
@@ -136,6 +137,7 @@ void EditorWindow::buildResults() {
     clampTable_=resultTable(page,"editorClampTable",5); tab(clampNote_,"editorClampNote","editorResultsTabClamps")->addWidget(clampTable_,1);
     lotTable_=resultTable(page,"editorLotTable",10); tab(lotNote_,"editorLotNote","editorResultsTabLots")->addWidget(lotTable_,1); // M8.6b
     nodeResultTable_=resultTable(page,"editorNodeResultTable",10); tab(nodeResultNote_,"editorNodeResultsNote","editorResultsTabNodes")->addWidget(nodeResultTable_,1); // S0.6
+    signalPhaseTable_=resultTable(page,"editorSignalPhaseTable",10); tab(signalPhaseNote_,"editorSignalPhaseNote","editorResultsTabSignals")->addWidget(signalPhaseTable_,1); // M4.1 A4
     macro_=std::make_unique<MacroPanel>(objectTabContext(),MacroHooks{[this]()->const std::string&{return projectSha();},[this]{return macroSideStale();},
         [this]{error_->clear();},[this]{refreshRun();},[this]{
             writeMacroSide();showObjectPage(resultsPage_);resultsTabs_->setCurrentWidget(resultPages_.at("editorResultsTabMacro"));refreshRun();}});
@@ -236,6 +238,8 @@ void EditorWindow::refreshResults() {
     {   // D497: a tab with nothing to show is left out of its level's strip.
         std::set<std::string> withoutData;
         if(history_.document().zones.parkingLots.empty())withoutData.insert("editorResultsTabLots");
+        const auto& def=history_.document().definition; // M4.1 A4
+        if(!def||std::none_of(def->signalControllers.begin(),def->signalControllers.end(),[](const auto& c){return c.actuated;}))withoutData.insert("editorResultsTabSignals");
         if(history_.document().network.nodes.empty())withoutData.insert("editorResultsTabNodes");
         if(!history_.document().definition||history_.document().definition->routingDecisions.empty())withoutData.insert("editorResultsTabDynamic"); // D552
         if(const auto& a=history_.document().zones.studyArea;a.nodes.empty()||a.flowSource=="meso")withoutData.insert("editorResultsTabConsistency"); // D554
@@ -243,7 +247,7 @@ void EditorWindow::refreshResults() {
     }
     if(!objectDocks_->isShown(resultsPage_))return; // D709: not behind another group's tab either
     // Only the inner tab on show is rebuilt; switching tabs refreshes the new one.
-    refreshDischarge(); refreshClamps(); refreshLots(); refreshResultNodes();
+    refreshDischarge(); refreshClamps(); refreshLots(); refreshResultNodes(); refreshSignalPhases();
     static_cast<NodeAnalysisPanel*>(resultPages_.at("editorResultsTabNodeAnalysis"))->refresh();
     static_cast<TripGenerationPanel*>(resultPages_.at("editorResultsTabTripGeneration"))->refresh();
     static_cast<TripDistributionPanel*>(resultPages_.at("editorResultsTabTripDistribution"))->refresh();

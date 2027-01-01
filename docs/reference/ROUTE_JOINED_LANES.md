@@ -1,7 +1,6 @@
 # Routes whose lanes join part way along (M3.2.8b, D809–D810, D812)
 
 Written 2026-12-15 from the owner's #178 findings (D808), on the owner's go-ahead: "แก้ทั้งสองข้อตามลำดับ".
-Rule 4 applies: nothing here is validated.
 
 ## 1. The gap
 

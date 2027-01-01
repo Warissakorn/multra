@@ -49,7 +49,16 @@ StreetSegmentsPanel::StreetSegmentsPanel(QWidget* parent, ObjectTabContext conte
     auto* bar = new QToolBar(body); layout->addWidget(bar);
     template_ = new QComboBox(body); template_->setObjectName("editorStreetSegmentTemplate");
     template_->setSizeAdjustPolicy(QComboBox::AdjustToContents); bar->addWidget(template_);
-    layout->addWidget(rowTable("editorStreetSegmentTable", {CellKind::id, CellKind::text, CellKind::text, CellKind::text, CellKind::number, CellKind::text}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<StreetSegment>& { return d.network.streetSegments; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"name", "editorColumnName", CellKind::text, fieldEdit<StreetSegment>(objects, [](auto& d, StreetSegment x) { putStreetSegment(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditStreetSegment"},
+         {"template", "editorStreetSegmentTemplateColumn", CellKind::text, {}, {}},
+         {"lanes", "editorStreetSegmentLanes", CellKind::text, {}, {}},
+         {"links", "editorStreetSegmentLinks", CellKind::number, {}, {}},
+         {"status", "editorStreetSegmentStatus", CellKind::text, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorStreetSegmentTable", std::move(model)));
     // Every selected row in table order, one Undo step; one refusal leaves the whole Command unapplied (D385).
     bar->addAction(action("editorApplyTemplate", [this] {
         const auto ids = selectedIds(); if (ids.empty()) return;
@@ -94,8 +103,7 @@ StreetSegmentsPanel::StreetSegmentsPanel(QWidget* parent, ObjectTabContext conte
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void StreetSegmentsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorStreetSegmentTemplateColumn"),
-        text("editorStreetSegmentLanes"), text("editorStreetSegmentLinks"), text("editorStreetSegmentStatus")});
+    objects_->translate();
     actions_.at("editorJoinOppositeLinks")->setToolTip(text("editorJoinOppositeLinksHelp"));
     template_->setToolTip(text("editorStreetSegmentTemplateHelp")); template_->setAccessibleName(text("editorStreetSegmentTemplateHelp"));
     tab_.invalidate();
@@ -106,6 +114,30 @@ std::vector<std::string> StreetSegmentsPanel::selectedLinks() const {
     for (const auto& id : context_.selection())
         if (std::any_of(n.links.begin(), n.links.end(), [&](const auto& l) { return l.id == id; })) links.push_back(id);
     return links;
+}
+std::vector<TableRow> StreetSegmentsPanel::tableRows() const {
+    const auto sections = hooks_.crossSectionRows();
+    std::vector<TableRow> shown;
+    for (const auto& road : context_.document().network.streetSegments) {
+        const auto* section = findSection(sections, road.crossSectionId);
+        QString lanes = QStringLiteral("—");
+        if (section) {
+            const int forward = road.overrides.lanesForward.value_or(section->lanesForward);
+            lanes = section->directions == 2 ? QStringLiteral("%1 + %2").arg(forward).arg(road.overrides.lanesBackward.value_or(section->lanesBackward))
+                                             : QString::number(forward);
+        }
+        QString status;
+        switch (streetSegmentStatus(road, sections)) {
+        case StreetSegmentStatus::noTemplate: status = text("editorStreetSegmentStatusNoTemplate"); break;
+        case StreetSegmentStatus::unknownTemplate: status = text("STREET_SEGMENT_CROSS_SECTION_UNKNOWN"); break;
+        case StreetSegmentStatus::notApplied: status = text("editorStreetSegmentStatusNotApplied"); break;
+        case StreetSegmentStatus::applied: status = text("editorStreetSegmentStatusApplied"); break;
+        case StreetSegmentStatus::detached: status = text("editorStreetSegmentStatusDetached").arg(road.links.size()).arg(section->directions); break;
+        }
+        shown.push_back({road.id, {QString::fromStdString(road.id), QString::fromStdString(road.name),
+            QString::fromStdString(road.crossSectionId.value_or("")), lanes, QString::number(road.links.size()), status}});
+    }
+    return shown;
 }
 void StreetSegmentsPanel::refresh() {
     const auto& roads = context_.document().network.streetSegments;
@@ -122,28 +154,9 @@ void StreetSegmentsPanel::refresh() {
                 template_->addItem(QString::fromStdString(s.name.empty() ? s.id : s.name + " (" + s.id + ")"), QString::fromStdString(s.id));
             template_->setCurrentIndex(std::max(0, template_->findData(chosen.isNull() ? QStringLiteral("@default") : chosen)));
         }
-        std::vector<TableRow> shown;
-        for (const auto& road : roads) {
-            const auto* section = findSection(sections, road.crossSectionId);
-            QString lanes = QStringLiteral("—");
-            if (section) {
-                const int forward = road.overrides.lanesForward.value_or(section->lanesForward);
-                lanes = section->directions == 2 ? QStringLiteral("%1 + %2").arg(forward).arg(road.overrides.lanesBackward.value_or(section->lanesBackward))
-                                                 : QString::number(forward);
-            }
-            QString status;
-            switch (streetSegmentStatus(road, sections)) {
-            case StreetSegmentStatus::noTemplate: status = text("editorStreetSegmentStatusNoTemplate"); break;
-            case StreetSegmentStatus::unknownTemplate: status = text("STREET_SEGMENT_CROSS_SECTION_UNKNOWN"); break;
-            case StreetSegmentStatus::notApplied: status = text("editorStreetSegmentStatusNotApplied"); break;
-            case StreetSegmentStatus::applied: status = text("editorStreetSegmentStatusApplied"); break;
-            case StreetSegmentStatus::detached: status = text("editorStreetSegmentStatusDetached").arg(road.links.size()).arg(section->directions); break;
-            }
-            shown.push_back({road.id, {QString::fromStdString(road.id), QString::fromStdString(road.name),
-                QString::fromStdString(road.crossSectionId.value_or("")), lanes, QString::number(road.links.size()), status}});
-        }
-        showRows(shown);
+        tab_.revision = context_.revision();
     }
+    refreshObjects();
     const auto id = selected();
     const auto road = std::find_if(roads.begin(), roads.end(), [&](const auto& x) { return x.id == id; });
     hooks_.highlight(road == roads.end() ? std::string{} : id,

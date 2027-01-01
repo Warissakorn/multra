@@ -1,82 +1,74 @@
 # Documentation map
 
-Every file in `docs/`, grouped by what it is for. Engineering documentation is in English;
-the supplied Thai specifications in `specs/` retain their documented owner edit. **Status lines live in
-[`NEXT.md`](NEXT.md) and [`ROADMAP.md`](ROADMAP.md) only.** Other files describe a design, a
-contract or a dated record. When one of them states a status, its own date applies.
+What to open for a task, and what each folder holds. Who owns which fact is in
+[AGENTS § Documentation authority](../AGENTS.md#documentation-authority).
 
 ## Read by task
 
-Start at [AGENTS.md](../AGENTS.md), then NEXT and the relevant module README. The table
-selects additional context; read related decisions and evidence only when needed.
+Open the row for your change: the **bold contract first**, then only what its case needs. Each group in the
+[contract index](reference/README.md) says in one line when to open each of its files. Then read the README of the module you
+touch; it maps every header to its contract.
 
-| Task | Read before editing | Code entry points |
+| Task | Contracts | Code |
 |---|---|---|
-| Desktop automation or AI command control | [DESKTOP_AUTOMATION](reference/DESKTOP_AUTOMATION.md); NETWORK_EDITOR and EDITOR_WORKFLOW below | `src/shell/automation_server.*`, `editor_automation.cpp`, `tools/desktop_control.cpp` |
-| Behavior library, class/road assignment or new following models | [DRIVING_BEHAVIOUR contract](reference/DRIVING_BEHAVIOUR.md); [W74 contract](reference/W74.md); [delivery rows](plans/DRIVING_BEHAVIOUR.md); SIMULATION and M3 contracts below | `src/core/`, `src/model/`, `src/project/` |
-| Behaviour Lab, circuit routes or live retune | [BEHAVIOUR_LAB](reference/BEHAVIOUR_LAB.md); DRIVING_BEHAVIOUR and SIMULATION below | `src/lab/`, `src/core/retune.cpp`, `src/shell/behaviour_lab_*` |
-| Engine, following, lane changes or safety | [SIMULATION](reference/SIMULATION.md); [M3_CONTRACT](reference/M3_CONTRACT.md); [M3_8_CONTRACT](reference/M3_8_CONTRACT.md); [LATERAL](reference/LATERAL.md) and [LANE_CHANGE_DURATION](reference/LANE_CHANGE_DURATION.md) for lateral position and lane-change duration; [MOTORCYCLES](reference/MOTORCYCLES.md) for filtering and lane sharing (its lab: [MOTORCYCLE_LAB](reference/MOTORCYCLE_LAB.md)); [SPEED_CONTROL](reference/SPEED_CONTROL.md) for curve speed; [SPEED_DECISIONS](reference/SPEED_DECISIONS.md) for speed limits; [OVERTAKING](reference/OVERTAKING.md) for keep-to-kerb and [OVERTAKING_INCENTIVE](reference/OVERTAKING_INCENTIVE.md) for the LC2013 incentive; [ROUTELESS_CHANGES](reference/ROUTELESS_CHANGES.md) for routeless vehicles' Connectors and changes; [COMMITMENT](reference/COMMITMENT.md) for give-way commitment; [MERGE_CLAMPS](reference/MERGE_CLAMPS.md) for the remaining merge and red-head clamps; [JOIN_ANTICIPATION](reference/JOIN_ANTICIPATION.md) for the off-by-default `joinAnticipation` switch and its measured options; [LINE_APPROACH](reference/LINE_APPROACH.md) for the `standingStopFloor` switch and the measured line-stop floors; [LINE_STOP](reference/LINE_STOP.md) for stopping at the line for every line and model; [MERGE_DECELERATION](reference/MERGE_DECELERATION.md) for mandatory lane-change braking; [BEHAVIOUR_PARAMETERS](reference/BEHAVIOUR_PARAMETERS.md) for what is settable; [M3_ACCEPTANCE](plans/M3_ACCEPTANCE.md) | `src/core/`, `src/model/network/`, `tests/` |
-| Link/Connector geometry | [CONNECTOR_FOUR_POINT_MOUTH](reference/CONNECTOR_FOUR_POINT_MOUTH.md); [NETWORK_EDITOR_CONNECTORS](reference/NETWORK_EDITOR_CONNECTORS.md); [CONNECTOR_PARITY_AUDIT](audits/CONNECTOR_PARITY_AUDIT.md) | `src/model/network/`, `src/editor/`, `src/commands/` |
-| Demand, catalogs or routing | [DEMAND_IMPROVEMENT](plans/DEMAND_IMPROVEMENT.md); [DEMAND_CATALOGS](reference/DEMAND_CATALOGS.md); [DEMAND_TIME_TYPES](reference/DEMAND_TIME_TYPES.md); [POSITIONED_ROUTING](reference/POSITIONED_ROUTING.md); [SIMULATION](reference/SIMULATION.md) | `src/project/`, `src/model/demand/`, `src/model/network/routing.cpp` |
-| OSM background, georeferencing or tiles | [MAP_BACKGROUND](reference/MAP_BACKGROUND.md); [OSM_BACKGROUND](plans/OSM_BACKGROUND.md); [OSM review](audits/OSM_REVIEW.md); NETWORK_EDITOR save/recovery | `src/geo/`, `src/editor/map_*`, `src/project/map_*`, `src/shell/editor_map.cpp` |
-| Editor UI, gestures or Undo/Redo | [NETWORK_EDITOR](reference/NETWORK_EDITOR.md); [EDITOR_WORKFLOW](reference/EDITOR_WORKFLOW.md); [VISSIM_PARITY](audits/VISSIM_PARITY.md); [UI_REDESIGN_AUDIT](audits/UI_REDESIGN_AUDIT.md) | `src/editor/`, `src/shell/`, `src/commands/` |
-| Vehicle display, colours and turning | [VEHICLE_POSE](reference/VEHICLE_POSE.md); [DEMAND_CATALOGS](reference/DEMAND_CATALOGS.md); [SIMULATION](reference/SIMULATION.md) | `src/editor/vehicle_shape.*`, `vehicle_color.hpp`, `run_vehicle_item.*`, `src/shell/vehicle_color_dialog.*`, `vehicle_pose.*`, `rear_axle_pose.*`, `lane_change_pose.*`, `data/vehicle-appearance/` |
-| Zones, OD matrices or parking lots (M8) | [ZONES_AND_PARKING](reference/ZONES_AND_PARKING.md); [STREET_SEGMENTS_IMPLEMENTED §22](reference/STREET_SEGMENTS_IMPLEMENTED.md#22-street-segment-only-macro-demand-d340) for directed Street segment targets; [MULTI_LEVEL_MODELLING](plans/MULTI_LEVEL_MODELLING.md) as amended by [MULTI_LEVEL_WORKFLOW](plans/MULTI_LEVEL_WORKFLOW.md); POSITIONED_ROUTING and SIMULATION above | `src/project/`, `src/model/demand/`, `src/commands/street_segment_commands.*`, `src/shell/street_segment_zone_dialog.*`, `src/core/` (lot runtime) |
-| Macro network or static assignment (S2) | [MACRO_NETWORK](reference/MACRO_NETWORK.md); [MACRO_NETWORK_IMPLEMENTED](reference/MACRO_NETWORK_IMPLEMENTED.md); [STUDY_PERIODS](reference/STUDY_PERIODS.md) for periods and PCU | `src/macro/`, `src/model/demand/macro_compile.*`, `src/project/macro_run.*`, `macro_run_definition.*`, `src/commands/macro_run_commands.*`, `src/shell/macro_panel.*`, `macro_run_dialog.*` |
-| Macro trip distribution (M10.3) | [TRIP_DISTRIBUTION](reference/TRIP_DISTRIBUTION.md); TRIP_GENERATION §9; MACRO_NETWORK §3, §7; [BOOKS](reference/BOOKS.md) §3.3 | `src/macro/trip_distribution.*`, `freeFlowSkim` in `src/macro/assign.*`, `src/project/deterrence_codec.*`, `trip_distribution_run.*`, `trip_distribution_output.*`, `tools/run_simulation.cpp` (`--trip-distribution`), `src/project/cost_matrix_codec.*`, `src/shell/trip_distribution_panel.*`, `owned_list_dialog.*`, `trip_rate_dialog.*` |
-| Macro mode choice (M10.4) | [MODE_CHOICE](reference/MODE_CHOICE.md); [NESTED_LOGIT](reference/NESTED_LOGIT.md); TRIP_DISTRIBUTION §9; MACRO_NETWORK §6; STUDY_PERIODS §5; [BOOKS](reference/BOOKS.md) §3.3 | `src/macro/mode_choice.*`, `src/project/zone_skim.*`, `mode_choice_codec.*`, `period_factor_codec.*`, `mode_choice_run.*`, `mode_choice_output.*`, `tools/four_step_cli.*` (`--mode-choice`), `src/commands/mode_choice_commands.*`, `src/shell/mode_choice_panel.*`, `period_factors_dialog.*`, `mode_choice_nests_dialog.*` |
-| Procedure sequence (§19 c) | [PROCEDURE_SEQUENCE](reference/PROCEDURE_SEQUENCE.md); MACRO_NETWORK §19, §21; MODE_CHOICE §7 | `src/project/procedure_codec.*`, `procedure_run.*`, `procedure_output.*`, `tools/four_step_cli.*` (`--procedure`), `src/commands/procedure_commands.*`, `src/shell/procedures_dialog.*`, `procedure_panel.*` |
-| Macro trip generation (M10.2) | [TRIP_GENERATION](reference/TRIP_GENERATION.md); [ZONES_AND_PARKING](reference/ZONES_AND_PARKING.md) §2.1 for zone attributes; [BOOKS](reference/BOOKS.md) §3.3 | `src/macro/trip_generation.*`, `src/project/trip_rate_codec.*`, `trip_generation_run.*`, `trip_generation_output.*`, `tools/run_simulation.cpp` (`--trip-generation`), `src/commands/trip_rate_commands.*`, `src/shell/trip_generation_panel.*`, `trip_rate_dialog.*`, `editor_zones.cpp` |
-| Meso network or link-transmission loading (M11) | [MESO_NETWORK](reference/MESO_NETWORK.md); [MESO_STREET_SEGMENT_DEMAND](reference/MESO_STREET_SEGMENT_DEMAND.md) for Street segment OD; [MACRO_NETWORK](reference/MACRO_NETWORK.md) §3 for the graph it reuses; [NODES](reference/NODES.md) for membership | `src/meso/`, `src/model/demand/meso_compile.*`, `meso_street_segment_paths.*`, `src/project/meso_input.*`, `meso_street_segment_demand.*`, `meso_settings.*` |
-| Study area, run-time cut or stale marking (S5); M12 consistency report | [STUDY_AREA](reference/STUDY_AREA.md); [SUBAREA_CONSISTENCY](reference/SUBAREA_CONSISTENCY.md); [STUDY_AREA_IMPLEMENTED](reference/STUDY_AREA_IMPLEMENTED.md); [NODES](reference/NODES.md) for membership; MACRO_NETWORK and MESO_NETWORK above | `src/model/network/node_membership.*`, `src/macro/assign.*`, `src/meso/loading.*`, `src/project/macro_run.*`, `src/project/meso_run.*`, `src/project/side_files.*`, `src/project/export_marking.*` |
-| Study periods, modes or PCU (S1) | [STUDY_PERIODS](reference/STUDY_PERIODS.md); [DEMAND_CATALOGS](reference/DEMAND_CATALOGS.md) | `src/model/demand/`, `src/project/od_demand.*` |
-| Load/save or schema changes | [NETWORK_EDITOR](reference/NETWORK_EDITOR.md) save/recovery; relevant Demand/geometry contract; [MIGRATION](reference/MIGRATION.md) | `src/project/`, `tests/project_tests.cpp` |
-| Evaluation or reporting | [BATCH](reference/BATCH.md); [LOS](reference/LOS.md); [TRAVEL_TIME_SECTIONS](reference/TRAVEL_TIME_SECTIONS.md); [NODES](reference/NODES.md) for per-junction node evaluation; [DISCHARGE](reference/DISCHARGE.md); [PROBLEM](PROBLEM.md); [SIMULATION](reference/SIMULATION.md); [ROADMAP](ROADMAP.md) M5/M6; [M2_PLAN](plans/M2_PLAN.md) | `src/eval/`, `src/project/evaluation.*`, `src/runner/`, `src/report/` |
-| Performance, measurement or a previously reverted idea | [ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md) (do-not-retry list, baselines, recipes); D28 and D31 in the [decision record](decisions/RECORD.md); [BUILDING](BUILDING.md) machine notes | `tools/*_benchmark.cpp`, `src/core/`, `src/editor/` |
-| Citing a textbook, or a benchmark or fixture from one | [BOOKS](reference/BOOKS.md); [book-copies-check](evidence/book-copies-check.md) | The owner's book repositories, attached with `add_repo` |
-| Build or portability | [BUILDING](BUILDING.md); [MIGRATION](reference/MIGRATION.md); tools README | `CMakeLists.txt`, `CMakePresets.json`, `.github/workflows/` |
+| Engine: the tick, car-following, speed | **[SIMULATION](reference/SIMULATION.md)**; [Engine](reference/README.md#engine-and-car-following); [M3_ACCEPTANCE](plans/M3_ACCEPTANCE.md) for rows | `src/core/` |
+| Stopping at lines and behind vehicles; safety clamps | **[LINE_STOP](reference/LINE_STOP.md)**; [Lines and clamps](reference/README.md#stopping-at-lines-and-the-remaining-clamps); [what is left](evidence/coarse-dt-clamps.md) | `src/core/simulation.cpp`, `following.*` |
+| Lane changes, overtaking, lateral position, motorcycles | **[M3_8_CONTRACT](reference/M3_8_CONTRACT.md)**; [Lane changes](reference/README.md#lane-changes-overtaking-and-lateral-position) | `src/core/lanes.*`, `src/model/network/lane_family.cpp` |
+| Conflict areas, priority rules, Stop and Yield | **[M3_CONTRACT](reference/M3_CONTRACT.md)**; [Right-of-way](reference/README.md#right-of-way) | `src/core/conflicts.*`, `src/model/network/right_of_way.*` |
+| Behaviour library, assignment, Behaviour Lab | **[DRIVING_BEHAVIOUR](reference/DRIVING_BEHAVIOUR.md)**; [BEHAVIOUR_PARAMETERS](reference/BEHAVIOUR_PARAMETERS.md); [BEHAVIOUR_LAB](reference/BEHAVIOUR_LAB.md); [rows](plans/DRIVING_BEHAVIOUR.md) | `src/project/behaviour_library.*`, `src/lab/`, `src/shell/behaviour_*` |
+| Signals, detectors, actuated control | **[SIGNAL_ACTUATION](reference/SIGNAL_ACTUATION.md)**; [Signals](reference/README.md#signals); [BOOKS](reference/BOOKS.md) §3.2 | `src/core/signal_actuation*`, `src/model/demand/signal_control.*`, `src/model/network/detectors.*`, `src/project/actuation_codec.*` |
+| Link and Connector geometry | **[CONNECTOR_FOUR_POINT_MOUTH](reference/CONNECTOR_FOUR_POINT_MOUTH.md)**; [NETWORK_EDITOR_CONNECTORS](reference/NETWORK_EDITOR_CONNECTORS.md); [CONNECTOR_PARITY_AUDIT](audits/CONNECTOR_PARITY_AUDIT.md) | `src/model/network/`, `src/editor/`, `src/commands/` |
+| Editor: tools, gestures, dialogs, Undo | **[NETWORK_EDITOR](reference/NETWORK_EDITOR.md)**; [EDITOR_WORKFLOW](reference/EDITOR_WORKFLOW.md); [UI_GEOMETRY](reference/UI_GEOMETRY.md) for a dialog; [VISSIM_PARITY](audits/VISSIM_PARITY.md) for a gesture | `src/editor/`, `src/shell/`, `src/commands/` |
+| Drawing vehicles; the map background | **[VEHICLE_POSE](reference/VEHICLE_POSE.md)**; **[MAP_BACKGROUND](reference/MAP_BACKGROUND.md)** | `src/editor/run_vehicle_item.*`, `vehicle_pose.*`; `src/geo/`, `src/editor/map_*` |
+| Desktop automation by JSON commands | **[DESKTOP_AUTOMATION](reference/DESKTOP_AUTOMATION.md)** | `src/shell/automation_server.*`, `editor_automation.cpp`, `tools/desktop_control.cpp` |
+| Nodes, Street segments, junction templates, UTDF | **[NODES](reference/NODES.md)**; [Junctions](reference/README.md#nodes-street-segments-and-junction-templates) | `src/model/network/node_membership.*`, `src/commands/`, `src/project/utdf_export.*` |
+| HCM 7 Node analysis | **[NODE_ANALYSIS](reference/NODE_ANALYSIS.md)**; [its slices](reference/README.md#node-analysis-hcm-7); [BOOKS](reference/BOOKS.md) §2 | `src/analysis/`, `src/model/demand/node_analysis_compile.*`, `src/project/node_analysis_*` |
+| Demand, routes, zones, OD, parking | **[DEMAND_CATALOGS](reference/DEMAND_CATALOGS.md)**; [Demand](reference/README.md#demand-routing-and-parking); [plan](plans/DEMAND_IMPROVEMENT.md) | `src/model/demand/`, `src/model/network/routing.cpp`, `src/project/od_demand.*`, `src/core/parking.*` |
+| Macro: assignment and the four steps | **[MACRO_NETWORK](reference/MACRO_NETWORK.md)**; [Levels](reference/README.md#levels-macro-meso-and-the-study-area); [BOOKS](reference/BOOKS.md) §3.3 | `src/macro/`, `src/project/macro_run.*`, `trip_*`, `mode_choice_*`, `procedure_*`, `tools/four_step_cli.*` |
+| Meso loading and assignment | **[MESO_NETWORK](reference/MESO_NETWORK.md)**; [MESO_ASSIGNMENT](reference/MESO_ASSIGNMENT.md) | `src/meso/`, `src/model/demand/meso_compile.*`, `src/project/meso_*` |
+| Study area and the cross-level report | **[STUDY_AREA](reference/STUDY_AREA.md)**; [SUBAREA_CONSISTENCY](reference/SUBAREA_CONSISTENCY.md) | `src/project/side_files.*`, `export_marking.*`, `macro_run.*`, `meso_run.*` |
+| Results, batches, LOS, reports | **[BATCH](reference/BATCH.md)**; [Results](reference/README.md#results-and-measurement); [M5_PLAN](plans/M5_PLAN.md) | `src/eval/`, `src/runner/`, `src/project/*_output.*` |
+| Validation (M6) | **[M6 in ROADMAP](ROADMAP.md)**; [M6 runs](reference/README.md#validation-runs-m6) | `tools/m6_*` |
+| Loading, saving, a schema step | **[PROJECT_SCHEMA](reference/PROJECT_SCHEMA.md)**; NETWORK_EDITOR's save and recovery; the feature's own contract | `src/project/`, `tests/project_tests.cpp` |
+| Speed, memory, a large network | **[ENGINEERING_NOTES](reference/ENGINEERING_NOTES.md)**; [NETWORK_CAPACITY](reference/NETWORK_CAPACITY.md); D28, D31 | `tools/*_benchmark.cpp` |
+| Build, packages, platforms | **[BUILDING](BUILDING.md)**; [tools](../tools/README.md); [MIGRATION](reference/MIGRATION.md) for the frozen baselines | `CMakePresets.json`, `cmake/`, `.github/workflows/` |
+| A check or a question for the owner | **[OWNER_SITTING](plans/OWNER_SITTING.md)**; the skill in `.claude/skills/owner-check-triage` | — |
+| A shipped example project | **[data/projects](../data/projects/README.md)** | `tools/*_fixture.cpp`, `tools/urban_corridor.cpp` |
 
-Resolve the document names through the indexes below. `src/report/` is a planned module
-boundary; `src/runner/` holds batches (M5.2) and scenario comparison (M5.8a).
-
-## Start here, every session
+## Files here
 
 | File | What it is |
 |---|---|
-| [`NEXT.md`](NEXT.md) | The one live to-do. Read first. |
-| [`PROBLEM.md`](PROBLEM.md) | Audience and scope. Every feature traces back to a line here. |
-| [`PRINCIPLES.md`](PRINCIPLES.md) | Rules that do not get relitigated. Rules 1–4 are correctness. |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | Modules, dependencies and contracts between them. |
-| [`BUILDING.md`](BUILDING.md) | Linux/Windows toolchains and dependency setup. |
-| [`CMakeUserPresets.windows.example.json`](CMakeUserPresets.windows.example.json) | Local Windows preset example referenced by BUILDING. |
-| [`USER_GUIDE.md`](USER_GUIDE.md) | For a user, not a contributor: the Micro sentence walked on the shipped four-leg, from opening the example to a table in a report. |
-| [`ROADMAP.md`](ROADMAP.md) | Milestones M0–M14: scope, status and closing gates; links to the dated reviews. |
-| [`PROGRESS.md`](PROGRESS.md) | Session history, newest first; links to the indexed decision record. |
+| [NEXT](NEXT.md) | The one live to-do; read every session |
+| [ROADMAP](ROADMAP.md) | Milestones M0–M14: scope, state and gates |
+| [PROBLEM](PROBLEM.md) | Who this is for and what is in scope; every feature traces to a line here |
+| [PRINCIPLES](PRINCIPLES.md) | The rules that are not relitigated, with their reasons |
+| [ARCHITECTURE](ARCHITECTURE.md) | Modules, what each may include, and the interfaces between them |
+| [PROGRESS](PROGRESS.md) | What recent sessions did, newest first |
+| [BUILDING](BUILDING.md) | Linux and Windows toolchains ([preset example](CMakeUserPresets.windows.example.json)) |
+| [USER_GUIDE](USER_GUIDE.md) | For a user: a first study on the shipped four-leg, start to table |
 
 ## Folders
 
-| Folder | What it holds |
-|---|---|
-| [`reference/`](reference/README.md) | Current behaviour and contracts. |
-| [`plans/`](plans/README.md) | Milestone plans and acceptance/gate records. |
-| [`audits/`](audits/README.md) | Dated audits and reviews. |
-| [`specs/`](specs/README.md) | Supplied Thai target specifications and their original/retained byte manifests. |
-| [`evidence/`](evidence/README.md) | Measurement notes behind decisions; read the note, not the raw CSV/JSON. |
-| [`images/`](images/) | Screenshots used by the docs. |
-| [`archive/`](archive/README.md) | Old PROGRESS logs, ROADMAP bodies, answered reviews and superseded rows, moved whole. Nothing there is current. |
-| [`decisions/`](decisions/README.md) | Complete decision record with stable D-number anchors and a topic index. |
+| Folder | What it holds | Is it current? |
+|---|---|---|
+| [reference/](reference/README.md) | Contracts: behaviour, numbers, file formats | Yes: kept true to the code |
+| [plans/](plans/README.md) | Owner sheets, the pipeline, milestone plans | The owner sheets and the pipeline; the rest by its date |
+| [decisions/](decisions/README.md) | Why, by D-number | Each row by its date; a later row wins |
+| [evidence/](evidence/README.md) | Measurements behind decisions; read the note, not the raw data | By date |
+| [audits/](audits/README.md) | Dated reviews | By date |
+| [specs/](specs/README.md) | The owner's Thai target specifications, bytes kept | Targets, not what is built |
+| [archive/](archive/README.md) | Old logs, plans and answered sheets, whole | No |
+| [images/](images/) | Screenshots the docs use | — |
 
 ## Keeping this tidy
 
-Who owns what is in [AGENTS § Documentation authority](../AGENTS.md#documentation-authority).
+`multra-check-docs .` (in `check`) checks links, anchors, index coverage, module maps, cited decisions and schemas, and the sizes of
+NEXT and PROGRESS; `multra-check-file-sizes .` the size of code files (500 lines) and docs (800). What they cannot check:
 
-- A new maintained doc gets a row in its folder index in the same commit; `multra-check-docs .`
-  (in `check`/CTest) checks links, anchors and index coverage.
-- Every `.md` stays under 500 lines (`multra-check-file-sizes`); split or archive near 450.
-- Status lives only in NEXT and ROADMAP; elsewhere link to it, do not copy it.
-- Archive by moving whole blocks: old PROGRESS entries go to the top of the newest
-  `archive/PROGRESS-LOG-*.md`; implemented ROADMAP bodies and answered reviews go to `archive/`.
-  Fix relative links (`../`) and list new files in `archive/README.md`.
-- A contract separates implemented behaviour, planned behaviour and acceptance evidence, and
-  records the verification platform and date.
-- Keep decision IDs, milestone IDs, gates and source-spec bytes intact.
+- State a fact in its one home and link to it from everywhere else; status only in NEXT and ROADMAP.
+- An index line says **when to open** the file, not what the file says.
+- A contract opens with what is implemented. A plan that is done says so in its first lines, and moves to `archive/` when nothing
+  links to it as a rule.
+- Archive whole blocks: fix relative links, and list the file in [archive/README](archive/README.md).
+- Decision ids, milestone ids, gates, the owner's words and the specification bytes stay as they are.

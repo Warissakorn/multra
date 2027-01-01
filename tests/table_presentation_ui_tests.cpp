@@ -2,6 +2,10 @@
 #include "ui_test_storage.hpp"
 #include "cell_field_helpers.hpp"
 #include "../src/editor/ui_design_tokens.hpp"
+#include <QMenu>
+#include <QHBoxLayout>
+#include <QCheckBox>
+#include <QAbstractItemView>
 #include <QAction>
 #include <QApplication>
 #include <QComboBox>
@@ -93,10 +97,22 @@ void cellFieldLook(QWidget& window) {
     require(table->hasFocus()&&spin->value()==7,"Esc did not restore the value");
     QTest::mouseClick(edit,Qt::LeftButton);settle();QTest::keyClick(table,Qt::Key_Tab);settle();
     require(!combo->hasFocus()&&table->hasFocus(),"Tab opened the next field rather than select its cell");
-    QTest::mouseDClick(combo,Qt::LeftButton);settle();combo->hidePopup();settle();
-    require(!plain(shot(combo),combo->width()-22,combo->width()-1),"A clicked table combo has no arrow");
+    // The list opens on the release: opened on the press, the release would pick the item under the pointer and close it.
+    {QMouseEvent twice(QEvent::MouseButtonDblClick,QPointF(5,5),combo->mapToGlobal(QPointF(5,5)),Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+     QApplication::sendEvent(combo,&twice);settle();require(!combo->view()->isVisible(),"The list opened before the button was released");
+     QMouseEvent up(QEvent::MouseButtonRelease,QPointF(5,5),combo->mapToGlobal(QPointF(5,5)),Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
+     QApplication::sendEvent(combo,&up);settle();require(combo->view()->isVisible(),"A double click did not open the list");}
+    combo->hidePopup();settle(); // D896: closed, it is the cell's value again
+    require(table->hasFocus()&&plain(shot(combo),combo->width()-22,combo->width()-1),"A closed table combo is still the editor");
+    QTest::keyClick(table,Qt::Key_Z);settle();require(combo->hasFocus()&&!plain(shot(combo),combo->width()-22,combo->width()-1),"An edited table combo has no arrow");
     QTest::mouseDClick(spin,Qt::LeftButton);settle();
     require(!plain(shot(spin),spin->width()-18,spin->width()-1),"A clicked table spin box has no buttons");
+    // Space turns a tick on the selected cell, alone or centred in a holder.
+    {auto* ticks=new QTableWidget(1,2);auto* alone=new QCheckBox;auto* holder=new QWidget;auto* centred=new QCheckBox;(new QHBoxLayout(holder))->addWidget(centred);
+     ticks->setCellWidget(0,0,alone);ticks->setCellWidget(0,1,holder);ticks->show();settle();
+     for(int c=0;c<2;++c){auto* tick=c?centred:alone;ticks->setCurrentCell(0,c);ticks->setFocus();QTest::keyClick(ticks,Qt::Key_Space);require(tick->isChecked(),"Space did not turn a selected tick");
+         QTest::keyClick(ticks,Qt::Key_Space);require(!tick->isChecked(),"Space did not turn the tick back");}
+     delete ticks;}
     edit->setProperty("validationState","invalid");edit->style()->unpolish(edit);edit->style()->polish(edit);settle();
     require(!plain(shot(edit),0,2),"An invalid table field lost its red frame");
     delete table;
@@ -114,6 +130,14 @@ int main(int argc,char** argv) {
         require(recipe(late),"A table built after startup missed the recipe");
         delete late;
         cellFieldLook(window);
+        { // D888: a menu row that cannot be used is paler than one that can.
+            QMenu menu(&window);menu.addAction("MMMM");menu.addAction("MMMM")->setEnabled(false);menu.show();settle();
+            const auto image=menu.grab().toImage();const double scale=image.devicePixelRatio();
+            const auto darkest=[&](int row){const auto r=menu.actionGeometry(menu.actions()[row]);int least=255;
+                for(int y=int(r.top()*scale)+2;y<int(r.bottom()*scale)-2;++y)for(int x=int(r.left()*scale)+2;x<int(r.right()*scale)-2;++x)least=std::min(least,qGray(image.pixel(x,y)));
+                return least;};
+            require(darkest(1)>darkest(0)+40,"A disabled menu row looks like an enabled one");
+        }
         // A real dialog's tables, built when its action runs.
         bool inspected=false;
         QTimer::singleShot(300,[&]{

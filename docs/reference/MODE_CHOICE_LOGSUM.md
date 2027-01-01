@@ -1,5 +1,7 @@
 # Logsum composite cost into distribution — G/D/MS/A (MODE_CHOICE §3, D548)
 
+> **Status:** implemented, schema 76 (D548).
+
 Written 2026-11-13 as a contract, before code. MODE_CHOICE §3 left out logsum feedback:
 "no logsum is fed back, so Eq. (6.11)'s β ≤ λ is not tested". The owner chose it as the next M10
 slice and answered §7 in the same session, each with the recommended option. Rule 4 holds:

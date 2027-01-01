@@ -5,6 +5,9 @@
 #include "ui_test_storage.hpp"
 #include <QAction>
 #include <QApplication>
+#include <QAbstractButton>
+#include <QMessageBox>
+#include <QTimer>
 #include <QClipboard>
 #include <QComboBox>
 #include <QDialog>
@@ -65,6 +68,7 @@ void objectTable(EditorWindow& w) {
     QTest::keyClick(t, Qt::Key_C, Qt::ControlModifier);
     require(QApplication::clipboard()->text().contains(t->item(0, 0)->text() + '\t' + t->item(0, 1)->text()), "Ctrl+C did not copy the block");
     const auto left = t->item(2, 0)->text();
+    QTimer::singleShot(0, [] { if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) box->button(QMessageBox::Yes)->click(); }); // D891: two rows are asked for
     QTest::keyClick(t, Qt::Key_Delete); settle();
     require(t->rowCount() == 1 && t->item(0, 0)->text() == left, "The Delete key did not delete both selected rows");
     require(selectedTableRows(t).empty() && !remove->isEnabled(), "A row the author never chose was left selected after Delete");

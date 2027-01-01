@@ -19,7 +19,8 @@
 namespace multra {
 void EditorCanvas::setRunNetwork(const Network& network) {
     runAxlePaths_.clear();runLaneChangePaths_.clear();
-    runGeometry_.clear();runEquations_.clear();runLevels_.clear();runStyles_.clear();runHeadBars_.clear();
+    runGeometry_.clear();runEquations_.clear();runLevels_.clear();runStyles_.clear();runHeadBars_.clear();runDetectors_.clear();
+    for(const auto& x:network.detectors)if(const auto zone=detectorShape(x))runDetectors_[x.id]={zone->second,zone->first.level};
     // Keyed by SECTION, from the same table buildScenario compiled the scenario from, so every
     // segment a vehicle can be located on has geometry here. A lane with nothing attached to its
     // body is one section carrying the lane's own id, which is what the map held before.
@@ -48,7 +49,7 @@ void EditorCanvas::setRunFrame(const SimState& frame) {
     drawRunItems();
 }
 // Clear the snapshot-derived geometry and head bars together; Reset restores Edit bars.
-void EditorCanvas::clearRunFrame() {runAxlePaths_.clear();runLaneChangePaths_.clear();runFrame_={};runGeometry_.clear();runEquations_.clear();runLevels_.clear();runStyles_.clear();runHeadBars_.clear();redraw();}
+void EditorCanvas::clearRunFrame() {runAxlePaths_.clear();runLaneChangePaths_.clear();runFrame_={};runGeometry_.clear();runEquations_.clear();runLevels_.clear();runStyles_.clear();runHeadBars_.clear();runDetectors_.clear();runPhaseTags_.clear();redraw();}
 void EditorCanvas::bakeRunLayer() {
     if(!runLayerCache_ || !runFrame_.scenario || runLevels_.empty())return;
     // Everything a vehicle (level·100 + 11) is drawn over on the lowest level: surfaces, markings,
@@ -89,10 +90,11 @@ void EditorCanvas::drawRunItems() {
         const auto it=runStyles_.find(segment);
         return style(it==runStyles_.end()?std::string{}:it->second);
     };
-    for(const auto& h:runFrame_.scenario->signalHeads)for(const auto& p:runFrame_.scenario->signalPrograms)if(p.id==h.programId) {
+    for(std::size_t slot=0;slot<runFrame_.scenario->signalHeads.size();++slot) {
+        const auto& h=runFrame_.scenario->signalHeads[slot];
         const auto found=runHeadBars_.find(h.id);
         if(found==runHeadBars_.end() || !levelVisible(found->second.level))continue;
-        const auto color=signalColorAt(p,runFrame_.time);
+        const auto color=headColorNow(runFrame_,slot);
         const auto& bar=found->second;
         // D199/D435: the lit lamp's position carries the state as well as its hue.
         auto* item=new SignalHeadItem(bar,
@@ -101,6 +103,7 @@ void EditorCanvas::drawRunItems() {
         scene_.addItem(item);item->setZValue(found->second.level*100.+12);
         item->setData(0,QStringLiteral("run-signal"));item->setData(1,QString::fromStdString(h.id));runItems_.push_back(item);
     }
+    drawRunDetectors();
     // D97: each vehicle is its type's true length x width, front bumper at the located station.
     // Below a few pixels the size is floored so a vehicle never vanishes when zoomed far out.
     // Interior detail also needs enough width, especially on a motorcycle.
@@ -151,7 +154,7 @@ void EditorCanvas::drawRunItems() {
             }
             if(changed==runLaneChangePaths_.end())changed=runLaneChangePaths_.try_emplace(v.id,
                 *runFrame_.scenario,v,runGeometry_,runEquations_).first;
-            axlePose=changed->second.pose(v);
+            axlePose=changed->second.pose(v,runFrame_.tick,runFrame_.scenario->timeStep,*axlePose,runGeometry_,runEquations_);
             if(!axlePose)continue;
         }
         const Point heading=axlePose->heading;

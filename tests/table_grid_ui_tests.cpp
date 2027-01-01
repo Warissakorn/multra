@@ -163,14 +163,14 @@ int main(int argc,char** argv) {
             };
             pick(1,2);QTest::keyClick(&sheet,Qt::Key_Down,Qt::AltModifier);settle();
             require(combo->view()->isVisible(),"Alt+Down did not open the cell's list");
-            combo->hidePopup();settle();QTest::keyClick(combo,Qt::Key_Escape);settle();
-            require(sheet.hasFocus()&&combo->currentIndex()==1,"Esc did not return to the cell with its value");
+            combo->hidePopup();settle();
+            require(sheet.hasFocus()&&combo->currentIndex()==1,"A closed list kept the cell as its editor"); // D896
             // F4 alone opens the list; Alt+F4 is the window's, not the cell's.
             pick(1,2);QTest::keyClick(&sheet,Qt::Key_F4,Qt::AltModifier);settle();
             require(!combo->view()->isVisible()&&sheet.hasFocus(),"Alt+F4 opened the cell's list");
             QTest::keyClick(&sheet,Qt::Key_F4);settle();
             require(combo->view()->isVisible(),"F4 did not open the cell's list");
-            combo->hidePopup();settle();QTest::keyClick(combo,Qt::Key_Escape);settle();
+            combo->hidePopup();settle();
             auto* typed=new QComboBox;typed->setEditable(true);typed->addItems({"Speed","Gap"});typed->setCurrentText("Speed");
             sheet.setCellWidget(1,1,typed);settle();
             pick(1,1);QTest::keyClicks(&sheet,"Z");settle();

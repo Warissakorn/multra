@@ -3,6 +3,7 @@
 // numbers, named as the file spells them. Unchecked is no reduction (the keys absent).
 #include "../core/yield_types.hpp"
 #include "field_memory.hpp"
+#include "form_values.hpp"
 #include <QCheckBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
@@ -13,7 +14,7 @@ struct GapReductionFields {
     QCheckBox* on{}; QDoubleSpinBox *finalGap{}, *start{}, *end{};
     std::optional<GapReduction> value() const {
         if (!on->isChecked()) return std::nullopt;
-        return GapReduction{finalGap->value(), start->value(), end->value()};
+        return GapReduction{formNumber(finalGap), formNumber(start), formNumber(end)};
     }
 };
 // `suffix` keeps object names unique per marker ("" for an area).
@@ -22,7 +23,7 @@ inline GapReductionFields gapReductionFields(QWidget* parent, QFormLayout* form,
     GapReductionFields f{new QCheckBox(label, parent), new QDoubleSpinBox(parent), new QDoubleSpinBox(parent), new QDoubleSpinBox(parent)};
     f.on->setObjectName("editorGapReduction" + suffix); f.on->setChecked(r.has_value());
     const auto spin = [&](QDoubleSpinBox* s, const char* name, double lo, double hi, double value, const char* unit) {
-        s->setObjectName(QString(name) + suffix); s->setRange(lo, hi); s->setDecimals(1); s->setValue(value);
+        s->setObjectName(QString(name) + suffix); s->setRange(lo, hi); s->setDecimals(1); setFormNumber(s, value);
         if (*unit) s->setSuffix(unit);
         s->setEnabled(f.on->isChecked()); QObject::connect(f.on, &QCheckBox::toggled, s, &QWidget::setEnabled);
     };

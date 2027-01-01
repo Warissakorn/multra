@@ -1,5 +1,7 @@
 # Procedure feedback — congested costs back into demand (PROCEDURE_SEQUENCE §5, D547)
 
+> **Status:** implemented, schema 75 (D547).
+
 Written 2026-11-13 as a contract, before code, for the slice the owner booked in D483 (4a): "an
 assignment's congested times as the next distribution's costs, iterated to a stopping rule". The
 owner answered §7 in the same session, each with the recommended option. Rule 4 holds:

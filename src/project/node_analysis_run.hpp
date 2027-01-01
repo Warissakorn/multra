@@ -2,6 +2,7 @@
 #include "document.hpp"
 #include "input_manifest.hpp"
 #include "../model/demand/node_analysis_compile.hpp"
+#include "../analysis/actuated.hpp"
 #include "../analysis/critical.hpp"
 #include "../analysis/queue.hpp"
 #include "node_analysis_permitted.hpp"
@@ -33,8 +34,11 @@ struct AnalysedLaneGroup {
     // the opposing queue G_q2 of the far turns it opposes.
     std::optional<PermittedLaneGroupResult> permitted;
     std::optional<double> serviceTime;
+    std::optional<double> delayFactor; // A8: k of an actuated phase (Eqs. 19-22 to 19-25)
 };
 struct AnalysedApproach { std::string inLink, name; double flow{}; std::optional<double> delay; std::optional<char> los; };
+// A8 (NODE_ANALYSIS_A8): the average plan of the actuated controller, its phases' numbers and names in the plan's order.
+struct AnalysedAverage { std::string controllerId; AveragePlan plan; std::vector<int> numbers; std::vector<std::string> names; };
 struct AnalysedNode {
     std::string id, name;
     double peakHourFactor{}, analysisPeriod{}, baseSaturationFlow{}; std::string baseSaturationSource;
@@ -52,6 +56,7 @@ struct AnalysedNode {
     // NODE_ANALYSIS_STALE_APPROACH at .analysis.approaches[k] naming no in-leg.
     std::vector<ValidationIssue> advisories;
     std::optional<NodeAnalysisModelSource> modelSource;
+    std::optional<AnalysedAverage> average;
 };
 struct NodeAnalysisRun {
     std::uint64_t revision{};

@@ -172,10 +172,12 @@ int main(int argc, char** argv) {
         act(w, "editorUndo")->trigger(); QApplication::processEvents();
 
         // Running shows what the solver protects; Thai text replaces English.
-        auto* protection = w.findChild<QLabel*>("editorRunProtection"); require(protection, "No Run protection note");
-        require(!protection->isVisible(), "The protection note showed before a run");
+        auto* limits = w.findChild<QLabel*>("editorScope"); require(limits, "No validation marker"); // D863: on its line
+        require(!limits->text().contains("conflict areas"), "The protection note showed before a run");
+        const auto at = w.canvas()->mapTo(&w, QPoint()); const auto room = w.canvas()->size();
         act(w, "editorStep")->trigger(); QApplication::processEvents();
-        require(protection->isVisible() && !protection->text().isEmpty(), "The Run UI did not say what is protected");
+        require(limits->text().contains("run protects only the conflict areas you author") && limits->toolTip().contains("pass through each other"), "The Run UI did not say what is protected");
+        require(w.canvas()->mapTo(&w, QPoint()) == at && w.canvas()->size() == room, "Starting a run moved the canvas");
         auto* language = w.findChild<QComboBox*>("editorLanguage");
         language->setCurrentIndex(1); QApplication::processEvents();
         require(tabs->tabText(tabs->indexOf(test::tabPage(tabs,table))) != "Conflict areas" && !tabs->tabText(tabs->indexOf(test::tabPage(tabs,table))).isEmpty(), "The tab was not translated");

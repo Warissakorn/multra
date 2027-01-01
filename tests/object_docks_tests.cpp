@@ -80,6 +80,11 @@ int main(int argc,char** argv) {
         require(window.tabifiedDockWidgets(network).contains(control),"A called-up group is not stacked with the open one");
         network->raise();settle();
         require(docks.shownPage()==pages["editorLinkTable"],"Network is not in front on Links");
+        // D896: so does one chosen from the View menu, and unticking it there still closes it.
+        auto* demand=docks.docks()[2];demand->toggleViewAction()->trigger();settle();
+        require(dockInFront(demand)&&!dockInFront(network),"A group chosen from the menu stayed behind the open one");
+        demand->toggleViewAction()->trigger();settle();
+        require(demand->isHidden(),"Unticking a group did not close it");network->raise();settle();
         // Why dockInFront exists: Qt keeps a dock behind a tab "visible".
         require(control->isVisible(),"Fixture: Qt no longer keeps a tabbed-away dock visible; dockInFront may be simpler now");
         require(dockInFront(network)&&!dockInFront(control),"dockInFront does not tell the front dock from the one behind");

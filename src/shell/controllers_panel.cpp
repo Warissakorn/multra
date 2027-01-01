@@ -31,7 +31,14 @@ ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context) : 
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorProgramTable", {CellKind::id, CellKind::text, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<SignalController>& {
+        static const std::vector<SignalController> none; return d.definition ? d.definition->signalControllers : none; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"name", "editorColumnName", CellKind::text, fieldEdit<SignalController>(objects, [](auto& d, SignalController x) { putSignalController(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditController"},
+         {"timing", "editorControllerTiming", CellKind::number, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size() + (d.definition ? d.definition->signalPrograms.size() : 0); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorProgramTable", std::move(model)));
     bar->addAction(action("editorAddController", [this] { edit({}); }));
     bar->addAction(editAction("editorEditController", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEachAsked("editorDeleteController", [](auto& d, const auto& id) { // the rows hold legacy programs too
@@ -41,7 +48,7 @@ ControllersPanel::ControllersPanel(QWidget* parent, ObjectTabContext context) : 
     }));
 }
 void ControllersPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorControllerTiming")});
+    objects_->translate();
 }
 void ControllersPanel::edit(const std::string& id) {
     const auto& def = context_.document().definition;
@@ -49,19 +56,23 @@ void ControllersPanel::edit(const std::string& id) {
         editProgram(id);
     else editController(id);
 }
-void ControllersPanel::refresh() {
+std::vector<TableRow> ControllersPanel::tableRows() const {
     std::vector<TableRow> shown;
     if (const auto& def = context_.document().definition) {
         for (const auto& c : def->signalControllers)
-            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name),
-                 text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}});
+            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name), c.actuated
+                 ? text("editorControllerActuated").arg(static_cast<int>(c.groups.size()))
+                 : text("editorControllerSummary").arg(c.cycle).arg(c.offset).arg(static_cast<int>(c.groups.size()))}});
         for (const auto& p : def->signalPrograms) {
             double cycle = 0; for (const auto& f : p.phases) cycle += f.duration;
             shown.push_back({p.id, {QString::fromStdString(p.id), text("editorLegacyProgram").arg(QString::fromStdString(p.id)),
                  text("editorControllerSummary").arg(cycle).arg(p.offset).arg(1)}});
         }
     }
-    showRows(shown);
+    return shown;
+}
+void ControllersPanel::refresh() {
+    refreshObjects();
 }
 void ControllersPanel::editProgram(const std::string& id) {
     SignalProgram value{id,0,{{30,SignalColor::red},{30,SignalColor::green},{3,SignalColor::amber}}};

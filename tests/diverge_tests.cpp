@@ -356,3 +356,61 @@ TEST(diverge, a70_a_state_copied_with_a_body_on_the_sibling_replays_exactly) {
     }
     CHECK(a.vehicles.empty() && b.vehicles.empty());
 }
+namespace {
+// D892: a Link of 200 m going on into C, which a Connector to B leaves 10 m before its end and one to D 6 m
+// before it, so the lane past B's split runs as two pieces (4 m and 6 m).
+struct MidLink { Scenario s; std::size_t toB{}, toC{}; double split{}, reachB{}; std::string rest; };
+MidLink midLinkFixture() {
+    ProjectDocument d; d.definition = AuthoringDefinition{};
+    const auto a = addLink(d, {{0, 0}, {200, 0}}, 1, 3.5), b = addLink(d, {{215, 14}, {400, 14}}, 1, 3.5);
+    const auto c = addLink(d, {{215, 0}, {400, 0}}, 1, 3.5), e = addLink(d, {{215, -14}, {400, -14}}, 1, 3.5);
+    const auto lane = [&](const std::string& l) { return fixture::detail::lane(d, l, 0); };
+    const auto toB = addConnector(d, {a, lane(a), 190.}, {b, lane(b)}), toC = addConnector(d, {a, lane(a)}, {c, lane(c)});
+    addConnector(d, {a, lane(a), 194.}, {e, lane(e)});
+    putInput(d, {"in-b", putRoute(d, {"to-b", {a, toB, b}}), "car", 400, 0, 200});
+    putInput(d, {"in-c", putRoute(d, {"to-c", {a, toC, c}}), "car", 400, 0, 200});
+    changeRunSettings(d, 420, 0.1);
+    MidLink m; m.s = compileDocument(d, data()).scenario;
+    for (std::size_t i = 0; i < m.s.routes.size(); ++i) (m.s.routes[i].id.find("to-b") != std::string::npos ? m.toB : m.toC) = i;
+    const auto& id = m.s.routes[m.toB].segmentIds;
+    CHECK(id[0] == m.s.routes[m.toC].segmentIds[0]);
+    for (const auto& x : m.s.segments) if (x.id == id[0]) m.split = x.length;
+    m.rest = m.s.routes[m.toC].segmentIds[2];
+    for (const auto& x : m.s.branchings) if (x.firstSegmentId == id[1] && x.secondSegmentId == m.rest) m.reachB = x.firstLength;
+    return m;
+}
+// Runs it with a red head for 90 s on `segment`: no body on one branch may overlap one on the other while the
+// rear of the one ahead is within the area, all drain, and a car stood there.
+void keepsOrderPastTheSplit(MidLink m, const std::string& segment, double at, std::size_t standingRoute) {
+    m.s.signalPrograms.push_back({"hold", 0, {{90, SignalColor::red}, {10000, SignalColor::green}}});
+    m.s.signalHeads.push_back({"held", segment, at, "hold"});
+    std::size_t stood = 0, through = 0, clamps = 0;
+    for (std::uint64_t seed = 42; seed <= 47; ++seed) { // one seed may send no car for the other branch up next
+    auto st = createSimulation(m.s, seed);
+    while (st.tick < totalTicks(*st.scenario)) {
+        st = stepSimulation(std::move(st));
+        for (const auto& e : st.events) clamps += std::holds_alternative<SafetyClampEvent>(e);
+        for (const auto& x : st.vehicles) {
+            const double rear = x.distance - lengthOf(st, x) - m.split;
+            if (rear < 0 || rear > std::min(m.reachB, 9.)) continue;
+            stood += x.routeIndex == standingRoute && x.speed < 0.1;
+            for (const auto& y : st.vehicles)
+                through += y.routeIndex != x.routeIndex && y.distance < x.distance && y.distance - m.split > rear + 1e-6;
+        }
+    }
+    CHECK(st.vehicles.empty());
+    }
+    CHECK(stood > 600); // the forcing: a car stood with its rear just past the split, over 10 s a seed
+    CHECK(through == 0); CHECK(clamps == 0);
+}
+}
+TEST(diverge, a71_a_connector_leaving_before_the_links_end_is_held_by_the_lane_past_it_and_back) {
+    const auto m = midLinkFixture();
+    CHECK(validateScenario(m.s).empty());
+    CHECK(m.reachB > 5); // B's Connector against both pieces of the lane past its split, the second 4 m on
+    std::vector<double> starts;
+    for (const auto& b : m.s.branchings) if (b.firstSegmentId == m.s.routes[m.toB].segmentIds[1]) starts.push_back(b.secondStart);
+    CHECK(starts.size() == 2); CHECK(std::abs(starts[0] + starts[1] - 4) < 1e-6);
+    keepsOrderPastTheSplit(m, m.rest, 5.9, m.toC);                               // a car to C at the Link's end: B's wait
+    keepsOrderPastTheSplit(m, m.s.routes[m.toB].segmentIds[1], 7, m.toB);        // a car to B on its Connector: C's wait
+}

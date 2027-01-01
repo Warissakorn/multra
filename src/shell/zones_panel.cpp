@@ -2,6 +2,7 @@
 #include "table_paste.hpp"
 #include "editor_interaction.hpp"
 #include "zones_panel.hpp"
+#include "form_values.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../commands/zone_commands.hpp"
 #include "street_segment_zone_dialog.hpp"
@@ -41,16 +42,23 @@ ZonesPanel::ZonesPanel(QWidget* parent, ObjectTabContext context, ZonesHooks hoo
     // squeeze the canvas in a small window.
     auto* body = this; auto* row = new QHBoxLayout(body);
     row->setContentsMargins(0, 0, 0, 0); row->setSpacing(editorDesign::space2);
-    const auto column = [&](QToolBar*& bar, QTableWidget*& table, int columns, const char* name, int stretch) {
+    const auto column = [&](QToolBar*& bar, QWidget* table, int stretch) {
         auto* layout = new QVBoxLayout; layout->setSpacing(editorDesign::space1);
         bar = new QToolBar(body); layout->addWidget(bar);
-        table = makeRowTable(body, name, columns); layout->addWidget(table);
+        layout->addWidget(table);
         row->addLayout(layout, stretch);
     };
     QToolBar *bar{}, *connectorBar{};
-    column(bar, tab_.table, 5, "editorZoneTable", 3);
-    column(connectorBar, connectorTable_, 3, "editorZoneConnectorTable", 2);
-    followTable(tab_.table, {CellKind::id, CellKind::text, CellKind::number, CellKind::text, CellKind::number});
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<Zone>& { return d.zones.zones; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"name", "editorColumnName", CellKind::text, fieldEdit<Zone>(objects, [](auto& d, Zone x) { putZone(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditZone"},
+         {"connectors", "editorZoneConnectorTable", CellKind::number, {}, {}},
+         {"lot", "editorZoneLot", CellKind::text, {}, {}},
+         {"attributes", "editorZoneAttributes", CellKind::number, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    column(bar, objectTable("editorZoneTable", std::move(model)), 3);
+    connectorTable_ = makeRowTable(body, "editorZoneConnectorTable", 3); column(connectorBar, connectorTable_, 2);
     bar->addAction(editAction("editorEditZone", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteZone", [](auto& d, const auto& id) { deleteZone(d, id); })); // refused while a matrix or lot names it
     bar->addAction(action("editorEditLot", [this] { const auto id = selected(); if (!id.empty()) hooks_.editLot(id); })); // M8.6b
@@ -74,12 +82,23 @@ ZonesPanel::ZonesPanel(QWidget* parent, ObjectTabContext context, ZonesHooks hoo
     connect(connectorTable_, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
 void ZonesPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorZoneConnectorTable"),
-                                           text("editorZoneLot"), text("editorZoneAttributes")});
+    objects_->translate();
     connectorTable_->setHorizontalHeaderLabels({text("editorZoneDirection"), text("editorZoneConnectorTarget"), text("editorZoneConnectorShare")});
     tab_.invalidate();
 }
 std::string ZonesPanel::selectedConnector() const { return selectedRowId(connectorTable_); }
+std::vector<TableRow> ZonesPanel::tableRows() const {
+    const auto& layer = context_.document().zones;
+    std::vector<TableRow> shown;
+    for (const auto& z : layer.zones) {
+        const auto connectors = std::count_if(layer.zoneConnectors.begin(), layer.zoneConnectors.end(),
+                                              [&](const auto& c) { return c.zoneId == z.id; });
+        const bool lot = std::any_of(layer.parkingLots.begin(), layer.parkingLots.end(), [&](const auto& l) { return l.zoneId == z.id; });
+        shown.push_back({z.id, {QString::fromStdString(z.id), QString::fromStdString(z.name), QString::number(connectors),
+                                 lot ? text("editorYes") : QString(), QString::number(z.attributes.size())}}); // D471: attribute count
+    }
+    return shown;
+}
 void ZonesPanel::refresh() {
     const auto& d = context_.document();
     const auto& layer = d.zones;
@@ -88,17 +107,7 @@ void ZonesPanel::refresh() {
         return QString::fromStdString(id);
     };
     const bool changed = stale();
-    if (stale(layer.zones.size())) {
-        std::vector<TableRow> shown;
-        for (const auto& z : layer.zones) {
-            const auto connectors = std::count_if(layer.zoneConnectors.begin(), layer.zoneConnectors.end(),
-                                                  [&](const auto& c) { return c.zoneId == z.id; });
-            const bool lot = std::any_of(layer.parkingLots.begin(), layer.parkingLots.end(), [&](const auto& l) { return l.zoneId == z.id; });
-            shown.push_back({z.id, {QString::fromStdString(z.id), QString::fromStdString(z.name), QString::number(connectors),
-                                     lot ? text("editorYes") : QString(), QString::number(z.attributes.size())}}); // D471: attribute count
-        }
-        showRows(shown);
-    }
+    refreshObjects(); tab_.revision = context_.revision();
     // The connector table follows the selected zone.
     const auto zone = selected();
     if (changed || zone != connectorsOf_) {
@@ -204,7 +213,7 @@ void ZonesPanel::editConnector(const std::string& id) {
     form->setContentsMargins(editorDesign::space3, editorDesign::space3, editorDesign::space3, editorDesign::space3);
     form->setHorizontalSpacing(editorDesign::space2); form->setVerticalSpacing(editorDesign::space1);
     auto* share = new QDoubleSpinBox(&dialog); share->setObjectName("editorZoneConnectorShare");
-    share->setRange(0.01, 1e6); share->setDecimals(2); share->setValue(c->share);
+    share->setRange(0.01, 1e6); share->setDecimals(2); setFormNumber(share, c->share);
     form->addRow(text("editorZoneConnectorShare"), share);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));
@@ -213,7 +222,7 @@ void ZonesPanel::editConnector(const std::string& id) {
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     if (dialog.exec() != QDialog::Accepted) return;
-    auto edited = *c; edited.share = share->value();
+    auto edited = *c; edited.share = formNumber(share);
     context_.execute("editorEditZoneConnector", [&](auto& d) { putZoneConnector(d, edited); });
 }
 bool ZonesPanel::commitTool(std::vector<Point> polygon) {

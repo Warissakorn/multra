@@ -39,7 +39,7 @@ void EditorWindow::newFile() {
 void EditorWindow::openFile(const QString& file) {
     bool lineRestIgnored=false;
     auto document=readEditorDocument(file,&lineRestIgnored); // Decode and validate before touching the live document.
-    clearRecovery(); clearRun(); macro_->discard(); meso_->discard(); history_.reset(std::move(document));
+    clearRecovery(); clearRun(); macro_->discard(); meso_->discard(); history_.resetValidated(std::move(document));
     clearFieldMemory(); // kept unticked values belong to the project they were typed in (D676, D678)
     conflicts_->invalidate();
     crossSections_->invalidate();streetSegments_->invalidate();nodes_->invalidate();

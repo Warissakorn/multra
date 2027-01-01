@@ -87,7 +87,7 @@ void run(const std::filesystem::path& data,const QString& lang){
     check(w.history().document().network.links[0].name==unicodeName.toStdString(),"Name field truncated non-BMP characters");
     auto* links=child<QTableWidget>(w,"editorLinkTable");links->setColumnWidth(1,290);w.canvas()->select(b);settle();check(links->columnWidth(1)==290,"Selection reset user column width");
     w.openFile(file);w.canvas()->select(a);widths->setText("4,,4");check(widths->property("validationState")=="invalid","Malformed-width forcing");trigger(w,"editorApplyLanes");check(w.history().document()==original,"Invalid widths were accepted");
-    w.openFile(file);check(child<QTableWidget>(w,"editorProblemTable")->item(0,1)->text().isEmpty(),"Open retained rejected diagnostics");
+    w.openFile(file);check(child<QTableWidget>(w,"editorProblemTable")->rowCount()==0,"Open retained rejected diagnostics");
     auto other=d;other.zones.zones[0].name="Changed zone";other.zones.studyPeriods[0].name="Changed period";other.definition->speedDecisions[0].name="Changed speed";
     check(other.revision==d.revision,"Equal-revision forcing");const auto second=temp.filePath("second.traffic.json");write(second,other);w.openFile(second);
     for(const auto& pair:{std::pair{"editorZoneTable","Changed zone"},{"editorPeriodTable","Changed period"},{"editorSpeedDecisionTable","Changed speed"}})
@@ -109,7 +109,7 @@ void run(const std::filesystem::path& data,const QString& lang){
     modal(w,"editorEditSpeedDecision",[](QDialog& form){requireFitsScreen(form);form.reject();});
     QWidget host;const auto text=[](const char* key){return QString::fromLatin1(key);};auto lanes=junctionLaneWidgets(&host,{{"F",false,{}},{"T",false,{}},{"K",false,{}}},DrivingSide::left,"auditLanes",text,[]{});
     host.resize(600,250);lanes.body->resize(600,250);host.show();host.activateWindow();settle();check(lanes.body->isVisible(),"Visible-row forcing");check(lanes.table->currentRow()==2,"Last-row forcing");
-    auto* laneChoice=qobject_cast<QComboBox*>(lanes.table->cellWidget(0,0));QTest::mouseDClick(laneChoice,Qt::LeftButton);settle(); // D770: a double click edits
+    auto* laneChoice=qobject_cast<QComboBox*>(lanes.table->cellWidget(0,0));QTest::mouseDClick(laneChoice,Qt::LeftButton);QTest::mouseRelease(laneChoice,Qt::LeftButton);settle(); // D770: a double click edits; the list opens on its release (D887)
     auto* choices=laneChoice->view();check(choices->isVisible(),"Combo-popup forcing");
     QTest::mouseClick(choices->viewport(),Qt::LeftButton,Qt::NoModifier,choices->visualRect(choices->model()->index(1,0)).center());settle();
     check(lanes.table->currentRow()==0,"Popup selection moved the active row");

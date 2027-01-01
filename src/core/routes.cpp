@@ -8,6 +8,7 @@
 #include "lateral.hpp"
 #include "join_anticipation.hpp"
 #include "rule_lookback.hpp"
+#include "signal_actuation.hpp"
 #include <cstdint>
 
 namespace multra {
@@ -92,6 +93,10 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     }
     index.programOfHead.reserve(scenario.signalHeads.size());
     for (const auto& head : scenario.signalHeads) {
+        if (std::none_of(scenario.signalPrograms.begin(), scenario.signalPrograms.end(), [&](const auto& p) { return p.id == head.programId; })) {
+            index.programOfHead.push_back(SIZE_MAX); // an actuated phase, indexed below
+            continue;
+        }
         const auto& program = detail::byId(scenario.signalPrograms, head.programId);
         index.programOfHead.push_back(static_cast<std::size_t>(&program - scenario.signalPrograms.data()));
     }
@@ -159,14 +164,20 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         for (const auto& lot : scenario.parkingLots) index.keyOfLot.push_back(detail::streamKey(detail::kLotStream, lot.id));
     }
     index.routeRules.resize(scenario.routes.size());
-    for (std::size_t r = 0; r < scenario.routes.size(); ++r) // D826: a line on every pass over its segment
-        for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k)
-            for (const auto& part : index.parts[r])
-                if (part.segmentId == scenario.priorityRules[k].yieldSegmentId) index.routeRules[r].push_back({k, part.start});
+    std::map<std::string, std::vector<std::size_t>> rulesOn; // by yield segment (D882)
+    for (std::size_t k = 0; k < scenario.priorityRules.size(); ++k) rulesOn[scenario.priorityRules[k].yieldSegmentId].push_back(k);
+    for (std::size_t r = 0; r < scenario.routes.size(); ++r) { // D826: a line on every pass over its segment
+        auto& rules = index.routeRules[r];
+        for (const auto& part : index.parts[r])
+            if (const auto at = rulesOn.find(part.segmentId); at != rulesOn.end())
+                for (const auto k : at->second) rules.push_back({k, part.start});
+        std::stable_sort(rules.begin(), rules.end(), [](const auto& a, const auto& b) { return a.ruleIndex < b.ruleIndex; });
+    }
     // Zone incidence (M3.2.3a/b): every route through either side, in route distances, so a
     // major vehicle is seen on its whole approach and a chain is followed across section cuts.
+    const auto onSegment = zonesOnSegment(scenario);
     index.routeZones.reserve(scenario.routes.size());
-    for (std::size_t r = 0; r < scenario.routes.size(); ++r) index.routeZones.push_back(zoneIncidence(scenario, index.parts[r]));
+    for (std::size_t r = 0; r < scenario.routes.size(); ++r) index.routeZones.push_back(zoneIncidence(scenario, index.parts[r], onSegment));
     index.stopZones = std::any_of(scenario.conflictZones.begin(), scenario.conflictZones.end(),
                                   [](const auto& z) { return z.control == ZoneControl::stop; }) ||
         std::any_of(scenario.priorityRules.begin(), scenario.priorityRules.end(), [](const auto& r) { return r.stop; }); // D615
@@ -177,6 +188,8 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     index.w99Cc1Curve = std::any_of(scenario.behaviours.begin(), scenario.behaviours.end(),
                                     [](const auto& b) { return b.w99 && !b.w99->cc1Curve.empty(); });
     indexLaneChanges(scenario, index);
+    indexPermittedHeads(scenario, index); // PERMITTED_TURNS §2 (D869)
+    indexActuation(scenario, index); // SIGNAL_ACTUATION §3 (M4.1): after the feeders, which carry a rear too
     indexRouteDecisions(scenario, index); // D824
     if (!scenario.parkingLots.empty()) { // M8.4a: which lot each gate route ends at
         index.lotOfRoute.assign(scenario.routes.size(), SIZE_MAX);
@@ -191,8 +204,8 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         const auto slot = [&](const std::string& id) { return static_cast<std::size_t>(&detail::byId(scenario.segments, id) - scenario.segments.data()); };
         for (const auto& b : scenario.branchings) {
             const auto first = slot(b.firstSegmentId), second = slot(b.secondSegmentId);
-            index.siblingsOfSegment[first].push_back({second, b.firstLength});
-            index.siblingsOfSegment[second].push_back({first, b.secondLength});
+            index.siblingsOfSegment[first].push_back({second, b.firstLength, -b.secondStart});
+            index.siblingsOfSegment[second].push_back({first, b.secondLength, b.secondStart});
         }
         index.branchings = true;
     }
@@ -228,17 +241,18 @@ std::vector<OccupiedSpan> occupiedSpans(const Scenario& scenario, const std::vec
 }
 namespace {
 // D623 (M3_CONTRACT, branching): a body whose rear is still inside its branching area occupies the
-// sibling Connector too, at the same metres from the split, so a follower there keeps its order behind
+// sibling branch too, at the same metres from the split, so a follower there keeps its order behind
 // it. `own = false`, as D210's covered lanes: the body is on a lane its route does not run on.
 void appendBranchSpans(std::vector<OccupiedSpan>& spans, std::size_t first, const Scenario& scenario, const ScenarioIndex& index) {
     const auto end = spans.size();
     for (auto i = first; i < end; ++i) {
         if (!spans[i].own) continue;
         for (const auto& sibling : index.siblingsOfSegment[spans[i].segmentIndex]) {
-            if (!(spans[i].rear < sibling.ownTouch)) continue;
+            if (!(spans[i].rear < sibling.ownTouch) || spans[i].front + sibling.shift < 0) continue;
             auto copy = spans[i]; // a copy: push_back may move the vector
             copy.segmentIndex = sibling.segment;
-            copy.front = std::min(copy.front, scenario.segments[sibling.segment].length);
+            copy.rear = std::max(0.0, copy.rear + sibling.shift);
+            copy.front = std::min(copy.front + sibling.shift, scenario.segments[sibling.segment].length);
             copy.own = false;
             spans.push_back(copy);
         }

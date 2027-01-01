@@ -41,6 +41,21 @@ std::vector<QapPeriod> cycleOf(const std::vector<Part>& given, double cycle, dou
     serviceFrom = first.value_or(0);
     return out;
 }
+// The queue service time that a green extension follows (PDF p. 3009): from `start` to the last time within `green` that a queue is
+// gone; 0 without one, none when one is left at the end.
+std::optional<double> lastCleared(const std::vector<QapPeriod>& periods, const std::vector<double>& queue, double start, double green) {
+    std::size_t i = 0;
+    for (double at = 0; i < periods.size() && std::abs(at - start) > 1e-6; ++i) at += periods[i].duration;
+    if (i == periods.size()) return std::nullopt; // no green at all
+    const auto count = periods.size();
+    double at = 0, last = 0, left = queue[(i + count - 1) % count];
+    for (std::size_t k = 0; k < count && at < green - 1e-6; ++k) {
+        const auto& p = periods[(i + k) % count]; const double end = queue[(i + k) % count];
+        if (left > 1e-9 && end <= 1e-9) last = at + (p.service > p.arrival ? std::min(p.duration, left / (p.service - p.arrival)) : p.duration);
+        left = end; at += p.duration;
+    }
+    return left > 1e-9 ? std::nullopt : std::optional(last);
+}
 }
 PermittedLaneGroupResult analysePermitted(const PermittedLaneGroupInput& x) {
     PermittedLaneGroupResult r;
@@ -48,7 +63,7 @@ PermittedLaneGroupResult analysePermitted(const PermittedLaneGroupInput& x) {
     const auto& in = x.input;
     const double cycle = in.cycle, lanes = in.lanes;
     constexpr double kStart = 2.0, kExtend = 2.0; // l_1 and e (Ch. 19, PDF p. 1415)
-    r.green = permittedGreen(t.windowStart, t.windowStart + t.window, 0, x.opposingQueue, t.opensDisplay, t.gap, t.endsDisplay);
+    r.green = permittedGreen(t.windowStart, t.windowStart + t.window, 0, x.opposingQueue, t.opensDisplay, t.gap, t.endsDisplay, t.extension);
     r.protectedGreen = t.protectedGreen > 0 ? std::max(0.0, t.protectedGreen - (t.protectedOpens ? kStart : 0) + (t.protectedEnds ? kExtend : 0)) : 0;
     r.operation = t.protectedGreen > 0 ? "protected-permitted" : "permitted";
     r.opposingFlow = x.opposingFlow; r.opposingQueue = x.opposingQueue;
@@ -62,6 +77,7 @@ PermittedLaneGroupResult analysePermitted(const PermittedLaneGroupInput& x) {
     if (x.kind == LaneGroupKind::left) {
         const double slt = saturationOf(in);                          // Eq. 31-112 (A1's protected value)
         r.laneSaturation = slt * kProtectedFarEquivalent * r.permittedSaturation / so; // Eq. 31-110: s_p for s_o fLT
+        r.turnSaturation = r.unblockedSaturation = r.laneSaturation;
         const double el2 = queuedEquivalent(x.opposingFarShare, opposingArrivals(gp, gu, 0));
         const double first = x.opposingOneLane ? r.laneSaturation / el2 : 0; // Eq. 31-111, else 0
         parts.push_back({permitStart, std::max(0.0, gp - gu), first, 0});
@@ -82,7 +98,9 @@ PermittedLaneGroupResult analysePermitted(const PermittedLaneGroupInput& x) {
         protectedSaturation = sth / (1 + pl * (kProtectedFarEquivalent - 1));                          // Eq. 31-113
         parts.push_back({permitStart, periods.first, sth, 0});
         parts.push_back({permitStart + periods.first, periods.second, x.opposingOneLane ? sth / (1 + pl * (el2 - 1)) : 0, 0}); // Eq. 31-108
-        parts.push_back({permitStart + periods.first + periods.second, periods.third, sth / (1 + pl * (el1 - 1)), 1 + pl});      // Eq. 31-109
+        r.turnSaturation = sth * r.permittedSaturation / so; // s_p with a through lane's factors (Eq. 31-110)
+        r.unblockedSaturation = sth / (1 + pl * (el1 - 1));
+        parts.push_back({permitStart + periods.first + periods.second, periods.third, r.unblockedSaturation, 1 + pl});      // Eq. 31-109
         r.result.capacity = sharedPermittedCapacity(gp, r.laneSaturation, pl, cycle, r.protectedGreen, protectedSaturation); // Eqs. 31-121, 31-126
         permittedCapacity = sharedPermittedCapacity(gp, r.laneSaturation, pl, cycle);
         averagePermitted = sth * sharedPermittedShare(periods, gp, pl, el2, el1, x.opposingOneLane, sharedSneakers(pl) / sth);
@@ -94,6 +112,11 @@ PermittedLaneGroupResult analysePermitted(const PermittedLaneGroupInput& x) {
     const auto periods = cycleOf(parts, cycle, arrival, from);
     const auto qap = queueAccumulation(periods, from);
     r.serviceTime = qap.serviceTime;
+    if (r.protectedGreen > 0) {
+        r.protectedServiceTime = lastCleared(periods, qap.queue, guardStart, r.protectedGreen);
+    }
+    r.greenServiceTime = lastCleared(periods, qap.queue, r.protectedGreen > 0 && t.leading ? guardStart : permitStart, gp + r.protectedGreen);
+    r.protectedSaturation = protectedSaturation;
     r.result.factors = saturationFactors(in);
     r.result.saturation = r.laneSaturation;
     r.result.greenRatio = cycle > 0 ? (gp + r.protectedGreen) / cycle : 0;
@@ -113,9 +136,16 @@ PermittedLaneGroupResult analysePermitted(const PermittedLaneGroupInput& x) {
         r.intervals.push_back({t.protectedStart, t.protectedGreen, r.protectedGreen, protectedSaturation > 0 ? guardFlow / (lanes * protectedSaturation) : 0});
     return r;
 }
+double availableCapacity(const PermittedLaneGroupInput& x, const PermittedLaneGroupResult& r, double available, bool ownPhase) {
+    const double used = r.protectedGreen + (ownPhase ? 0 : r.green.effective);
+    // The rate at which the phase ends is the one that a longer green adds.
+    const double rate = ownPhase || !x.timing.endsDisplay ? r.protectedSaturation : r.unblockedSaturation;
+    // A phase that waits at the barrier outlasts its maximum: less than its capacity then, and never quite nothing.
+    return std::max(1e-6, r.result.capacity + (available - used) * rate * x.input.lanes / x.input.cycle);
+}
 double permittedLaneShare(const PermittedLaneGroupInput& x, double farShare, double farFlow, double laneChange) {
     const auto& t = x.timing;
-    const auto g = permittedGreen(t.windowStart, t.windowStart + t.window, 0, x.opposingQueue, t.opensDisplay, t.gap, t.endsDisplay);
+    const auto g = permittedGreen(t.windowStart, t.windowStart + t.window, 0, x.opposingQueue, t.opensDisplay, t.gap, t.endsDisplay, t.extension);
     const double sth = throughSaturation(x.input), el1 = x.input.baseSaturation / permittedSaturation(x.opposingFlow);
     const double gf = firstBlockTime(g.displayed, g.effective, g.startupLost, farShare, farFlow, x.input.cycle, x.approachOneLane);
     const auto periods = sharedPeriods(g.effective, g.unblocked, gf);

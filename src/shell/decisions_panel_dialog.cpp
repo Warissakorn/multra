@@ -86,6 +86,7 @@ void DecisionsPanel::edit(const std::string& id) {
     placeRow->addRow(text("editorDecisionIntervalMinutes"),minutes);
     auto* flows=new QTableWidget(0,3,&dialog);flows->setObjectName("editorDecisionFlows");
     flows->setHorizontalHeaderLabels({text("editorDecisionTarget"),text("editorDecisionFlow"),text("editorDecisionCounts")});
+    flows->horizontalHeaderItem(1)->setToolTip("relativeFlow");flows->horizontalHeaderItem(2)->setToolTip("intervalFlows"); // D863: the file's names
     flows->horizontalHeader()->setStretchLastSection(true);flows->verticalHeader()->hide();fitHeaderWidths(flows); // D707
     // One row per route, then one per Link as a destination. `link` is empty for a route row.
     struct Row { std::string route, link; QDoubleSpinBox* field; QLineEdit* counts; std::vector<double> stored; };

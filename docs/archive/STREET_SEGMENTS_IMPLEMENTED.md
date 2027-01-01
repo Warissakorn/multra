@@ -1,6 +1,9 @@
 # Street segments — as implemented (S3.2–S3.7 and Street segment demand)
 
-What each slice of [STREET_SEGMENTS](STREET_SEGMENTS.md) built, kept apart from the contract so that file stays under
+> **Archived 2026-12-27 (D885),** whole, before its slices were merged into the current rules in
+> [STREET_SEGMENTS](../reference/STREET_SEGMENTS.md). It keeps the options the owner chose between, the slices, the test notes and the mutations caught.
+
+What each slice of [STREET_SEGMENTS](../reference/STREET_SEGMENTS.md) built, kept apart from the contract so that file stays under
 500 lines. The section numbers are the contract's, so "STREET_SEGMENTS §16" still names a section here.
 
 ## 14. S3.2 as implemented (D304)
@@ -189,7 +192,7 @@ The owner chose the tolerance (2026-10-22): 15° and half both widths plus 30 m.
   part in `road-ui`.
 
 J5 adds differing end-to-start pairs as Transition rows, with an explicit template selector
-and no default selection (D406, [JUNCTION_TEMPLATES §7](JUNCTION_TEMPLATES.md#7-transitions-two-street-segments-end-to-end-with-different-cross-sections)).
+and no default selection (D406, [JUNCTION_TEMPLATES §7](../reference/JUNCTION_TEMPLATES.md#7-transitions-two-street-segments-end-to-end-with-different-cross-sections)).
 Confirm creates the recipe-bearing two-leg Node in the same Command; F3 then the junction fill
 creates the upstream taper. While that Node is still generated, Fill enlarges its polygon to
 contain both tapers and Connectors in the same Undo; a person's polygon still refuses outside
@@ -272,7 +275,7 @@ with the other seam checks.
   - a `connector` arc per turn (`source`: the Node id), uncapacitated and with time 0;
   - `MacroCompile` gains `advisories`, which `runMacro` reports ahead of demand's.
 - **Demand at this slice:** zone connectors attached to Links only. §22 adds direct Street segment targets
-  for Macro; Meso follows in [MESO_STREET_SEGMENT_DEMAND](MESO_STREET_SEGMENT_DEMAND.md) (D341).
+  for Macro; Meso follows in [MESO_STREET_SEGMENT_DEMAND](../reference/MESO_STREET_SEGMENT_DEMAND.md) (D341).
 - **Rows:** RD4, RD16, RD19 and RD20 (Macro and Meso) are in `tests/street_segment_coarse_tests.cpp`
   (`roadcoarse`). The rank field is checked in `macro-ui`.
 
@@ -348,7 +351,7 @@ documents remain identical to the pre-J3b implementations (JT13, accepted unchan
 ## 21. S3.7 as implemented (D312)
 
 M14 J2 (D391) adds command-only kerb/far pockets with a separate taper and a derived
-`approachLayout` ([JUNCTION_TEMPLATES §6](JUNCTION_TEMPLATES.md#6-the-lane-layout-derived-and-never-stored-d272)).
+`approachLayout` ([JUNCTION_TEMPLATES §6](../reference/JUNCTION_TEMPLATES.md#6-the-lane-layout-derived-and-never-stored-d272)).
 It changes no Street segment/coarse-Node storage or lifecycle rule above. The junction recipe
 and its fill are J3a/J3b; the *Find crossings* template column and editor are J6.
 
@@ -358,7 +361,7 @@ S3 is complete with this slice.
   pure). The caller resolves link types and templates. It returns rows `{code, path, severity}`
   sorted by code and path; none refuses a run or changes the document.
   J6 also composes `junctionSeamIssues` into this dialog and Readiness as an advisory at every
-  level; its explicit repair and the corridor-aware cross-section action are in [the J6 contract](JUNCTION_TEMPLATE_EDITOR.md).
+  level; its explicit repair and the corridor-aware cross-section action are in [the J6 contract](../reference/JUNCTION_TEMPLATE_EDITOR.md).
 
   | Code | Path | Micro | Meso, Macro |
   |---|---|---|---|
@@ -402,7 +405,7 @@ S3 is complete with this slice.
 
 The booked seam in D310: a Macro study can attach its existing OD layer directly to Street segments
 without generating Micro Links. This first slice covers Macro; Meso follows in
-[MESO_STREET_SEGMENT_DEMAND](MESO_STREET_SEGMENT_DEMAND.md) (D341). No model parameter or
+[MESO_STREET_SEGMENT_DEMAND](../reference/MESO_STREET_SEGMENT_DEMAND.md) (D341). No model parameter or
 milestone gate changes.
 
 ### Interface and storage
@@ -469,7 +472,7 @@ A review of the Street segment model (2026-10-28) found four defects, each repro
   name the new Street segment; the near end's keep the id (`renameCoarseStreetSegment`, shared with the lifecycle's join; RD31).
 - **A Node narrower than its arms:** a junction found before a template gave the Street segments their width
   gets a 4 m disc that the Links pass beside; F4 listed it, then failed on a gap. It is now
-  `FILL_NODE_ARM_OUTSIDE` ([READINESS](READINESS.md) RS19). The *Find crossings* dialog warns about it (§24).
+  `FILL_NODE_ARM_OUTSIDE` ([READINESS](../reference/READINESS.md) RS19). The *Find crossings* dialog warns about it (§24).
 - **Direction of a generated Link:** read from the stations of its ends along the centreline
   (`forwardOnStreetSegment`), not from its place in `links`, which a detach shifted (RD32, RD33). Two listed
   Links running one way are `EDIT_STREET_SEGMENT_DIRECTIONS`. No schema change.

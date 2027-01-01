@@ -20,6 +20,7 @@
 #include "speed_area.hpp"
 #include "speed_gain.hpp"
 #include "red_running.hpp"
+#include "signal_actuation.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -202,6 +203,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     const double room = waitingRoom(s);
     double longest = 0;
     for (const auto& type : s.vehicleTypes) if (std::isfinite(type.length)) longest = std::max(longest, type.length);
+    const auto onSegment = zonesValid ? zonesOnSegment(s) : ZonesOnSegment{};
     for (std::size_t r = 0; zonesValid && !s.conflictZones.empty() && r < s.routes.size(); ++r) {
         std::vector<RoutePart> parts;
         double start = 0;
@@ -213,7 +215,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         }
         if (parts.empty()) continue;
         const auto p = "routes[" + std::to_string(r) + "]";
-        const auto incidence = zoneIncidence(s, parts);
+        const auto incidence = zoneIncidence(s, parts, onSegment);
         // D831: a lap route's jump (every choice its own route, landing behind) takes every vehicle back a lap,
         // so nobody reaches a meeting past it, and nobody is removed at the end it would run into.
         double wall = std::numeric_limits<double>::infinity();
@@ -428,7 +430,12 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         const auto p = "signalHeads[" + std::to_string(i) + "]";
         const auto segment = segments.find(head.segmentId);
         if (segment == segments.end()) add("UNKNOWN_SEGMENT", p + ".segmentId");
-        if (!programs.contains(head.programId)) add("UNKNOWN_SIGNAL_PROGRAM", p + ".programId");
+        const auto known = [&](const std::string& program) {
+            return programs.contains(program) || std::any_of(s.actuatedControllers.begin(), s.actuatedControllers.end(), [&](const auto& c) {
+                return std::any_of(c.phases.begin(), c.phases.end(), [&](const auto& phase) { return phase.id == program; }); });
+        };
+        if (!known(head.programId)) add("UNKNOWN_SIGNAL_PROGRAM", p + ".programId");
+        if (!head.permittedProgramId.empty() && !known(head.permittedProgramId)) add("UNKNOWN_SIGNAL_PROGRAM", p + ".permittedProgramId");
         number(head.position, p + ".position", true);
         if (segment != segments.end() && head.position > segment->second->length) add("INVALID_POSITION", p + ".position");
     }
@@ -447,6 +454,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
         const auto& b = s.branchings[i];
         const auto p = "branchings[" + std::to_string(i) + "]";
         if (b.firstSegmentId == b.secondSegmentId) add("DUPLICATE_ID", p);
+        if (!std::isfinite(b.secondStart) || b.secondStart < 0) add("INVALID_POSITION", p + ".secondStart");
         const auto side = [&](const std::string& id, double length, const std::string& name) {
             const auto on = segments.find(id);
             if (on == segments.end()) add("UNKNOWN_SEGMENT", p + name + "SegmentId");
@@ -463,6 +471,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     validateParkingLots(s, issues); // M8.4a
     for (auto& issue : lateralScenarioIssues(s)) issues.push_back(std::move(issue)); // M3.7, D187
     for (auto& issue : speedDecisionIssues(s)) issues.push_back(std::move(issue)); // B-6, D223
+    for (auto& issue : actuationIssues(s)) issues.push_back(std::move(issue)); // M4.1
     for (auto& issue : speedAreaIssues(s)) issues.push_back(std::move(issue)); // B-6 §7, D225
     return issues;
 }

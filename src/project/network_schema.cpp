@@ -1,4 +1,5 @@
 #include "network_schema.hpp"
+#include "actuation_codec.hpp"
 #include "latest_schema.hpp"
 #include "network_fields.hpp"
 #include "document.hpp"
@@ -163,6 +164,12 @@ class NetworkSchema {
         case Kind::numberMatrix:rule={{"type","array"},{"items",{{"type","array"},{"items",{{"type","number"}}}}}};break;
         case Kind::controllers:rule={{"type","array"},{"items",reference(Object::signalController,version)}};break;
         case Kind::groups:rule={{"type","array"},{"items",reference(Object::signalGroup,version)}};break;
+        case Kind::detectors:rule={{"type","array"},{"items",reference(Object::detector,version)}};break;
+        case Kind::phaseActuation:rule=reference(Object::phaseActuation,version);break;
+        case Kind::phaseRecall: {
+            Json names=Json::array();for(const auto& entry:phaseRecalls)names.push_back(entry.first);
+            rule={{"type","string"},{"enum",names}};break;
+        }
         case Kind::programs:rule={{"type","array"},{"items",reference(Object::signalProgram,version)}};break;
         case Kind::phases:rule={{"type","array"},{"items",reference(Object::signalPhase,version)}};break;
         case Kind::color: {
@@ -288,6 +295,8 @@ public:
                 case Object::definition:return "definition";
                 case Object::signalController:return "signalController";
                 case Object::signalGroup:return "signalGroup";
+                case Object::phaseActuation:return "phaseActuation";
+                case Object::detector:return "detector";
                 case Object::signalProgram:return "signalProgram";
                 case Object::signalPhase:return "signalPhase";
                 case Object::rightOfWay:return "rightOfWay";

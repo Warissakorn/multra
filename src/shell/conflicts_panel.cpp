@@ -12,6 +12,7 @@
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <cmath>
+#include <tuple>
 #include <QFormLayout>
 #include <QHeaderView>
 #include <QKeySequence>
@@ -71,6 +72,7 @@ ConflictsPanel::ConflictsPanel(QWidget* parent, ObjectTabContext context, Confli
     bar->addAction(action("editorDeriveStopLines", [this] {
         context_.execute("editorDeriveStopLines", [&](auto& d) { deriveStopLines(d); }); }));
     bar->addAction(deleteAction("editorDeleteConflict", [this](const auto& ids) { // D617: areas and rules share the table
+        if (!mayDelete("editorDeleteConflict", ids)) return;
         std::vector<std::string> rules, areas; // told apart before the change removes any
         for (const auto& id : ids) (isRule(id) ? rules : areas).push_back(id);
         context_.execute(areas.empty() ? "editorDeletePriorityRule" : "editorDeleteConflict", [&](auto& d) {
@@ -92,7 +94,6 @@ void ConflictsPanel::refresh() {
     const auto& n = context_.document().network;
     const auto& row = n.rightOfWay;
     const auto keep = selectedIds(); auto kept = keep;
-    const auto places = selectedTableRows(tab_.table);
     // The automatic areas: derived from the drawing, so recomputed when it changes -- and only
     // while something shows them. Hidden, they are forgotten rather than left stale.
     const bool shown = hooks_.automaticShown();
@@ -101,7 +102,6 @@ void ConflictsPanel::refresh() {
     hooks_.showAutomatic(automatic_);
     const auto groups = conflictGroups(n, automatic_);
     if (stale(groups.size() + ruleCount())) {
-        const int before = tab_.table->rowCount();
         std::vector<TableRow> shown;
         const auto verdict = row.conflictAreas.empty() ? RightOfWayResolution{} : resolveRightOfWay(n, runtimeSections(n), {1, 1});
         for (const auto& g:groups) { // the groups; the rules follow (D617)
@@ -162,14 +162,17 @@ void ConflictsPanel::refresh() {
             if(std::any_of(keep.begin(),keep.end(),[&](const auto& id){return conflictGroupContains(g,id);}))kept.push_back(g.key);
         }
         for (auto& rule : ruleRows()) shown.push_back(std::move(rule)); // D617
+        // Undo names a group anew, with no member in common, and may move its row: it is the new group of the same two roads.
+        for (const auto& was : rowGroups_) {
+            if (std::find(keep.begin(), keep.end(), was.key) == keep.end() || std::any_of(groups.begin(), groups.end(), [&](const auto& g) { return conflictGroupContains(g, was.key); })) continue;
+            for (const auto& g : groups)
+                if (g.firstOwner == was.firstOwner && g.secondOwner == was.secondOwner && g.geometryKind == was.geometryKind &&
+                    std::none_of(rowGroups_.begin(), rowGroups_.end(), [&](const auto& x) { return conflictGroupContains(x, g.key); })) { kept.push_back(g.key); break; }
+        }
+        rowGroups_ = groups;
         showRows(shown);
         const QSignalBlocker block(tab_.table);
         selectRowIds(tab_.table, kept);
-        // Undo names a group anew, with no member in common: with as many rows as before, it keeps its place.
-        if (tab_.table->rowCount() == before && selectedIds().empty()) {
-            std::vector<std::string> there; for (const int r : places) there.push_back(rowId(tab_.table, r));
-            selectRowIds(tab_.table, there);
-        }
     }
     hooks_.highlight(selected());
     // What each action needs: two roads to cross, a Connector to take over, a row to act on.
@@ -224,13 +227,17 @@ bool ConflictsPanel::select(const std::string& id) {
     return false;
 }
 void ConflictsPanel::edit(const std::string& id) {
-    if (isAutomaticKey(id)) { authorConflict(id); return; } // Enter on an automatic row authors it
     if (isRule(id)) { editRule(id); return; } // D617
-    const auto& row = context_.document().network.rightOfWay;
-    const auto a = std::find_if(row.conflictAreas.begin(), row.conflictAreas.end(), [&](const auto& x) { return x.id == id; });
-    if (a == row.conflictAreas.end()) return;
-    const auto rule = std::find_if(row.priorityRules.begin(), row.priorityRules.end(), [&](const auto& x) { return x.conflictAreaId == id; });
     const auto defaults = hooks_.priorityDefaults();
+    // An automatic row opens as it would be authored, on a copy: only a confirmed change makes it the user's (D894).
+    const bool automatic = isAutomaticKey(id);
+    auto shown = context_.document(); std::string at = id;
+    if (automatic) try { at = authorConflictGroup(shown, id, defaults); }
+        catch (const std::exception&) { authorConflict(id); return; } // refused there too, and told
+    const auto& row = shown.network.rightOfWay;
+    const auto a = std::find_if(row.conflictAreas.begin(), row.conflictAreas.end(), [&](const auto& x) { return x.id == at; });
+    if (a == row.conflictAreas.end()) return;
+    const auto rule = std::find_if(row.priorityRules.begin(), row.priorityRules.end(), [&](const auto& x) { return x.conflictAreaId == at; });
     QDialog dialog(this); dialog.setObjectName("editorConflictDialog"); dialog.setWindowTitle(text("editorEditConflict"));
     auto* form = new QFormLayout(&dialog);
     form->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);
@@ -244,22 +251,23 @@ void ConflictsPanel::edit(const std::string& id) {
     // Parameter names stay as the file spells them, so an author can find them there.
     auto* gap = new QDoubleSpinBox(&dialog); gap->setObjectName("editorConflictGap");
     gap->setRange(0.1, 60); gap->setDecimals(1); gap->setSuffix(" s");
-    gap->setValue(rule != row.priorityRules.end() ? rule->gapTime : std::max(0.1, defaults.gapTime));
+    setFormNumber(gap, rule != row.priorityRules.end() ? rule->gapTime : std::max(0.1, defaults.gapTime));
     auto* headway = new QDoubleSpinBox(&dialog); headway->setObjectName("editorConflictHeadway");
     headway->setRange(0.1, 500); headway->setDecimals(1); headway->setSuffix(" m");
-    headway->setValue(rule != row.priorityRules.end() ? rule->headway : std::max(0.1, defaults.headway));
+    setFormNumber(headway, rule != row.priorityRules.end() ? rule->headway : std::max(0.1, defaults.headway));
     // VISIBILITY (D607): how far short of its line the yielding driver judges the gap; 100 m when unset.
     auto* visibility = new QDoubleSpinBox(&dialog); visibility->setObjectName("editorConflictVisibility");
     visibility->setRange(1.1, 1000); visibility->setDecimals(1); visibility->setSuffix(" m");
-    visibility->setValue(rule != row.priorityRules.end() && rule->visibility ? *rule->visibility : AuthoredPriorityRule::kDefaultVisibility);
+    setFormNumber(visibility, rule != row.priorityRules.end() && rule->visibility ? *rule->visibility : AuthoredPriorityRule::kDefaultVisibility);
     std::size_t pairCount=1;
-    bool hasBranching=false;
+    bool hasBranching=false,automaticMembers=false,passive=false; // automatic pairs of the group are authored by an edit
     for(const auto& g:conflictGroups(context_.document().network,automatic_))if(conflictGroupContains(g,id)) {
         pairCount=g.areaIds.size();
         for(const auto& key:g.automaticKeys)for(const auto& a:automatic_)if(a.key==key) {
-            if(a.kind==ConflictKind::branching)hasBranching=true;else ++pairCount;
+            if(a.kind==ConflictKind::branching)hasBranching=true;else {++pairCount;automaticMembers=true;passive=passive || a.priority==ConflictPriority::undetermined;}
         }
     }
+    if(automatic && passive)priority->setCurrentIndex(priority->findData(static_cast<int>(ConflictPriority::undetermined)));
     form->addRow(new ReflowLabel(text("editorConflictGroupEdit").arg(pairCount), &dialog));
     if(hasBranching)form->addRow(new ReflowLabel(text("editorConflictGroupReadOnly"),&dialog));
     form->addRow(text("editorColumnName"), name);
@@ -275,7 +283,7 @@ void ConflictsPanel::edit(const std::string& id) {
     control->addItem(text("editorControlNone"), -1);
     control->addItem(text("editorControlYield"), static_cast<int>(StopMode::yield));
     control->addItem(text("editorControlStop"), static_cast<int>(StopMode::stop));
-    const auto current = controlOf(row, id);
+    const auto current = controlOf(row, at);
     control->setCurrentIndex(control->findData(current ? static_cast<int>(*current) : -1));
     const auto decided = [priority] {
         return static_cast<ConflictPriority>(priority->currentData().toInt()) != ConflictPriority::undetermined; };
@@ -288,17 +296,24 @@ void ConflictsPanel::edit(const std::string& id) {
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() != QDialog::Accepted) return;
+    // Confirmed as it opened, it changes nothing. The numbers go to every area of the group, and a control set again would
+    // cover every area at its line, so neither is written unless it was asked for (D893).
+    const auto given = [&] { return std::tuple{name->text(), priority->currentIndex(), formNumber(gap), formNumber(headway), formNumber(visibility), reduction.value()}; };
+    const auto opened = given(); const int openedControl = control->currentIndex(), openedPriority = priority->currentIndex();
+    if (dialog.exec() != QDialog::Accepted || (given() == opened && control->currentIndex() == openedControl)) return;
+    const bool controlChanged = control->currentIndex() != openedControl || priority->currentIndex() != openedPriority || (automaticMembers && !automatic);
     const auto chosen = static_cast<ConflictPriority>(priority->currentData().toInt());
     const int mode = control->currentData().toInt();
-    context_.execute("editorEditConflict", [&](auto& d) {
-        setConflictGroupControl(d, id, name->text().toStdString(), chosen, gap->value(), headway->value());
-        const double seen = visibility->value(); // the key is written only when it is not the default
-        setConflictGroupVisibility(d, id, std::abs(seen - AuthoredPriorityRule::kDefaultVisibility) < 1e-9 ? std::nullopt : std::optional{seen});
-        setConflictGroupGapReduction(d, id, reduction.value());
-        if (chosen != ConflictPriority::undetermined)
-            setConflictGroupStopControl(d, id, mode < 0 ? std::nullopt : std::optional{static_cast<StopMode>(mode)});
+    const bool done = context_.execute("editorEditConflict", [&](auto& d) {
+        if (automatic) at = authorConflictGroup(d, id, defaults);
+        setConflictGroupControl(d, at, name->text().toStdString(), chosen, formNumber(gap), formNumber(headway));
+        const double seen = formNumber(visibility); // the key is written only when it is not the default
+        setConflictGroupVisibility(d, at, std::abs(seen - AuthoredPriorityRule::kDefaultVisibility) < 1e-9 ? std::nullopt : std::optional{seen});
+        setConflictGroupGapReduction(d, at, reduction.value());
+        if (controlChanged && chosen != ConflictPriority::undetermined)
+            setConflictGroupStopControl(d, at, mode < 0 ? std::nullopt : std::optional{static_cast<StopMode>(mode)});
     });
+    if (done && automatic) select(at);
 }
 void ConflictsPanel::addCrossings() {
     const auto sel = context_.selection();

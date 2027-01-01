@@ -9,24 +9,23 @@
 #include <map>
 #include <cmath>
 #include <limits>
-#include <map>
 #include <optional>
 
 namespace multra {
 namespace {
 constexpr auto kNone = std::numeric_limits<std::uint32_t>::max();
-double routeLength(const Scenario& s, const Route& route, bool& known) {
+// The first place of each id in a list; npos for another. One map a check, not one search an id (D882).
+struct Slots {
+    explicit Slots(const auto& items) { for (std::size_t i = 0; i < items.size(); ++i) at.emplace(items[i].id, i); }
+    std::size_t operator()(const std::string& id) const { const auto it = at.find(id); return it == at.end() ? std::string::npos : it->second; }
+    std::map<std::string, std::size_t> at; };
+double routeLength(const Scenario& s, const Slots& segments, const Route& route, bool& known) {
     double length = 0;
     for (const auto& id : route.segmentIds) {
-        const auto seg = std::find_if(s.segments.begin(), s.segments.end(), [&](const auto& x) { return x.id == id; });
-        if (seg == s.segments.end()) { known = false; return 0; }
-        length += seg->length;
+        if (segments(id) == std::string::npos) { known = false; return 0; }
+        length += s.segments[segments(id)].length;
     }
     return length;
-}
-std::size_t slotOf(const Scenario& s, const std::string& id) {
-    const auto it = std::find_if(s.routes.begin(), s.routes.end(), [&](const auto& r) { return r.id == id; });
-    return static_cast<std::size_t>(it - s.routes.begin());
 }
 // Between a zone's waiting line (or entry, for a major route) and its exit, anywhere along
 // [rear, front]: no lane change there, on either route (contract §2, rule 2).
@@ -167,7 +166,7 @@ void recordLaneChange(const Scenario& s, const ScenarioIndex& index, Vehicle& ve
     events.emplace_back(LaneChangeEvent{time, vehicle.id, s.routes[vehicle.routeIndex].id, s.routes[route].id});
     vehicle.lastLaneChange = LastLaneChange{tick, vehicle.routeIndex};
     vehicle.speedGain = {}; // OVERTAKING_INCENTIVE §3 rule 6: LC2013's changed()
-    vehicle.laneChangeTrace.push_back({vehicle.routeIndex, route, vehicle.distance, distance, vehicle.speed});
+    vehicle.laneChangeTrace.push_back({vehicle.routeIndex, route, vehicle.distance, distance, vehicle.speed, false, tick});
     if (vehicle.desiredQuantile >= 0) vehicle.freeFlowFrom += distance - vehicle.distance; // SPEED_DECISIONS §4 (D223)
     vehicle.routeIndex = route; vehicle.distance = distance;
 }
@@ -199,17 +198,17 @@ bool waitingAtDeadEnd(const ScenarioIndex& index, std::size_t route, const Vehic
            index.deadEndOfRoute[route] - vehicle.distance <= stopLineReach(behaviour, vehicle.driverFactor, vehicle.w99Cc1Share);
 }
 std::vector<std::uint32_t> laneChangesRemaining(const Scenario& s) {
-    std::vector<std::uint32_t> remaining(s.routes.size(), 0);
+    std::vector<std::uint32_t> remaining(s.routes.size(), 0); const Slots routes(s.routes);
     for (const auto& dead : s.routeDeadEnds) {
-        const auto r = slotOf(s, dead.routeId);
+        const auto r = routes(dead.routeId);
         if (r < remaining.size()) remaining[r] = kNone;
     }
-    // Bellman-Ford over the spans: a stub needs one change more than its best target. At most one
-    // pass per route settles every chain of changes; iteration order is the scenario's.
+    // Bellman-Ford over the spans, in the scenario's order: a stub needs one change more than its best target.
+    std::vector<std::pair<std::size_t, std::size_t>> slots; // looked up once, not once a pass (D881)
+    for (const auto& span : s.laneChanges) slots.push_back({routes(span.fromRouteId), routes(span.toRouteId)});
     for (std::size_t pass = 0; pass < s.routes.size(); ++pass) {
         bool changed = false;
-        for (const auto& span : s.laneChanges) {
-            const auto from = slotOf(s, span.fromRouteId), to = slotOf(s, span.toRouteId);
+        for (const auto& [from, to] : slots) {
             if (from >= remaining.size() || to >= remaining.size() || remaining[to] == kNone) continue;
             if (remaining[from] != 0 && remaining[to] + 1 < remaining[from]) { remaining[from] = remaining[to] + 1; changed = true; }
         }
@@ -220,10 +219,10 @@ std::vector<std::uint32_t> laneChangesRemaining(const Scenario& s) {
 std::vector<ValidationIssue> laneChangeIssues(const Scenario& s) {
     std::vector<ValidationIssue> issues;
     if (s.laneChanges.empty() && s.routeDeadEnds.empty()) return issues;
-    std::map<std::string, double> lengths, deadEnds;
+    std::map<std::string, double> lengths, deadEnds; const Slots routes(s.routes), segments(s.segments);
     for (const auto& route : s.routes) {
         bool known = true;
-        const double length = routeLength(s, route, known);
+        const double length = routeLength(s, segments, route, known);
         if (known) lengths[route.id] = length;
     }
     const auto finite = [](double v) { return std::isfinite(v) && v >= 0; };
@@ -259,7 +258,7 @@ std::vector<ValidationIssue> laneChangeIssues(const Scenario& s) {
     // A stub no chain of changes leads off would hold its vehicles at the dead end for ever.
     const auto remaining = laneChangesRemaining(s);
     for (std::size_t i = 0; i < s.routeDeadEnds.size(); ++i)
-        if (remaining[slotOf(s, s.routeDeadEnds[i].routeId)] == kNone)
+        if (remaining[routes(s.routeDeadEnds[i].routeId)] == kNone)
             issues.push_back({"LANE_CHANGE_DEAD_END_UNREACHABLE", "routeDeadEnds[" + std::to_string(i) + "]"});
     return issues;
 }
@@ -295,8 +294,9 @@ void indexLaneChanges(const Scenario& s, ScenarioIndex& index) {
     index.diffusions = !s.routeDeadEnds.empty() &&
         std::any_of(index.diffusionTicks.begin(), index.diffusionTicks.end(), [](auto n) { return n > 0; });
     index.yields = std::any_of(s.behaviours.begin(), s.behaviours.end(), [](const auto& b) { return b.yieldTime || b.impatience; }); // D618
+    const Slots routes(s.routes);
     for (const auto& dead : s.routeDeadEnds)
-        if (const auto r = slotOf(s, dead.routeId); r < s.routes.size()) index.deadEndOfRoute[r] = dead.at;
+        if (const auto r = routes(dead.routeId); r < s.routes.size()) index.deadEndOfRoute[r] = dead.at;
     index.discretionaryOfRoute.assign(s.routes.size(), {});
     indexRouteTies(s, index); // D823
     // D459, D840: segments the route does not use may feed any of its lanes; a change onto one sees a vehicle
@@ -313,7 +313,7 @@ void indexLaneChanges(const Scenario& s, ScenarioIndex& index) {
                         index.feedersOfRoute[r].push_back({s.segments[g].id, g, part.start - s.segments[g].length, s.segments[g].length});
     bool anyDiscretionary = false;
     for (const auto& span : s.laneChanges) {
-        const auto from = slotOf(s, span.fromRouteId), to = slotOf(s, span.toRouteId);
+        const auto from = routes(span.fromRouteId), to = routes(span.toRouteId);
         if (from >= s.routes.size() || to >= s.routes.size()) continue;
         const RouteLaneChange change{to, span.fromStart, span.fromEnd, span.toStart, span.toEnd, span.towardKerb};
         // From a full route is a discretionary span (D95; D797: onto a stub too); the mandatory paths never see one.

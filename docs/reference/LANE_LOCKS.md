@@ -3,7 +3,7 @@
 **Status: the owner chose A, then B off by default; not D (B50, 2026-11-18, "ทำตามแนะนำ").** LL1
 ran first and found a span defect, fixed as D579 (§2a). A is implemented as D580 (§2b), B as D581,
 off by default (§2c). The owner accepted the defaults for §7 q2–q4 (2026-11-18, D582); C stays with
-M3.4. Rule 4 applies: nothing here is validated.
+M3.4.
 
 ## 1. The defect
 

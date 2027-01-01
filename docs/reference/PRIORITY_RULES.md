@@ -1,4 +1,4 @@
-# PRIORITY_RULES — a stop line with conflict markers, without a conflict area (draft, D604)
+# PRIORITY_RULES — a stop line with conflict markers, without a conflict area (D604)
 
 **Slices 1–3 implemented (D614–D617, 2026-11-21: schema 83, codec, compile, engine, Stop at the line, the Stop
 line tool's marker gestures and lifecycle, display, table and Problems row); the owner's look (item 51) passed 2026-11-22, verbatim "51 ok". The owner answered §8 on 2026-11-20 (D606).** The owner's request of 2026-11-20 (verbatim): "เครื่องมือเส้นหยุดสามารถสร้างได้โดยไม่ต้องใช้

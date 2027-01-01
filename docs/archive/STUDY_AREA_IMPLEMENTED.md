@@ -1,6 +1,9 @@
 # Study area — as implemented (S5.2a–S5.5b)
 
-What each slice of [STUDY_AREA](STUDY_AREA.md) built, kept apart from the contract so that file
+> **Archived 2026-12-27 (D885),** whole, before its slices were merged into the current rules in
+> [STUDY_AREA](../reference/STUDY_AREA.md). It keeps the options the owner chose between, the slices, the test notes and the mutations caught.
+
+What each slice of [STUDY_AREA](../reference/STUDY_AREA.md) built, kept apart from the contract so that file
 stays under 500 lines. The section numbers are the contract's, so "STUDY_AREA §20" still names a
 section here.
 
@@ -39,7 +42,7 @@ section here.
   - speed decisions and areas on kept Links stay, as network control.
 - **Editor:** the Nodes tab's eighth column, *Study area*, is a check box; each tick or untick is
   one Undo step. The gate-flow table and the canvas outline are S5.2b.
-- **F4 fix:** READINESS §14, amended. A leg keeps its far end, so a split arm runs.
+- **F4 fix:** READINESS §13.2. A leg keeps its far end, so a split arm runs.
 - **Rows:**
   - SA1–SA6 in `studyarea`, on two F4 junctions joined by a Street segment split twice; seed 42 runs twice
     with the same bytes;

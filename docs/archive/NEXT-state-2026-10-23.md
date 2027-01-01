@@ -83,7 +83,7 @@ What shipped is in [PROGRESS](../PROGRESS.md), its [archive](../archive/README.m
     *Assign template*. S3.5 is in (D309): *Find crossings*, overpasses, junction splits and
     *Merge nodes*. S3.6a is in (D310): the link-type `rank`, `coarse` on Nodes without detail
     with its checks, and Macro and Meso compiling coarse Nodes and Link-less Roads
-    ([ROADS_IMPLEMENTED](../reference/STREET_SEGMENTS_IMPLEMENTED.md) §19). S3.6b is in (D311): the *Coarse
+    ([ROADS_IMPLEMENTED](STREET_SEGMENTS_IMPLEMENTED.md) §19). S3.6b is in (D311): the *Coarse
     values…* dialog, refine, derive back and the two-leg lifecycle, with detail revised to the
     junction's interior and Link legs compiled (§20).
     S3.7 is in (D312): seam checks on demand, with *Use Link* / *Use Node* (§21). **S3 is complete.**

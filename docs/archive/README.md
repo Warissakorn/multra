@@ -9,6 +9,7 @@ the whole directory.
 
 | File | What it holds |
 |---|---|
+| [`NEXT-state-2026-12-27.md`](NEXT-state-2026-12-27.md) | The whole of NEXT before it was cut to open items again (2026-12-27, D883) |
 | [`NEXT-state-2026-11-27.md`](NEXT-state-2026-11-27.md) | The whole of NEXT before it was cut to about 10,000 characters (2026-11-27, D682) |
 | [`patches/`](patches/) | The measuring patches of options not chosen, moved from `docs/evidence/` (D682); each evidence file links its own |
 | [`NEXT-state-2026-11-26.md`](NEXT-state-2026-11-26.md) | Text cut from NEXT when it was compacted to open items (2026-11-26): the W99 and line-stop slice history (D637–D667: LINE_STOP, LINE_QUEUE, PROTOTYPE_QUEUE, REACTION_STOP, STOP_PROFILE) |
@@ -26,6 +27,8 @@ Add newly archived entries to the top of the newest file, or start a new one.
 
 | File | Milestones and decisions in entry titles | Entries |
 |---|---|---|
+| [`PROGRESS-LOG-2026-12-27.md`](PROGRESS-LOG-2026-12-27.md) | D680–D856: UI geometry, the M6 re-run, motorcycles, routes, tables, the close of M9, M10 and M12, the start of M4.1 | 11 |
+| [`PROGRESS-LOG-2026-12-22.md`](PROGRESS-LOG-2026-12-22.md) | The development pipeline and an early sanitizer (D678–D679); the owner's Windows checks F8 and F12 pass on package #155 | 2 |
 | [`PROGRESS-LOG-2026-12-02.md`](PROGRESS-LOG-2026-12-02.md) | `lineRest` always on, `lineSetback` 1 m by default (D677); The owner's F8 and F12 findings: cell editors, unused tables, kept values (D676) | 2 |
 | [`PROGRESS-LOG-2026-12-01.md`](PROGRESS-LOG-2026-12-01.md) | The node-analysis clamps: diagnosed, E1 fixed, E2 measured and kept out (D672–D675) | 1 |
 | [`PROGRESS-LOG-2026-11-24.md`](PROGRESS-LOG-2026-11-24.md) | A set-back at signal heads: `lineSetback`, and a lab for the checks (D670–D671); A set-back at holding lines: sources and the contract (D668–D669); The owner's Windows checks F7, F9, F10 and F11 pass on package #152; The approach to a car at rest, measured on NGSIM Lankershim (D666); The prototype eases into its stop at a line: B3P (D665); B3's delay traced: all of it is the approach to standing cars (D664); B, a softer stop profile: the contract and its measured options (D663); Prototype queues rest behind a standing car: P17 (D662); Delayed vehicles rest at lines and in queues: R9 implemented (D661); A delayed vehicle rests: R9 measured (D660); The stop laws under a reaction delay: contract and options (D659); P17 attempted, not committed; the reaction delay is a gap (D658); The prototype's crawl: the contract and its measured options (D657); W74 and W99 queues come to rest behind a standing car (D656); Queues behind a standing car: the contract and its measured options (D655); W99 stops at CC0 behind a standing car (D654); A front at the line has not passed it; BA27/BA231 and the SUMO look re-run (D653); Stopping at the line: L3F implemented (D652); Stopping at the line: the contract and its measured options (D651); W99's standstill creep waits until it fits (D650); W99 BA231: queue-discharge timestep record (D649); CC1 curve slice 3: the dialog (D648); CC1 curve slice 2: draw, rule and composition (D647) | 23 |
@@ -68,6 +71,21 @@ Add newly archived entries to the top of the newest file, or start a new one.
 | [`PROGRESS-M0-backlog-and-questions.md`](PROGRESS-M0-backlog-and-questions.md) | M0 checklist and question register | 1 |
 
 ## Other docs
+
+- [`OWNER_SITTING-2026-12-27.md`](OWNER_SITTING-2026-12-27.md), [`OWNER_SITTING_WINDOWS-2026-12-27.md`](OWNER_SITTING_WINDOWS-2026-12-27.md) — both owner sheets whole, before they were cut to open items: every answered item with the owner's words, and packages #157–#200
+- [`OWNER_LOOKS_CARVED.md`](OWNER_LOOKS_CARVED.md) — the older owner looks before they joined the Windows sheet (D884)
+- [`READINESS-2026-12-27.md`](READINESS-2026-12-27.md) — the readiness contract with its options, slices and mutations (D313–D325)
+- [`OSM_REVIEW.md`](OSM_REVIEW.md) — the map background's implementation review of 2026-10-12
+- [`DYNAMIC_ASSIGNMENT-2026-12-27.md`](DYNAMIC_ASSIGNMENT-2026-12-27.md), [`DYNAMIC_ASSIGNMENT_IMPLEMENTED.md`](DYNAMIC_ASSIGNMENT_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`MACRO_NETWORK-2026-12-27.md`](MACRO_NETWORK-2026-12-27.md), [`MACRO_NETWORK_IMPLEMENTED.md`](MACRO_NETWORK_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`MESO_NETWORK-2026-12-27.md`](MESO_NETWORK-2026-12-27.md), [`MESO_NETWORK_IMPLEMENTED.md`](MESO_NETWORK_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`STREET_SEGMENTS-2026-12-27.md`](STREET_SEGMENTS-2026-12-27.md), [`STREET_SEGMENTS_IMPLEMENTED.md`](STREET_SEGMENTS_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`STUDY_AREA-2026-12-27.md`](STUDY_AREA-2026-12-27.md), [`STUDY_AREA_IMPLEMENTED.md`](STUDY_AREA_IMPLEMENTED.md) — the contract before its slices were merged (D885)
+- [`NODES-2026-12-27.md`](NODES-2026-12-27.md) — the contract before its slices were merged (D885)
+- [`NODE_ANALYSIS-2026-12-27.md`](NODE_ANALYSIS-2026-12-27.md) — the contract before its slices were merged (D885)
+- [`ROADMAP-M2-M3-2026-12-27.md`](ROADMAP-M2-M3-2026-12-27.md) — M2 and M3 whole, before they were cut to results and open items (D885)
+- [`ROADMAP-implemented-2026-12-27.md`](ROADMAP-implemented-2026-12-27.md) — the slice histories of M0, M1.23, M1.28, M3.2.8a.1, M3.3–M3.9, M4.1, M4.2, M5.1 and M6
+- [`PARALLEL_SESSIONS.md`](PARALLEL_SESSIONS.md), [`PROCEDURE_SCHEMA_SLICE.md`](PROCEDURE_SCHEMA_SLICE.md), [`OBJECT_PANELS_NODES_CONFLICTS.md`](OBJECT_PANELS_NODES_CONFLICTS.md) — finished plans, out of `plans/`
 
 - [`OWNER_SITTING-B33-B36-2026-10-31.md`](OWNER_SITTING-B33-B36-2026-10-31.md) — whole answered T/transition/J6 contract and ownership choices, archived after approval
 

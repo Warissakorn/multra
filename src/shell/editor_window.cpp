@@ -23,6 +23,13 @@
 #include "speed_decisions_panel.hpp"
 #include "speed_areas_panel.hpp"
 #include "counters_panel.hpp"
+#include "controllers_panel.hpp"
+#include "decisions_panel.hpp"
+#include "detectors_panel.hpp"
+#include "inputs_panel.hpp"
+#include "routes_panel.hpp"
+#include "signal_status_panel.hpp"
+#include "../commands/detector_commands.hpp"
 #include "sections_panel.hpp"
 #include "link_types_panel.hpp"
 #include "zones_panel.hpp"
@@ -41,6 +48,7 @@
 #include "vehicle_color_dialog.hpp"
 #include "../project/evaluation_period.hpp"
 #include "../editor/ui_design_tokens.hpp"
+#include <set>
 #include <QApplication>
 #include <QMenu>
 #include <QAction>
@@ -64,7 +72,6 @@
 #include <QVBoxLayout>
 #include <QFileDialog>
 #include <QAbstractButton>
-#include <QTabWidget>
 #include <QStyle>
 #include <cmath>
 
@@ -93,10 +100,9 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     applyEditorStyle(this);
     setAnimated(false); // Docks and toolbars snap into place; the editor has no motion (D81).
     auto* central=new QWidget(this); auto* layout=new QVBoxLayout(central);
-    layout->setContentsMargins(editorDesign::space1,editorDesign::space1,editorDesign::space1,editorDesign::space1);
-    layout->setSpacing(editorDesign::space1);
-    auto* scope=new ReflowLabel(central); scope->setWordWrap(true); scope->setObjectName("editorScope"); texts_["editorScopeCompact"]=scope;
-    setReflowPolicy(scope,QSizePolicy::Ignored);
+    layout->setContentsMargins(editorDesign::space1,0,editorDesign::space1,editorDesign::space1);
+    layout->setSpacing(2);
+    auto* scope=new ElidedLabel(central); scope->setObjectName("editorScope"); texts_["editorScopeCompact"]=scope;
     canvas_=new EditorCanvas(central);canvas_->setDisplayCatalog(displayCatalog_); layout->addWidget(canvas_,1);
     error_=new MessageLabel(central); error_->setObjectName("editorError"); // D429: one row, closable
     layout->addWidget(error_);
@@ -119,12 +125,12 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     files->addAction(action("editorSave",QKeySequence::Save,[this]{saveDialog();}));
     action("editorSaveAs",QKeySequence::SaveAs,[this]{saveDialog(true);});
     files->addSeparator();
-    files->addAction(action("editorUndo",QKeySequence::Undo,[this]{clearRun();history_.undo();refresh();}));
-    files->addAction(action("editorRedo",QKeySequence::Redo,[this]{clearRun();history_.redo();refresh();}));
+    files->addAction(action("editorUndo",QKeySequence::Undo,[this]{clearRun();history_.undo();error_->clear();rejected_.clear();refresh();}));
+    files->addAction(action("editorRedo",QKeySequence::Redo,[this]{clearRun();history_.redo();error_->clear();rejected_.clear();refresh();}));
     buildHistory();
     auto* tools=addToolBar(QString());texts_["editorTools"]=tools; tools->setObjectName("editorTools");
     tool_=new QComboBox(this); tool_->setObjectName("editorTool");
-    for(int i=0;i<16;++i) tool_->addItem("",i);
+    for(int i=0;i<17;++i) tool_->addItem("",i);
     tool_->hide();
     tools->addAction(action("editorFit",QKeySequence(Qt::Key_F),[this]{canvas_->fitNetwork();}));
     tools->addAction(action("editorRotate",QKeySequence(Qt::CTRL|Qt::SHIFT|Qt::Key_R),[this]{rotateSelection();}));
@@ -145,10 +151,9 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     connect(language_,&QComboBox::currentIndexChanged,this,[this]{translate();});
     connect(tool_,&QComboBox::currentIndexChanged,this,[this](int index){
         canvas_->setTool(static_cast<EditorCanvas::Tool>(index));
-        if (index==5) properties_->setCurrentIndex(1);
-        else if (index==4) properties_->setCurrentIndex(2);
-        else if (index==1 || index==2) properties_->setCurrentIndex(0);
-        else if (index==9 || index==15) showConflicts(); // the tool edits what that tab lists
+        showProperties();
+        if (index==9 || index==15) showConflicts(); // the tool edits what that tab lists
+        else if (index==16) showObjectPage(detectors_);
         else if (index==10) showObjectPage(counters_);
         else if (index==11) showObjectPage(sections_);
         else if (index==12) showObjectPage(zones_); // M8.6a
@@ -156,10 +161,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
         else if (index==14) showObjectPage(streetSegments_); // S3.3b
     });
     connect(grid_,&QDoubleSpinBox::valueChanged,this,[this](double n){canvas_->grid=n;canvas_->redraw();});
-    canvas_->hooks.selectionChanged=[this]{
-        refresh(false);
-        if (!canvas_->selected().empty()) properties_->setCurrentIndex(canvas_->selectedConnector()?1:0);
-    };
+    canvas_->hooks.selectionChanged=[this]{refresh(false);};
     canvas_->hooks.cursorMoved=[this](Point p){coordinates_->setText(QString("x %1 m   y %2 m").arg(editorDesign::formatValue(p.x,2),9).arg(editorDesign::formatValue(p.y,2),9));};
     canvas_->hooks.createLink=[this](const auto& points){
         std::string created; if(execute("editorDraw",[&](auto& d){created=addLink(d,points,linkPanel_->laneCount(),linkPanel_->defaultWidth());
@@ -167,7 +169,7 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     };
     canvas_->hooks.editGeometry=[this](const auto& id,const auto& points){
         const bool connector=canvas_->selectedConnector()!=nullptr;
-        execute("editorGeometry",[&](auto& d){
+        executeMove("editorGeometry",[&](auto& d){
             if (connector) changeConnectorGeometry(d,id,points); else changeGeometry(d,id,points);
         });
     };
@@ -200,18 +202,22 @@ EditorWindow::EditorWindow(const std::filesystem::path& data,const QString& lang
     };
     canvas_->hooks.translateRequested=[this](Point delta){
         const auto ids=canvas_->selection();if(ids.empty())return;
-        execute("editorMove",[&](auto& d){translateObjects(d,ids,delta);});
+        executeMove("editorMove",[&](auto& d){translateObjects(d,ids,delta);});
     };
     canvas_->hooks.rotateRequested=[this](Point pivot,double degrees){
         const auto ids=canvas_->selection();
-        execute("editorRotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});
+        executeMove("editorRotate",[&](auto& d){rotateObjects(d,ids,pivot,degrees);});
     };
     canvas_->hooks.headPlaced=[this](const HeadPlacement& placed){heads_->edit({},placed);};
     canvas_->hooks.headMoved=[this](const std::string& id,double station){
         execute("editorMoveHead",[&](auto& d){moveSignalHead(d,id,station);});
     };
+    canvas_->hooks.detectorPlaced=[this](const NetworkDetector& d){detectors_->place(d);};
+    canvas_->hooks.detectorChanged=[this](const std::string& id,double position,double length){
+        execute("editorMoveDetector",[&](auto& d){for(auto x:d.network.detectors)if(x.id==id){x.position=position;x.length=length;putDetector(d,x);break;}});
+    };
     canvas_->hooks.measured=[this](Point a,Point b,bool calibration){measure(a,b,calibration);};
-    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildConflicts(); counters_=new CountersPanel(objectDocks_->host("editorCounterTable"),objectTabContext());objectDocks_->add(counters_,"editorCounterTable"); canvas_->hooks.counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objectDocks_->host("editorSectionTable"),objectTabContext());objectDocks_->add(sections_,"editorSectionTable"); canvas_->hooks.sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objectDocks_->host("editorSpeedDecisionTable"),objectTabContext());objectDocks_->add(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objectDocks_->host("editorReducedSpeedAreaTable"),objectTabContext());objectDocks_->add(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objectDocks_->host("editorZoneTable"),objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});objectDocks_->add(zones_,"editorZoneTable"); canvas_->hooks.zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objectDocks_->host("editorOdTable"),objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});objectDocks_->add(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objectDocks_->host("editorPeriodTable"),objectTabContext());objectDocks_->add(periods_,"editorPeriodTable"); modes_=new ModesPanel(objectDocks_->host("editorModeTable"),objectTabContext(),[this]{return compositionChoices();});objectDocks_->add(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objectDocks_->host("editorLinkTypeTable"),objectTabContext());objectDocks_->add(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objectDocks_->host("editorStreetSegmentTable"),objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});objectDocks_->add(streetSegments_,"editorStreetSegmentTable"); canvas_->hooks.streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->hooks.streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objectDocks_->host("editorCrossSectionTable"),objectTabContext(),[this]{return crossSectionRows();});objectDocks_->add(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
+    buildDemandTables(); buildRouting(); buildRunControls(); buildBehaviourLab(); buildResults(); buildDetectors(); buildConflicts(); counters_=new CountersPanel(objectDocks_->host("editorCounterTable"),objectTabContext());objectDocks_->add(counters_,"editorCounterTable"); canvas_->hooks.counterDraftCommitted=[this](std::vector<MeasurementLine> lines){counters_->add(std::move(lines));}; sections_=new SectionsPanel(objectDocks_->host("editorSectionTable"),objectTabContext());objectDocks_->add(sections_,"editorSectionTable"); canvas_->hooks.sectionCommitted=[this](SectionLine start,SectionLine end){sections_->commitTool(start,end);}; speedDecisions_=new SpeedDecisionsPanel(objectDocks_->host("editorSpeedDecisionTable"),objectTabContext());objectDocks_->add(speedDecisions_,"editorSpeedDecisionTable"); speedAreas_=new SpeedAreasPanel(objectDocks_->host("editorReducedSpeedAreaTable"),objectTabContext());objectDocks_->add(speedAreas_,"editorReducedSpeedAreaTable"); zones_=new ZonesPanel(objectDocks_->host("editorZoneTable"),objectTabContext(),{[this](const std::string& id){editLot(id);},[this]{return selectedStreetSegment();}});objectDocks_->add(zones_,"editorZoneTable"); canvas_->hooks.zoneCommitted=[this](std::vector<Point> polygon){return zones_->commitTool(std::move(polygon));}; buildNodes(); od_=new OdPanel(objectDocks_->host("editorOdTable"),objectTabContext(),{[this]{return compositionChoices();},[this]{return periodChoices();},[this]{return modeChoices();}});objectDocks_->add(od_,"editorOdTable"); periods_=new StudyPeriodsPanel(objectDocks_->host("editorPeriodTable"),objectTabContext());objectDocks_->add(periods_,"editorPeriodTable"); modes_=new ModesPanel(objectDocks_->host("editorModeTable"),objectTabContext(),[this]{return compositionChoices();});objectDocks_->add(modes_,"editorModeTable"); linkTypes_=new LinkTypesPanel(objectDocks_->host("editorLinkTypeTable"),objectTabContext());objectDocks_->add(linkTypes_,"editorLinkTypeTable"); streetSegments_=new StreetSegmentsPanel(objectDocks_->host("editorStreetSegmentTable"),objectTabContext(),{[this]{return crossSectionRows();},[this]{return defaultCrossSection();},[this]{return defaultTemplateLabel();},[this]{return priorityDefaults();},[this]{findCrossingsDialog();},[this]{seamChecksDialog();},[this]{canvas_->redraw();},[this](std::string id,bool detached){canvas_->setHighlightedStreetSegment(std::move(id),detached);}});objectDocks_->add(streetSegments_,"editorStreetSegmentTable"); canvas_->hooks.streetSegmentPreview=[this](const std::vector<Point>& centreline){return streetSegments_->preview(centreline);}; canvas_->hooks.streetSegmentCommitted=[this](std::vector<Point> centreline){const int level=visibleLevel_&&visibleLevel_->currentData().isValid()?visibleLevel_->currentData().toInt():0;return streetSegments_->commitTool(std::move(centreline),level);}; crossSections_=new CrossSectionsPanel(objectDocks_->host("editorCrossSectionTable"),objectTabContext(),[this]{return crossSectionRows();});objectDocks_->add(crossSections_,"editorCrossSectionTable"); buildRecovery(); buildPalette();
     buildMapActions();resize(1440,900);buildWorkspace();
     history_.reset(newProjectDocument()); translate(); refresh();canvas_->centerOn(0,0);
 }
@@ -243,10 +249,8 @@ void EditorWindow::translate() {
         else if(auto* menu=qobject_cast<QMenu*>(w)) menu->setTitle(text(key));
     }
     for(const auto& refreshValidation:validationRefresh_)refreshValidation();
-    const char* modes[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect","editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool"};
-    for(int i=0;i<16;++i) tool_->setItemText(i,text(modes[i]));
-    const char* tabs[]={"editorLinksTab","editorConnectorsTab","editorBackgroundTab"};
-    for (int i=0;i<3;++i) properties_->setTabText(i,text(tabs[i]));
+    const char* modes[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect","editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool","editorDetectorTool"};
+    for(int i=0;i<17;++i) tool_->setItemText(i,text(modes[i]));
     appearance_->translate();
     translateObjectPages();retranslateTables();
     const bool english=language_->currentData().toString()=="en";
@@ -257,7 +261,7 @@ void EditorWindow::translate() {
         if(english)for(int column=0;column<table->columnCount();++column)
             if(auto* item=table->horizontalHeaderItem(column))item->setText(item->text().toUpper());
     }
-    translateDemand(); translateResults(); translateConflicts(); counters_->translate(); sections_->translate(); speedDecisions_->translate(); speedAreas_->translate(); zones_->translate(); nodes_->translate(); od_->translate(); periods_->translate(); modes_->translate(); linkTypes_->translate(); streetSegments_->translate(); crossSections_->translate(); translatePalette(); refreshToolHint();
+    translateDemand(); translateResults(); translateConflicts(); counters_->translate(); detectors_->translate(); signalStatus_->translate(); sections_->translate(); speedDecisions_->translate(); speedAreas_->translate(); zones_->translate(); nodes_->translate(); od_->translate(); periods_->translate(); modes_->translate(); linkTypes_->translate(); streetSegments_->translate(); crossSections_->translate(); translatePalette(); refreshToolHint();
     if (lab_) lab_->retranslate();
     canvas_->setDemandLabels(text("editorInputRateUnit"),text("editorInputCanvasPeriods"));
     canvas_->setAccessibleName(text("editorTitle")); grid_->setAccessibleName(text("editorGrid"));
@@ -273,7 +277,18 @@ bool EditorWindow::commitChange(const std::string& name,const std::function<void
 }
 bool EditorWindow::execute(const std::string& name,const std::function<void(ProjectDocument&)>& change,bool generatedCommand) {
     try {return commitChange(name,change,generatedCommand);}
-    catch(const std::exception& e){showError(e);canvas_->setDocument(&history_.document());return false;}
+    // Cleared first: each refused edit is said, also with the words the user just closed (D891).
+    catch(const std::exception& e){error_->clear();showError(e);canvas_->setDocument(&history_.document());return false;}
+}
+// NETWORK_EDITOR_CONNECTORS: an edit that moves a road deletes the Connectors whose end it leaves off the carriageway.
+// Which ones is said, with the way back (D888).
+bool EditorWindow::executeMove(const std::string& name,const std::function<void(ProjectDocument&)>& change) {
+    const auto before=history_.document().network.connectors;
+    if(!execute(name,change))return false;
+    std::set<std::string> kept;for(const auto& c:history_.document().network.connectors)kept.insert(c.id);
+    QStringList dropped;for(const auto& c:before)if(!kept.contains(c.id))dropped<<QString::fromStdString(c.name.empty()?c.id:c.name);
+    if(!dropped.isEmpty())error_->setText(text("editorConnectorsDropped").arg(dropped.size()).arg(dropped.join(", ")));
+    return true;
 }
 bool EditorWindow::confirmed(const std::string& title,const QString& question) {
     return confirm(this,[this](const std::string& key){return text(key);},title,question);
@@ -294,7 +309,9 @@ void EditorWindow::showError(const std::exception& e) {
             auto select=selectableFor(network,object);
             rejected_.push_back({issue.code,issue.path,std::move(object),std::move(select),DiagnosticSeverity::draft});
         }
-    const auto translated=text(e.what()); error_->setText(translated.isEmpty()?text("editorError")+" "+QString::fromUtf8(e.what()):translated);
+    auto translated=text(e.what());
+    if(translated.isEmpty()&&rejected_.size()==1)translated=text(rejected_.front().code); // one issue in words; more keep the list, a line each
+    error_->setText(translated.isEmpty()?text("editorError")+" "+QString::fromUtf8(e.what()):translated);
     refreshDiagnostics();
     if (!rejected_.empty()) showObjectPage(objectPage("editorProblemTable"));
 }
@@ -303,9 +320,10 @@ void EditorWindow::refresh(bool modelChanged) {
     const auto generation=QVariant::fromValue<qulonglong>(history_.generation());
     if(property("editorViewGeneration")!=generation) {
         const bool replacing=property("editorViewGeneration").isValid();setProperty("editorViewGeneration",generation);
-        diagnosticRevision_=UINT64_MAX;networkTables_->invalidate();conflicts_->invalidate();counters_->invalidate();sections_->invalidate();
+        diagnosticRevision_=UINT64_MAX;networkTables_->invalidate();conflicts_->invalidate();detectors_->invalidate();counters_->invalidate();sections_->invalidate();
         speedDecisions_->invalidate();speedAreas_->invalidate();zones_->invalidate();crossSections_->invalidate();streetSegments_->invalidate();nodes_->invalidate();
         periods_->invalidate();modes_->invalidate();od_->invalidate();linkTypes_->invalidate();
+        routes_->invalidate();inputs_->invalidate();decisions_->invalidate();controllers_->invalidate();
         diagnostics_.clear();rejected_.clear();readiness_.clear();readinessChecked_=false;
         if(replacing)error_->clear();
         for(auto* table:findChildren<QTableWidget*>()) {
@@ -322,21 +340,20 @@ void EditorWindow::refresh(bool modelChanged) {
     summary_->refresh(); // D692
     actions_.at("editorDeleteLink")->setEnabled(link);
     actions_.at("editorDeleteVertex")->setEnabled(link || canvas_->selectedConnector());
-    linkPanel_->refresh(); // D689: the Link page, and the summary a connector's page may replace below
+    linkPanel_->refresh();connectorPanel_->refresh();appearance_->refresh();roadBehaviour_->refresh();
+    backgroundPanel_->refresh();showProperties(); // D863: a page of the kind selected writes the summary's line
     // Property edits always act on the primary object, so say so rather than letting a
     // multi-selection look as if lane or geometry changes will apply to all of it.
     if (canvas_->selection().size()>1)
         summary_->setInfo(text("editorSelectionCount").arg(canvas_->selection().size()));
-    connectorPanel_->refresh();appearance_->refresh();roadBehaviour_->refresh();
     // D589: a spin box sets its own text with its editor's signals blocked, so a value the
     // inspector puts in never reached the field's check; the owner saw a red border on a valid 3.
     for(const auto& validate:validationRefresh_)validate();
-    backgroundPanel_->refresh(); // D691
     actions_.at("editorDeleteSelected")->setEnabled(!canvas_->selection().empty());
     actions_.at("editorRotate")->setEnabled(canvas_->rotationPivot().has_value());
     networkTables_->refresh(modelChanged);
     actions_.at("editorEditHead")->setEnabled(selectedRow(networkTables_->heads())>=0);actions_.at("editorDeleteHead")->setEnabled(!selectedRowIds(networkTables_->heads()).empty());
     if(modelChanged)refreshDemand();
-    conflicts_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
+    conflicts_->refresh();detectors_->refresh();counters_->refresh();sections_->refresh();speedDecisions_->refresh();speedAreas_->refresh();zones_->refresh();nodes_->refresh();od_->refresh();periods_->refresh();modes_->refresh();linkTypes_->refresh();streetSegments_->refresh();crossSections_->refresh();refreshDiagnostics();refreshRun();
 }
 }

@@ -18,6 +18,10 @@ struct LegCut {
     bool operator==(const LegCut&) const = default;
 };
 struct NodeCuts { std::string reason; std::vector<LegCut> cuts; };
+// A kerb turn's corner: where the in-leg's and the out-leg's kerb lines meet, metres past the in-leg's end and
+// before the out-leg's start, and the angle turned. None when the turn is not to the kerb (45 to 135 degrees).
+struct KerbCorner { double before{}, after{}, angle{}; };
+std::optional<KerbCorner> kerbCorner(Point inEnd, Point inAlong, Point outStart, Point outAlong, DrivingSide);
 NodeCuts nodeLegCuts(const Network&, const Node&, const std::map<std::string, std::vector<Point>>& full);
 // F4-2a (§13.3): one Connector per allowed turn (an in-leg to an out-leg of another arm, less the
 // Node's bannedTurns), read on the network as cut. Lanes count from index 0, the kerb. The turns of

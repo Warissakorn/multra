@@ -182,8 +182,22 @@ void assignTemplate(ProjectDocument& d, const std::vector<std::string>& roads, c
     }
     for (const auto& id : roads) editableStreetSegment(d, id).crossSectionId = crossSectionId;
 }
+namespace {
+// A crossing at a bend is measured to the last bits, so its station can miss the bend by 1e-13 m. The cut would then keep
+// both points, and the piece between them has no usable direction: its offset lanes fold (D880). Cut at the bend itself.
+double atBend(const std::vector<Point>& line, double station) {
+    constexpr double kSamePoint = 1e-6; // m, numerical only
+    double at = 0;
+    for (std::size_t i = 1; i + 1 < line.size(); ++i) {
+        at += std::hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y); // as polylineSpan sums it
+        if (std::abs(at - station) <= kSamePoint) return at;
+    }
+    return station;
+}
+}
 std::string splitStreetSegment(ProjectDocument& d, const std::string& streetSegmentId, double station) {
     const auto road = editableStreetSegment(d, streetSegmentId);
+    station = atBend(road.centreline, station);
     const double length = polylineLength(road.centreline);
     if (!std::isfinite(station) || station <= 0.2 || station >= length - 0.2) throw std::invalid_argument("EDIT_SPLIT_RANGE");
     const auto at = pointAlong(road.centreline, station);

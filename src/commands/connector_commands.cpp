@@ -1,5 +1,6 @@
 #include "connector_commands.hpp"
 #include "detail.hpp"
+#include "detector_commands.hpp"
 #include "network_commands.hpp"
 #include "../core/validate.hpp"
 #include <algorithm>
@@ -43,6 +44,7 @@ bool connectorReferenced(const ProjectDocument& d,const Connector& c) {
     // paths, so adding or removing a lane changes how many lanes the route expands to and
     // nothing else. A signal head does name a path, and still holds the range still.
     for(const auto& h:d.network.signalHeads)if(ids.contains(h.connectorId))return true;
+    for(const auto& x:d.network.detectors)if(ids.contains(x.connectorId))return true;
     return false;
 }
 std::string addConnectorRange(ProjectDocument& d,const LaneReference& from,const LaneReference& to,int fromCount,int toCount) {
@@ -157,6 +159,7 @@ void deleteConnector(ProjectDocument& d, const std::string& id) {
     for(int i=0;i<std::max(c.fromLaneCount,c.toLaneCount);++i)paths.insert(connectorPathId(c,i));
     std::erase_if(d.network.connectors, [&](const auto& item) { return item.id == id; });
     std::erase_if(d.network.signalHeads,[&](const auto& h){return paths.contains(h.connectorId);});
+    detail::removeDetectorsOn(d, {}, paths);
     detail::removeControlsOn(d, {}, {id}); // M3.2.2b; also every reanchor deletion
     detail::removeRoutesUsingSegments(d, paths);
 }

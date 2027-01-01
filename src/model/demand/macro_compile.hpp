@@ -21,7 +21,7 @@ namespace multra {
 // (coarse_compile.hpp), after the Links' arcs: a `link` arc per piece (`source` = the StreetSegment id, nodes
 // `<road>:forward|backward@<station>`, a basis mismatch at network.streetSegments[i].crossSectionId) and a
 // `connector` arc per turn (`source` = the Node id), uncapacitated, time 0. Advisories are its.
-// D340 (STREET_SEGMENTS_IMPLEMENTED §22): a centroid may target a Link-less StreetSegment's directed piece, with
+// D340 (STREET_SEGMENTS §22): a centroid may target a Link-less StreetSegment's directed piece, with
 // MACRO_ZONE_STREET_SEGMENT_UNAVAILABLE at zoneConnectors[i].streetSegmentDirection when it has no such piece.
 struct MacroCompile { MacroGraph graph; std::vector<ValidationIssue> issues, advisories; };
 MacroCompile compileMacroNetwork(const Network&, const std::vector<ZoneConnector>&, const std::vector<LinkType>& types,

@@ -109,6 +109,9 @@ BatchReport aggregate(std::vector<SeedRun> runs) {
             for (std::size_t k = 0; same && k < b.legs.size(); ++k) same = a.legs[k].name == b.legs[k].name;
             for (std::size_t k = 0; same && k < b.turns.size(); ++k) same = a.turns[k].name == b.turns[k].name;
         }
+        same = same && run.report.signalPhases.size() == first.signalPhases.size(); // M4.1 A4
+        for (std::size_t i = 0; same && i < first.signalPhases.size(); ++i)
+            same = run.report.signalPhases[i].controller == first.signalPhases[i].controller && run.report.signalPhases[i].phase == first.signalPhases[i].phase;
         if (!same) throw std::invalid_argument("aggregate: runs have different movements, approaches or lots");
         if (run.report.randomStreams != first.randomStreams) throw std::invalid_argument("aggregate: runs used different random streams");
     }
@@ -170,6 +173,13 @@ BatchReport aggregate(std::vector<SeedRun> runs) {
                 over(runs, [&](const SeedRun& s) { return count(turn(s).unfinished); })});
         }
         r.nodes.push_back(std::move(row));
+    }
+    for (std::size_t i = 0; i < first.signalPhases.size(); ++i) { // M4.1 A4
+        const auto counted = [&](auto field) { return over(runs, [&](const SeedRun& s) { return count(s.report.signalPhases[i].*field); }); };
+        const auto figure = [&](auto field) { return over(runs, [&](const SeedRun& s) { return s.report.signalPhases[i].*field; }); };
+        using P = SignalPhaseRow;
+        r.signalPhases.push_back({first.signalPhases[i].controller, first.signalPhases[i].phase, counted(&P::greens), figure(&P::greenMean),
+            figure(&P::greenMin), figure(&P::greenMax), counted(&P::gapOuts), counted(&P::maxOuts), counted(&P::skipped), figure(&P::greenShare)});
     }
     r.los = first.los;
     r.meanDelay = over(runs, [](const SeedRun& s) { return s.report.meanDelay; });

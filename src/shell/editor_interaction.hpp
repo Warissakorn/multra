@@ -1,4 +1,5 @@
 #pragma once
+#include <QComboBox>
 #include <QLabel>
 #include <QToolButton>
 #include <memory>
@@ -22,6 +23,26 @@ public:
 private:
     std::shared_ptr<FormColumn> column_; // the shared label column, once alignFormLabels has run
     friend void alignFormLabels(QWidget*);
+};
+// D863: one line, elided at the end to whatever width it is given; text() stays whole. Its caller gives the tooltip.
+class ElidedLabel : public QLabel {
+public:
+    explicit ElidedLabel(QWidget* parent=nullptr);
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override { return {0,sizeHint().height()}; }
+protected:
+    void paintEvent(QPaintEvent*) override;
+};
+// A list whose chosen item is cut in the middle, not at its end, when the field is too narrow: the end of a lane's name is
+// its number. EditorInteraction's tooltip then gives it whole.
+class ElidedComboBox : public QComboBox {
+public:
+    using QComboBox::QComboBox;
+    bool cut() const { return shown()!=currentText(); }
+protected:
+    void paintEvent(QPaintEvent*) override;
+private:
+    QString shown() const; // the chosen item's text as it fits
 };
 // Gives every ReflowLabel in a form's label column under root one column width (D195), so related
 // forms start their fields at the same x and long labels wrap instead of widening it. A word with no

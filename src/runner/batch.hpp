@@ -71,6 +71,12 @@ struct BatchNodeRow {
     std::vector<NodeConflictRow> conflicts; std::vector<std::string> issues;
     bool operator==(const BatchNodeRow&) const = default;
 };
+// M4.1 A4 (D856): an actuated phase's figures across seeds; greenMean is over the seeds' own means.
+struct BatchSignalPhaseRow {
+    std::string controller, phase;
+    Estimate greens, greenMean, greenMin, greenMax, gapOuts, maxOuts, skipped, greenShare;
+    bool operator==(const BatchSignalPhaseRow&) const = default;
+};
 struct BatchReport {
     std::vector<std::uint32_t> seeds, overloadedSeeds; // ascending
     std::vector<BatchMovementRow> movements;
@@ -84,6 +90,7 @@ struct BatchReport {
     std::optional<Estimate> removed;    // D613: only when the runs carry diffusionTime
     std::vector<BatchNodeRow> nodes; // S0.3: one per Node; empty without any
     RandomStreams randomStreams{}; // INPUT_STREAMS §5 (IS8): every run's mapping
+    std::vector<BatchSignalPhaseRow> signalPhases; // M4.1 A4; empty without an actuated controller
     bool operator==(const BatchReport&) const = default;
 };
 // Sorts by seed first, so any permutation of the same runs gives the same report, bit for bit.

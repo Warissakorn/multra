@@ -10,7 +10,7 @@
 class QVBoxLayout;
 namespace multra {
 struct PriorityDefaults;
-// D523 (docs/plans/OBJECT_PANELS_NODES_CONFLICTS.md): what the Nodes tab reaches outside itself.
+// D523 (docs/archive/OBJECT_PANELS_NODES_CONFLICTS.md): what the Nodes tab reaches outside itself.
 struct NodesHooks {
     std::function<void(const std::string&)> editCoarse; // S3.6b (D311), editor_coarse.cpp
     std::function<QString()> projectFile;               // for the Node analysis dialog

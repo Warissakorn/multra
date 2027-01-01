@@ -1,5 +1,8 @@
 # A softer stop profile at lines and behind standing vehicles (B)
 
+> **Status:** implemented toward holding lines for the prototype: B3P (D665). Toward vehicles at rest today's law stays, by the
+> owner's choice (D667, §11).
+
 Written 2026-11-25 (D663). In F9 the owner found the first car's stop unrealistic: a constant −2 m/s², then a jump
 to 0. They chose **A then B** (LINE_STOP §9): one stop law for lines and standing vehicles (A, done:
 D652–D662), then a softer, cited stop profile (B). They asked for the sources first, then for the contract from the
@@ -7,10 +10,7 @@ sources read ("เขียนสัญญา B จากแหล่งที�
 
 This contract follows LINE_QUEUE's pattern:
 - options are measured before code ([evidence](../evidence/stop-profile-options.md));
-- **the owner chooses** (§6);
-- no engine change is committed with it.
-
-Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
+- **the owner chooses** (§6).
 
 ## 1. The problem
 

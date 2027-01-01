@@ -53,7 +53,12 @@ void fitJunctionPolygon(Plan& p,const Node& selected,const std::vector<LegCut>& 
     if(!selected.generated&&!explicitFit) {
         p.issues.push_back({"JUNCTION_POLYGON_FIT_REQUIRED","network.nodes["+std::to_string(current-n.nodes.begin())+"].polygon"});return;
     }
-    const auto before=nodeLinkLegs(n,*current);
+    auto before=nodeLinkLegs(n,*current);
+    // A corner radius can end a leg short of the old boundary (D879): the turns' own legs are never captured ones.
+    for(const auto& [id,turn]:p.turns) {
+        (void)turn;const auto& c=*std::find_if(n.connectors.begin(),n.connectors.end(),[&](const auto& c){return c.id==id;});
+        before.push_back({c.from.linkId,true,0});before.push_back({c.to.linkId,false,0});
+    }
     containNodeDetail(n,*current,connectors,cuts);
     p.issues=polygonGrowthIssues(n,*current,before,"JUNCTION_POLYGON_CAPTURES");
     // This is part of a generated Fill; preserve the current flag, including false.

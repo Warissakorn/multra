@@ -34,4 +34,7 @@ SimState retuneSimulation(SimState&& state, const Scenario& scenario, const Retu
 struct VehiclePlacement { std::string routeId, vehicleTypeId; double distance{}, speed{}; };
 SimState placeVehicle(SimState&& state, const VehiclePlacement& placement);
 SignalColor signalColorAt(const SignalProgram& program, double time);
+// The colour head `head` (a slot of the state's scenario) shows at the state's time, under a signal
+// program or an actuated controller. Only the state knows the second.
+SignalColor headColorNow(const SimState& state, std::size_t head);
 }

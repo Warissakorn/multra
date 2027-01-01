@@ -11,6 +11,7 @@
 #include "connector_schema_cases.hpp"
 #include "cost_matrix_schema_cases.hpp"
 #include "demand_schema_cases.hpp"
+#include "detector_schema_cases.hpp"
 #include "deterrence_schema_cases.hpp"
 #include "macro_run_schema_cases.hpp"
 #include "map_schema_cases.hpp"
@@ -54,6 +55,7 @@ TEST(schemalabels, dump_every_labelled_case) {
     add("connectorCases",connectorCases::cases());
     add("costMatrixCases",costMatrixCases::cases());
     add("demandCases",demandCases::cases());
+    add("detectorCases",detectorCases::cases());
     add("deterrenceCases",deterrenceCases::cases());
     add("macroRunCases",macroRunCases::cases());
     add("mapCases",mapCases::cases());

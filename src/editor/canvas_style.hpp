@@ -23,6 +23,7 @@ inline QColor routeEnd() { return QColor(editorDesign::routeEndHex); }
 inline QColor conflictPriority() { return QColor(editorDesign::conflictPriorityHex); }
 inline QColor conflictYield() { return QColor(editorDesign::conflictYieldHex); }
 inline QColor conflictPassive() { return QColor(editorDesign::conflictPassiveHex); }
+inline QColor detector() { return QColor(editorDesign::detectorHex); }
 inline QColor directionEdge() { return QColor(editorDesign::directionEdgeHex); }
 // D509c: 50 % stored, 35 % preview: 2.25:1 on the road, and the lane marks read through it at 2.3:1.
 inline QColor routeTint(bool preview) { QColor c(editorDesign::routeTintHex); c.setAlpha(preview ? 89 : 128); return c; }

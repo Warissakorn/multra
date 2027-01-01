@@ -147,7 +147,7 @@ Whole entries moved from the live PROGRESS log.
 
 ## 2026-11-23 — `procedures` in the composed project schema (D636)
 
-- **Owner:** "ok" to D573–D574, which released the briefed slice ([PROCEDURE_SCHEMA_SLICE](../plans/PROCEDURE_SCHEMA_SLICE.md)).
+- **Owner:** "ok" to D573–D574, which released the briefed slice ([PROCEDURE_SCHEMA_SLICE](PROCEDURE_SCHEMA_SLICE.md)).
 - **Pins first:** `tests/procedure_schema_tests.cpp` (PRS1) passed on the unchanged reader, project 121/121: both floors
   (feedback's after parsing), kind → active → keys, exclusive assignment, ids, feedback bounds, a 12-issue order.
 - **Schema:** root `procedures` false below 73; closed procedure rows; four step rows chosen by `kind`; assignment's
@@ -189,7 +189,7 @@ Whole entries moved from the live PROGRESS log.
 
 ## 2026-11-23 — Slice D: ARCHITECTURE's *Editor boundary* moved into the contracts
 
-- **Brief:** [PARALLEL_SESSIONS](../plans/PARALLEL_SESSIONS.md) D. ARCHITECTURE's 130 lines of per-decision notes now
+- **Brief:** [PARALLEL_SESSIONS](PARALLEL_SESSIONS.md) D. ARCHITECTURE's 130 lines of per-decision notes now
   sit with the behaviour they describe; ARCHITECTURE keeps 22 lines: `ProjectDocument` owns the document, commands
   commit through `History`, project never imports commands or Qt, the canvas/window split, and one link per contract.
 - Merged, not copied (rule 3): sentences a contract already said were dropped, only the code seams it lacked were added.
@@ -235,7 +235,7 @@ Whole entries moved from the live PROGRESS log.
 
 ## 2026-11-23 — Slice A: the kept leader order measured and not shipped (D627); long routes bisect (D626)
 
-- **Brief:** [PARALLEL_SESSIONS](../plans/PARALLEL_SESSIONS.md) A. Callgrind, GCC 13.3, Release `-g1`, seed 42; baseline study
+- **Brief:** [PARALLEL_SESSIONS](PARALLEL_SESSIONS.md) A. Callgrind, GCC 13.3, Release `-g1`, seed 42; baseline study
   34,553.6 M Ir, M2.6 4,031.1 M, `multra-engine-benchmark 48 900` 10,226.8 M. Event hashes: every event (`eventJson`) of
   every shipped project that runs and the study, seeds 42 and 43, identical after every variant.
 - **D627, not shipped:** buckets ordered by (rear, span index), seeded from the fleet's id order and repaired by
@@ -248,7 +248,7 @@ Whole entries moved from the live PROGRESS log.
 
 ## 2026-11-23 — `CMakeLists.txt` split by responsibility (D630, parallel slice B)
 
-- **Brief:** [PARALLEL_SESSIONS](../plans/PARALLEL_SESSIONS.md) B. The root file was at 498 of 500 lines.
+- **Brief:** [PARALLEL_SESSIONS](PARALLEL_SESSIONS.md) B. The root file was at 498 of 500 lines.
 - **Moved whole, in place and order:** tool executables → `cmake/tools.cmake`; check tools and `check` →
   `cmake/check_target.cmake`; `multra-tests` and its groups → `cmake/model_tests.cmake`; tool, CLI and script
   tests → `cmake/cli_tests.cmake`. Root 498 → 194 lines; the map is in
@@ -264,7 +264,7 @@ Whole entries moved from the live PROGRESS log.
 - Of NEXT's open items, four need no owner choice and touch disjoint files: the leader order kept across
   ticks (A), the `CMakeLists.txt` split (B), the Results tab strip at 1024 in Thai and the clamp note (C),
   and ARCHITECTURE's *Editor boundary* prose into the contracts (D). Briefs:
-  [PARALLEL_SESSIONS](../plans/PARALLEL_SESSIONS.md); one branch and one cloud session each.
+  [PARALLEL_SESSIONS](PARALLEL_SESSIONS.md); one branch and one cloud session each.
 - To keep four merges trivial: decision numbers 626–641 and BA216–BA223 reserved per slice; only B edits
   `CMakeLists.txt`; the four oldest PROGRESS entries moved whole to
   [PROGRESS-LOG-2026-11-21](../archive/PROGRESS-LOG-2026-11-21.md) to leave room for four new ones.
@@ -368,7 +368,7 @@ Whole entries moved from the live PROGRESS log.
   Release runs 0.25 µs per vehicle-tick. Two more warnings fixed; `types.hpp` 497 → 471 (`w74_types.hpp`).
 - **Pass 3 (docs):** NEXT's four stale statements corrected; finished-slice history moved verbatim to
   [NEXT-state-2026-11-22](NEXT-state-2026-11-22.md) and the `procedures` brief to
-  [PROCEDURE_SCHEMA_SLICE](../plans/PROCEDURE_SCHEMA_SLICE.md) (NEXT ~7,100 → ~5,400 tokens); D400–D599 frozen in
+  [PROCEDURE_SCHEMA_SLICE](PROCEDURE_SCHEMA_SLICE.md) (NEXT ~7,100 → ~5,400 tokens); D400–D599 frozen in
   [RECORD-D400-D599](../decisions/RECORD-D400-D599.md) as D486 splits every 200 IDs (RECORD.md ~61,700 → ~5,900 tokens).
 - **Verified (Linux, offscreen):** desktop `check` 367/367 after each pass; docs and sizes pass. Nothing visible changed,
   so there is no Windows look.

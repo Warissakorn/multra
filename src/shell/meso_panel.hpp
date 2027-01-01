@@ -24,7 +24,7 @@ struct MesoHooks {
     std::function<void()> clearError, refreshRun;
     std::function<void(const std::vector<std::string>& watched)> finished;
 };
-// M11.4 (MESO_NETWORK §7, §20, D300): the editor's Meso run, as the Macro one (S2.4). One worker at a
+// M11.4 (MESO_NETWORK §7, D300): the editor's Meso run, as the Macro one (S2.4). One worker at a
 // time over a copy of the document; the stages and the step reached are posted back; the result keeps
 // the revision it ran on. D524: its functions moved here from the window.
 class MesoPanel final : public QObject {

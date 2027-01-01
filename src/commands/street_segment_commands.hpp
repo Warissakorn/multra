@@ -34,7 +34,7 @@ std::vector<std::string> applyTemplate(ProjectDocument&, const std::string& stre
 struct TemplateLink { std::vector<Point> geometry; std::vector<double> widths; };
 std::vector<TemplateLink> templateLinks(const Network&, const StreetSegment&, CrossSection);
 const CrossSection* streetSegmentTemplate(const ProjectDocument&, const StreetSegment&, const std::vector<CrossSection>& installed);
-// S3.4 (STREET_SEGMENTS §3, §17, D308). Join opposite Links into a StreetSegment: `forward` and `backward` become one
+// S3.4 (STREET_SEGMENTS §3, D308). Join opposite Links into a StreetSegment: `forward` and `backward` become one
 // StreetSegment with no template, its centreline the mean of their bundle centrelines (meanCentreline), and
 // both carry its streetSegmentId. Their geometry is untouched. Refusals: EDIT_STREET_SEGMENT_JOIN_TAKEN when either
 // already belongs to a StreetSegment; EDIT_STREET_SEGMENT_JOIN_LEVEL on different levels; EDIT_STREET_SEGMENT_JOIN_DIRECTION when
@@ -48,7 +48,7 @@ std::string joinOppositeLinks(ProjectDocument&, const std::string& forward, cons
 // in `installed`; EDIT_UNKNOWN_OBJECT for an unknown StreetSegment.
 void assignTemplate(ProjectDocument&, const std::vector<std::string>& roads, const std::optional<std::string>& crossSectionId,
                     const std::vector<CrossSection>& installed);
-// S3.5 (STREET_SEGMENTS §5, §18, D309). Split a StreetSegment at `station` along its centreline (EDIT_SPLIT_RANGE within
+// S3.5 (STREET_SEGMENTS §5, D309). Split a StreetSegment at `station` along its centreline (EDIT_SPLIT_RANGE within
 // 0.2 m of an end): the StreetSegment keeps the first part, a new StreetSegment (same name, template, overrides and level)
 // takes the rest, and each generated Link is split by splitLink at that point. The forward Link's
 // original id stays on the first StreetSegment; the backward Link's original id, which runs from the far end,

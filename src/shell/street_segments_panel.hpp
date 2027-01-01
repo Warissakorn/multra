@@ -37,6 +37,7 @@ public:
     std::optional<std::string> chosenTemplate(ProjectDocument&, const std::vector<CrossSection>& installed) const;
     QComboBox* templateBox() const { return template_; }
 private:
+    std::vector<TableRow> tableRows() const;
     StreetSegmentsHooks hooks_;
     QComboBox* template_{};
 };

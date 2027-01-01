@@ -40,6 +40,7 @@
 #include <QToolButton>
 #include <QTreeWidget>
 #include <initializer_list>
+#include <set>
 
 namespace {
 // D431: with no central widget, Qt shares a window resize among all the docks. A panel's size is
@@ -78,20 +79,30 @@ void sizeTables(multra::EditorWindow& window,const multra::ObjectDocks& docks) {
     const int wanted=chrome+row*21/2;
     const int tableHeight=std::max(180,std::min(wanted,available-overhead-preview));
     window.setProperty("editorApplyingLayout",true);
-    // Qt splits a two-dock request against the space it hands back while no central widget is
-    // shown, landing short of the target; a few passes reach it (measured: 232, 283, then 333).
-    // The group docks' own tab row (D709) sits inside the area but outside the dock, so each pass
-    // asks for what the last one fell short by as well.
-    int request=tableHeight;
-    for(int pass=0;pass<6&&std::abs(objects->height()-tableHeight)>2;++pass) {
-        window.resizeDocks({view,objects},{std::max(100,available-request),request},Qt::Vertical);
-        window.layout()->activate();
-        request+=tableHeight-objects->height();
-    }
+    multra::resizeDockHeight(window,view,objects,tableHeight);
     objects->setProperty("multraPanelSize",QSize(1,tableHeight));window.setProperty("editorApplyingLayout",false);
 }
 }
 namespace multra {
+// The bottom area just opened: Qt gave it what the canvas did not want, on a laptop the title and a strip of buttons
+// (owner's check of package #202). It opens with four and a half rows, or as high as it was closed (D891).
+void EditorWindow::openTablesUsable() {
+    auto* view=findChild<QDockWidget*>("editorCanvasDock");QDockWidget* dock=nullptr; // the one in front: several may have opened together
+    for(auto* each:objectDocks_->docks())if(dockInFront(each)&&!each->isFloating()&&dockWidgetArea(each)==Qt::BottomDockWidgetArea)dock=each;
+    if(changingWorkspace_||!dock||!view->isVisible()||view->isFloating())return;
+    layout()->activate();
+    QTableView* table=nullptr;for(auto* each:dock->findChildren<QTableView*>())if(each->isVisible()&&(!table||each->width()>table->width()))table=each;
+    const int most=dock->height()+view->height()-(width()<1180?250:350);
+    if(tablesHeight_>0){resizeDockHeight(*this,view,dock,tablesHeight_);return;} // Qt keeps the canvas its least height, as in a drag (D893)
+    if(!table)return;
+    const int rows=table->verticalHeader()->defaultSectionSize()*9/2;
+    for(int pass=0;pass<4;++pass) { // a page shorter than its layout is clipped, so what is missing shows step by step
+        const int missing=rows-table->viewport()->height();if(missing<=0)break;
+        const int before=dock->height();
+        resizeDockHeight(*this,view,dock,std::min(most,before+missing));layout()->activate();
+        if(dock->height()<=before)break;
+    }
+}
 void EditorWindow::buildWorkspace() {
     buildAutomationActions();
     action("editorExportImage",{},[this]{
@@ -166,9 +177,9 @@ void EditorWindow::buildWorkspace() {
     connect(recent,&QMenu::aboutToShow,this,fillRecent);fillRecent();
     auto* exports=new QMenu(this);exports->setObjectName("editorExportObjects");texts_["editorExportObjects"]=exports;
     findChild<QMenu*>("editorFileMenu")->addMenu(exports);
-    for(const auto& [key,table]:{std::pair{"editorExportLinks",ObjectTable::links},
-        {"editorExportConnectors",ObjectTable::connectors},{"editorExportInputs",ObjectTable::inputs},
-        {"editorExportRoutes",ObjectTable::routes},{"editorExportDecisions",ObjectTable::decisions}}) {
+    for(const auto& [key,table]:{std::pair{"editorExportLinks",CsvTable::links},
+        {"editorExportConnectors",CsvTable::connectors},{"editorExportInputs",CsvTable::inputs},
+        {"editorExportRoutes",CsvTable::routes},{"editorExportDecisions",CsvTable::decisions}}) {
         exports->addAction(action(key,{},[this,table]{
             try {exportObjectTableDialog(this,history_.document(),table,[this](const char* name){return text(name);},{file_,recoverySession_->file});}
             catch(const std::exception& error){showError(error);}
@@ -180,7 +191,7 @@ void EditorWindow::buildWorkspace() {
         catch(const std::exception& error){showError(error);}
     }));
     menu("editorEditMenu",{"editorUndo","editorRedo","","editorRotate","editorDeleteVertex","editorDeleteLink","editorDeleteSelected"});
-    menu("editorViewMenu",{"editorFit","editorSnap","editorToggleBackground","editorToggleWireframe","editorVehicleColors","","editorNetworkObjects","editorPaletteIconsOnly","editorInspector","editorObjects","editorHistory","","editorFocusCanvas","editorFloatCanvas","editorResetLayout"});
+    menu("editorViewMenu",{"editorFit","editorSnap","editorToggleBackground","editorToggleWireframe","editorVehicleColors","","editorNetworkObjects","editorPaletteIconsOnly","editorInspector","editorSignalStatus","editorObjects","editorHistory","","editorFocusCanvas","editorFloatCanvas","editorResetLayout"});
     menu("editorMapMenu",{"editorMapSettings","editorMapGoTo","editorMapRetry","editorToggleMap","editorRemoveMap"});
     menu("editorSimulationMenu",{"editorRun","editorStep","editorReset","editorRunSettings","editorRecheck","","editorBehaviourLab","","editorRunSeeds","editorCancelSeeds","","editorExportResults","editorCopyResults"});
     menu("editorHelpMenu",{"editorCommandPalette","editorShortcuts","","editorAutomationEnable","editorAutomationEndpoint","editorAutomationDisable","","editorAbout"});
@@ -224,7 +235,6 @@ void EditorWindow::buildWorkspace() {
         actions_.at(key)->setObjectName(key);addAction(actions_.at(key));
     }
     visibleLevel_->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);visibleLevel_->setMinimumContentsLength(10);
-    properties_->setDocumentMode(true);properties_->setUsesScrollButtons(true);properties_->setElideMode(Qt::ElideRight);
     translateObjectPages();
     // D709: View > Objects and problems lists each group's dock.
     auto* groups=findChild<QMenu*>("editorViewMenu")->addMenu(QString());texts_["editorObjectsDock"]=groups;
@@ -232,12 +242,13 @@ void EditorWindow::buildWorkspace() {
     for(auto* number:findChildren<QAbstractSpinBox*>()) {
         number->setFont(editorDesign::numericFont());number->setProperty("numeric",true);
     }
-    setTabOrder(findChild<QToolButton*>("editorPaletteViewButton"),palette_);setTabOrder(palette_,visibleLevel_);
+    setTabOrder(palette_,findChild<QToolButton*>("editorPaletteViewButton"));setTabOrder(findChild<QToolButton*>("editorPaletteViewButton"),visibleLevel_);
     setTabOrder(visibleLevel_,findChild<QToolButton*>("editorBackgroundButton"));
     setTabOrder(findChild<QToolButton*>("editorBackgroundButton"),canvas_);
-    setTabOrder(canvas_,summary_->idField());setTabOrder(summary_->idField(),summary_->nameField());setTabOrder(summary_->nameField(),properties_);
-    setTabOrder(properties_,objectDocks_->host("editorLinkTable"));setTabOrder(objectDocks_->host("editorLinkTable"),networkTables_->links());
-    setTabOrder(networkTables_->links(),networkTables_->connectors());setTabOrder(networkTables_->connectors(),networkTables_->heads());
+    setTabOrder(canvas_,summary_->idField());setTabOrder(summary_->idField(),summary_->nameField());
+    setTabOrder(summary_->nameField(),objectDocks_->host("editorLinkTable"));
+    QWidget* before=objectDocks_->host("editorLinkTable");
+    for(auto* page:networkTables_->pages()){setTabOrder(before,page->filter());setTabOrder(page->filter(),page->table());before=page->table();}
     // D712: every panel's in-front state, before anything else listens to it (the group docks track theirs already).
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))trackInFront(dock);
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))
@@ -249,6 +260,13 @@ void EditorWindow::buildWorkspace() {
     alignFormLabels(findChild<QDockWidget*>("editorInspectorDock")->widget()); // after every Properties page exists
     auto* keep=new KeepPanelSizes(this); // D431
     for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))dock->installEventFilter(keep);
+    dragEdgeDocks(*this); // D862
+    for(auto* dock:objectDocks_->docks())connect(dock,&QDockWidget::visibilityChanged,this,[this,dock](bool front){
+        if(changingWorkspace_||!isVisible())return;
+        if(!front){if(dock->isHidden()&&!dock->isFloating()&&dockWidgetArea(dock)==Qt::BottomDockWidgetArea)tablesHeight_=dock->height();return;}
+        for(auto* other:objectDocks_->docks())if(other!=dock&&!other->isHidden()&&!other->isFloating())return; // a tab picked, not the area opened
+        QTimer::singleShot(0,this,[this]{openTablesUsable();});
+    });
     resetWorkspace();
 }
 void EditorWindow::layoutToolbars() {
@@ -282,17 +300,19 @@ void EditorWindow::resizeEvent(QResizeEvent* event) {
             // Side panels keep their width and top/bottom panels their height. Qt hands space taken
             // from a panel straight back to the panels while no central widget is shown, so the
             // canvas is sized instead: it gains whatever the panels give back.
-            QList<QDockWidget*> sides{view},ends{view};QList<int> widths{view->width()},heights{view->height()};
+            QList<QDockWidget*> sides{view};QList<int> widths{view->width()};std::vector<std::pair<QDockWidget*,int>> ends;
+            std::set<int> columns; // D863: the status panel stands in the Properties' column, whose width counts once
             for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly)) {
                 const auto kept=dock->property("multraPanelSize").toSize();
                 if(dock==view || dock->isFloating() || !dockInFront(dock) || !kept.isValid())continue; // D712
                 const auto area=dockWidgetArea(dock);
                 if(area==Qt::LeftDockWidgetArea || area==Qt::RightDockWidgetArea) {
+                    if(!columns.insert(dock->x()).second)continue;
                     sides.push_back(dock);widths.push_back(kept.width());widths[0]+=dock->width()-kept.width();
-                } else {ends.push_back(dock);heights.push_back(kept.height());heights[0]+=dock->height()-kept.height();}
+                } else ends.emplace_back(dock,kept.height());
             }
             if(sides.size()>1)resizeDocks(sides,widths,Qt::Horizontal);
-            if(ends.size()>1)resizeDocks(ends,heights,Qt::Vertical);
+            for(const auto& [dock,height]:ends)resizeDockHeight(*this,view,dock,height); // D862: in one request it fell short
         }
         setProperty("multraLaidOutSize",size());
         if(property("editorWorkspacePreset").toInt()==0&&property("editorAutoPalette").toBool()&&actions_.at("editorPaletteIconsOnly")->isChecked()!=(width()<editorDesign::namedPaletteMinWindowWidth)) {
@@ -301,26 +321,27 @@ void EditorWindow::resizeEvent(QResizeEvent* event) {
     });
 }
 void EditorWindow::focusCanvas(bool enabled) {
-    changingWorkspace_=true;
+    changingWorkspace_=true;statusOpened_=false;
     if(enabled) {
         workspaceBeforeFocus_=saveState();
         for(auto* dock:findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly))
             if(dock->objectName()!=QLatin1String("editorCanvasDock"))dock->hide(); // D431: the canvas stays
     } else if(!workspaceBeforeFocus_.isEmpty()) {restoreState(workspaceBeforeFocus_);workspaceBeforeFocus_.clear();}
+    placeSignalStatus(); // a run may have started or ended meanwhile
     layoutToolbars();changingWorkspace_=false;canvas_->setFocus();
 }
 void EditorWindow::resetWorkspace() {
-    changingWorkspace_=true;
+    changingWorkspace_=true;tablesHeight_=0;
     {const QSignalBlocker blocked(actions_.at("editorFocusCanvas"));actions_.at("editorFocusCanvas")->setChecked(false);}
     workspaceBeforeFocus_.clear();setProperty("editorAutoPalette",true);
     actions_.at("editorPaletteIconsOnly")->setChecked(false);translatePalette(); // the view is transient (B17)
     const auto dock=[this](const char* name){return findChild<QDockWidget*>(name);};
     auto* palette=dock("editorPaletteDock");auto* inspector=dock("editorInspectorDock");
-    auto* history=dock("editorHistoryDock");auto* view=dock("editorCanvasDock");
-    for(auto* panel:{view,palette,inspector,history}){panel->setFloating(false);removeDockWidget(panel);}
+    auto* history=dock("editorHistoryDock");auto* view=dock("editorCanvasDock");auto* status=dock("editorSignalStatusDock");
+    for(auto* panel:{view,palette,status,inspector,history}){panel->setFloating(false);removeDockWidget(panel);}
     // D431: palette | canvas | Properties (History tabbed) across the top, Objects along the bottom.
     addDockWidget(Qt::LeftDockWidgetArea,palette);splitDockWidget(palette,view,Qt::Horizontal);
-    addDockWidget(Qt::RightDockWidgetArea,inspector);
+    addDockWidget(Qt::RightDockWidgetArea,status);splitDockWidget(status,inspector,Qt::Vertical);status->hide();statusClosed_=false;
     addDockWidget(Qt::RightDockWidgetArea,history);tabifyDockWidget(inspector,history);
     objectDocks_->arrange(); // D709: the group docks tabbed along the bottom, Network raised on Links
     for(auto* panel:{view,palette,inspector})panel->show();
@@ -334,7 +355,7 @@ void EditorWindow::resetWorkspace() {
 void EditorWindow::setWorkspacePreset(int preset) {
     if(changingWorkspace_)return;
     if(actions_.at("editorFocusCanvas")->isChecked())actions_.at("editorFocusCanvas")->setChecked(false);
-    changingWorkspace_=true;setProperty("editorApplyingLayout",true);setProperty("editorWorkspacePreset",preset);
+    changingWorkspace_=true;setProperty("editorApplyingLayout",true);setProperty("editorWorkspacePreset",preset);statusOpened_=false;
     auto* palette=findChild<QDockWidget*>("editorPaletteDock");auto* inspector=findChild<QDockWidget*>("editorInspectorDock");
     auto* view=findChild<QDockWidget*>("editorCanvasDock");
     const bool results=preset==2,compact=property("editorAutoPalette").toBool()?width()<editorDesign::namedPaletteMinWindowWidth:actions_.at("editorPaletteIconsOnly")->isChecked();
@@ -351,7 +372,7 @@ void EditorWindow::setWorkspacePreset(int preset) {
     palette->setProperty("multraPanelSize",QSize(left,1));inspector->setProperty("multraPanelSize",QSize(right,1));
     if(preset==1){sizeTables(*this,*objectDocks_);QTimer::singleShot(0,this,[this]{sizeTables(*this,*objectDocks_);});} // after page/feedback reflow
     int index=0;for(const auto* key:{"editorWorkspaceDrawing","editorWorkspaceTables","editorWorkspaceResults"})actions_.at(key)->setChecked(index++==preset);
-    setProperty("editorApplyingLayout",false);changingWorkspace_=false;layoutToolbars();
+    placeSignalStatus();setProperty("editorApplyingLayout",false);changingWorkspace_=false;layoutToolbars();
 }
 
 }

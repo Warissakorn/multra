@@ -79,6 +79,8 @@ void EditorCanvas::setHudUnits(const QString& metres,const QString& zoom) {
 }
 void EditorCanvas::updateHud() {
     if (!hud_ || !mapLayer_) return;
+    // D863: a paused run's phase tags fit their words to the zoom.
+    if(hudTransform_!=transform() && !runPhaseTags_.empty())QTimer::singleShot(0,this,[this]{if(!runPhaseTags_.empty())drawRunItems();});
     hudTransform_=transform();
     // True north from the map's own projection: step north from the view centre and see where
     // that lands on screen. Convergence, the georeference rotation and any view rotation are all in.

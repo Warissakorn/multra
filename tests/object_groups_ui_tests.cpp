@@ -3,8 +3,13 @@
 #include "tab_page_helpers.hpp"
 #include "../src/shell/workspace_layout.hpp"
 #include "../src/model/network/right_of_way.hpp"
+#include <nlohmann/json.hpp>
+#include <QLabel>
+#include <QTableView>
+#include <QHeaderView>
 #include <QAction>
 #include <QApplication>
+#include <QMouseEvent>
 #include <QComboBox>
 #include <QDockWidget>
 #include <QFile>
@@ -37,7 +42,7 @@ struct Group {const char* key;std::vector<const char*> pages;};
 // Page contents by object name, in the spec's order (UI_PRESENTATION_SPEC §1).
 const Group groups[]={
     {"editorObjectGroupNetwork",{"editorLinkTable","editorConnectorTable","editorLinkTypeTable","editorStreetSegmentTable","editorCrossSectionTable"}},
-    {"editorObjectGroupControl",{"editorSignalTable","editorProgramTable","editorConflictTable"}},
+    {"editorObjectGroupControl",{"editorSignalTable","editorProgramTable","editorDetectorTable","editorConflictTable"}},
     {"editorObjectGroupDemand",{"editorRouteTable","editorInputTable","editorDecisionTable","editorSpeedDecisionTable","editorReducedSpeedAreaTable","editorZoneTable","editorOdTable","editorPeriodTable","editorModeTable"}},
     {"editorObjectGroupMeasurement",{"editorCounterTable","editorSectionTable","editorNodeTable"}},
     {"editorObjectGroupResults",{"editorResultsTabs"}},
@@ -84,10 +89,33 @@ int main(int argc,char** argv) {
             require(tabs->tabBar()->isVisible()&&control->rect().contains(bar),"A short task group hides its page tabs");
             trigger(window,"editorWorkspaceTables");
         }
+        { // Owner on package 193: "panel object เมื่อขยายให้สูงขึ้น ไม่สามารถย่อกลับได้". The separator itself is dragged, up
+          // and down again (D862): resizeDocks above always could, Qt's own drag only made a bottom dock taller.
+            auto* network=dock(window,"editorObjectGroupNetwork");raise(window,"editorObjectGroupNetwork");
+            auto* view=window.findChild<QDockWidget*>("editorCanvasDock");const int whole=window.height();
+            const auto drag=[&](int by) {
+                const QPoint from=network->mapTo(&window,QPoint(network->width()/2,-2));
+                const auto move=[&](QEvent::Type type,QPoint at,Qt::MouseButton button,Qt::MouseButtons held) {
+                    QMouseEvent e(type,QPointF(at),window.mapToGlobal(QPointF(at)),button,held,{});QApplication::sendEvent(&window,&e);};
+                move(QEvent::MouseButtonPress,from,Qt::LeftButton,Qt::LeftButton);
+                for(int i=1;i<=5;++i){move(QEvent::MouseMove,from+QPoint(0,by*i/5),Qt::NoButton,Qt::LeftButton);settle();}
+                move(QEvent::MouseButtonRelease,from+QPoint(0,by),Qt::LeftButton,Qt::NoButton);settle();
+            };
+            const int first=network->height();drag(-120);const int tall=network->height();
+            require(std::abs(tall-first-120)<=3,"The separator does not make the object panel taller");
+            drag(60);require(std::abs(tall-60-network->height())<=3,"The separator does not make the object panel shorter");
+            drag(2000);require(network->height()<=140&&window.height()==whole,"The object panel does not go as short as it can");
+            const int low=network->height();drag(-100);
+            require(std::abs(network->height()-low-100)<=8,"A short panel does not grow again");
+            // The canvas alone gives and takes; a later window resize keeps the height chosen (D431).
+            const int kept=network->height();window.resize(window.width(),whole-60);settle();
+            require(std::abs(network->height()-kept)<=8&&view->height()>0,"A window resize lost the height dragged to");
+            window.resize(window.width(),whole);settle();trigger(window,"editorWorkspaceTables");
+        }
         auto* language=item<QComboBox>(window,"editorLanguage");auto* canvas=window.canvas();
         require(!window.findChild<QComboBox*>("editorObjectGroup")&&!window.findChild<QDockWidget*>("editorObjectsDock"),
                 "The single Objects dock or its group picker is still built");
-        // Inventory: six docks, each holding its group's pages in order; 22 pages in all.
+        // Inventory: six docks, each holding its group's pages in order; 23 pages in all.
         std::set<QWidget*> covered;
         for(const auto& group:groups) {
             auto* tabs=strip(window,group.key);
@@ -99,7 +127,7 @@ int main(int argc,char** argv) {
             require(tabs->tabBar()->isHidden()==(group.pages.size()==1),"A one-page group shows its strip, or a larger one lost it");
             for(int i=0;i<tabs->count();++i)covered.insert(tabs->widget(i));
         }
-        require(covered.size()==22,"Object page inventory changed");
+        require(covered.size()==23,"Object page inventory changed");
         // Titles and tab labels follow the language.
         for(int lang:{0,1}) {
             language->setCurrentIndex(lang);settle();const auto text=catalog(data,lang);
@@ -115,7 +143,7 @@ int main(int argc,char** argv) {
         // Tables workspace: the six docks share the bottom area as tabs, Network raised on Links.
         trigger(window,"editorWorkspaceTables");
         require(shownGroup(window)&&std::string(shownGroup(window))=="editorObjectGroupNetwork","Network is not the group on show");
-        require(strip(window,"editorObjectGroupNetwork")->currentWidget()==item<QWidget>(window,"editorLinkTable"),"Network does not open on Links");
+        require(strip(window,"editorObjectGroupNetwork")->currentWidget()==test::tabPage(strip(window,"editorObjectGroupNetwork"),item<QWidget>(window,"editorLinkTable")),"Network does not open on Links");
         for(const auto& group:groups)
             require(window.dockWidgetArea(dock(window,group.key))==Qt::BottomDockWidgetArea&&!dock(window,group.key)->isFloating(),"A group dock is not in the bottom area");
         // The reason for D709: bringing any group forward, Results included, moves no panel and
@@ -144,6 +172,25 @@ int main(int argc,char** argv) {
         window.resize(1360,860);settle();
         // A jump to a page in a closed dock opens and raises that dock on that page (Recheck).
         trigger(window,"editorWorkspaceDrawing");require(!shownGroup(window),"Fixture: Drawing left a group on show");
+        require(!item<QAction>(window,"editorObjects")->isChecked(),"The Objects button is lit with no group open");
+        { // D888: a window that has only just opened, where docks hidden before the first show said nothing.
+            EditorWindow fresh(data);fresh.resize(1360,860);fresh.show();settle();settle();
+            require(item<QAction>(fresh,"editorObjects")->isChecked()==(shownGroup(fresh)!=nullptr),"The Objects button is lit at the start with no group open");
+            // Moving a Link until a Connector's end leaves the road deletes the Connector (NETWORK_EDITOR_CONNECTORS), and says so.
+            fresh.openFile(QString::fromStdString((data/"projects/four-leg-signalised.traffic.json").string()));settle();
+            const auto before=documentJson(fresh.history().document());const auto count=fresh.history().document().network.connectors.size();auto* message=item<QLabel>(fresh,"editorError");
+            fresh.canvas()->select("link-1");fresh.canvas()->hooks.translateRequested({.5,0});settle();
+            require(fresh.history().document().network.connectors.size()==count&&message->text().isEmpty(),"A move that drops nothing gave a message");
+            trigger(fresh,"editorUndo");fresh.canvas()->select("link-1");fresh.canvas()->hooks.translateRequested({0,-3.2});settle();
+            require(fresh.history().document().network.connectors.size()<count,"Fixture: the move dropped no Connector");
+            require(message->text().contains("West taper")&&message->text().contains("Ctrl+Z"),("A Connector was deleted without a word: "+message->text().toStdString()).c_str());
+            trigger(fresh,"editorUndo");require(documentJson(fresh.history().document())==before,"One Undo did not bring all of it back");
+            // A refused cell is told in words, not by its code and path.
+            fresh.openFile(QString::fromStdString((data/"projects/study-area-consistency.traffic.json").string()));settle();
+            auto* periods=item<QTableWidget>(fresh,"editorPeriodTable");require(periods->rowCount()>0,"Fixture: no study period");
+            periods->item(0,periods->columnCount()-1)->setText("00:00:00");settle();
+            require(message->text().contains("study period")&&!message->text().contains("PERIOD_INVALID"),"A refused period gave its code");
+        }
         trigger(window,"editorRecheck");
         require(shownGroup(window)&&std::string(shownGroup(window))=="editorObjectGroupProblems","Recheck did not open Problems");
         // Tool navigation opens the tool's group on its page.
@@ -152,7 +199,8 @@ int main(int argc,char** argv) {
                                             std::tuple{11,"editorObjectGroupMeasurement","editorSectionTable"},
                                             std::tuple{12,"editorObjectGroupDemand","editorZoneTable"},
                                             std::tuple{13,"editorObjectGroupMeasurement","editorNodeTable"},
-                                            std::tuple{14,"editorObjectGroupNetwork","editorStreetSegmentTable"}}) {
+                                            std::tuple{14,"editorObjectGroupNetwork","editorStreetSegmentTable"},
+                                            std::tuple{16,"editorObjectGroupControl","editorDetectorTable"}}) {
             trigger(window,"editorWorkspaceTables");raise(window,"editorObjectGroupResults");
             item<QComboBox>(window,"editorTool")->setCurrentIndex(tool);settle();
             auto* page=item<QWidget>(window,content);
@@ -196,7 +244,30 @@ int main(int argc,char** argv) {
         require(dock(window,"editorObjectGroupNetwork")->isVisible()&&demand->isFloating(),"Focus forgot the docks");
         trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");
         require(!demand->isFloating()&&std::string(shownGroup(window))=="editorObjectGroupNetwork"&&
-                strip(window,"editorObjectGroupNetwork")->currentWidget()==item<QWidget>(window,"editorLinkTable"),"Reset did not return Network/Links");
+                strip(window,"editorObjectGroupNetwork")->currentWidget()==test::tabPage(strip(window,"editorObjectGroupNetwork"),item<QWidget>(window,"editorLinkTable")),"Reset did not return Network/Links");
+        // Owner's check of package #202: a group opened from View on the drawing layout showed its title and half a button.
+        for(const char* group:{"editorObjectGroupControl","editorObjectGroupResults"}) {
+            trigger(window,"editorResetLayout");auto* opened=dock(window,group);opened->toggleViewAction()->trigger();settle();settle();
+            QTableView* table=nullptr;for(auto* each:opened->findChildren<QTableView*>())if(each->isVisible()&&!table)table=each;
+            require(table&&table->viewport()->height()>=4*table->verticalHeader()->defaultSectionSize()-4,"A group opened from View shows less than four rows");
+        }
+        // D891: closed and opened again, the area is as high as it was, with several groups in it too.
+        trigger(window,"editorResetLayout");raise(window,"editorObjectGroupDemand");settle();settle();
+        {
+            auto* front=dock(window,"editorObjectGroupDemand");auto* objects=item<QAction>(window,"editorObjects");
+            const int canvasHeight=item<QDockWidget>(window,"editorCanvasDock")->height();
+            const int start=front->height();
+            for(const int set:{start>230?start-60:start+60,start+canvasHeight-200}) { // the second taller than it opens by itself (D893)
+                resizeDockHeight(window,item<QDockWidget>(window,"editorCanvasDock"),front,set);settle();
+                const int height=front->height();require(std::abs(height-start)>20,"Fixture: the area did not change height");
+                for(int round=0;round<3;++round) {
+                    objects->trigger();settle();require(!front->isVisible(),"Fixture: the area did not close");
+                    objects->trigger();settle();settle();
+                    require(front->isVisible()&&std::abs(front->height()-height)<=5,"The Objects area reopened at another height");
+                }
+            }
+        }
+        trigger(window,"editorResetLayout");trigger(window,"editorWorkspaceTables");
         require(window.history().revision()==revision&&window.runState().tick==tick,"Group navigation changed the document or run");
         // Work done only for what is on show (review of D709). Qt keeps a dock behind another tab
         // "visible", so each check first proves its dock is behind, then that the work waited.

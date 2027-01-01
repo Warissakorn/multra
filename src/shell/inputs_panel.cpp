@@ -19,21 +19,29 @@ InputsPanel::InputsPanel(QWidget* parent, ObjectTabContext context, InputsPanelH
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     bar_ = new QToolBar(this); layout->addWidget(bar_);
-    layout->addWidget(rowTable("editorInputTable", {CellKind::id, CellKind::text, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<VehicleInput>& {
+        static const std::vector<VehicleInput> none; return d.definition ? d.definition->inputs : none; };
+    ObjectTableModel model{
+        {{"id", "editorColumnId", CellKind::id, {}, {}},
+         {"route", "editorInputRoute", CellKind::text, {}, {}},
+         {"volume", "editorInputVolume", CellKind::number, {}, {}}},
+        [objects](const ProjectDocument& d) { return objects(d).size(); }, [this](const ProjectDocument&) { return tableRows(); }};
+    layout->addWidget(objectTable("editorInputTable", std::move(model)));
     bar_->addAction(action("editorAddInput", [this] { edit({}); }));
     bar_->addAction(editAction("editorEditInput", [this](const auto& id) { edit(id); }));
     bar_->addAction(deleteEachAsked("editorDeleteInput", deleteInput));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { hooks_.rowChanged(!selectedIds().empty()); });
 }
 void InputsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorInputRoute"), text("editorInputVolume")});
+    objects_->translate();
 }
-void InputsPanel::refresh() {
+std::vector<TableRow> InputsPanel::tableRows() const {
     std::vector<TableRow> shown;
     const auto& document = context_.document();
     const auto& network = document.network;
     if (document.definition) {
         const auto& def = *document.definition;
+        const ConnectorPathTable drawn(network); // one drawing for every row
         for (const auto& i : def.inputs) {
             // The authored number is the Link total. What the run receives is that total divided
             // across the Link's lanes (M3.2.8b: a lane that cannot reach the end changes lanes), so
@@ -41,8 +49,8 @@ void InputsPanel::refresh() {
             // The split is laneSplit's, the compiler's own rule, so weights show as they are set.
             std::vector<std::size_t> chainLanes; std::size_t shareCount = 0;
             for (const auto& r : def.routes) if (r.id == i.routeId) {
-                for (const auto& c : routeLaneFamily(network, r.segmentIds)) if (!c.joined) chainLanes.push_back(c.lane); // D459
-                shareCount = routeLaneShareCount(network, r.segmentIds);
+                for (const auto& c : routeLaneFamily(network, drawn, r.segmentIds)) if (!c.joined) chainLanes.push_back(c.lane); // D459
+                shareCount = routeLaneShareCount(network, drawn, r.segmentIds);
             }
             // M2.1.1: a routeless input names its Link, and splits across that Link's lanes.
             auto target = QString::fromStdString(i.routeId.empty() ? i.routingDecisionId : i.routeId);
@@ -73,6 +81,9 @@ void InputsPanel::refresh() {
             shown.push_back({i.id, {QString::fromStdString(i.id), target, volume + period}});
         }
     }
-    showRows(shown);
+    return shown;
+}
+void InputsPanel::refresh() {
+    refreshObjects();
 }
 }

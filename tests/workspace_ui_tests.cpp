@@ -54,18 +54,18 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         {"editorStreetSegmentTable","editorStreetSegmentTable"},{"editorCrossSectionTable","editorCrossSectionTable"}, // S3.3b (D307)
         {"editorSignalTable","editorSignalTable"},{"editorProblemTable","editorProblemTable"},
         {"editorRouteTable","editorRouteTable"},{"editorInputTable","editorInputTable"},
-        {"editorProgramTable","editorProgramTable"},{"editorDecisionTable","editorDecisionTable"},
+        {"editorProgramTable","editorProgramTable"},{"editorDetectorTable","editorDetectorTable"},{"editorDecisionTable","editorDecisionTable"},
         {"editorResultsTabs","editorResultsTable"},{"editorConflictTable","editorConflictTable"},
         {"editorCounterTable","editorCounterTable"},{"editorSectionTable","editorSectionTable"},
         {"editorZoneTable","editorZoneTable"},{"editorOdTable","editorOdTable"},{"editorNodeTable","editorNodeTable"},{"editorPeriodTable","editorPeriodTable"},{"editorModeTable","editorModeTable"},
         {"editorSpeedDecisionTable","editorSpeedDecisionTable"},{"editorReducedSpeedAreaTable","editorReducedSpeedAreaTable"}}; // B-6 (D223, D225)
     const Page results[]={{"editorMovementTable","editorResultsTabMovements"},
         {"editorDischargeTable","editorResultsTabDischarge"},{"editorClampTable","editorResultsTabClamps"},
-        {"editorLotTable","editorResultsTabLots"},{"editorNodeResultTable","editorResultsTabNodes"},{"editorMacroTable","editorResultsTabMacro"},
+        {"editorLotTable","editorResultsTabLots"},{"editorSignalPhaseTable","editorResultsTabSignals"},{"editorNodeResultTable","editorResultsTabNodes"},{"editorMacroTable","editorResultsTabMacro"},
         {"editorMesoTable","editorResultsTabMeso"},{"editorNodeAnalysisPanel","editorResultsTabNodeAnalysis"},
         {"editorTripGenerationPanel","editorResultsTabTripGeneration"}}; // J7/D418; M10.2 G2 (D471)
     int pageCount=0;for(auto* strip:strips)pageCount+=strip->count();
-    require(pageCount==22 && inner->count()==14,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
+    require(pageCount==23 && inner->count()==15,"Tab inventory changed"); // D485: Procedure is the twelfth, after Mode choice (D479); D552: Dynamic assignment, Micro; D554: Consistency, Cross-level
     std::vector<QList<QWidget*>> original(strips.size());QList<QWidget*> originalInner;
     for(std::size_t s=0;s<strips.size();++s)for(int i=0;i<strips[s]->count();++i)original[s]<<strips[s]->widget(i);
     for(int i=0;i<inner->count();++i)originalInner<<inner->widget(i);
@@ -92,7 +92,7 @@ void reorderedPages(EditorWindow& window,const std::filesystem::path& data) {
         }
     }
     for(const auto& target:{std::pair{9,"editorConflictTable"},std::pair{10,"editorCounterTable"},
-                            std::pair{11,"editorSectionTable"},std::pair{12,"editorZoneTable"},std::pair{13,"editorNodeTable"},std::pair{14,"editorStreetSegmentTable"}}) {
+                            std::pair{11,"editorSectionTable"},std::pair{12,"editorZoneTable"},std::pair{13,"editorNodeTable"},std::pair{14,"editorStreetSegmentTable"},std::pair{16,"editorDetectorTable"}}) {
         item<QComboBox>(window,"editorTool")->setCurrentIndex(target.first);settle();
         require(current(target.second),
                 "Tool navigated to a positional tab");
@@ -151,11 +151,11 @@ void paletteViews(EditorWindow& window,const std::filesystem::path& data) {
     auto* tree=item<QTreeWidget>(window,"editorObjectPalette");auto* tool=item<QComboBox>(window,"editorTool");
     auto* canvas=window.canvas();auto* dock=item<QDockWidget>(window,"editorPaletteDock");
     struct Group {const char* key;std::vector<int> modes;};
-    const Group groups[]={{"editorPaletteGeometry",{0,1,14,5,2}},{"editorPaletteControl",{8,9,15}},
+    const Group groups[]={{"editorPaletteGeometry",{0,1,14,5,2}},{"editorPaletteControl",{8,16,9,15}},
         {"editorPaletteDemand",{6,7,12}},{"editorPaletteMeasurement",{10,11,13}},{"editorPaletteTools",{3,4}}};
-    const char* chords[]={"S","L","X","M","K","C","R","V","H","A","Q","T","Z","N","O","W"};
+    const char* chords[]={"S","L","X","M","K","C","R","V","H","A","Q","T","Z","N","O","W","D"};
     const char* names[]={"editorSelect","editorDraw","editorSplit","editorMeasure","editorCalibrate","editorConnect",
-        "editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool"};
+        "editorRouteTable","editorInputTable","editorSignalTable","editorConflictTool","editorCounterTool","editorSectionTool","editorZoneTool","editorNodeTool","editorStreetSegmentTool","editorStopLineTool","editorDetectorTool"};
     std::vector<int> order;for(const auto& g:groups)order.insert(order.end(),g.modes.begin(),g.modes.end());
     auto* language=item<QComboBox>(window,"editorLanguage");QApplication::setActiveWindow(&window);
     int namesWidth=0;
@@ -198,8 +198,8 @@ void paletteViews(EditorWindow& window,const std::filesystem::path& data) {
         require(tree->hasFocus(),"Palette lost keyboard focus");
     }
     auto* toggle=item<QToolButton>(window,"editorPaletteViewButton");
-    toggle->setFocus();QTest::keyClick(toggle,Qt::Key_Tab);settle();
-    require(tree->hasFocus(),"Tab order: the view toggle does not lead into the palette");
+    toggle->setFocus();QTest::keyClick(toggle,Qt::Key_Backtab);settle(); // it stands under the tools (D865)
+    require(tree->hasFocus(),"Tab order: the palette does not lead to the view toggle");
     require(window.findChild<QMenu*>("editorViewMenu")->actions().contains(item<QAction>(window,"editorPaletteIconsOnly")),"Palette view has no menu fallback");
     trigger(window,"editorResetLayout");
     require(item<QAction>(window,"editorPaletteIconsOnly")->isChecked()==(window.width()<editorDesign::namedPaletteMinWindowWidth),
@@ -298,6 +298,8 @@ int main(int argc,char** argv) {
             widthRangeShown=widthRangeShown||(hint->isVisible()&&hint->text().contains("> 0 m"));
         require(widthRangeShown,"Invalid lane width did not explain its valid range");laneWidths->clear();
         toolTree->setFocus();QTest::keyClick(toolTree,Qt::Key_Tab);settle();
+        auto* viewButton=item<QToolButton>(window,"editorPaletteViewButton");require(viewButton->hasFocus(),"Tab order skipped the palette's view button"); // D865
+        QTest::keyClick(viewButton,Qt::Key_Tab);settle();
         require(item<QComboBox>(window,"editorVisibleLevel")->hasFocus(),"Tab order skipped the level filter");
         QTest::keyClick(item<QComboBox>(window,"editorVisibleLevel"),Qt::Key_Tab);settle();
         require(item<QToolButton>(window,"editorBackgroundButton")->hasFocus(),"Tab order skipped the background toggle");
@@ -351,8 +353,7 @@ int main(int argc,char** argv) {
         require(window.dockWidgetArea(inspector)==Qt::RightDockWidgetArea&&!history->isFloating(),"Reset left custom docking behind");
         require(palette->isVisible()&&!objects->isVisible()&&!history->isVisible(),"Reset did not restore Drawing defaults");
         require(window.history().revision()==revision&&canvas->selected()==selection,"Layout changed the document or selection");
-        auto* tabs=item<QTabWidget>(window,"editorPropertyTabs");
-        for(int i=0;i<tabs->count();++i)require(qobject_cast<QScrollArea*>(tabs->widget(i)),"Property page is not scrollable");
+        require(item<QScrollArea>(window,"editorPropertiesScroll")->isVisible(),"Properties is not scrollable");
         auto* language=item<QComboBox>(window,"editorLanguage");
         for(int lang:{0,1}) {
             language->setCurrentIndex(lang);window.resize(1024,768);settle();
@@ -363,23 +364,22 @@ int main(int argc,char** argv) {
             require(language->isVisible()&&window.rect().contains(QRect(language->mapTo(&window,QPoint()),language->size())),"Language selector outside window");
             require(item<QMenu>(window,"language")->actions().size()==2,"Language fallback missing");
             auto* scope=item<QLabel>(window,"editorScope");
-            require(scope->wordWrap()&&scope->isVisible()&&!scope->text().isEmpty(),"Scope marker lost");
+            require(!scope->toolTip().isEmpty()&&scope->isVisible()&&!scope->text().isEmpty(),"Scope marker lost");
             auto* menu=item<QMenu>(window,"editorViewMenu");require(!menu->title().isEmpty(),"Workspace menu untranslated");
             require(menu->actions().contains(item<QAction>(window,"editorFocusCanvas")),"Focus missing from menu");
             require(item<QMenu>(window,"editorSimulationMenu")->actions().contains(item<QAction>(window,"editorRunSettings")),"Run settings unreachable");
-            for(int i=0;i<tabs->count();++i){tabs->setCurrentIndex(i);settle();require(tabs->isVisible(),"Tab navigation disappeared");}
         }
         require(item<QAction>(window,"editorFocusCanvas")->text().contains(QString::fromUtf8("แผนที่")),"Thai focus label missing");
         for(int i=0;i<100;++i)item<QAction>(window,"editorStep")->trigger();
         settle();
         auto* info=item<QLabel>(window,"editorRunInfo");
-        require(info->wordWrap()&&info->isVisible()&&window.runState().tick==100,"Run summary or stepping regressed");
+        require(info->toolTip()==info->text()&&info->isVisible()&&window.runState().tick==100,"Run summary or stepping regressed");
         const auto tick=window.runState().tick;
         trigger(window,"editorFocusCanvas");window.resize(1360,860);settle();trigger(window,"editorFocusCanvas");
         require(!window.toolBarBreak(item<QToolBar>(window,"editorRunToolbar")),"Focus restored a stale toolbar breakpoint");
         require(window.runState().tick==tick,"Layout reset the run");
         if(argc>2) {
-            tabs->setCurrentIndex(0);language->setCurrentIndex(0);settle();
+            language->setCurrentIndex(0);settle();
             std::cout<<"English canvas: "<<canvas->viewport()->width()<<" x "<<canvas->viewport()->height()<<'\n';
             require(window.grab().save(QString::fromUtf8(argv[2])+"-en.png"),"English screenshot failed");
             language->setCurrentIndex(1);window.resize(1024,768);settle();

@@ -1,279 +1,134 @@
 # The study area, the run-time cut and stale marking (S5)
 
-Written 2026-10-24 (D326) as the S5.1 contract, docs only. The owner answered its six choices in
-chat the same day (§12): S5-1c, S5-2a, S5-3c, S5-4a, S5-5a, S5-6a, five slices. Two of them depart
-from the recommendations:
-- the study area is a set of Nodes, not a polygon;
-- both cuts, from Macro and from Meso, are in S5.
+**Implemented** (S5.2–S5.5, D327–D332; single-type cuts D338). It fixes, for WORKFLOW §5 steps 3, 4, 7 and 8
+([MULTI_LEVEL_WORKFLOW](../plans/MULTI_LEVEL_WORKFLOW.md)), which part of the network a Micro run keeps, where its boundary flows come from, when a
+result is stale, and how an export says so. A cut moves a coarser model's flows to a finer one; it does not make either one right.
 
-The implementation notes are in §16–§22 (D327–D332, D338). The contract fixes, for WORKFLOW §5 steps 3, 4 and 7–8
-([MULTI_LEVEL_WORKFLOW](../plans/MULTI_LEVEL_WORKFLOW.md)):
-- which part of the network a Micro run keeps;
-- where its boundary flows come from;
-- when a result is stale;
-- how an export says so.
-
-It replaces M12's stored subarea cut (D175, [MULTI_LEVEL_MODELLING](../plans/MULTI_LEVEL_MODELLING.md)
-§3.6).
-
-Rule 4 applies: every result of every level carries the not-validated marker. A cut moves a
-coarser model's flows to a finer one; it does not make either one right.
+Section numbers are those the code and decisions cite; what they cite as §16–§22 is now in §3–§11. The choices the owner made (D326: a set of Nodes,
+no clipping, three flow sources), the slices and the measurements are in [the version of 2026-12-27](../archive/STUDY_AREA-2026-12-27.md)
+and [its as-implemented record](../archive/STUDY_AREA_IMPLEMENTED.md).
 
 ## 1. Scope
 
-- **In S5:**
-  - the study area as a set of Nodes;
-  - Micro on the part of the network that set keeps, with gates at its open ends;
-  - typed gate flows;
-  - the Macro cut (path flows from Frank–Wolfe) and the Meso cut (path counts at the gates);
-  - Macro and Meso results saved beside the project with their provenance;
-  - stale marking by SHA-256;
-  - the export's marking line;
-  - readiness warnings for `generated` objects inside the area.
-- **Out:**
-  - calibration against counts, ODME and the cross-level consistency report: M10, the ODME
-    milestone and M12's remaining report (§13 marks what S5 already records for it);
-  - a Meso benchmark (M11 gate);
-  - Hybrid Meso–Micro, where flows feed back during a run (WORKFLOW §9 #14);
-  - demand on a Street segment-only arm: zone connectors attach to Links only (booked in NEXT).
-- **Already decided, not asked again:**
-  - one document, cut at run time and never stored as a second file (D175, hard rule 3);
-  - a boundary flow comes from a coarser result or is typed, and the result records which
-    (WORKFLOW §9 #11);
-  - coarser results are saved to file with provenance; a cache comes only if a cut is measured
-    slow (WORKFLOW §8).
+- **In:** the study area as a set of Nodes; Micro on the part it keeps, with gates at its open ends; typed gate flows, the Macro cut and the Meso
+  cut; side files with provenance; stale marking by SHA-256; the export's marking lines; readiness warnings for `generated` objects.
+- **Out:** calibration against counts; a Hybrid Meso–Micro run; the comparison of a gate's fed flow with Micro's throughput
+  ([SUBAREA_CONSISTENCY](SUBAREA_CONSISTENCY.md), D553).
+- **Fixed before it:** one document, cut at run time and never stored as a second file (D175); a boundary flow is cut from a coarser result or typed, and the
+  result records which.
 
-## 2. Today (measured from the code on D325's commit)
+## 3. The study area
 
-| Item | Today | Where |
-|---|---|---|
-| Micro's extent | The whole network of Links. A Street segment without Links is left out and reported (`SEAM_STREET_SEGMENT_NOT_GENERATED`) | `src/model/network/compile.cpp`, `src/model/demand/seam_checks.*` |
-| Node contents | Derived on every read: the Links and Connectors inside it, its in- and out-legs, turns, conflicts and control | `nodeMembership`, `src/model/network/node_membership.hpp` |
-| Macro result | `MacroAssignment` keeps link flows per class and the gap, but **no path flows** | `src/macro/assign.hpp` |
-| Macro and Meso links | Each carries its `source` Link (or Connector) id and its stations on it | `src/macro/graph.hpp`, `src/meso/graph.hpp` |
-| Meso result | Per-link cumulative curves, and per (class, path) `demand`, `entered` and `arrived`. Nothing per path at an inner link | `src/meso/loading.hpp` |
-| Stale | `macroStale()` / `mesoStale()` compare an in-memory `revision`; nothing survives a reopen | `src/shell/macro_panel.cpp` (was `editor_macro.cpp`), `meso_panel.cpp` (was `editor_meso.cpp`) |
-| Hashes | `inputSha256` of exact bytes; `InputManifest` records the files a run read | `src/project/input_manifest.hpp` |
-| Export marker | The first CSV line is `# MULTRA - not yet validated. …` | `src/project/batch_output.cpp:97` and the Macro and Meso CSVs |
-| OD to Micro | A period's matrix becomes Micro inputs and routes through zone connectors (M8.3) | `src/project/od_demand.*` |
+- **Stored** at the root as `"studyArea": {"nodes": ["<node id>", …], "flowSource", "gateFlows"}`, written only when it names a Node, at schema 55
+  (`src/project/study_area_codec.*`). Below 55 the key is `EDIT_UNSUPPORTED_FIELD`; a file without it keeps its bytes.
+- **Refusals** at its path: `STUDY_AREA_NODE_UNKNOWN`, `STUDY_AREA_NODE_DUPLICATE`, and `EDIT_STUDY_AREA_INVALID` for a malformed value.
+- **Commands keep it whole:** `setStudyAreaNodes` (an empty list removes the area with its flows); `settleStudyArea`, inside `History::execute` after
+  `settleNodes`, drops ids naming no Node; *Merge nodes* keeps its result in the area when any merged Node was in it.
+- **Editing:** the Nodes tab's *Study area* column; each tick is one Undo step. The canvas fills the area's Nodes lightly.
+- **No study area** means Micro runs the whole network.
 
-## 3. The study area (S5-1c)
+## 4. The Micro cut
 
-- **Stored** in the zone layer as `"studyArea": {"nodes": ["<node id>", …], …}`, written only
-  when the list is not empty, at schema 55. It is absent in every file today, so every shipped
-  file keeps its bytes (SA1). Below 55 the key is `EDIT_UNSUPPORTED_FIELD`.
-- **Refusals** at its path:
-  - `STUDY_AREA_NODE_UNKNOWN`: an id that names no Node;
-  - `STUDY_AREA_NODE_DUPLICATE`: an id listed twice.
-- **Commands keep it whole:**
-  - deleting a Node removes it from the list in the same Command;
-  - *Merge nodes* replaces the merged ids with the result's id in the same Command;
-  - a Command that empties the list removes `studyArea`.
-- **Editing:** the Nodes tab gains a *Study area* column; ticking a row is one Undo step. The
-  canvas outlines the area's Nodes. No new dialog: this is a column, not a dialog (D319).
-- **No study area** means Micro runs the whole network, exactly as today (SA1).
-
-## 4. The Micro cut (S5-2a)
-
-- **The kept set:**
-  - for each Node of the area, the Links and Connectors `nodeMembership` puts inside it, and the
-    Links of its in-legs and out-legs;
-  - every Link and Connector on a lane chain that joins an out-leg of one area Node to an in-leg
-    of another area Node without passing through a Node outside the area (the mid-block pieces
-    between two area junctions);
+- **The kept set** (`studyAreaCut`, `src/model/network/study_area.*`):
+  - for each area Node, the Links and Connectors `nodeMembership` puts inside it, and the Links of its legs;
+  - every Link and Connector on a lane chain that joins an out-leg of one area Node to an in-leg of another without passing through a Node outside the
+    area;
   - the Connectors whose two ends lie on kept Links.
 
-  No Link is clipped: a kept Link runs whole, and geometry is never made at run time.
-- **Refusals for a Micro run with a study area**, before compile, at `studyArea.nodes[i]`:
-  - `MICRO_AREA_NODE_COARSE`: an area Node has no detail (*Fill defaults* F4, or drawing, first);
-  - `MICRO_AREA_NODE_INVALID`: an area Node has membership issues (its codes follow);
-  - `MICRO_AREA_EMPTY`: the kept set has no Link.
-- **Gates:** where a lane chain enters the kept set, its first kept Link's start is an *entry
-  gate*; where it leaves, its last kept Link's end is an *exit gate*. A gate is named by its Link,
-  `gate:<link id>:in` or `gate:<link id>:out`. A zone connector on a kept Link stays a zone inside
-  the area; gates and these zones are the run's origins and destinations.
-- **Demand in an area run** is only the gate flows (§5–§7) between those origins and
-  destinations. The document's vehicle inputs, routing decisions, authored routes and OD are not
-  run; each one touching a dropped Link is listed once as the advisory `MICRO_AREA_INPUT_IGNORED`.
-  This way the boundary flow has one owner. Routes inside the area come from the existing OD →
-  routes expansion (M8.3) between the run's origins and destinations.
-- **Leaving and coming back:** a path that leaves the kept set and enters it again makes two
-  gate-to-gate trips, one per stay inside. Each kept stretch is a trip of its own.
-- **Run-time copy:** the cut builds a document copy, holding only the kept set, run-time zones
-  for the gates and the gate matrices, and compiles that copy. The copy is never saved and adds no
-  Undo step. The Micro result's object ids are the original ones, so Results and the canvas need
-  no mapping.
+  No Link is clipped: a kept Link runs whole. Right-of-way, speed decisions and areas on kept Links stay.
+- **Refusals** before the compile, at `studyArea.nodes[i]`: `MICRO_AREA_NODE_COARSE` (no detail: *Fill defaults* or drawing first), then
+  `MICRO_AREA_NODE_INVALID` with the membership codes; `MICRO_AREA_EMPTY` when no Link is kept. A leg must be a Link, so an area Node with only
+  Link-less arms is coarse.
+- **Gates:** a lane chain enters at its first kept Link's start, `gate:<link id>:in`, and leaves at its last kept Link's end, `gate:<link id>:out`. A zone
+  connector on a kept Link stays a zone. Gates and these zones are the run's origins and destinations (`studyAreaEnds`, read by both the run and
+  the dialog).
+- **Demand is only the gate flows** (§5–§7), through the ordinary OD expansion and its rounding (M8.3). Every input, route, routing decision, route destination and
+  OD matrix of the document is listed once as `MICRO_AREA_INPUT_IGNORED`, so the boundary flow has one owner.
+- **A path that leaves and comes back** makes one trip per kept stretch.
+- **The run-time copy** (`studyAreaDocument`, `src/project/study_area_run.*`) holds the kept set, gate zones and gate matrices. `compileDocument` and `runDiagnostics` use it
+  whenever the area names a Node, so Run, batch, compare, readiness and the CLI all cut. It is never saved; object ids are the original ones.
 
 ## 5. Typed gate flows
 
-- **Stored** in `studyArea.gateFlows`: rows of
-  `{"periodId", "from", "to", "compositionId" | "modeId", "vehiclesPerHour"}`. `from` and `to`
-  are gate names or zone ids. It is used when `studyArea.flowSource` is `"typed"`.
-- **Refusals:**
-  - `STUDY_AREA_GATE_UNKNOWN`: a gate the kept set does not make, checked at run time, since gates
-    are derived;
-  - `STUDY_AREA_PERIOD_UNKNOWN`: an unknown period;
-  - the matrix codes M8 already uses for a bad cell.
-- **Editing:** an OD table for the gates, reusing the OD table's widget (M8.6b) with gate rows and
-  columns.
+- **Stored** in `studyArea.gateFlows`, used when `flowSource` is `"typed"`: rows of `{"periodId", "from", "to", "compositionId" | "modeId",
+  "vehiclesPerHour"}`, where `from` and `to` are gate names or zone ids. They stay stored and unused under another source.
+- **Refusals:** `STUDY_AREA_GATE_UNKNOWN` at run time, since gates are derived; `STUDY_AREA_PERIOD_UNKNOWN`; `OD_COMPOSITION_MISSING` and `OD_CELL_INVALID`.
+- **Commands** (`node_commands.*`): `setGateFlows` replaces one (period, composition or mode) key; `setStudyAreaGateFlows` the whole list. Both drop zeros.
+- **Dialog** (*Gate flows…* on the Nodes tab, `src/shell/gate_flow_dialog.*`): the source (typed, Macro, Meso), a period, composition or mode, and a grid of
+  origins × destinations in veh/h. It is enabled when the area can run, keeps the typed values per key, and accepting it is one Undo step. A gate reads as its Street
+  segment's or Link's name.
 
-## 6. The Macro cut (S5-3c, slice S5.3)
+## 6. The Macro cut
 
-- **Path flows.** Frank–Wolfe moves the load as x^{k+1} = (1 − λ_k) x^k + λ_k y^k, where y^k is
-  iteration k's all-or-nothing load (`assignMacro`, `src/macro/assign.hpp`). Keeping each
-  all-or-nothing path set with its weight decomposes the final link flows exactly:
-  - iteration j's paths carry weight λ_j Π_{i>j} (1 − λ_i);
-  - the initial all-or-nothing's paths carry Π_i (1 − λ_i).
+- **Path flows.** Frank–Wolfe moves the load as x^{k+1} = (1 − λ_k) x^k + λ_k y^k, with y^k iteration k's all-or-nothing load. Keeping each path set with its weight
+  decomposes the final link flows exactly: iteration j's paths carry λ_j Π_{i>j} (1 − λ_i), and the initial load's Π_i (1 − λ_i). `assignMacro(…,
+  keepPaths)` returns them per class, sorted by (cell, links); without `keepPaths` every byte is unchanged.
+- **The cut** (`macroGateFlows`, `src/project/study_area_macro.*`): for each study period wholly inside the run, each path's kept stretches (`cutTrips`) give trips with the path's
+  veh/h, summed per (period, class, from, to). Units stay veh/h per class.
+- **The source** is a fresh side file's period (§8), or else Macro run at compile (D329). Frank–Wolfe has no seed, so the result repeats.
+- **Codes:** `MICRO_AREA_PERIOD_NOT_RUN` refuses when no period lies inside the run. Advisories at `studyPeriods[i]`: `MICRO_AREA_PERIOD_OUTSIDE` (partly inside),
+  `MACRO_NOT_CONVERGED`, and `MICRO_AREA_CUT_UNMATCHED` (a stretch whose end is no gate or inside zone). Macro's own refusals pass through.
 
-  `MacroAssignment` gains, per class and OD cell, the distinct paths (lists of Macro link
-  indices) with their summed veh/h. The sum of the path flows over a link equals `classFlows` on
-  it to rounding (SA7, a hand-computed two-route fixture). The memory this adds is measured on the
-  M2.6 template's Macro run before S5.3 ships (rule: measure first).
-- **The cut.** For the period of each Micro interval:
-  - map each Macro link of `kind` link or connector to its `source`; a link is kept when its
-    source is in the kept set;
-  - each path's kept stretches (§4) give gate-to-gate (or zone) trips with that path's veh/h.
+## 7. The Meso cut
 
-  Trips that share both ends and a class are summed into one gate matrix per period and class.
-  Units stay veh/h per class (Macro's `classFlows`), so no PCU conversion is involved.
-- **Periods:** a Micro interval takes the Macro run of the study period that covers it (S1's run
-  clock). An interval with no saved Macro run for its period refuses the run with
-  `MICRO_AREA_PERIOD_NOT_RUN` at the period. *Amended by D329 (owner):* until S5.5's side files,
-  the cut runs Macro itself at compile for each study period wholly inside the run, so
-  `MICRO_AREA_PERIOD_NOT_RUN` means no period lies inside it (§18).
-- **A run that is not converged** may be cut. The cut carries Macro's `MACRO_NOT_CONVERGED`
-  forward as an advisory, with the gap.
+- **Watched counts:** `loadMeso(…, watch)` copies, for each path and watched link, the path's cumulative PCU entering the link: the route counts the loading already keeps.
+  They rest on FIFO per link (Yperman 2007 §3.2, "FIFO conditions", and Eq. 5.2). With no watch nothing is added.
+- **The cut** (`mesoGateFlows`, `src/project/study_area_meso.*`): each kept stretch gives a trip from its entry to its exit. Per Meso output slice, its vehicles are the entrance
+  count's increase on the stretch's first link ÷ the class PCU.
+- **Time profile:** one Micro interval per Meso slice (owner, D330). Merging slices would need a rule from a source.
+- **Classes:** `composition:` and `type:` (D338). A type travels on run-time-only fields (`GateFlow::vehicleTypeId`, `OdMatrix::vehicleTypeId`) into the ordinary vehicle
+  input; authored matrices and typed flows still need a composition or mode. Another prefix is advised `MICRO_AREA_CLASS_UNSUPPORTED` at `classes[i]`.
+- **The source** is a fresh side file, or else Meso run at compile over the whole Micro run. A cancelled loading is refused, `MICRO_AREA_SOURCE_INCOMPLETE`;
+  `MICRO_AREA_CUT_UNMATCHED` is advised at `studyArea`.
 
-## 7. The Meso cut (S5-3c, slice S5.4)
+## 8. Side files and provenance
 
-- **Path counts at the gates.** `loadMeso` gains, for a set of watched links, the cumulative
-  count per (class, path) at the link's entrance and exit. It is computed by FIFO on that link:
-  a path's vehicles leave a link in the order they entered, so the path's share of the entrance
-  curve maps to the exit curve by the time the link's aggregate curves give. The watched links
-  are the kept set's entry-gate links and exit-gate links, so runs without a study area keep
-  their bytes (SA1). Yperman 2007's link model is FIFO per link, which is what the mapping
-  assumes. *Cited in S5.4 (D330):* Yperman 2007 §3.2, "FIFO conditions", and the route-count
-  rule before it, with Eq. (5.2) in Ch. 5. `loadMeso` already keeps these route counts, so S5.4
-  exposes the entrance counts of watched links (§19).
-- **The cut.** Each kept stretch of a path gives a trip from its entry gate to its exit gate.
-  Per Meso output slice, the trip's volume is the path's count increase at the entry gate's link
-  entrance. PCU is turned back into vehicles by the class's PCU (Meso loads PCU, D300).
-  Composition and single-vehicle-type classes stay separate. A `type:` class carries its type
-  through the run-time gate flow and matrix into the Micro input (§22, D338); neither the authored
-  catalogs nor the stored matrix/gate-flow schema changes.
-- **Time profile:** the gate matrices come one interval per Meso output slice (`mesoSettings`),
-  so Micro's arrivals follow the slices. Whether to merge slices into coarser intervals is open
-  (§13); no rule is invented here. *Answered by the owner (D330):* one interval per slice.
-- **A cancelled Meso run** (`cancelled`) cannot be cut: `MICRO_AREA_SOURCE_INCOMPLETE`.
+- **Files** (`src/project/side_files.*`): *Run Macro* and *Run Meso* on a saved project write `<project>.macro.json` and `<project>.meso.json`. The project file keeps its bytes; a write
+  failure shows `EDIT_SIDE_FILE_WRITE` and the result stays.
+- **They hold the cut's source only** (owner, D331), so a reopen shows one line, fresh or stale, and not the table:
+  - `format`, `schema` 1, `projectSha256`, the run's settings and the input manifest;
+  - Macro, one entry per period, replacing that period's: gap, iterations, convergence, named run, classes, the graph's arcs, and the paths when the area cuts Macro;
+  - Meso: duration, links as arcs, each class's paths, the watched Links and counts. Run Meso watches the kept Links only when the area cuts Meso.
+- **`projectSha256`** is the SHA-256 of the bytes saving would write, so an unsaved edit counts.
+- **Untrusted input:** types, ranges and every index are checked; the first bad value is `MICRO_AREA_SOURCE_INVALID` at `macroSide…` or `mesoSide…` plus its JSON
+  path. Before a stored index is used, the graph is compiled again and its arcs compared.
+- **A file that cannot be used** (another graph, no paths, a kept Link not watched) is replaced by a run at compile, with `MICRO_AREA_SOURCE_STALE`. A missing
+  file or period runs at compile without an advisory.
+- **A cut Micro result** records `flowSource`, the side file's SHA-256, its periods and its own `projectSha256`; its JSON and CSV carry them (§11).
 
-## 8. Saved results and provenance (S5-5a, slice S5.5)
+## 9. Stale
 
-- **Side files:** *Run Macro* writes `<project>.macro.json` (one entry per period, replacing that
-  period's previous one), and *Run Meso* writes `<project>.meso.json`. The project file keeps its
-  bytes.
-- **Each side file records:**
-  - `"format"` and its own schema;
-  - `projectSha256`: `inputSha256` of the project bytes as `saveDocument` would write them, so an
-    unsaved edit counts;
-  - the run's settings, its gap and convergence (Macro) or its step and horizon (Meso);
-  - the path flows (Macro) or the watched path counts (Meso);
-  - the input manifest.
-- **A Micro result from a cut** records:
-  - `flowSource`: `macro`, `meso` or `typed`;
-  - the source file's SHA-256 and period (or periods);
-  - its own `projectSha256`.
+A result is **stale** when its `projectSha256` differs from the current document's, or, for a cut result, when its side file has changed or is itself stale. Both checks
+survive a reopen, and undoing back to the same bytes reads fresh. A Micro run from a stale source runs, with the advisory `MICRO_AREA_SOURCE_STALE` at
+`studyArea.flowSource`.
 
-  Its JSON output and CSV header carry them.
-- **Untrusted input:** a side file is only read, never run. A malformed one is refused with
-  `MICRO_AREA_SOURCE_INVALID` at its path, as any input file is. Its paths must name existing
-  Macro or Meso links: the graph is compiled again from the document and compared.
+## 10. `generated` in the area
 
-## 9. Stale (S5-5a)
+- **Micro readiness** lists one warning `MICRO_GENERATED_IN_AREA` at `nodes[i]` per area Node holding `generated` objects, with the count of Connectors, right-of-way objects, heads
+  and controllers (`src/project/export_marking.*`). `MICRO_GENERATED_LINKS_IN_AREA` does the same for generated cut and pocket Links (D398). The run
+  still starts.
+- With no study area the rule reads the whole network, since Micro runs all of it.
+- Selecting the row selects the Node on the Nodes tab.
 
-A result is **stale** when either of these holds:
-1. its `projectSha256` differs from the current document's;
-2. for a cut result, the source side file's SHA-256 differs from the one the result recorded,
-   or the side file itself is stale by (1).
+## 11. Export marking
 
-Both checks work after a reopen, which the in-memory `revision` cannot do. `macroStale()` and
-`mesoStale()` move to rule (1); the revision stays only to skip re-hashing between edits. A Micro
-run from a stale source runs, with the advisory `MICRO_AREA_SOURCE_STALE`: the study decides,
-nothing is refused silently.
+- **CSV and the TSV copy** gain, right after the not-validated line and only when they apply:
+  - `# MULTRA - generated objects in the study area: <n>; stale inputs: <list or none>.` when n > 0 or something is stale. The stale tokens are
+    `macroSide`, `mesoSide` and `project`;
+  - `# MULTRA - study area flows: <source>; source <sha256 | run at compile | typed>; project <sha256>.` for a run over a study area.
+- **JSON** gains `"marking": {"generatedInArea": n, "stale": [...]}` and `studyArea` under the same rules.
+- This covers single, batch, comparison, Macro and Meso exports, from the editor and the CLI. A comparison writes each side's lines, prefixed `base:` and `alternative:`,
+  and cuts each project from its own side files. Every other export keeps its bytes.
 
-## 10. `generated` in the area (S5-4a)
+## 13. Open
 
-- **Micro readiness** (the Problems tab, READINESS §3) lists one warning
-  `MICRO_GENERATED_IN_AREA` per area Node holding `generated` objects, at `nodes[i]`, with the
-  count by kind (Connectors, right-of-way objects, heads, controller). The run still starts.
-  J3b adds `MICRO_GENERATED_LINKS_IN_AREA` for generated cut/pocket Links, counted once per
-  Node among its interior Links and boundary legs. Those Links also enter export marking;
-  feature-free projects keep their existing counts and bytes (D398).
-- With no study area, the rule reads the whole network as the area, since Micro runs all of it.
-- Selecting the row lights the Node, as the Nodes tab does (D288).
+- **Merging Meso slices** into coarser Micro intervals waits on a cited rule (§7).
+- **M12's consistency report** compares the fed gate flows with Micro's throughput: [SUBAREA_CONSISTENCY](SUBAREA_CONSISTENCY.md).
 
-## 11. Export marking (S5-6a)
+## 15. Acceptance rows
 
-- A CSV export, and the TSV copy, gain a second header line right after the not-validated
-  marker:
-  `# MULTRA - generated objects in the study area: <n>; stale inputs: <list or none>.`
-  It is written only when n > 0 or a list is not empty. Every other export keeps its bytes (SA1).
-- JSON outputs gain `"marking": {"generatedInArea": n, "stale": [...]}` under the same rule.
-- This covers single-run, batch, Macro, Meso and comparison exports. A comparison lists each
-  side's marking.
-
-## 12. Owner choices (answered 2026-10-24, D326)
-
-1. **S5-1 What the study area is.**
-   - (a) One polygon (recommended).
-   - (b) Several named polygons.
-   - **(c) A set of selected Nodes: chosen.** No geometry test; the Nodes already know their
-     contents, legs and turns.
-2. **S5-2 What Micro keeps.**
-   - **(a) Every Link touching the area, with gates at the open ends, no clipping: chosen.** With
-     Nodes (§4), "touching" means the Nodes' interiors, legs and the pieces between area Nodes.
-   - (b) Links wholly inside.
-   - (c) Clip at the boundary.
-3. **S5-3 Where boundary flows come from.**
-   - (a) A Macro path cut or typed (recommended).
-   - (b) Typed only first.
-   - **(c) The Macro cut, the Meso cut and typed flows, all in S5: chosen.**
-4. **S5-4 `generated` in the area.**
-   - **(a) Warning rows by Node; the run starts: chosen.**
-   - (b) A refusal.
-   - (c) One summary row.
-5. **S5-5 Stale and storage.**
-   - **(a) SHA-256 of the project bytes and the source, with Macro and Meso side files: chosen.**
-   - (b) Revision only, in memory.
-6. **S5-6 Export.**
-   - **(a) A second header line only when it applies: chosen.**
-   - (b) Refuse export.
-7. **Slices: five (chosen)**, as in §14.
-
-## 13. Open items (each needs a source or an answer before its slice)
-
-- **Meso slices to Micro intervals** (S5.4): one interval per slice, as the owner chose (D330);
-  merging them would need a rule from a source.
-- **Rounding** of a cut gate matrix into Micro vehicles: M8.3's existing rule applies, unchanged.
-  S5.3 checks that it does.
-- **Gates on a Street segment-only arm:** a kept leg must be a Link (§4). An area Node with a Link-less arm
-  gives `MICRO_AREA_NODE_COARSE`, or `SEAM_STREET_SEGMENT_NOT_GENERATED` for that arm.
-- **M12's consistency report:** S5 records, per gate, the flow it was fed. Comparing that with
-  Micro's measured throughput is M12's, not S5's: [SUBAREA_CONSISTENCY](SUBAREA_CONSISTENCY.md) (D553).
-
-## 14. Slices
-
-| Slice | Content | Rows |
-|---|---|---|
-| S5.1 | This contract (docs only) | — |
-| S5.2 | `studyArea` at schema 55 (nodes, `flowSource`, `gateFlows`), the Nodes tab column and canvas outline, the kept set, gates, the run-time copy, typed gate flows, the area refusals. **Implemented**: S5.2a (D327, §16), S5.2b (D328, §17) | SA1–SA6, SA16 |
-| S5.3 | Frank–Wolfe path flows, the Macro cut by period. **Implemented** (D329, §18) | SA7–SA9 |
-| S5.4 | Watched path counts in `loadMeso`, the Meso cut by slice. **Implemented** (D330, §19) | SA10, SA11 |
-| S5.5a | Side files, stale by SHA-256, `MICRO_AREA_SOURCE_STALE`. **Implemented** (D331, §20) | SA12, SA13 |
-| S5.5b | The marking line and JSON `marking`, `MICRO_GENERATED_IN_AREA`. **Implemented** (D332, §21); **S5 is complete** | SA14, SA15 |
-
-## 15. Acceptance rows (planned)
-
-Each row first asserts that its forcing worked (AGENTS).
+Each row first asserts that its forcing worked. They are in ctest `studyarea`, with the editor's parts in `node-ui`, `macro-ui` and `meso-ui`, and SA18 in `cli-study-area`.
+"D325's bytes" means the bytes of the build before S5.
 
 | Row | Case | Asserts |
 |---|---|---|
@@ -292,12 +147,6 @@ Each row first asserts that its forcing worked (AGENTS).
 | SA13 | Stale after reopen | Editing a Link, saving and reopening shows the Macro result stale; restoring the bytes shows it fresh; a Micro cut result is stale when its side file changes |
 | SA14 | Marking line | An export with one F4 Node in the area carries the second header line with its count; with no generated object and nothing stale the bytes equal D325's |
 | SA15 | Generated warnings | An F4 Node in the area gives one `MICRO_GENERATED_IN_AREA` with its counts; editing every generated object clears the row; the run starts in both cases |
-| SA16 | Gate flows (S5.2b) | `studyAreaEnds` lists the entry gates, then the zones on kept Links; `setGateFlows` replaces one (period, types) key and drops zeros; the dialog keeps each period's flows apart and returns the typed one; an area Node is filled on the canvas; *Gate flows…* is disabled while the area cannot run |
+| SA16 | Gate flows | `studyAreaEnds` lists the entry gates, then the zones on kept Links; `setGateFlows` replaces one (period, types) key and drops zeros; the dialog keeps each period's flows apart and returns the typed one; an area Node is filled on the canvas; *Gate flows…* is disabled while the area cannot run |
 | SA17 | Meso single-type cut | Mixed type/composition classes retain each type, slice and entrance count divided by PCU; two types sharing the same gates stay separate; owned/external catalogs and source bytes stay unchanged; seed replay and fresh side-file cuts agree |
 | SA18 | Study-area CLI | Real single, batch and comparison processes use absent/fresh/stale side files and export JSON/CSV with the exact source/project hashes, generated/stale marking and unchanged simulation outcomes |
-
-## 16.–22. As implemented
-
-What each slice built (S5.2a–S5.5b and the single-type cut, D327–D332, D338) is in
-[STUDY_AREA_IMPLEMENTED](STUDY_AREA_IMPLEMENTED.md), with its section numbers kept, so
-"STUDY_AREA §20" still names a section there.

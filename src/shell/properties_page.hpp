@@ -23,4 +23,6 @@ struct PropertiesHooks {
 QFormLayout* propertiesForm(QWidget* page);
 void propertiesHeading(QFormLayout*, const PropertiesHooks&, const std::string& key);
 QAction* propertiesButton(QFormLayout*, ObjectTabContext&, const std::string& key, const std::function<void()>& run);
+// Shows or hides the whole row of a propertiesButton().
+void showPropertiesButton(QAction*, bool shown);
 }

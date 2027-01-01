@@ -1,4 +1,5 @@
 #pragma once
+#include <QSize>
 class QDialog;
 class QScrollArea;
 class QWidget;
@@ -16,4 +17,6 @@ void addFooter(QDialog& dialog, QWidget* footer);
 // On its first show, the dialog's size is capped to 90 % of its screen's available area; Qt then
 // centres it there. scrollingBody already calls it.
 void fitToScreen(QDialog& dialog);
+// Makes an open dialog at least this large, within the same cap, and moves it so that all of it is on its screen.
+void growOnScreen(QDialog& dialog, QSize wanted);
 }

@@ -2,7 +2,7 @@
 
 > **Status:** G1R-1 (§8) is built (D732). §1–§7 are the history: G1R was measured and kept out (D675).
 
-Written 2026-11-26 (D674). It is a contract with measured options; **nothing is implemented**. The owner asked for
+Written 2026-11-26 (D674). It is a contract with measured options. The owner asked for
 D672's E2: "เขียน contract E2 และวัดทางเลือก". The measurements are in
 [rule-lookback-options](../evidence/rule-lookback-options.md).
 

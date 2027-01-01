@@ -40,7 +40,8 @@ MovementAccumulator::MovementAccumulator(EvaluationSpec spec)
       delay_(spec_.movementNames.size()), travel_(spec_.movementNames.size()),
       queueSum_(spec_.counters.size()), queueMax_(spec_.counters.size()),
       sections_(spec_.sections, spec_.warmup, spec_.end, spec_.cooldown.has_value()),
-      lots_(spec_.lots, spec_.warmup, spec_.end) {}
+      lots_(spec_.lots, spec_.warmup, spec_.end),
+      signalPhases_(spec_.signalPhases, spec_.warmup, spec_.end) {}
 void MovementAccumulator::bind(const SimState& state) {
     // Slots are resolved once per scenario; a run never swaps its scenario.
     if (bound_ == state.scenario.get()) return;
@@ -51,19 +52,19 @@ void MovementAccumulator::bind(const SimState& state) {
         if (const auto it = spec_.movementOfRoute.find(s.routes[r].id); it != spec_.movementOfRoute.end())
             movementOfSlot_[r] = it->second;
     // Every pass of each route over the line, as the index finds a head's (D846).
-    lines_.clear();
+    lines_.clear(); linesOfRoute_.assign(s.routes.size(), {}); slotOfRoute_.clear();
+    for (std::size_t r = 0; r < s.routes.size(); ++r) slotOfRoute_[s.routes[r].id] = r;
     for (std::size_t c = 0; c < spec_.counters.size(); ++c)
         for (const auto& line : spec_.counters[c].lines) {
-            BoundLine bound{c, LinePlaces(*state.index, {line}), {}};
+            BoundLine bound{c, LinePlaces(*state.index, {line}), {}, false};
             for (std::size_t r = 0; r < s.routes.size(); ++r)
-                if (!bound.places.on(r).empty()) bound.routes.push_back(r);
+                if (!bound.places.on(r).empty()) linesOfRoute_[r].push_back(lines_.size());
             lines_.push_back(std::move(bound));
         }
 }
 void MovementAccumulator::observe(const SimState& state) {
     bind(state);
     const auto& s = *state.scenario;
-    std::map<std::string, std::size_t> slotOfRoute;
     // Tick times are sums of the time step, so a bound matches within a nanosecond either way.
     constexpr double slack = 1e-9;
     const auto inPeriod = [&](double time) { return time >= spec_.warmup - slack && (!spec_.end || time <= *spec_.end + slack); };
@@ -80,10 +81,8 @@ void MovementAccumulator::observe(const SimState& state) {
         // The event carries no release time; this sum recovers scheduledTime to rounding error.
         const double counted = spec_.cooldown ? arrived->time - arrived->travelTime - arrived->departureDelay : arrived->time;
         if (!inPeriod(counted)) continue;
-        if (slotOfRoute.empty())
-            for (std::size_t r = 0; r < s.routes.size(); ++r) slotOfRoute[s.routes[r].id] = r;
-        const auto slot = slotOfRoute.find(arrived->routeId);
-        const auto m = slot == slotOfRoute.end() ? npos : movementOfSlot_[slot->second];
+        const auto slot = slotOfRoute_.find(arrived->routeId);
+        const auto m = slot == slotOfRoute_.end() ? npos : movementOfSlot_[slot->second];
         if (m == npos) { ++unassigned_; continue; }
         ++count_[m]; delay_[m] += tripDelay(*arrived); travel_[m] += arrived->travelTime;
     }
@@ -110,42 +109,30 @@ void MovementAccumulator::observe(const SimState& state) {
     if (!std::is_sorted(queued.begin(), queued.end(), byId)) std::sort(queued.begin(), queued.end(), byId);
     queued_ = std::move(queued);
     sections_.observe(state); // M5.4: every state, so crossings before the period are still seen
-    lots_.observe(state);     // M8.5: every state, so a gate arrival before the period is still seen
+    lots_.observe(state); signalPhases_.observe(state);     // M8.5: every state, so a gate arrival before the period is still seen
     // Hysteresis above runs every tick so the queued state is right when the period opens.
     if (!inPeriod(state.time)) return;
     // Per line, the vehicles whose route crosses it; an approach is the max over its lines.
     std::vector<double> length(spec_.counters.size());
-    // A line sees only vehicles on routes that cross it. Each line's indices are put back in fleet
-    // order, so walkQueue sorts exactly the sequence the whole-fleet scan built, ties included.
-    routeStart_.assign(s.routes.size() + 1, 0);
-    for (const auto& v : state.vehicles) ++routeStart_[v.routeIndex + 1];
-    for (std::size_t r = 0; r < s.routes.size(); ++r) routeStart_[r + 1] += routeStart_[r];
-    routeFill_.assign(routeStart_.begin(), routeStart_.end() - 1);
-    routeItems_.resize(state.vehicles.size());
-    for (std::uint32_t i = 0; i < state.vehicles.size(); ++i) routeItems_[routeFill_[state.vehicles[i].routeIndex]++] = i;
-    // A front already past the line never enters the walk, and with no queued vehicle the walk
-    // stops at its first one, so both are settled here without sorting.
-    for (const auto& line : lines_) {
-        behind_.clear();
-        picked_.clear();
-        for (const auto r : line.routes)
-            picked_.insert(picked_.end(), routeItems_.begin() + routeStart_[r], routeItems_.begin() + routeStart_[r + 1]);
-        if (line.routes.size() > 1) std::sort(picked_.begin(), picked_.end());
-        bool anyQueued = false;
-        for (const auto i : picked_) {
-            const auto& v = state.vehicles[i];
+    // Vehicle by vehicle, over the lines its route crosses (D882): a line's queue is then in fleet order, so walkQueue
+    // sorts exactly the sequence a whole-fleet scan of that line builds, ties included.
+    for (auto& line : lines_) { line.behind.clear(); line.anyQueued = false; }
+    for (std::size_t i = 0; i < state.vehicles.size(); ++i) {
+        const auto& v = state.vehicles[i];
+        for (const auto l : linesOfRoute_[v.routeIndex]) {
+            auto& line = lines_[l];
             // The next pass's line: a car that has gone by queues for it again only a lap further back. A front
             // exactly at the line is still in its queue, at a route's start too.
             const auto& places = line.places.on(v.routeIndex);
             const auto next = std::lower_bound(places.begin(), places.end(), v.distance);
-            if (next == places.end()) continue;
-            const double at = *next;
-            anyQueued = anyQueued || queuedNow[i];
-            behind_.push_back({at - v.distance, s.vehicleTypes[v.typeIndex].length, queuedNow[i] != 0});
+            if (next == places.end()) continue; // a front already past the line never enters the walk
+            line.anyQueued = line.anyQueued || queuedNow[i];
+            line.behind.push_back({*next - v.distance, s.vehicleTypes[v.typeIndex].length, queuedNow[i] != 0});
         }
-        if (!anyQueued) continue;
-        length[line.counter] = std::max(length[line.counter], walkQueue(behind_, spec_.queue.maxGap));
     }
+    for (auto& line : lines_)
+        if (line.anyQueued) // with no queued vehicle the walk stops at its first one
+            length[line.counter] = std::max(length[line.counter], walkQueue(line.behind, spec_.queue.maxGap));
     for (std::size_t c = 0; c < length.size(); ++c) {
         queueSum_[c] += length[c]; queueMax_[c] = std::max(queueMax_[c], length[c]);
     }
@@ -205,6 +192,7 @@ MovementReport MovementAccumulator::report(const SimState& end) const {
         r.nodes = nodeRows(spec_.nodes, turnRows, legQueues);
     }
     r.lots = lots_.report(end); r.parked = parkedCount(end); // M8.5
+    r.signalPhases = signalPhases_.report(end); // M4.1 A4
     r.unassigned = unassigned_;
     r.pending = pendingCount(end); r.active = end.vehicles.size(); r.time = end.time;
     if (end.scenario) r.randomStreams = end.scenario->randomStreams; // IS8

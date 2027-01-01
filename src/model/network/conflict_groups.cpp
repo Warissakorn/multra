@@ -1,3 +1,4 @@
+#include "connector_surface.hpp"
 #include "right_of_way.hpp"
 #include "conflict_surface.hpp"
 #include <algorithm>
@@ -39,7 +40,7 @@ struct Piece {std::string id,firstOwner,secondOwner;ConflictKind kind;bool autom
     ConflictPolygons polygons;ConflictGeometryKind geometryKind;};
 }
 std::vector<ConflictGroup> conflictGroups(const Network& n,const std::vector<AutomaticConflict>& automatic) {
-    std::vector<Piece> pieces;
+    std::vector<Piece> pieces;ConnectorSurfaceCache surfaces(n);
     const auto add=[&](const std::string& id,ConflictKind kind,const ConflictSide& a,const ConflictSide& b,bool automatic,ConflictGeometryKind geometryKind,ConflictPolygons polygons) {
         auto first=conflictOwner(a.path),second=conflictOwner(b.path);
         if(second<first)std::swap(first,second);
@@ -47,7 +48,7 @@ std::vector<ConflictGroup> conflictGroups(const Network& n,const std::vector<Aut
     };
     for(const auto& a:n.rightOfWay.conflictAreas)add(a.id,a.kind,a.first,a.second,false,
         a.kind==ConflictKind::crossing?ConflictGeometryKind::crossing:ConflictGeometryKind::merge,
-        conflictAreaPolygons(n,a.kind,a.first,a.second));
+        conflictAreaPolygons(n,a.kind,a.first,a.second,&surfaces));
     for(const auto& a:automatic)add(a.key,a.kind,a.first,a.second,true,a.geometryKind,a.polygons);
     std::sort(pieces.begin(),pieces.end(),[](const auto& a,const auto& b){return a.id<b.id;});
     std::vector<std::size_t> roots(pieces.size());std::iota(roots.begin(),roots.end(),0);

@@ -240,14 +240,16 @@ int main(int argc, char** argv) {
                         "The guide front does not reach its target lane");
                 break;
             }
-            // Repaint a later tick with the same station: stopped cars hold position
-            // and heading, and seeking back reproduces the exact scene pose.
+            // D889: a car that stops here is drawn in its lane, along it, once the change has had its time,
+            // and seeking back reproduces the exact scene pose.
             auto stopped=w.runState();stopped.tick+=1000;stopped.time+=100;
             for(auto& vehicle:stopped.vehicles)if(vehicle.id==*changer)vehicle.speed=0;
             w.canvas()->setRunFrame(stopped);const auto held=poseOf(*w.canvas(),*changer);
-            require(held && apart(*held,*drawn)<1e-12 && std::abs(held->rotation-drawn->rotation)<1e-12,
-                "Stopped changer slides or turns with elapsed time");
+            require(held && apart(*held,lane)<1e-5 && std::abs(std::remainder(held->rotation-lane.rotation,360.))<1e-9,
+                "A stopped changer stays drawn across the line");
             w.canvas()->setRunFrame(w.runState());
+            const auto back=poseOf(*w.canvas(),*changer);
+            require(back && apart(*back,*drawn)<1e-12 && std::abs(back->rotation-drawn->rotation)<1e-12,"Seeking back changed the pose");
             gaps.push_back(apart(*drawn, lane));
             if (argc > 2 && gaps.size() == 12) { // optional artifact: mid-slide, zoomed on the changer
                 w.canvas()->setTransform(QTransform::fromScale(12, -12)); w.canvas()->centerOn(drawn->x, drawn->y);

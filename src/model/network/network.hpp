@@ -112,8 +112,8 @@ public:
     // `connector` must be an element of that Network's own `connectors`.
     const std::vector<ConnectorPath>& of(const Connector& connector) const;
     const std::vector<ConnectorPath>& at(std::size_t index) const;
-private:
-    const Network& network_;
+    const std::vector<const Connector*>& leaving(const std::string& linkId) const; // in drawing order (D882)
+private: const Network& network_; std::map<std::string, std::vector<const Connector*>> leaving_;
     mutable std::vector<std::optional<std::vector<ConnectorPath>>> paths_;
 };
 struct NetworkSignalHead {
@@ -122,8 +122,14 @@ struct NetworkSignalHead {
     std::string name; // Vissim's Name. See Link::name.
     // M2.7b: the signal group the head shows, instead of `programId`. Exactly one of the two.
     std::string controllerId; int groupNumber{};
-    bool generated{}; // S4.5c (D325), schema 54: F4 drew it; cleared by the first edit of it
+    bool generated{}; int permittedGroup{}; // D325, schema 54: F4 drew it. D869, schema 94: a second group of the controller, 0 for none
     bool operator==(const NetworkSignalHead&) const = default;
+};
+// M4.1 (SIGNAL_ACTUATION §10, D854): a presence zone [position, position + length] on a lane, or on the path `connectorId`.
+struct NetworkDetector {
+    std::string id, name; LaneReference lane; std::string connectorId; double position{}, length{};
+    double delay{}; // D868, schema 93: seconds occupied before it calls (SIGNAL_ACTUATION §13)
+    bool operator==(const NetworkDetector&) const = default;
 };
 // S3.3 (STREET_SEGMENTS §3, D305): a StreetSegment is a centreline with a cross-section template. *Apply template*
 // generates its directed Links (forward first), which stay ordinary Links carrying `streetSegmentId`.
@@ -154,6 +160,7 @@ struct Network {
     std::vector<StreetSegment> streetSegments; // S3.3 (STREET_SEGMENTS §3, D305), schema 53
     // S3.5 (STREET_SEGMENTS §5, D309): StreetSegment pairs confirmed as an overpass, each sorted, so Find crossings asks once.
     std::vector<std::pair<std::string, std::string>> overpasses;
+    std::vector<NetworkDetector> detectors; // schema 91
     bool operator==(const Network&) const = default;
 };
 // A place a Signal head can stand -- a Link lane or a Connector path -- with its polyline and
@@ -331,6 +338,9 @@ struct RuntimeSections {
     // refuse them. Recorded here rather than recomputed, so the gate and the table cannot
     // disagree about which attachments were usable.
     std::vector<std::string> unsectionable;
+    std::map<std::string, std::size_t> sectionIndex, pathIndex; // where each id stands, filled by runtimeSections
+    const LaneSection* sectionById(const std::string&) const; // nullptr for another id (D881)
+    const ConnectorPath* pathById(const std::string&) const;
 };
 // A lane's first section keeps the lane's own id (LaneSection::id). That is load-bearing: a lane with
 // no interior attachment compiles to exactly the Segment it always did, which is what keeps the four
@@ -378,22 +388,19 @@ std::vector<std::vector<std::string>> routeShortestChains(const Network&, const 
 // `ambiguous`, when given, collects the lane ids a chain was dropped at because an IMPLIED step
 // between two named Links could take that lane two ways: dropping it is right (guessing would
 // author a route nobody chose), and doing it silently was not (M2.0.2).
-std::vector<std::vector<std::string>> routeLaneChains(const Network&,
-                                                      const std::vector<std::string>& objectIds,
+std::vector<std::vector<std::string>> routeLaneChains(const Network&, const std::vector<std::string>& objectIds,
                                                       std::vector<std::string>* ambiguous = nullptr);
 std::vector<std::vector<std::string>> routeLaneChains(const Network&, const ConnectorPathTable&,
                                                       const std::vector<std::string>& objectIds, bool joining = true);
-// M3.2.8b (docs/reference/M3_8_CONTRACT.md §2): the same walk, keeping one chain per lane of the first Link.
-// A lane that cannot reach the end is a STUB: its chain follows the route's objects as far as that
-// lane goes and stops on the lane the next object does not leave; its vehicles change lanes. A
-// stub is kept only when neighbouring lanes with chains lead from it to a full chain. The full
-// chains are exactly routeLaneChains', in the same order; a route starting on a Connector has no
-// others. Empty when no lane reaches the end.
-// D459: a JOINED chain starts on a later Link, on a lane no chain of the family enters, and lies
-// next to a stub that stops there; it has no first-Link lane (lane == npos) and no input share.
-// `joining` false (downstream routing decisions) never builds one.
-// `steps` (D812): the route step of each Link pass the chain covers, in order, so a Link the route
-// passes twice is two places; a chain starting on a Connector lists the Links after it.
+// M3.2.8b (docs/reference/M3_8_CONTRACT.md §2): the same walk, keeping one chain per lane of the first Link. A lane
+// that cannot reach the end is a STUB: its chain follows the route's objects as far as that lane goes and stops on the
+// lane the next object does not leave; its vehicles change lanes. A stub is kept only when neighbouring lanes with
+// chains lead from it to a full chain. The full chains are exactly routeLaneChains', in the same order; a route
+// starting on a Connector has no others. Empty when no lane reaches the end. D459: a JOINED chain starts on a later
+// Link, on a lane no chain of the family enters, and lies next to a stub that stops there; it has no first-Link lane
+// (lane == npos) and no input share. `joining` false (downstream routing decisions) never builds one. `steps` (D812):
+// the route step of each Link pass the chain covers, in order, so a Link the route passes twice is two places; a chain
+// starting on a Connector lists the Links after it.
 struct FamilyChain { std::vector<std::string> ids; std::size_t lane{}; bool stub{}; bool joined{}; std::vector<std::size_t> steps; };
 std::vector<FamilyChain> routeLaneFamily(const Network&, const std::vector<std::string>& objectIds,
                                          std::vector<std::string>* ambiguous = nullptr);
@@ -401,9 +408,9 @@ std::vector<FamilyChain> routeLaneFamily(const Network&, const ConnectorPathTabl
                                          const std::vector<std::string>& objectIds,
                                          std::vector<std::string>* ambiguous = nullptr, bool joining = true);
 // How many weights an input's laneShares on this route carries: one per lane of its first Link,
-// or one per chain for a route starting on a Connector (M3.2.8b). One answer for the compile step
-// and the input dialog, so the two cannot disagree about which weight is which lane.
+// or one per chain for a route starting on a Connector (M3.2.8b): one answer, compile step and input dialog.
 std::size_t routeLaneShareCount(const Network&, const std::vector<std::string>& objectIds);
+std::size_t routeLaneShareCount(const Network&, const ConnectorPathTable&, const std::vector<std::string>& objectIds);
 // How an input's Link total divides over its chains: one fraction per chain, summing to 1.
 // chainLanes[k] is the lane chain k starts on, the index into laneShares. The authored weights
 // apply when there are shareCount of them; zero excludes a lane. Negative/non-finite weights or

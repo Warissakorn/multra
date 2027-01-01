@@ -3,6 +3,9 @@
 // immutable pre-step snapshot, so no vehicle's decision depends on the order vehicles are visited.
 #include "following.hpp"
 #include "routes.hpp"
+#include <map>
+#include <string>
+#include <vector>
 
 namespace multra {
 // Every zone this route meets, in route distances (M3.2.3b). Shared by the run index and by
@@ -11,6 +14,10 @@ namespace multra {
 // the next one's line are chained: they share the first line and the last exit, so a vehicle is
 // admitted to all of them at once or to none (A15).
 std::vector<RouteZone> zoneIncidence(const Scenario&, const std::vector<RoutePart>& parts);
+// The zones, by index, with a side over each segment: for a caller that asks for every route (D882).
+using ZonesOnSegment = std::map<std::string, std::vector<std::size_t>>;
+ZonesOnSegment zonesOnSegment(const Scenario&);
+std::vector<RouteZone> zoneIncidence(const Scenario&, const std::vector<RoutePart>& parts, const ZonesOnSegment&);
 // The room a vehicle needs to wait in: the longest type plus its standstill distance. Less than
 // this between two zones means a vehicle waiting at the second still occupies the first.
 double waitingRoom(const Scenario&);
@@ -66,8 +73,11 @@ struct ZoneState {
 // occupies that lane's zones (D202): inside a major area it blocks, on the chain's first segment short
 // of entry it is anticipated by headway and gapTime, inside a minor area it holds. `spans` is the
 // snapshot's occupiedSpans; the overload without it builds them only when the switch is on.
+// D869 (PERMITTED_TURNS §3): with `headColors`, at a zone of ScenarioIndex::zoneSeesRed a major vehicle that a red
+// head will stop short of the area is not anticipated. A straddler's span on another lane still is.
 std::vector<ZoneState> summarizeZones(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
-                                      const std::vector<VehicleRefs>&, const std::vector<OccupiedSpan>& spans);
+                                      const std::vector<VehicleRefs>&, const std::vector<OccupiedSpan>& spans,
+                                      const std::vector<SignalColor>* headColors = nullptr);
 std::vector<ZoneState> summarizeZones(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
                                       const std::vector<VehicleRefs>&);
 // The nearest line a zone holds this vehicle at, as a distance ahead of its front; none when no

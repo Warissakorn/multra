@@ -85,7 +85,7 @@ int main(int argc,char** argv) {
         const auto id=c->selected();const auto created=w.history().document().network.connectors[0];
         require(created.from.laneId==links[0].lanes[0].id && created.to.laneId==links[1].lanes[1].id,"Wrong lane mapping");
         anchored(w.history().document());
-        require(item<QTabWidget>(w,"editorPropertyTabs")->currentIndex()==1,"Connector properties not shown");
+        require(item<QWidget>(w,"editorShapeHeadingSection")->isVisibleTo(&w)&&!item<QWidget>(w,"editorLanesSectionSection")->isVisibleTo(&w),"Connector properties not shown");
 
         // A Connector carries kDefaultIntermediatePoints poly points, the way Vissim's dialog
         // counts them, so the middle grip is index 2 and not the seventh sample of a baked curve.

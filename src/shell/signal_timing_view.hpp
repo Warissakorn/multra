@@ -13,6 +13,7 @@ public:
     void setController(SignalController controller);
     void setStatusLabels(QString green,QString amber,QString red);
     QSize sizeHint() const override;
+    QSize minimumSizeHint() const override { return {200, sizeHint().height()}; } // squeezed, it cut its axis and legend (D865)
 protected:
     void paintEvent(QPaintEvent*) override;
 private:

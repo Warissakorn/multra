@@ -29,7 +29,7 @@ struct MapLoadState;
 struct CanvasImageOptions;
 class EditorCanvas : public QGraphicsView {
 public:
-    enum class Tool { select, draw, split, measure, calibrate, connect, route, input, head, conflict, counter, section, zone, node, road, stopLine };
+    enum class Tool { select, draw, split, measure, calibrate, connect, route, input, head, conflict, counter, section, zone, node, road, stopLine, detector };
     explicit EditorCanvas(QWidget* parent = nullptr);
     ~EditorCanvas() override;
     void setMapProviders(std::vector<MapProvider>);
@@ -69,6 +69,11 @@ public:
     bool pickingConnectorTarget() const { return connectorFrom_.has_value(); }
     void setRunNetwork(const Network&);
     void setRunFrame(const SimState&);
+    // A3: words drawn beside the heads of an actuated controller's phases, from the next frame.
+    struct RunPhaseTag { std::vector<std::string> headIds; QString text; bool green{}; QString brief{}; }; // brief: the number alone, where the words do not fit
+    void setRunPhaseTags(std::vector<RunPhaseTag> tags) { runPhaseTags_=std::move(tags); }
+    // How long a zone the Detector tool offers; the one placed last.
+    void setNewDetectorLength(double metres) { newDetectorLength_=metres; }
     void clearRunFrame();
     // D281: on by default; off paints the static network live, as before (tests compare the two).
     void setRunLayerCache(bool on) { runLayerCache_=on; redraw(); }
@@ -81,6 +86,9 @@ public:
     bool runHeadingUp() const { return runHeadingUp_; }
     std::optional<std::uint64_t> runFollow() const { return runFollow_; }
     void redraw();
+    // Rebuild the drawing once before the next paint, however many calls ask: a fast wheel sends steps
+    // quicker than a large network can be drawn, and each used to be drawn in full (D886).
+    void scheduleRedraw();
     void fitNetwork();
     void cancel();                                        // forget the gesture AND repaint
     void clearSelection(bool cancelGesture = true);       // includes table-owned highlights
@@ -108,7 +116,7 @@ public:
     // green where a side has priority, red where it gives way and amber while undetermined.
     void setHighlightedConflict(std::string id);
     const std::string& highlightedConflict() const { return highlightedConflict_; }
-    // S0.7 (NODES §16): the Node the shell's Nodes table has selected, drawn lit with its legs.
+    // S0.7 (NODES §6): the Node the shell's Nodes table has selected, drawn lit with its legs.
     void setHighlightedNode(std::string id);
     const std::string& highlightedNode() const { return highlightedNode_; }
     // S3.3b (STREET_SEGMENTS §16): the StreetSegment the StreetSegments table has selected: its centreline and generated Links lit,
@@ -179,6 +187,7 @@ private:
     // The grid spacing the cached background was drawn with; redraw() drops the cache when
     // `grid` no longer matches it. Zoom and pan invalidate the cache inside QGraphicsView.
     double cachedGrid_{1};
+    bool redrawPending_{}; // scheduleRedraw(); any redraw() answers it
     DisplayCatalog display_;
     std::optional<int> visibleLevel_;
     bool backgroundVisible_{true}, creating_{}, wireframe_{};
@@ -286,6 +295,9 @@ private:
         std::optional<std::vector<ConnectorPath>> paths;
         std::optional<std::vector<std::vector<Point>>> boundaries;
         std::optional<ConnectorSurface> surface;
+        std::optional<ConnectorLaneWidths> widths;
+        std::size_t fromAt{}, toAt{}; // where the two Links stood last time: a hint, checked by id
+        std::map<std::string,std::pair<NetworkSignalHead,std::optional<RoadCrossbar>>> heads; // by head id (D881)
     };
     mutable std::map<std::string,CachedConnector> connectorCache_;
     CachedConnector& connectorEntry(const Connector&) const;
@@ -293,6 +305,13 @@ private:
     const std::vector<ConnectorPath>& cachedPaths(const Connector&) const;
     const std::vector<std::vector<Point>>& cachedBoundaries(const Connector&) const;
     const ConnectorSurface& cachedSurface(const Connector&) const;
+    const ConnectorLaneWidths& cachedLaneWidths(const Connector&) const;
+    // signalCrossbar, kept with its Connector: it reads that Connector, its two Links and the driving side.
+    std::optional<RoadCrossbar> cachedHeadBar(const NetworkSignalHead&) const;
+    // conflictGroups_ belongs to these values; redraw() measures the groups again only when one changed (D881).
+    struct ConflictGroupKey { std::vector<Link> links; std::vector<Connector> connectors; DrivingSide side{}; std::vector<ConflictArea> areas; std::vector<AutomaticConflict> automatic; bool operator==(const ConflictGroupKey&) const = default; };
+    std::optional<ConflictGroupKey> conflictGroupKey_;
+    const std::vector<ConflictGroup>& measuredConflictGroups();
     void drawCopyPreview();
     QPainterPath objectShape(const std::string&) const;
     QPainterPath linkShape(const Link&) const;
@@ -309,6 +328,21 @@ private:
     void updateHeadDrag(QPoint);
     void finishHeadDrag(QPoint);
     void drawHeads();
+    // M4.1 A3 (canvas_detectors.cpp): the Detector tool, a selected zone's two end grips and the drags.
+    bool detectorPress(QMouseEvent*);
+    std::optional<NetworkDetector> detectorAt(const HeadPlacement&) const; // what a click there would place
+    std::optional<std::pair<HeadSlot,QPainterPath>> detectorShape(const NetworkDetector&) const;
+    bool startDetectorGrip(QPoint press);
+    bool startDetectorDrag(const std::string& id, QPoint press);
+    void updateDetectorDrag(QPoint);
+    void finishDetectorDrag(QPoint);
+    void drawDetectors();
+    void drawRunDetectors();
+    struct DetectorDrag { NetworkDetector original, value; HeadSlot slot; int grip{}; double grab{}; bool moved{}; }; // grip: 0 slides, 1 and 2 are the ends
+    std::optional<DetectorDrag> detectorDrag_;
+    double newDetectorLength_{2};
+    std::map<std::string,std::pair<QPainterPath,int>> runDetectors_; // outline and level, for the frame's occupied zones
+    std::vector<RunPhaseTag> runPhaseTags_;
     struct HeadDrag { std::string id; std::vector<Point> geometry; double original{}, station{}; bool moved{}; std::optional<ConnectorEquation> equation{}; };
     std::optional<HeadDrag> headDrag_;
     std::optional<HeadPlacement> hoverHead_;

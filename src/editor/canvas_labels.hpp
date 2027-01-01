@@ -39,7 +39,7 @@ public:
     const std::optional<LaneSlot>& laneSlot() const { return lane_; }
     void setLaneSlot(const LaneSlot& slot) { lane_ = slot; }
     bool onLane() const { return onLane_; }
-    void setOnLane(bool on) { prepareGeometryChange(); onLane_ = on; }
+    void setOnLane(bool on) { prepareGeometryChange(); onLane_ = on; frame_.reset(); }
     QRectF textRect() const { return QGraphicsSimpleTextItem::boundingRect(); }
     QRectF frame() const; // the box in item pixels (the text rect for a halo label)
     QRectF boundingRect() const override;
@@ -54,5 +54,6 @@ private:
     QGraphicsLineItem* leader_{};
     std::optional<LaneSlot> lane_;
     bool onLane_{};
+    mutable std::optional<QRectF> frame_; // text and font never change after the constructor
 };
 }

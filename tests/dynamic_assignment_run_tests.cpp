@@ -1,4 +1,4 @@
-// M9 measurement and route-costs rows DA4-DA6 and DA9 (docs/reference/DYNAMIC_ASSIGNMENT.md §3, §5, §11, D549): costs
+// M9 measurement and route-costs rows DA4-DA6 and DA9 (docs/reference/DYNAMIC_ASSIGNMENT.md §3, §5, D549): costs
 // of unplaced decisions from a Micro run on the four-leg fixture, recomputed here from the raw event stream; the
 // route-costs file, its staleness and shape refusals, and the plan's refusals.
 #include "test.hpp"

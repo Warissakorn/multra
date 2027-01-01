@@ -79,6 +79,10 @@ void recipe(EditorWindow& w) {
     },[&]{action->trigger();});
     const auto signal=*w.history().document().network.nodes[0].junction->signal;CHECK(!signal.cycle&&!signal.phases[0].green&&signal.phases[0].yellow==0&&signal.phases[0].allRed==0);
     CHECK(junctionTest::issue(junctionTest::offers(w.history().document())[0].issues,"JUNCTION_TIMING_MISSING"));child<QAction>(&w,"editorUndo")->trigger();CHECK(documentJson(w.history().document())==before);
+    modal([&](QDialog* d){auto* radius=child<QLineEdit>(d,"editorJunctionCornerRadius");auto* ok=d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok);CHECK(radius->text().isEmpty()&&ok->isEnabled());
+        radius->setText("-1");CHECK(!ok->isEnabled()&&child<QLabel>(d,"editorJunctionRecipeIssues")->text().contains("junction.cornerRadius"));radius->setText("7.5");CHECK(ok->isEnabled());accept(d);
+    },[&]{action->trigger();});
+    CHECK(w.history().document().network.nodes[0].junction->cornerRadius==7.5);child<QAction>(&w,"editorUndo")->trigger();CHECK(documentJson(w.history().document())==before); // D879
     std::string minor;for(const auto& leg:nodeStreetSegmentLegs(w.history().document().network,w.history().document().network.nodes[0]))if(std::find(old.major.begin(),old.major.end(),leg.streetSegmentId)==old.major.end()){minor=leg.streetSegmentId;break;}CHECK(!minor.empty());
     modal([&](QDialog* d){select(child<QTableWidget>(d,"editorJunctionRecipeLegs"),minor);
         modal([&](QDialog* leg){auto* override=child<QCheckBox>(leg,"editorJunctionLaneOverride");CHECK(!override->isChecked());override->setChecked(true);auto* lanes=child<QTableWidget>(leg,"editorJunctionLegLanes");CHECK(lanes->rowCount()==0);

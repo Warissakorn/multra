@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <numbers>
 
 namespace multra {
 std::string legArm(const Link& l) { return l.streetSegmentId ? *l.streetSegmentId : l.id; }
@@ -12,6 +13,12 @@ const Link* linkOf(const Network& n, const std::string& id) {
     const auto found = std::find_if(n.links.begin(), n.links.end(), [&](const auto& l) { return l.id == id; });
     return found == n.links.end() ? nullptr : &*found;
 }
+}
+std::optional<KerbCorner> kerbCorner(Point p, Point u, Point q, Point v, DrivingSide side) {
+    const double cross = u.x * v.y - u.y * v.x, angle = (side == DrivingSide::left ? 1. : -1.) * std::atan2(cross, u.x * v.x + u.y * v.y);
+    if (angle < std::numbers::pi / 4 || angle >= 3 * std::numbers::pi / 4) return std::nullopt; // the template's own K movement
+    const double x = q.x - p.x, y = q.y - p.y;
+    return KerbCorner{(x * v.y - y * v.x) / cross, (u.x * y - u.y * x) / cross, angle};
 }
 NodeCuts nodeLegCuts(const Network& network, const Node& node, const std::map<std::string, std::vector<Point>>& full) {
     NodeCuts result;

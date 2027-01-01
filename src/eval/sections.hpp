@@ -1,5 +1,6 @@
 #pragma once
 #include "line_passage.hpp"
+#include <map>
 #include <optional>
 #include <string>
 #include <vector>
@@ -55,6 +56,8 @@ private:
     // Per route slot: the sections, ascending, with a start or end line on it. A section with
     // neither cannot open or close for a vehicle on that route, so observe() skips it (D279).
     std::vector<std::vector<std::size_t>> sectionsOfRoute_;
+    std::vector<std::vector<double>> placesOfRoute_; // per route slot: every line of its sections, ascending
+    std::map<std::string, std::size_t> slotOfRoute_; // Scenario::routes by id (D882)
     std::vector<double> routeLength_;
     std::vector<Track> tracks_; // sorted by vehicle id
     std::vector<Track> added_;  // one tick's new tracks, reused across ticks

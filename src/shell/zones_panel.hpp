@@ -17,13 +17,14 @@ public:
     ZonesPanel(QWidget* parent, ObjectTabContext, ZonesHooks);
     void translate();
     void refresh();
-    void invalidate() { tab_.invalidate(); connectorsOf_.clear(); }
+    void invalidate() { ObjectTabPanel::invalidate(); connectorsOf_.clear(); }
     void edit(const std::string& id);
     void editConnector(const std::string& id);
     void addConnector(bool origin); // to the one Link selected on the canvas
     bool commitTool(std::vector<Point> polygon);
     std::string selectedConnector() const;
 private:
+    std::vector<TableRow> tableRows() const;
     ZonesHooks hooks_;
     QTableWidget* connectorTable_{};
     std::string connectorsOf_; // the zone the connector table lists

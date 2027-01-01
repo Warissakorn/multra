@@ -7,8 +7,6 @@ This is stage S1 of the multi-level workflow
 mode/PCU, a schema change with byte-identical schema-31 saves". It fills what §2 leaves open: the
 study clock's form, how a Micro run meets a period, `profileId` and `macroFlowBasis`.
 
-Rule 4 applies: nothing here is validated.
-
 ## 1. Scope
 
 - **In S1:**
@@ -196,7 +194,7 @@ Rule 4 applies: nothing here is validated.
 | S1.1 | StudyPeriod, `clockStart`, the matrix `periodId`, codec at 49, validation, Study periods table, OD dialog Period choice. **Implemented (D268)** | SP1–SP8 |
 | S1.2 | Mode catalog, the matrix `modeId`, `pcu` on vehicle types, derived mode PCU, mode list. **Implemented (D270)** | SP9–SP14 |
 
-## 11. Acceptance rows (planned)
+## 11. Acceptance rows
 
 Each row first asserts that its forcing worked (AGENTS).
 

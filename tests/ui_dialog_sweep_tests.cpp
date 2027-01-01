@@ -137,13 +137,11 @@ struct Sweep {
 };
 // Presses one control: whatever modal it opens is inspected, and an edit it makes is undone, so every later
 // choice sees the project as opened.
-void press(EditorWindow& w, Sweep& sweep, const QString& name, const std::function<void()>& act, const std::function<bool()>& enabled) {
+void press(EditorWindow& w, Sweep& sweep, const QString& name, const std::function<void()>& act) {
     const auto revision = w.history().revision();
-    // D702: an Edit that opened nothing but changed the project made the object it edits: Edit on an automatic
-    // conflict area authors it and selects it. Triggered once more, as a second Enter, it opens that dialog.
-    const bool edit = name.startsWith("editorEdit");
-    if (!sweep.open(act, 0) && edit && w.history().revision() != revision && enabled())
-        sweep.open(act, 0);
+    // D894: an Edit opens its dialog; one that changed the project without asking is a finding.
+    if (!sweep.open(act, 0) && name.startsWith("editorEdit") && w.history().revision() != revision)
+        sweep.findings.push_back((sweep.tag + " " + name + ": changed the project without a dialog").toStdString());
     for (int k = 0; k < 20 && w.history().revision() != revision && w.history().canUndo(); ++k) {
         w.findChild<QAction*>("editorUndo")->trigger(); QApplication::processEvents();
     }
@@ -158,7 +156,7 @@ void sweepActions(EditorWindow& w, Sweep& sweep, QSet<QString>& triggered) {
         // D694: the watchdog's place; MULTRA_UI_SWEEP_TRACE also prints it, so a log ends at the action it stopped in.
         watchdog.at(sweep.tag.toStdString() + ' ' + a->objectName().toStdString());
         if (qEnvironmentVariableIsSet("MULTRA_UI_SWEEP_TRACE")) std::cerr << "sweep: " << sweep.tag.toStdString() << ' ' << a->objectName().toStdString() << std::endl;
-        press(w, sweep, a->objectName(), [a] { a->trigger(); }, [a] { return a->isEnabled(); });
+        press(w, sweep, a->objectName(), [a] { a->trigger(); });
     }
 }
 // A user clicks a table's tab before its row. Some tables fill only while shown: the Conflict areas tab
@@ -198,7 +196,7 @@ void sweepSelections(EditorWindow& w, Sweep& sweep) {
         if (!b->isEnabled() || !b->isVisible()) continue;
         watchdog.at(sweep.tag.toStdString() + ' ' + n.toStdString());
         sweep.pressed.insert(n);
-        press(w, sweep, n, [b] { b->click(); }, [b] { return b->isEnabled(); });
+        press(w, sweep, n, [b] { b->click(); });
     }
     const auto& network = w.history().document().network;
     std::vector<std::vector<std::string>> picks;

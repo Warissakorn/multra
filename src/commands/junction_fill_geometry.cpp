@@ -135,8 +135,10 @@ Plan planNormalized(const ProjectDocument& original,const Node& selected,const N
             replaceLaneBundle(l,std::move(lanes),kerb);
         }
     }
-    const auto cuts=type.legs==3?tLegCuts(std::move(measured),n,selected,major):nodeLegCuts(measured,selected,{});
+    auto cuts=type.legs==3?tLegCuts(measured,n,selected,major):nodeLegCuts(measured,selected,{});
     if(!cuts.reason.empty()){bad(cuts.reason,at);return result;}
+    if(recipe.cornerRadius)result.issues=setBackCorners(measured,cuts.cuts,*recipe.cornerRadius,at);
+    if(!result.issues.empty())return result;
     result.issues=cutReferenceIssues(d,cuts.cuts);
     if(!result.issues.empty())return result;
     try {

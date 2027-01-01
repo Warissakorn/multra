@@ -32,7 +32,22 @@ CountersPanel::CountersPanel(QWidget* parent, ObjectTabContext context) : Object
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorCounterTable", {CellKind::id, CellKind::text, CellKind::number, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<AuthoredQueueCounter>& { return d.network.queueCounters; };
+    layout->addWidget(objectTable("editorCounterTable", objectTableModel(ObjectTableSpec<AuthoredQueueCounter>{
+        objects, [](const AuthoredQueueCounter& x) { return x.id; },
+        {{"id", "editorColumnId", CellKind::id, [](const AuthoredQueueCounter& x) { return QString::fromStdString(x.id); }},
+         {"name", "editorColumnName", CellKind::text, [](const AuthoredQueueCounter& x) { return QString::fromStdString(x.name); },
+          fieldEdit<AuthoredQueueCounter>(objects, [](auto& d, AuthoredQueueCounter x) { putQueueCounter(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditCounter"},
+         {"lines", "editorCounterLines", CellKind::number, [](const AuthoredQueueCounter& c) {
+             QStringList lines; for (const auto& l : c.lines) lines << describe(l);
+             return QString("%1: %2").arg(c.lines.size()).arg(lines.join(", ")); }},
+         {"replaces", "editorCounterReplaces", CellKind::number, [this](const AuthoredQueueCounter& c) {
+             const auto& n = context_.document().network; QStringList replaced;
+             for (const auto& id : replacedApproaches(n, c)) {
+                 const auto link = std::find_if(n.links.begin(), n.links.end(), [&](const auto& x) { return x.id == id; });
+                 replaced << QString::fromStdString(link->name.empty() ? id : link->name);
+             }
+             return replaced.join(", "); }}}})));
     bar->addAction(action("editorAddCounter", [this] {
         std::vector<MeasurementLine> lines;
         const auto& heads = context_.document().network.signalHeads;
@@ -44,27 +59,10 @@ CountersPanel::CountersPanel(QWidget* parent, ObjectTabContext context) : Object
     bar->addAction(deleteEach("editorDeleteCounter", [](auto& d, const auto& id) { deleteQueueCounter(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
-void CountersPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"),
-                                              text("editorCounterLines"), text("editorCounterReplaces")});
-    tab_.invalidate();
-}
+void CountersPanel::translate() { objects_->translate(); }
 void CountersPanel::refresh() {
     const auto& n = context_.document().network;
-    if (stale(n.queueCounters.size())) {
-        std::vector<TableRow> shown;
-        for (const auto& c : n.queueCounters) {
-            QStringList lines, replaced;
-            for (const auto& l : c.lines) lines << describe(l);
-            for (const auto& id : replacedApproaches(n, c)) {
-                const auto link = std::find_if(n.links.begin(), n.links.end(), [&](const auto& x) { return x.id == id; });
-                replaced << QString::fromStdString(link->name.empty() ? id : link->name);
-            }
-            shown.push_back({c.id, {QString::fromStdString(c.id), QString::fromStdString(c.name),
-                                     QString("%1: %2").arg(c.lines.size()).arg(lines.join(", ")), replaced.join(", ")}});
-        }
-        showRows(shown);
-    }
+    refreshObjects();
     const auto& heads = n.signalHeads;
     const auto& sel = context_.selection();
     actions_.at("editorAddCounter")->setEnabled(std::any_of(sel.begin(), sel.end(), [&](const auto& id) {

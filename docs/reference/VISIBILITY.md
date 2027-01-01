@@ -1,5 +1,7 @@
 # VISIBILITY — how far a yielding driver judges the gap (D607)
 
+> **Status:** implemented, 100 m by default in every file (D607).
+
 The owner's choice at OWNER_SITTING A2 (M3.2.7d attempt 2), 2026-11-20, after
 [line-approach-other-programs](../evidence/line-approach-other-programs.md) (verbatim): "V ทำเหมือน vissim",
 then "1ก 2ก" (100 m by default; an unseen stretch counts as possibly occupied) and "ทุกไฟล์" (the default

@@ -9,7 +9,7 @@
 namespace multra {
 QFormLayout* propertiesForm(QWidget* page) {
     auto* form=new QFormLayout(page);
-    form->setContentsMargins(editorDesign::space2,editorDesign::space2,editorDesign::space2,editorDesign::space2);
+    form->setContentsMargins(editorDesign::space2,editorDesign::space1,editorDesign::space2,editorDesign::space1);
     form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     return form;
@@ -22,5 +22,9 @@ QAction* propertiesButton(QFormLayout* form,ObjectTabContext& context,const std:
     auto* b=new QToolButton(form->parentWidget());b->setToolButtonStyle(Qt::ToolButtonTextOnly);
     auto* a=context.action(key,run);b->setDefaultAction(a);form->addRow(b);
     return a;
+}
+void showPropertiesButton(QAction* a,bool shown) {
+    for(auto* object:a->associatedObjects())if(auto* b=qobject_cast<QToolButton*>(object))
+        if(auto* form=b->parentWidget()?qobject_cast<QFormLayout*>(b->parentWidget()->layout()):nullptr;form&&form->indexOf(b)>=0)form->setRowVisible(b,shown);
 }
 }

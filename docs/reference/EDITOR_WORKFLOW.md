@@ -250,7 +250,7 @@ A manual choice remains through task switches and window resizing (D432, amendin
   D764 (owner): one group is open after Reset (Network); the "+" on a group's title row, View → Objects and
   problems, or a jump to a page (a tool, Show in table, a failed check or run, D194) calls another up, stacked with
   the open ones. The group tabs and each group's page tabs sit below the table, small, like Excel's sheet tabs.
-  A group can be dragged as short as wanted: its table gives way and the page tabs stay in view (D773).
+  The first group opened gets four and a half rows (D887). A group can be dragged as short as wanted: its table gives way and the page tabs stay in view (D773).
   Every group has its own title row (name, "+", float, close): dragging it moves the whole stack, dragging a group
   tab moves that group alone (D763). A page tab's menu "Show beside", or dropping the tab on the right half, shows
   it on the group's right side (Links beside Connectors); "Move back" or the right side's close returns it. Two
@@ -264,17 +264,24 @@ A manual choice remains through task switches and window resizing (D432, amendin
   the bottom, the sides joined, and Network (Links) alone open for the next time they open (D764).
 - **Ctrl+I**, **Ctrl+Shift+O**, **Ctrl+Shift+H** and **Ctrl+Shift+T** toggle Properties, the open group docks together (D709; reopening brings back the same ones, D764),
   History and the Network Objects palette respectively.
-- Properties has a scrollable common section (ID, Name and appearance) above independently
-  scrolling tabs. Its content does not force a short window taller.
-  Expand **Network and appearance** for drivingSide, level and display type. drivingSide
-  applies at once; level and display type wait for their Apply button, below a divider. Labels
-  share one column and wrap; a narrow panel puts every field under its label (D195).
-- In code, the common section's No., Name and summary line are `SelectionSummary` (`selection_summary.*`, D692), the
-  Network and appearance section is `AppearancePanel` (`appearance_panel.*`, D693; its level and display type also go
-  to a newly drawn Link), and
-  the Link, Connector and Background tabs are `LinkPanel`, `ConnectorPanel` and `BackgroundPanel` (D688–D691). All of
-  them are built over `ObjectTabContext` and the shared `PropertiesHooks`. They show the selection's last object, and
-  `properties-panel` tests them with no window.
+- **Properties is one scroll about the selected object alone, under headings that fold (D863).** Its first line says what is
+  selected; a heading shows its section's main value at the right and stays as it was left while the program runs.
+  - *Link:* lanes, speed and road type, driving behaviour, geometry, split and opposite, edges and display. *Connector:*
+    attachments, lanes and shape, driving behaviour, display. *Signal head* and *detector:* place and signal, with a button
+    to their dialog.
+  - *Nothing selected:* the lanes of the next drawn Link, the network's driving side with the level and display type a new
+    Link gets, and the background image. The Connector tool shows the form for a new one; Calibrate opens the image's section.
+  - drivingSide applies at once; level and display type wait for their Apply button. Labels share one column and wrap; a
+    narrow panel puts every field under its label (D195). A label is the author's word; the project file's key is its tooltip.
+- **A run with an actuated controller opens the signal status in its own panel above Properties** and closes it when the run
+  is cleared. Closed by hand it stays closed until *View* opens it. Results and focus hide it; opened there from *View* it stays until
+  the layout changes (D864). Neither changes the window's size or the canvas's width.
+- Above the canvas stand two lines of one row each: what the model's limits are, with what a run protects, and the run's
+  figures. A line too long ends in "…" and is whole in its tooltip, so a run moves nothing on the canvas (D863).
+- In code, `PropertiesSection` (`properties_section.*`) is a heading and its rows. `SelectionSummary` (D692), `AppearancePanel`
+  (D693), `RoadBehaviourPanel`, `LinkPanel`, `ConnectorPanel`, `BackgroundPanel` (D688–D691) and `PlacedObjectPanel` own the
+  sections, over `ObjectTabContext` and `PropertiesHooks`; `EditorWindow::showProperties` shows the ones the selection has.
+  They show the selection's last object, and `properties-panel` tests them with no window.
 - Signal-head table actions appear on the Signal heads tab. Run settings and runnability
   checks are always available in the Simulation menu. **F1** opens gesture/keyboard help.
 
@@ -301,7 +308,8 @@ A field set on a cell (a value, choice or number inside a table: the OD grid, si
 steps) reads as the cell's plain value and is edited as Excel edits a cell (D765, D770, D771): the pointer
 changes nothing (it neither opens nor selects), a click selects the cell, and a double click, **F2** or typing opens it (typing
 replaces the value). **Enter** keeps the value and **Esc** restores it, both back to the selected cell;
-Tab moves the selection without opening a field. **Alt+Down** or **F4** alone opens a list cell's list (D780); a list you can
+Tab moves the selection without opening a field; **Space** turns a selected tick (D887). **Alt+Down** or **F4** alone opens a list cell's list (D780), and
+closing the list goes back to the selected cell (D896); a list you can
 also type in is edited as text (D778). A selected cell has one frame: the block outline where the table selects
 blocks, else the current-cell frame (D776).
 
@@ -317,7 +325,7 @@ groups, phases, stages, factors, runs, nests, attributes). In Study periods a pa
 What a selection acts on is the same in every table (D849, `row_table`). An action on one object (Edit, Up,
 Down, Export) needs exactly one selected row; **Delete** and **Remove** act on every selected row, an object
 table's Delete as one Undo step; each is dimmed while it has nothing to act on. In a table of objects a
-double click or **Enter** opens the row and the **Delete** key deletes, asking first where the button asks;
+double click or **Enter** opens the row and the **Delete** key deletes, asking first where the button asks and always for two rows or more (D891);
 rows added, edited or deleted elsewhere keep the rest selected. In a table whose cells are edited, rows go
 by its Remove button, and the row that takes their place is selected.
 
@@ -387,8 +395,7 @@ new document reuses revision numbers and row counts. Export and automation CSV/s
 refuse the active project and recovery destinations through the common path guard.
 
 Only the active object/Results page contributes its vertical minimum, so a hidden stacked table
-does not make another task taller. The common Properties section shrinks to its content when
-folded and is bounded when expanded. `editor_interaction` owns application-wide field-wheel
+does not make another task taller. `editor_interaction` owns application-wide field-wheel
 protection and bounded plain-text tooltips; `ReflowLabel` gives form hints a stable height for
 their width.
 

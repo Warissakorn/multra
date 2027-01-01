@@ -148,3 +148,22 @@ The owner chose "UI_GEOMETRY U1, U2" on 2026-11-27.
   *Add lane* in the junction lane override then recursed through `EditorInteraction`'s table focus rule until the
   stack overflowed. The rule is fixed.
 - Nothing here validates a look on Windows (rule 3). It removes geometry from what the owner must check.
+
+## 6. Rhythm: a run that moves nothing, text in the middle, rows no taller than they need (D865)
+
+The owner, on package #194: "ต้องการให้เสถียรระหว่างรัน ไม่ขยับขึ้นลงตอนรัน", "ความกระชับของ UI ทั้งหมด ให้เหมือน UI ของโปรแกรมมาตรฐาน",
+"ความกึ่งกลางระหว่างบนล่างของข้อความต่างๆ". `tests/ui_rhythm_tests.cpp` (`ui-rhythm-en/-th`, at scales 1 and 1.5) holds all three.
+
+- **Movement.** Over 900 steps of the eight-phase example no visible widget changes its place or height. Before, the line on
+  crossing the barrier wrapped to more lines than it reserved and pushed the phase cells down, 4 times in 500 steps; and a
+  red ring's title took the error label's padding. **In a panel that a run rewrites, a line of words is an `ElidedLabel` of
+  fixed height:** a short form in the line, the whole sentence in its tooltip.
+- **Middle.** Each text is written as a capital H and its ink measured against its box: within 1 px. Before, at scale 1, headers
+  and inner tabs stood 1.5 px high, cells, dock titles and the two lines above the canvas 1 px. The bundled face has more
+  ascent than descent, so text centred by its line stands high in a box of odd height; those boxes now give 1 px of their
+  lower padding to the upper one. A form label has a field's height, so a two-line label's first line is level with its field.
+- **Height.** A tool's row 24 px (28), the two lines above the canvas 47 px (65), the menu bar 28 (32), the signal status of two
+  rings under 440 px (756). The palette's view button stands beside *Visible level*, not on a row of its own, so all 17
+  tools show without scrolling at 1536 × 816. Table rows stay at 28 px, the owner's choice (D777).
+- Found on the way: the controller dialog's timing bars were squeezed to 60 px, which cut the seconds and the legend; an
+  empty table's longer headers were cut at both ends. Both are held (`minimumSizeHint`; `ui-rhythm`).

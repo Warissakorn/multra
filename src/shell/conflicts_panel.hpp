@@ -8,7 +8,7 @@
 
 namespace multra {
 struct PriorityDefaults;
-// D523 (docs/plans/OBJECT_PANELS_NODES_CONFLICTS.md): what the Conflict areas tab reaches outside itself.
+// D523 (docs/archive/OBJECT_PANELS_NODES_CONFLICTS.md): what the Conflict areas tab reaches outside itself.
 struct ConflictsHooks {
     std::function<PriorityDefaults()> priorityDefaults;  // data/priority-rules, as Run reads them
     std::function<bool()> automaticShown;                // the Conflict area tool, or this page, is showing
@@ -41,6 +41,7 @@ private:
     ConflictsHooks hooks_;
     std::vector<AutomaticConflict> automatic_;
     std::uint64_t automaticRevision_{UINT64_MAX};
+    std::vector<ConflictGroup> rowGroups_; // what the rows were built from
     QAction* cycle_{};
 };
 }

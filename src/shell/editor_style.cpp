@@ -40,6 +40,8 @@ QIcon editorIcon(EditorIcon icon) {
 // Qt's stylesheet style adds 3 px to a QToolButton's content before the box model, so a toolbar
 // button is 16 icon + 3 + 3 padding + 2 border = 24 px. The odd pixel of padding sits top/left
 // because Qt centres the icon in the 19 px content box with the extra pixel below/right.
+// The face's ascent is longer than its descent, so text centred by its line stands about 1 px high in a box of odd height: cells,
+// headers, tabs and titles give a pixel of their lower padding to the upper one (D865; ui-rhythm measures the ink).
 // Qt Style Sheets have no letter-spacing, transition or shadow property; tracking is set on the
 // label QFont (styleGroupLabel), and nothing here animates.
 // State language, one for every surface: hover is a Midlight fill only, pressed a Mid fill,
@@ -55,11 +57,12 @@ QString editorStyleSheet() {
         QMainWindow::separator { background: palette(midlight); width: @space1px; height: @space1px; border-left: 1px solid palette(mid); border-right: 1px solid palette(mid); }
         QMainWindow::separator:hover { background: palette(mid); }
         QMenuBar { background: palette(base); padding: 0 @space1px; border-bottom: 1px solid palette(mid); min-height: @controlHeightpx; }
-        QMenuBar::item { padding: 2px @space2px; margin: 2px 0; border-radius: @radiuspx; background: transparent; }
+        QMenuBar::item { padding: 3px @space2px 1px; margin: 0; border-radius: @radiuspx; background: transparent; }
         QMenuBar::item:selected, QMenu::item:selected { background: palette(midlight); color: palette(text); }
         QMenuBar::item:pressed { background: palette(mid); }
         QMenu { background: palette(base); border: 1px solid palette(mid); padding: @space1px; }
         QMenu::item { min-height: @controlContentpx; padding: @padYpx @space6px; border-radius: @radiuspx; }
+        QMenu::item:disabled, QMenu::item:disabled:selected { color: palette(dark); background: transparent; }
         QMenu::separator { height: 1px; background: palette(mid); margin: @space1px @space2px; }
         QToolBar { background: palette(base); border: 0; spacing: @space1px; padding: @space1px; }
         QToolBar::separator { background: palette(mid); width: 1px; margin: @space1px; }
@@ -68,13 +71,21 @@ QString editorStyleSheet() {
         QToolBar[editorLastRow="true"] { border-bottom: @panelGappx solid palette(midlight); }
         QToolButton, QPushButton { min-height: @fieldContentpx; max-height: @fieldContentpx; padding: 0 @space2px; border: 1px solid palette(dark); border-radius: @radiuspx; background: palette(button); }
         QToolBar QToolButton { min-width: @toolbarIconpx; min-height: @iconpx; border-color: transparent; background: transparent; padding: 2px 1px 1px 2px; }
+        /* Icons are flat until pointed at. A toolbar inside a panel or dialog has words: its buttons keep the frame, or an
+           enabled one reads as bare text beside a framed disabled one (D863). */
+        QDockWidget QToolBar QToolButton, QDialog QToolBar QToolButton { min-width: 0; min-height: @fieldContentpx; border-color: palette(dark); background: palette(button); padding: 0 @space2px; }
         QToolButton:hover, QPushButton:hover { background: palette(midlight); }
         QToolButton:pressed, QPushButton:pressed { background: palette(mid); }
         QToolButton:checked, QPushButton:checked { background: palette(mid); border-bottom-color: palette(highlight); }
         QToolBar QToolButton:checked { border-color: transparent; border-bottom: 2px solid palette(highlight); padding-bottom: 0; }
         QToolButton:focus, QPushButton:focus { border: 2px solid palette(highlight); padding: 0 7px; min-height: @fieldFocuspx; max-height: @fieldFocuspx; }
         QToolBar QToolButton:focus { padding: 1px 0 0 1px; }
+        QDockWidget QToolBar QToolButton:focus, QDialog QToolBar QToolButton:focus { padding: 0 7px; min-height: @fieldFocuspx; }
         QToolButton:disabled, QPushButton:disabled { color: palette(window-text); background: palette(midlight); border-color: palette(mid); }
+        /* D863: a Properties heading, a band across the panel; it draws its own title, value and arrow. */
+        QToolButton[editorSectionHeader="true"] { background: palette(window); border: 1px solid palette(mid); border-width: 1px 0 1px 0; border-radius: 0; }
+        QToolButton[editorSectionHeader="true"]:hover { background: palette(midlight); }
+        QToolButton[editorSectionHeader="true"]:focus { border: 2px solid palette(highlight); }
         QToolButton#editorRunButton { background: palette(midlight); border-color: palette(highlight); color: palette(text); font-weight: 600; }
         QToolButton#editorRunButton:hover, QToolButton#editorRunButton:pressed { background: palette(mid); }
         QToolBar QToolButton#editorRunButton, QToolBar QToolButton#editorRunButton:focus { padding: 0 @space2px; }
@@ -85,7 +96,7 @@ QString editorStyleSheet() {
         QScrollArea, QTabWidget::pane { border: 0; background: palette(base); }
         QGraphicsView { background: palette(base); border: 1px solid palette(mid); }
         QGraphicsView:focus { border: 2px solid palette(highlight); }
-        QTabBar::tab { min-height: @controlContentpx; padding: @padYpx @space2px; border-bottom: 1px solid transparent; color: palette(window-text); }
+        QTabBar::tab { min-height: @controlContentpx; padding: 3px @space2px 1px; border-bottom: 1px solid transparent; color: palette(window-text); }
         QTabBar::tab:selected { color: palette(text); border-bottom: 2px solid palette(highlight); background: palette(base); }
         QTabBar::tab:hover { background: palette(midlight); }
         QTabBar::tab:focus { color: palette(highlight); }
@@ -96,7 +107,7 @@ QString editorStyleSheet() {
         QMainWindow > QTabBar::tab, QTabWidget[editorSheetTabs="true"] > QTabBar::tab { min-height: 0; padding: 2px @space2px; border-bottom: 0; border-top: 2px solid transparent; }
         QMainWindow > QTabBar::tab:selected, QTabWidget[editorSheetTabs="true"] > QTabBar::tab:selected { border-bottom: 0; border-top: 2px solid palette(highlight); }
         QWidget#editorDockTitle { background: palette(window); border-bottom: 1px solid palette(mid); }
-        QLabel#editorDockTitleName { font-size: @fontBodypx; font-weight: 600; color: palette(text); }
+        QLabel#editorDockTitleName { padding-top: 1px; font-size: @fontBodypx; font-weight: 600; color: palette(text); }
         QWidget#editorDockTitle QToolButton { min-height: 0; max-height: 9999px; padding: 0 2px; border: 0; background: transparent; }
         QWidget#editorDockTitle QToolButton:hover { background: palette(midlight); }
         QToolButton#editorDockCallUp::menu-indicator { image: none; width: 0; }
@@ -127,7 +138,7 @@ QString editorStyleSheet() {
         QAbstractSpinBox::up-arrow:disabled, QAbstractSpinBox::up-arrow:off { image: url(@glyphs/up-off.png); }
         QAbstractSpinBox::down-arrow:disabled, QAbstractSpinBox::down-arrow:off { image: url(@glyphs/down-off.png); }
         QTreeWidget, QListWidget { border: 0; background: palette(base); outline: 0; }
-        QTreeWidget::item, QListWidget::item { min-height: @controlContentpx; padding: @padYpx @space1px; border: 1px solid transparent; }
+        QTreeWidget::item, QListWidget::item { min-height: @controlContentpx; padding: 0 @space1px; border: 1px solid transparent; }
         QTreeWidget::item:hover, QListWidget::item:hover { background: palette(midlight); }
         QTreeWidget::item:selected, QListWidget::item:selected { background: palette(mid); color: palette(text); }
         /* One accent bar per row, on its first cell: not one per column, nor on the tree's branch area. */
@@ -139,7 +150,7 @@ QString editorStyleSheet() {
            the row header numbers rows and a selected cell lights its row and column headers. */
         /* D782: the sides keep the current cell's 2 px frame even off it, so a column fitted to its contents fits the current
            cell too (owner item 42: "town-..." cut in the Macro set editors) and text does not shift as the frame moves. */
-        QTableView::item { min-height: @controlContentpx; padding: @padYpx @space1px; border-left: 2px solid transparent; border-right: 2px solid transparent; }
+        QTableView::item { min-height: @controlContentpx; padding: 3px @space1px 1px; border-left: 2px solid transparent; border-right: 2px solid transparent; }
         QTableView::item:hover { background: palette(midlight); }
         /* Owner on package 164, the OD grid: "สถานะเลือกในตารางนี้ ขึ้นผิดตำแหน่ง ไม่ตรงช่อง". Inside the 2 px frame Qt drew its
            focus rectangle (now off: outline 0 on QTableView) over the selection fill, a second box out of line with the
@@ -148,7 +159,7 @@ QString editorStyleSheet() {
         /* Owner on package 165: "บางตารางเมือคลิกเลือก เหมือนมีกรอกเลือกซ้อนกัน 2 อัน". A table that can select a block draws the
            block's outline itself (table_grid); there the current cell keeps its place but draws no frame of its own (D776). */
         QTableView[editorSelectionOutline="true"]::item:focus { border: 2px solid transparent; }
-        QHeaderView::section { min-height: @controlContentpx; background: palette(window); color: palette(text); border: 0; border-right: 1px solid palette(mid); border-bottom: 1px solid palette(mid); padding: @padYpx @space2px; font-size: @fontLabelpx; font-weight: 600; }
+        QHeaderView::section { min-height: @controlContentpx; background: palette(window); color: palette(text); border: 0; border-right: 1px solid palette(mid); border-bottom: 1px solid palette(mid); padding: 3px @space2px 1px; font-size: @fontLabelpx; font-weight: 600; }
         QHeaderView::section:vertical { padding: 0 @space1px; color: palette(window-text); font-weight: 400; }
         QHeaderView::section:checked { background: palette(mid); color: palette(text); }
         QTableView QHeaderView { background: palette(base); } /* no grey band past the last row or column */
@@ -158,10 +169,11 @@ QString editorStyleSheet() {
         QTableView::item:disabled, QTableView::item:focus:disabled { border: 0; background: transparent; color: palette(dark); }
         QTableView:disabled QHeaderView::section { color: palette(dark); }
         QTableView QTableCornerButton::section { background: palette(window); border: 0; border-right: 1px solid palette(mid); border-bottom: 1px solid palette(mid); }
-        QLabel#editorScope { background: palette(window); color: palette(text); padding: @space1px @space2px; border-bottom: 1px solid palette(mid); }
-        QLabel#editorRunInfo { background: palette(base); color: palette(text); padding: @space1px @space2px; }
+        QLabel#editorScope { background: palette(window); color: palette(text); padding: 3px @space2px 1px; border-bottom: 1px solid palette(mid); }
+        QLabel#editorRunInfo { background: palette(base); color: palette(text); padding: 2px @space1px 1px; }
         QLabel#editorError, QLabel[validationState="invalid"], QLabel[status="error"] { color: palette(bright-text); padding: @space1px @space2px; }
         QToolButton#editorMessageClose, QToolButton#editorMessageClose:focus { min-height: 0; max-height: none; min-width: 0; padding: 0; border: none; background: transparent; } /* D429 */
+        QLabel[status="stop"] { color: palette(bright-text); }
         QLabel[status="warning"] { color: palette(link-visited); }
         QLabel[status="advisory"] { color: palette(link); }
         QLabel[status="ok"] { color: palette(shadow); }

@@ -19,6 +19,7 @@ std::vector<ValidationIssue> streetSegmentIssues(const Network& n) {
         for (int i = 0; i < std::max(c.fromLaneCount, c.toLaneCount); ++i) ids.insert(connectorPathId(c, i));
     }
     for (const auto& h : n.signalHeads) ids.insert(h.id);
+    for (const auto& d : n.detectors) ids.insert(d.id);
     for (const auto& node : n.nodes) ids.insert(node.id);
     std::set<std::string> listed;
     for (std::size_t i = 0; i < n.streetSegments.size(); ++i) {

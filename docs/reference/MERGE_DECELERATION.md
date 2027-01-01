@@ -3,7 +3,7 @@
 Written 2026-10-17 (D220), and implemented the same day (D221,
 [evidence](../evidence/merge-deceleration.md)). This is tier B-3 of
 [BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md), a level-4 key pair under D216: driver behaviour, local
-by road. Rule 4 applies: nothing here is validated, and no value ships (D178).
+by road. No value ships (D178).
 
 ## 1. Scope and the owner's choices
 

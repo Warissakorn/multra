@@ -1,4 +1,5 @@
 #include "junction_fill_fixture.hpp"
+#include "../src/commands/detector_commands.hpp"
 #include "../src/commands/network_commands.hpp"
 #include "../src/commands/demand_commands.hpp"
 #include "../src/model/network/node_detail.hpp"
@@ -118,6 +119,17 @@ TEST(junctionfill,jt19_orthogonal_t_wide_median_template_cuts_fill_in_one_undo) 
         History h;h.reset(d);apply(h);validateDocument(h.document());
         CHECK(approachLayout(h.document().network,node(h.document())).movements.size()==6);
         const auto after=bytes(h.document());CHECK(bytes(parseDocument(after))==after);h.undo();CHECK(bytes(h.document())==before);h.redo();CHECK(bytes(h.document())==after);
+    }
+}
+TEST(junctionfill,a_cut_cannot_move_a_detector_or_shorten_its_lane_under_it) { // SIGNAL_ACTUATION §10.4 (D854), ACT29
+    for(const bool in:{true,false})for(const bool clear:{false,true}) {
+        auto d=cross(DrivingSide::left);const auto legs=nodeLinkLegs(d.network,node(d));
+        const auto leg=std::find_if(legs.begin(),legs.end(),[&](const auto& l){return l.in==in&&link(d,l.linkId).streetSegmentId==node(d).junction->major[0];});
+        CHECK(leg!=legs.end());const auto& l=link(d,leg->linkId);
+        const auto detector=putDetector(d,{"","",{l.id,l.lanes[0].id},"",in&&!clear?170.:80.,9.5});
+        const auto rows=offers(d);CHECK(rows.size()==1);
+        // Ahead of an in-leg's cut nothing moves; an out-leg's cut moves every station on it.
+        CHECK(issue(rows[0].issues,"JUNCTION_EDITED",detector)==!(in&&clear));
     }
 }
 TEST(junctionfill,jt7_cut_cannot_move_a_manual_head_at_the_tail_or_on_an_out_leg) {

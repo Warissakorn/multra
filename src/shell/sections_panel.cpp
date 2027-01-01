@@ -32,28 +32,23 @@ SectionsPanel::SectionsPanel(QWidget* parent, ObjectTabContext context) : Object
     auto* body = this; auto* layout = new QVBoxLayout(body);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(body); layout->addWidget(bar);
-    layout->addWidget(rowTable("editorSectionTable", {CellKind::id, CellKind::text, CellKind::text, CellKind::number, CellKind::number}));
+    const auto objects = [](const ProjectDocument& d) -> const std::vector<TravelTimeSection>& { return d.network.travelTimeSections; };
+    layout->addWidget(objectTable("editorSectionTable", objectTableModel(ObjectTableSpec<TravelTimeSection>{
+        objects, [](const TravelTimeSection& x) { return x.id; },
+        {{"id", "editorColumnId", CellKind::id, [](const TravelTimeSection& x) { return QString::fromStdString(x.id); }},
+         {"name", "editorColumnName", CellKind::text, [](const TravelTimeSection& x) { return QString::fromStdString(x.name); },
+          fieldEdit<TravelTimeSection>(objects, [](auto& d, TravelTimeSection x) { putTravelTimeSection(d, std::move(x)); }, [](auto& x, const auto& v) { x.name = v.toStdString(); }), "editorEditSection"},
+         {"control", "editorSectionControl", CellKind::text, [this](const TravelTimeSection& s) {
+             return !s.controlType ? text("editorSectionControlNone")
+                 : text(*s.controlType == SectionControl::signalised ? "editorSectionSignalised" : "editorSectionUnsignalised"); }},
+         {"start", "editorSectionStart", CellKind::number, [this](const TravelTimeSection& s) { return describe(context_.document().network, s.start); }},
+         {"end", "editorSectionEnd", CellKind::number, [this](const TravelTimeSection& s) { return describe(context_.document().network, s.end); }}}})));
     bar->addAction(editAction("editorEditSection", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeleteSection", [](auto& d, const auto& id) { deleteTravelTimeSection(d, id); }));
     connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
-void SectionsPanel::translate() {
-    tab_.table->setHorizontalHeaderLabels({text("editorColumnId"), text("editorColumnName"), text("editorSectionControl"),
-                                              text("editorSectionStart"), text("editorSectionEnd")});
-    tab_.invalidate();
-}
-void SectionsPanel::refresh() {
-    const auto& n = context_.document().network;
-    if (stale(n.travelTimeSections.size())) {
-        std::vector<TableRow> shown;
-        for (const auto& s : n.travelTimeSections) {
-            const auto control = !s.controlType ? text("editorSectionControlNone")
-                : text(*s.controlType == SectionControl::signalised ? "editorSectionSignalised" : "editorSectionUnsignalised");
-            shown.push_back({s.id, {QString::fromStdString(s.id), QString::fromStdString(s.name), control, describe(n, s.start), describe(n, s.end)}});
-        }
-        showRows(shown);
-    }
-}
+void SectionsPanel::translate() { objects_->translate(); }
+void SectionsPanel::refresh() { refreshObjects(); }
 void SectionsPanel::edit(const std::string& id) {
     const auto& sections = context_.document().network.travelTimeSections;
     const auto s = std::find_if(sections.begin(), sections.end(), [&](const auto& x) { return x.id == id; });

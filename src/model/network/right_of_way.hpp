@@ -175,7 +175,7 @@ RightOfWayResolution resolveRightOfWay(const Network&, const RuntimeSections&, c
 // Empty when the path no longer resolves to exactly one runtime path, or the station is off it.
 struct RuntimeLocation { std::string segment; double position{}, length{}; };
 std::optional<RuntimeLocation> runtimeLocation(const Network&, const RuntimeSections&, const ControlPathRef&, double station);
-// D623 (M3_CONTRACT, branching): each Connector-against-Connector branching area automaticConflicts
-// draws, as the runtime runs it. Mouth pieces against a Link give none; sorted, so the order is stable.
+// D623, D892 (M3_CONTRACT, branching): each branching area automaticConflicts draws between two
+// Connectors, or between a Connector and the lane it leaves before the Link's end, as the runtime runs it. Sorted.
 std::vector<BranchingSpan> compiledBranchings(const Network&, const RuntimeSections&);
 }

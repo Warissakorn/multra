@@ -6,8 +6,7 @@ recommendation the same day (D469: 1a–8a), and slice G0 checked §3–§4 agai
 four-step stages that MACRO_NETWORK left out of M10.1 ([MACRO_NETWORK](MACRO_NETWORK.md) §1,
 §15; [MULTI_LEVEL_MODELLING](../plans/MULTI_LEVEL_MODELLING.md) §3.4 step 1): productions and
 attractions per zone and purpose, from zone attributes and a trip-rate set held as data.
-
-Rule 4 applies: every generation result carries the not-validated marker. Reproducing a textbook
+ Reproducing a textbook
 example checks arithmetic, not behaviour, and removes no marker ([BOOKS](BOOKS.md) §1).
 
 ## 1. Scope
@@ -47,7 +46,7 @@ example checks arithmetic, not behaviour, and removes no marker ([BOOKS](BOOKS.m
   (`ZONE_ATTRIBUTE_INVALID` at `zones[i].attributes.<name>`). Nothing reads the values, and no
   editor surface or command edits them.
 - **No purpose, rate set or trip-end type exists.** `data/` has no `trip-rates/` folder.
-- **Macro** (`src/macro/`, MACRO_NETWORK §16–§21) assigns OD matrices of vehicle trips per
+- **Macro** (`src/macro/`, MACRO_NETWORK §3–§9) assigns OD matrices of vehicle trips per
   study period. It has no notion of person trips or purposes.
 - **Schema:** the newest feature-selected save is 65 (UTDF numbering, D442). A file that uses no
   M10.2 field keeps its schema and bytes (§6).

@@ -31,9 +31,10 @@ void EditorWindow::createRangeDialog(LaneReference from,LaneReference to,const s
     form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
     auto* source=new QComboBox(&dialog);source->setObjectName("editorRangeFrom");
     auto* target=new QComboBox(&dialog);target->setObjectName("editorRangeTo");
-    for(const auto& l:history_.document().network.links)for(const auto& lane:l.lanes) {
-        if(l.id==from.linkId)source->addItem(QString::fromStdString(lane.id),QString::fromStdString(lane.id));
-        if(l.id==to.linkId)target->addItem(QString::fromStdString(lane.id),QString::fromStdString(lane.id));
+    for(const auto& l:history_.document().network.links)for(std::size_t i=0;i<l.lanes.size();++i) { // D863: as on the canvas, not by id
+        const auto id=QString::fromStdString(l.lanes[i].id),shown=QString::fromStdString(l.name.empty()?l.id:l.name)+" · "+text("editorLaneNumber").arg(i+1);
+        if(l.id==from.linkId)source->addItem(shown,id);
+        if(l.id==to.linkId)target->addItem(shown,id);
     }
     source->setCurrentIndex(source->findData(QString::fromStdString(from.laneId)));
     target->setCurrentIndex(target->findData(QString::fromStdString(to.laneId)));

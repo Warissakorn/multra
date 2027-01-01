@@ -8,6 +8,15 @@ namespace multra {
 // A run signal state's shape (D199), so it reads without hue: stop is the full bar, caution thins
 // its middle third, go opens it. none is the plain stroke every edit-mode bar uses.
 enum class SignalCue { none, stop, caution, go };
+// A line across a lane that never moves once drawn: its bounds are worked out once. Qt strokes the line
+// again at every question about it, and a large network asks for thousands at each zoom step (D886).
+class FixedLineItem : public QGraphicsLineItem {
+public:
+    FixedLineItem(const QLineF& line, const QPen& pen) : QGraphicsLineItem(line) { setPen(pen); bounds_ = QGraphicsLineItem::boundingRect(); }
+    QRectF boundingRect() const override { return bounds_; }
+private:
+    QRectF bounds_;
+};
 // The hit region is wider than the visible cosmetic stroke, at every zoom; a cue changes only paint.
 class RoadCrossbarItem : public QGraphicsLineItem {
 public:
@@ -36,7 +45,7 @@ public:
     void paint(QPainter*, const QStyleOptionGraphicsItem*, QWidget*) override;
     // An exported image keeps every head: a box under headMinPixels grows to that size on screen
     // and drops its arm and pole, instead of leaving the stop line alone (D464).
-    void keepVisible() { prepareGeometryChange(); keepVisible_ = true; }
+    void keepVisible() { prepareGeometryChange(); keepVisible_ = true; bounds_.reset(); }
     // D466: the mast arm, pole first, along the boxes' back edge past the stop line; none when the
     // head has no pole or its box is grown for an export.
     std::optional<QLineF> arm() const;
@@ -49,5 +58,6 @@ private:
     std::optional<QPointF> poleAt() const; // the pole's centre, when the bar knows its kerb
     Point travel_{}; double scale_{}; SignalCue lamp_{}; std::optional<Point> pole_,poleTravel_; // lamp_: the run state
     bool keepVisible_{};
+    mutable std::optional<QRectF> bounds_; // the scene asks for it on every paint
 };
 }

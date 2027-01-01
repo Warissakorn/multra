@@ -38,13 +38,22 @@ std::optional<Extents> crossingNow(const Network& n, const ConflictArea& a, std:
     const auto& o = pieces[*best];
     return Extents{o.first.from, o.first.to, o.second.from, o.second.to};
 }
-// A taken-over merge: the same two paths arriving on one section, the join nearest the old one.
-std::optional<Extents> mergeNow(const Network& n, const RuntimeSections& table, const ConflictArea& a, bool& gone) {
-    std::optional<Extents> best;
-    double bestDistance = INFINITY;
+// What arrives on each section two or more paths feed: the drawing's, so one list serves every area of an edit (D881).
+std::vector<std::vector<MergeSide>> joinsOf(const Network& n) {
+    const auto table = runtimeSections(n);
+    std::vector<std::vector<MergeSide>> joins;
     for (const auto& g : mergeGroups(n, table)) {
         std::vector<MergeSide> sides;
         try { for (const auto& s : g.incoming) sides.push_back(mergeSide(n, table, s)); } catch (const std::exception&) { continue; }
+        joins.push_back(std::move(sides));
+    }
+    return joins;
+}
+// A taken-over merge: the same two paths arriving on one section, the join nearest the old one.
+std::optional<Extents> mergeNow(const Network& n, const std::vector<std::vector<MergeSide>>& joins, const ConflictArea& a, bool& gone) {
+    std::optional<Extents> best;
+    double bestDistance = INFINITY;
+    for (const auto& sides : joins)
         for (const auto& f : sides)
             for (const auto& s : sides) {
                 if (&f == &s || !(f.path == a.first.path) || !(s.path == a.second.path)) continue;
@@ -55,7 +64,6 @@ std::optional<Extents> mergeNow(const Network& n, const RuntimeSections& table, 
                 bestDistance = d;
                 best = Extents{pair.first.entryStation, pair.first.exitStation, pair.second.entryStation, pair.second.exitStation};
             }
-    }
     gone = !best;
     return best;
 }
@@ -66,7 +74,7 @@ void followGeometry(ProjectDocument& d, const Network& before) {
     if (row.conflictAreas.empty()) return;
     if (n.links == before.links && n.connectors == before.connectors && n.drivingSide == before.drivingSide) return;
     const auto was = row.conflictAreas;
-    std::optional<RuntimeSections> table;
+    std::optional<std::vector<std::vector<MergeSide>>> joins;
     std::set<std::pair<std::string, std::size_t>> taken;
     std::vector<std::string> gone;
     for (auto& a : row.conflictAreas) {
@@ -74,8 +82,8 @@ void followGeometry(ProjectDocument& d, const Network& before) {
         std::optional<Extents> now;
         if (a.kind == ConflictKind::crossing) now = crossingNow(n, a, taken, lost);
         else {
-            if (!table) table = runtimeSections(n);
-            now = mergeNow(n, *table, a, lost);
+            if (!joins) joins = joinsOf(n);
+            now = mergeNow(n, *joins, a, lost);
         }
         if (lost) { gone.push_back(a.id); continue; }
         if (!now) continue;

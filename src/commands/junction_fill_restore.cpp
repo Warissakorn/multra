@@ -125,6 +125,11 @@ std::vector<ValidationIssue> restore(ProjectDocument& d,const Node& node,const N
         if(!h.generated||h.controllerId.empty())edited(h.id);
         else controllers.insert(h.controllerId);
     }
+    for(const auto& x:d.network.detectors) { // always a person's
+        bool selected=removed.contains(x.lane.linkId);
+        for(const auto& id:connectors)selected=selected||x.connectorId==id||x.connectorId.starts_with(id+"/lane-");
+        if(selected)edited(x.id);
+    }
     for(const auto& id:controllers) {
         if(!d.definition){edited(id);continue;}
         const auto c=std::find_if(d.definition->signalControllers.begin(),d.definition->signalControllers.end(),[&](const auto& x){return x.id==id;});

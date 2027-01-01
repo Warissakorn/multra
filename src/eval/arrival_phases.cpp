@@ -6,6 +6,7 @@
 namespace multra {
 namespace {
 double cycleOf(const Scenario& s) {
+    if (!s.actuatedControllers.empty()) return 0; // SIGNAL_ACTUATION §5: no common cycle
     double cycle = 0;
     for (const auto& program : s.signalPrograms) {
         double sum = 0;

@@ -64,7 +64,7 @@ class RoadBehaviourPanel; // D695: the road behaviour type
 class MacroPanel;
 class ObjectDocks; // D709: the task-group docks of the object tables
 class ResultsCsvSource; // D714: a Results tab that exports its own CSV
-struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
+struct BatchSession; struct RunSession; struct RecoverySession; struct AutomationHost; class StudyPeriodsPanel; class ModesPanel; class OdPanel; class SpeedDecisionsPanel; class SpeedAreasPanel; class CountersPanel; class DetectorsPanel; class SignalStatusPanel; class SectionsPanel; class LinkTypesPanel; class ZonesPanel; class CrossSectionsPanel; class StreetSegmentsPanel; class NodesPanel; class ConflictsPanel; class RoutesPanel; class InputsPanel; class DecisionsPanel; class ControllersPanel; class SignalHeadEditor; class NetworkTables; struct MacroRun; class MesoPanel; struct MesoRun;
 class EditorWindow : public QMainWindow {
 public:
     explicit EditorWindow(const std::filesystem::path& data, const QString& language = "en", QWidget* parent = nullptr, bool deferRecovery = false);
@@ -168,7 +168,7 @@ private:
     void endRunUntil(const char* reason);
     void toggleRun();
     void stepRun();
-    void tickRun();
+    void tickRun(); void advanceRun();
     void clearRun(const char* reason = "documentChanged");
     std::unique_ptr<RunSession> runSession_; // the single run's state (editor_run_state.hpp, D517)
     QJsonObject automationRunState() const;
@@ -209,7 +209,6 @@ private:
     // M3.2.4: the Conflict areas tab, its own panel (conflicts_panel.hpp, D523); editor_conflicts.cpp
     // builds it and keeps the run-protection note and the canvas gestures.
     ConflictsPanel* conflicts_{};
-    QLabel* runProtection_{};
     void buildConflicts(); void translateConflicts(); void showConflicts();
     PriorityDefaults priorityDefaults() const; // data/priority-rules, as Run reads them
     bool automaticShown() const; // the automatic areas are derived only while this holds (D68)
@@ -218,6 +217,10 @@ private:
     InputsPanel* inputs_{}; // its own panel (inputs_panel.hpp, D697)
     DecisionsPanel* decisions_{}; // its own panel (decisions_panel.hpp, D698)
     ControllersPanel* controllers_{}; // its own panel (controllers_panel.hpp, D699)
+    void buildDetectors(); // M4.1 A3 (D855)
+    void showRunFrame(const SimState&); // on the canvas, and in the signal status above Properties
+    DetectorsPanel* detectors_{}; // its own panel (detectors_panel.hpp)
+    SignalStatusPanel* signalStatus_{}; // its own panel (signal_status_panel.hpp)
     CountersPanel* counters_{}; // its own panel (counters_panel.hpp, D521)
     // M5.4b, src/shell/editor_sections.cpp: the Travel-time sections tab and the tool's commit.
     SectionsPanel* sections_{}; // its own panel (sections_panel.hpp, D521)
@@ -256,13 +259,12 @@ private:
     SelectionSummary* summary_{}; // D692
     AppearancePanel* appearance_{}; // D693
     RoadBehaviourPanel* roadBehaviour_{}; // D695
-    QWidget* buildConnectorPanel();
     PropertiesHooks propertiesHooks(); // D689: the Properties pages' rows, labels, checks, selection
     ObjectSelection objectSelection_; // D522: the selection hub the panels listen to
     // S1.2 (STUDY_PERIODS §8, D269): the Modes tab -- installed modes read-only, owned ones edited.
     ModesPanel* modes_{}; // its own panel (modes_panel.hpp, D521)
     std::vector<std::pair<std::string, QString>> modeChoices() const;
-    // S2.4 (MACRO_NETWORK §20, D277), editor_link_types.cpp: the Link types tab and the Link's type field.
+    // S2.4 (MACRO_NETWORK §9, D277), editor_link_types.cpp: the Link types tab and the Link's type field.
     LinkTypesPanel* linkTypes_{}; // the tab is its own panel (D521); the Link's type field is LinkPanel's (D690)
     // S2.4: Run Macro on its own worker, in stages (§19 a); the result stays after an edit, marked stale.
     std::unique_ptr<MacroPanel> macro_; // its functions are its own (macro_panel.hpp, D524)
@@ -283,8 +285,9 @@ public:
     bool macroSideStale() const; bool mesoSideStale() const; // a side file whose projectSha256 is not the document's
 private:
     QTableWidget* lotTable_{}; QLabel* lotNote_{}; // Results -> Parking lots
-    QTableWidget* nodeResultTable_{}; QLabel* nodeResultNote_{}; void refreshResultNodes(); // S0.6 (NODES §15): Results -> Nodes
-    void refreshComparedNodes(const QString& marker); // S0.8b (NODES §18): a comparison's Node rows
+    QTableWidget* nodeResultTable_{}; QLabel* nodeResultNote_{}; void refreshResultNodes(); // S0.6 (NODES §4): Results -> Nodes
+    void refreshComparedNodes(const QString& marker); // S0.8b (NODES §4): a comparison's Node rows
+    QTableWidget* signalPhaseTable_{}; QLabel* signalPhaseNote_{}; void refreshSignalPhases(); // M4.1 A4: Results -> Signal phases
     void refreshLots();
     QLineEdit* runSeed_{};
     QComboBox* runSpeed_{};
@@ -318,7 +321,7 @@ private:
     std::vector<std::function<void()>> validationRefresh_;
     EditorCanvas* canvas_{};
     QComboBox *language_{}, *tool_{};
-    QTabWidget *properties_{};
+    class PlacedObjectPanel* placed_{}; // D863: a signal head's or detector's Properties (placed_object_panel.hpp)
     // Page identity is registered once at construction; tab order is presentation only.
     std::map<std::string,QWidget*> resultPages_;
     // D709: one dock per task group (object_docks.hpp); a page is registered there by its key.
@@ -338,13 +341,18 @@ private:
     class MessageLabel* error_{}; QLabel *coordinates_{}; QWidget* canvasHost_{}; // D429; D431: the canvas dock's body
     QString text(const std::string& key) const;
     void buildInspector();
+    void showProperties(); // D863: the sections of what is selected, or of the tool in hand
+    void buildSignalStatus();
+    void placeSignalStatus(); // D863: opens or closes the status panel as the run and the layout have it
     void buildWorkspace();
     void resetWorkspace();
+    void openTablesUsable();
+    int tablesHeight_{}; // the bottom area's when it was last closed; 0: never, or reset
     void setWorkspacePreset(int preset);
     void layoutToolbars();
     void focusCanvas(bool enabled);
     QByteArray workspaceBeforeFocus_;
-    bool changingWorkspace_{};
+    bool changingWorkspace_{}, signalStatusOn_{}, statusClosed_{}, statusOpened_{}; // by hand; opened: also in Results and focus, until the layout changes
     void buildObjectTables();
     void buildDiagnostics();
     void refreshDiagnostics();
@@ -361,6 +369,7 @@ private:
     // The one post-edit path: History, then the run/error/refresh follow-up. Throws on refusal;
     // execute() shows the error instead, automation returns it.
     bool commitChange(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
+    bool executeMove(const std::string& name, const std::function<void(ProjectDocument&)>& action);
     bool execute(const std::string& name, const std::function<void(ProjectDocument&)>& action, bool generatedCommand = false);
     std::shared_ptr<SignalHeadEditor> heads_; // the Signal head dialog (signal_head_editor.hpp, D700); shared: its deleter is set where it is made
     void showError(const std::exception& error);

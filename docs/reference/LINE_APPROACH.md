@@ -4,7 +4,7 @@ Written 2026-10-19 (D256), as options measured for the owner's choice. The owner
 day, on by default (D257, §7); it is implemented by D258. The owner asked for this contract with measured prototypes before any code (D254). It covers the
 clamps that D249, D252 and D253 traced to the prototype following law braking too softly. The
 measurements are in the [evidence](../evidence/line-approach.md). No clamp-free claim follows from
-it, and no gate is closed. Rule 4 applies: nothing here is validated.
+it, and no gate is closed.
 
 ## 1. The problem
 
@@ -169,7 +169,6 @@ and met the cap at 0.67 m/s. The clamp stopped it in one tick (6.7 m/s², maximu
 |---|---|---|
 | BA209 | A car 0.08 m short of the standstill gap behind a standing car at 1 m/s | Switch off: it clamps (forcing). On: no clamp, the deceleration is `v²/(2·0.08)`; without `amberDeceleration` the tick is unchanged |
 | BA210 | 5 mm short at 0.17 m/s, where the 0.01 m guard under-brakes | Off: it clamps (forcing). On: it stops in braking mode with no clamp; at 1.5 m/s (beyond the maximum) it still clamps |
-
 
 ## 9. Resting at a conflict zone's waiting line (D596)
 

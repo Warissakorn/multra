@@ -14,4 +14,10 @@ void resizePalette(QMainWindow& window,int requested,int inspectorWidth=-1);
 // report comes when a dock floats out from behind a tab). An untracked dock counts as isVisible().
 void trackInFront(QDockWidget* dock);
 bool dockInFront(const QDockWidget* dock);
+// Gives `dock` the height, taken from or handed to `other`, a dock above or below it in another area. Without a
+// central widget Qt lands short of what resizeDocks asks for, so this asks again until it is there.
+void resizeDockHeight(QMainWindow& window,QDockWidget* other,QDockWidget* dock,int height);
+// D862: the separator between the side docks and the docks along the top or bottom edge. Qt (6.4 measured, a bare window
+// too) only lets such a dock grow when the window has no central widget; its drag is done here instead.
+void dragEdgeDocks(QMainWindow& window);
 }

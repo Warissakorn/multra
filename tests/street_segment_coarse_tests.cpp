@@ -1,5 +1,5 @@
 // S3.6a rows RD4, RD16, RD19 and RD20's Macro and Meso half (docs/reference/STREET_SEGMENTS.md §6, §9, §13,
-// STREET_SEGMENTS_IMPLEMENTED §19, D310): the link-type rank, the coarse codec and its checks, and Macro and
+// STREET_SEGMENTS §9, D310): the link-type rank, the coarse codec and its checks, and Macro and
 // Meso compiling coarse Nodes and Link-less StreetSegments. Each row first checks its forcing.
 #include "test.hpp"
 #include "../src/commands/network_commands.hpp"

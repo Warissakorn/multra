@@ -242,7 +242,7 @@ Whole entries moved from the live PROGRESS log.
 - **D522:** a selection hub (`ObjectSelection`) the panels subscribe to, after a look at how Vissim,
   Aimsun and SUMO share one selection across views; the counter and section panels follow a
   cleared canvas selection through it.
-- **D523:** a written contract ([OBJECT_PANELS_NODES_CONFLICTS](../plans/OBJECT_PANELS_NODES_CONFLICTS.md)), then
+- **D523:** a written contract ([OBJECT_PANELS_NODES_CONFLICTS](OBJECT_PANELS_NODES_CONFLICTS.md)), then
   Nodes (`NodesPanel`, hooks `NodesHooks`) and Conflict areas (`ConflictsPanel`, `ConflictsHooks`, with
   the automatic areas) as panels: all 13 object tabs are panels; header 412 → 398 lines.
 - **D524:** the Macro and Meso runs' functions (build, start, discard, refresh) moved onto `MacroPanel`

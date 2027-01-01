@@ -1,5 +1,6 @@
 #pragma once
 #include "history.hpp"
+#include <map>
 namespace multra {
 AuthoringDefinition& demand(ProjectDocument&);
 std::string putRoute(ProjectDocument&, Route); // Empty id allocates; same id replaces.
@@ -19,6 +20,8 @@ void deleteProgram(ProjectDocument&, const std::string&); // Reject referenced p
 // M2.7b. Empty id allocates; same id replaces. Removing a group a head still shows is refused
 // on commit (UNKNOWN_SIGNAL_GROUP); deleting a controller a head shows, here.
 std::string putSignalController(ProjectDocument&, SignalController);
+// Heads of the controller follow their group to its new number (old to new, all at once), so two may swap.
+void renumberSignalGroups(ProjectDocument&, const std::string& controllerId, const std::map<int, int>& numbers);
 void deleteSignalController(ProjectDocument&, const std::string&);
 void changeRunSettings(ProjectDocument&, double duration, double timeStep);
 // M3.2.8a.1 (MERGE_CLAMPS §3, D251): the three project switches; all on writes nothing.

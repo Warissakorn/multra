@@ -41,7 +41,7 @@ void EditorWindow::buildObjectTables() {
         canvas_->setSelection(ids);
         if (!ids.empty()) canvas_->frame(ids.back());
     });
-    for (auto* view : {networkTables_->links(),networkTables_->connectors(),networkTables_->heads()}) objectDocks_->add(view,view->objectName().toStdString());
+    for (auto* page : networkTables_->pages()) objectDocks_->add(page,page->table()->objectName().toStdString());
     buildDiagnostics();
     // The Objects action opens or closes every group's dock together; each dock keeps its own
     // close button and View > Objects and problems entry.

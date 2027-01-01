@@ -53,7 +53,7 @@ void EditorWindow::buildDemandTables() {
     objectDocks_->add(decisions_,"editorDecisionTable");
     auto* bar=new QToolBar(this); // Head editing acts on the selected signal row.
     // D700: the head dialog, with the controllers tab's dialog as its "new controller".
-    heads_=std::make_shared<SignalHeadEditor>(this,objectTabContext(),[this]{return controllers_->editController();});
+    heads_=std::make_shared<SignalHeadEditor>(this,objectTabContext(),[this]{return controllers_->editController();},[this]{return priorityDefaults();});
     bar->addAction(action("editorAddHead",{},[this]{heads_->edit();}));
     bar->addAction(action("editorEditHead",{},[this]{const auto id=selectedRowId(networkTables_->heads());if(!id.empty())heads_->edit(id);}));
     bar->addAction(action("editorDeleteHead",{},[this]{const auto ids=selectedRowIds(networkTables_->heads());
@@ -65,9 +65,9 @@ void EditorWindow::buildDemandTables() {
     for(auto* rows:{networkTables_->links(),networkTables_->connectors()})deleteRowOn(rows,actions_.at("editorDeleteSelected"));
     action("editorRunSettings",{},[this]{editRunSettings();});
     // The toolbar belongs to the containing dock layout, not the table viewport.
-    objectDocks_->body(networkTables_->heads())->insertWidget(0,bar); // the Control dock (D709)
-    bar->setVisible(objectDocks_->isCurrent(networkTables_->heads()));
-    objectDocks_->onPageChanged([this,bar](QWidget*){bar->setVisible(objectDocks_->isCurrent(networkTables_->heads()));});
+    objectDocks_->body(networkTables_->headsPage())->insertWidget(0,bar); // the Control dock (D709)
+    bar->setVisible(objectDocks_->isCurrent(networkTables_->headsPage()));
+    objectDocks_->onPageChanged([this,bar](QWidget*){bar->setVisible(objectDocks_->isCurrent(networkTables_->headsPage()));});
 }
 void EditorWindow::translateDemand() {
     routes_->translate();

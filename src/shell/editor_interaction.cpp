@@ -121,11 +121,31 @@ void alignFormLabels(QWidget* root) {
         for(int row=0;row<form->rowCount();++row)
             if(auto* cell=form->itemAt(row,QFormLayout::LabelRole))
                 if(auto* label=dynamic_cast<ReflowLabel*>(cell->widget())) {
-                    label->setProperty("editorFormLabel",true);label->column_=column;column->labels.emplace_back(label);
+                    label->setProperty("editorFormLabel",true);
+                    label->setContentsMargins(0,2,0,2); // a field's height for one line, so the first of two lines level with the field's text (D865)
+                    label->column_=column;column->labels.emplace_back(label);
                 }
         if(auto* host=form->parentWidget()){new FormReflow(form,host,column);column->hosts.emplace_back(host);}
     }
     column->refresh();
+}
+ElidedLabel::ElidedLabel(QWidget* parent):QLabel(parent) { setTextFormat(Qt::PlainText);setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed); }
+QSize ElidedLabel::sizeHint() const { return QLabel::minimumSizeHint(); }
+void ElidedLabel::paintEvent(QPaintEvent*) {
+    QStylePainter painter(this);QStyleOption option;option.initFrom(this);
+    painter.drawPrimitive(QStyle::PE_Widget,option); // the style sheet's background, border and padding
+    const auto area=contentsRect();
+    painter.setPen(palette().color(foregroundRole()));painter.setFont(font());
+    painter.drawText(area,Qt::AlignLeft|Qt::AlignVCenter,fontMetrics().elidedText(text(),Qt::ElideRight,area.width()));
+}
+QString ElidedComboBox::shown() const {
+    QStyleOptionComboBox option;initStyleOption(&option);
+    const int room=style()->subControlRect(QStyle::CC_ComboBox,&option,QStyle::SC_ComboBoxEditField,this).width()-2*editorDesign::space1;
+    return fontMetrics().elidedText(currentText(),Qt::ElideMiddle,std::max(0,room));
+}
+void ElidedComboBox::paintEvent(QPaintEvent*) {
+    QStylePainter painter(this);QStyleOptionComboBox option;initStyleOption(&option);option.currentText=shown();
+    painter.drawComplexControl(QStyle::CC_ComboBox,option);painter.drawControl(QStyle::CE_ComboBoxLabel,option);
 }
 ElidingToolButton::ElidingToolButton(QWidget* parent):QToolButton(parent) {
     auto policy=sizePolicy();policy.setHorizontalPolicy(QSizePolicy::Preferred);setSizePolicy(policy); // QToolButton's is Fixed
@@ -188,6 +208,7 @@ private:
         }
         if(auto* view=qobject_cast<QGraphicsView*>(widget->parentWidget()))
             for(auto* item:view->items(position))if(!item->toolTip().isEmpty())return item->toolTip();
+        if(const auto* list=dynamic_cast<ElidedComboBox*>(widget);list && list->cut())return list->currentText();
         for(auto* at=widget;at;at=at->parentWidget())if(!at->toolTip().isEmpty())return at->toolTip();
         return {};
     }
@@ -212,9 +233,12 @@ private:
         QTextOption option;option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
         popup_->document()->setDefaultTextOption(option);
         popup_->setPlainText(text); // No HTML interpretation of object names or localized text.
-        const int width=std::min(360,bounds.width());
-        popup_->document()->setTextWidth(width-32);
-        const int height=std::min(bounds.height(),static_cast<int>(std::ceil(popup_->document()->size().height()))+16);
+        // As wide as its text, up to 360 px: a short name left most of a dark box empty (D894).
+        // Measured apart: the popup's own document wraps to the width it was last shown at (D895).
+        QTextDocument plain;plain.setDefaultFont(popup_->font());plain.setPlainText(text);
+        const int width=std::min({360,bounds.width(),static_cast<int>(std::ceil(plain.idealWidth()))+32});
+        plain.setDefaultTextOption(option);plain.setTextWidth(width-32);
+        const int height=std::min(bounds.height(),static_cast<int>(std::ceil(plain.size().height()))+16);
         popup_->resize(width,std::max(32,height));
         int x=pointer.x()+12,y=pointer.y()+18;
         if(y+popup_->height()>bounds.bottom()+1)y=pointer.y()-popup_->height()-8;

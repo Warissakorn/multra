@@ -12,9 +12,12 @@ project files keep `"format": "TrafficSim"` so that every saved file still opens
 
 `multra-desktop` opens the Network Editor:
 - Links, Connectors and turn pockets, drawn on an aerial image or an OpenStreetMap background.
-- Routes, vehicle inputs, routing decisions, fixed-time signal controllers, conflict areas with
-  priority and Stop/Yield, queue counters and travel-time sections.
-- Zones, OD matrices and capacity-limited parking lots.
+- Routes, vehicle inputs, routing decisions, conflict areas with priority and Stop/Yield, priority
+  rules, queue counters and travel-time sections.
+- Signal controllers, fixed-time or actuated by detectors, in one ring or two, and junction templates
+  that generate lanes, pockets, right-of-way and signals.
+- Zones, OD matrices and capacity-limited parking lots; Macro and Meso runs of the same network, and
+  HCM 7 analysis of a junction.
 - Run, Pause, Step and Reset on the same canvas; Results with per-movement delay, queues, section
   LOS, multi-seed batches with 95 % confidence intervals and scenario comparison, exportable as CSV.
 - A Behaviour Lab window for tuning driving behaviour on a test circuit.
@@ -54,7 +57,7 @@ The supplied Link, Connector and Network Editor target specs are retained in
 are not claims of Vissim parity.
 
 **Not yet validated:** the default longitudinal model is a reduced Wiedemann-inspired prototype;
-W74 is selectable and uncalibrated; nothing is a calibrated Vissim equivalent. Movement delay is
+W74 and W99 are selectable and uncalibrated; nothing is a calibrated Vissim equivalent. Movement delay is
 completed-trip delay, including source waiting and acceleration — **not HCM control delay** — and
 LOS letters come from section delay with the same not-yet-validated marker.
 
@@ -90,7 +93,8 @@ cmake --build build/headless --target check
 Data is copied beside the executables at build time. Both programs can start from a
 different working directory. For a custom data installation use `--data-dir <directory>`;
 for another M0 fixture use `--scenario <file.json>`. The desktop accepts `--language th`.
-See [`tools/README.md`](tools/README.md) for all CLI and developer-tool commands.
+See [`tools/README.md`](tools/README.md) for all CLI and developer-tool commands, and the
+[user guide](docs/USER_GUIDE.md) for a first study, start to table.
 
 To let an AI control the visible editor, launch `multra-desktop --automation multra-ai`
 and send JSON commands with the compiled `multra-control` tool. See
@@ -99,7 +103,7 @@ workflow, document edits, playback, results and screenshots. Updated binaries ar
 
 ### Prebuilt binaries from CI
 
-`.github/workflows/native.yml` builds and tests every push and pull request.
+`.github/workflows/native.yml` builds and tests every pull request and `main`.
 `.github/workflows/package.yml` produces downloadable builds for manual testing: open
 **Actions → Package binaries → Run workflow** (or push a `v*` tag), then download the
 `multra-linux-x86_64` or `multra-windows-x64` artifact. Each archive contains
@@ -108,23 +112,22 @@ The Windows build bundles its Qt runtime; the Linux build needs Qt 6 Widgets ins
 (`sudo apt install libqt6widgets6`). These are unsigned test builds, not a release
 installer — M7 owns installation.
 
-## Implemented
+## What is in it
 
-| Part | Entry point | Behaviour |
+| Part | Where | What it does |
 |---|---|---|
-| Simulation core | `src/core/simulation.hpp` | Fixed stepping, seeded arrivals, prototype or W74 car-following, fixed-time signals with amber, parking lots, conflict-area and merge right-of-way, commitment at waiting lines, mandatory lane changes with cooperative braking. Imports nothing. |
-| Network and demand model | `src/model/` | Links, lanes, Connectors, routes, inputs, routing decisions, signal controllers, conflict areas, queue counters, sections, zones, OD matrices and parking lots, compiled into core inputs |
-| Project files | `src/project/` | Strict load and save of `*.traffic.json` (reads schemas 1 to the latest and writes 17 to the latest by feature; `kLatestSchema` in `src/project/document.hpp`) and M0 scenario JSON, validation, movement evaluation and its CSV |
-| Evaluation | `src/eval/` | Per-movement delay, approach queues, section delay/LOS, discharge and lot reports from one run's event stream |
-| Batches | `src/runner/` | Independent seeds in parallel, 95 % CI aggregation and scenario comparison |
-| Macro four-step model | `src/macro/` | Trip generation, gravity distribution, logit mode choice and multi-class Frank–Wolfe assignment, run singly or as a stored procedure (M10, gate open). Imports nothing. |
-| Meso loading | `src/meso/` | Link-transmission loading of the whole run's demand, with signals as capacity and spill-back (M11, gate open). Imports nothing. |
-| Analytical junction capacity | `src/analysis/` | HCM 7 Ch. 19 lane-group capacity, control delay, LOS and back of queue on a Node (M13, gate open). Analytical, not simulated. Imports nothing. |
-| Desktop | `src/shell/`, `src/editor/` | The Network Editor, Run view, Results tab and Behaviour Lab, in English and Thai |
-| CLI | `tools/run_simulation.cpp` | One seeded run, `--seeds` batches or `--compare` of a scenario or project; `--macro`, `--procedure`, `--meso` and `--node-analysis` for the other levels; summary JSON, optional events and `--csv` |
+| Micro engine | `src/core/` | Fixed-step, seeded simulation: car-following (prototype, W74, W99), lane changes, right-of-way, fixed-time and actuated signals, parking lots. Imports nothing |
+| Macro level | `src/macro/` | Four-step model: generation, gravity distribution, logit mode choice, multi-class Frank–Wolfe assignment. Imports nothing |
+| Meso level | `src/meso/` | Link-transmission loading with signals as capacity and spill-back. Imports nothing |
+| Junction capacity | `src/analysis/` | HCM 7 Ch. 19 and 31 on a Node: capacity, control delay, LOS, back of queue. Analytical. Imports nothing |
+| Network and demand model | `src/model/` | One drawn network and one demand, compiled into each level's input |
+| Project files | `src/project/` | Strict load and save of `*.traffic.json`, every older schema included, and every run's output |
+| Results | `src/eval/`, `src/runner/` | Delay, queues, sections and LOS of a run; seeds in parallel with 95 % CI; scenario comparison |
+| Desktop | `src/shell/`, `src/editor/` | The Network Editor, Run view, Results and Behaviour Lab, in English and Thai |
+| Command line | `tools/run_simulation.cpp` | `multra-cli`: runs, `--seeds`, `--compare`, `--macro`, `--procedure`, `--meso`, `--node-analysis` |
 
-Validation against field data is M6 and has not passed; every result carries the not-yet-validated
-marker. Read [`docs/reference/SIMULATION.md`](docs/reference/SIMULATION.md) for numerical behaviour.
+Which milestone each belongs to, and which gates are open, is in [`docs/ROADMAP.md`](docs/ROADMAP.md). Validation against field
+data is M6 and has not passed. Read [`docs/reference/SIMULATION.md`](docs/reference/SIMULATION.md) for numerical behaviour.
 
 ## Migration evidence
 
@@ -139,43 +142,11 @@ clamp, mean completed-trip delay **31.75870154816726 s**. The TS baselines repla
 seed mapping (`SeedStart::raw`). This is a regression fixture, not
 scientific validation or a performance benchmark. See [`docs/reference/MIGRATION.md`](docs/reference/MIGRATION.md).
 
-## Project map
+## Contributing and documentation
 
-AI development starts at [AGENTS.md](AGENTS.md); read only the task-specific context
-selected by the documentation map.
-
-[`docs/README.md`](docs/README.md) lists every document by purpose. The ones to read first:
-
-| Document | Purpose |
-|---|---|
-| [`docs/NEXT.md`](docs/NEXT.md) | The one live to-do |
-| [`docs/PROBLEM.md`](docs/PROBLEM.md) | Audience, scope and why this owns an engine |
-| [`docs/PRINCIPLES.md`](docs/PRINCIPLES.md) | Correctness and working rules |
-| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Modules, dependencies and contracts |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Milestones M0–M14, their status and acceptance gates |
-| [`docs/PROGRESS.md`](docs/PROGRESS.md) | Session log and the decision record |
-| [`AGENTS.md`](AGENTS.md) | Shared working instructions for humans and AI tools |
-| [`CLAUDE.md`](CLAUDE.md) | Claude entry point, pointing to the shared instructions |
-
-## Native network editor
-
-Launch `multra-desktop --language th`; the editor is what the application opens. The Network Objects sidebar provides Links, Connectors,
-Routes, Vehicle inputs and Signal heads. Ctrl+right-drag creates links and connector
-lane ranges; the Objects dock has demand and signal-program editing actions.
-
-Draw a network, add a route and vehicle input, then Run (F5) in the editor. Step (F6),
-Reset, seed and playback speed operate on one explicit document revision. Successful
-edits invalidate that run. Save/Open preserves geometry, demand, embedded images,
-levels and display types; locked recovery copies protect unsaved work.
-
-See [the editor guide](docs/reference/NETWORK_EDITOR.md) for controls and file semantics. M1's acceptance
-record is [`docs/plans/M1_ACCEPTANCE.md`](docs/plans/M1_ACCEPTANCE.md). Accepting the editor does not close M0
-plausibility or engine validation.
-
-Map → **Map background settings** adds an OSM background using a fixed UTM
-reference; the ordinary Canvas gestures pan/zoom it with the roads. See the
-[map contract](docs/reference/MAP_BACKGROUND.md) for study extent, accuracy and
-cache/network limits.
+Work on the code, by hand or with an AI tool, starts at [AGENTS.md](AGENTS.md); the
+[documentation map](docs/README.md) says what to read for each task. For what the project is for, read
+[PROBLEM](docs/PROBLEM.md); for its state, [ROADMAP](docs/ROADMAP.md).
 
 ## License
 

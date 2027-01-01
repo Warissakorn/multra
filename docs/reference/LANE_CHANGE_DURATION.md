@@ -5,8 +5,7 @@ with D206's two corrections to §3. The three open choices were settled by the o
 2026-10-16 (§3 start rule, §6 display, §2 no new key). Rows BA48–BA53 are in
 [the delivery plan](../plans/DRIVING_BEHAVIOUR.md#3-failure-first-acceptance-rows). It builds on
 [LATERAL](LATERAL.md) (spans §5, predicates §6, motion and crossing §7) and changes only the
-mandatory and discretionary lane changes of [M3_8_CONTRACT](M3_8_CONTRACT.md) §2. Rule 4 applies:
-nothing here is validated, and the marker stays.
+mandatory and discretionary lane changes of [M3_8_CONTRACT](M3_8_CONTRACT.md) §2.
 
 ## 1. Scope and sources
 

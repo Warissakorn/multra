@@ -145,7 +145,8 @@ Take take(QTableView* table, const QModelIndex& index, const QString& value, boo
         return Take::taken;
     }
     const bool edits = table->editTriggers() != QAbstractItemView::NoEditTriggers; const auto flags = index.flags(); const auto shown = index.data(Qt::DisplayRole).toString();
-    if (edits && (flags & Qt::ItemIsUserCheckable) && shown.isEmpty()) {
+    // Every QTableWidgetItem says it can be ticked; only one with a state has a box. An empty name is not one.
+    if (edits && (flags & Qt::ItemIsUserCheckable) && index.data(Qt::CheckStateRole).isValid() && shown.isEmpty()) {
         const auto on = tick(value); if (!on) return Take::refused;
         if (write) table->model()->setData(index, *on ? Qt::Checked : Qt::Unchecked, Qt::CheckStateRole);
         return Take::taken;
@@ -241,7 +242,7 @@ void pasteIntoTable(QTableView* table, const QMimeData* data) {
         const auto grow = [&] {
             const int before = model->rowCount();
             if (before) table->selectionModel()->setCurrentIndex(model->index(before - 1, columns.front()), QItemSelectionModel::NoUpdate);
-            add->click(); rows = shownFrom(table, top, true);
+            add->setProperty("multraPasting", true); add->click(); add->setProperty("multraPasting", false); rows = shownFrom(table, top, true);
             return model->rowCount() == before + 1;
         };
         if (rows.empty() && !grow()) return; // an empty table needs a row to know its cells
@@ -267,4 +268,5 @@ void pasteIntoTable(QTableView* table, const QMimeData* data) {
     table->selectionModel()->setCurrentIndex(model->index(cells.front().row, cells.front().column), QItemSelectionModel::NoUpdate);
     table->selectionModel()->select(pasted, QItemSelectionModel::ClearAndSelect);
 }
+std::optional<double> cellFigure(const QString& text) { return figure(text); }
 }

@@ -291,3 +291,26 @@ catalogs and runs are unchanged.
 | PRS2 | Root false below 73; closed rows and required keys; the kind dispatch and the assignment row's exclusive `unless`; feedback false below 75, its method enum, bounds and the constantWeight/msa weight condition; no blank/unique-id, reference or step-order rule |
 | PRS3 | Labelled structural refusals fail parseDocument; ctest `schema-labels` agrees on all 138,710 labels (procedure cases included) and 20 projects (including `macro-four-step`), zero disagreements. By hand with jsonschema 4.26.0 (temporary test, deleted): writer output at 73 (every kind, both assignment forms, active false, optional keys absent) and 75 (MSA and constantWeight at the bounds) accepted; 20 probes: 5 both accept, 2 codec-only refusals, 13 both refuse; schema-refused/codec-accepted is zero. The emitted schema is unchanged outside `procedures` |
 
+## Detectors and actuated control (D854)
+
+Three keys start at schema 91 ([SIGNAL_ACTUATION §10.1](SIGNAL_ACTUATION.md), `actuation_codec.cpp`): `network.detectors`,
+a Signal Controller's `actuated` and a signal group's `actuation`. Each is false below 91, even null, and
+`rejectActuationFields` refuses it at its path before the network is read, because schemas below 7 leave unknown
+network keys open.
+
+- A detector is a closed row: text `id`, optional nullable `name`, numeric `position` and `length`, and exactly one of
+  `lane` (an attachment reference) and text `connectorId` (D566's `unless`, both ways).
+- `actuated` is a boolean. `actuation` is a closed row: numeric `minGreen`, `maxGreen`, `passage`, `allRed` and a text
+  array `detectorIds` are required; `recall` (`none`, `minimum`, `maximum`) and boolean `lockCalls` are optional.
+- Ranges, the time grid, lane and detector references stay with validation. `parseSignalControllers` still has no file
+  version and accepts the new keys.
+- **Schema 92 (D859, [SIGNAL_RINGS §4.1](SIGNAL_RINGS.md)):** numeric `rings` on a Signal Controller, and booleans
+  `dualEntry` and `simultaneousGapOut` in `actuation`; all optional and false below 92, even null. The count is
+  validation's: 3 or 1.5 is schema-accepted and refused as `INVALID_SIGNAL_RING`.
+- **Schema 93 (D868, [SIGNAL_ACTUATION §13](SIGNAL_ACTUATION.md)):** optional number `delay` on a detector, false below 93, even
+  null. Its range is validation's: -1 is schema-accepted and refused as `INVALID_SIGNAL_TIMING`.
+- **Schema 94 (D869, [PERMITTED_TURNS §5](PERMITTED_TURNS.md)):** optional whole number `permittedGroup` on a signal head, false
+  below 94, even null.
+- **Schema 95 (D870, [SIGNAL_ACTUATION §14](SIGNAL_ACTUATION.md)):** optional number `secondMaxGreen` on a phase's actuation and
+  array of number pairs `secondMaxTimes` on a controller, false below 95, even null. Ranges, and a pair's length, are the reader's.
+- `tests/detector_schema_cases.hpp` labels the cases; ctest `schema-labels` compares them with the emitted schema.

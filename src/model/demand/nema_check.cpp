@@ -38,6 +38,7 @@ std::vector<ValidationIssue> nemaCheck(const SignalController& c,const NemaLayou
         if(std::none_of(issues.begin(),issues.end(),[&](const auto& x){return x.code==code&&x.path==at;}))issues.push_back({code,at});
     };
     if(!layout.issues.empty()||(layout.approaches.size()!=3&&layout.approaches.size()!=4)){bad("NEMA_LAYOUT","layout");return issues;}
+    if(c.actuated){bad("NEMA_ACTUATED",c.id);return issues;} // SIGNAL_ACTUATION §10.5
     if(!(c.cycle>0)||!std::isfinite(c.cycle)){bad("NEMA_TIMING",c.id+".cycle");return issues;}
     std::map<int,const SignalGroup*> groups;
     for(const auto& g:c.groups) {

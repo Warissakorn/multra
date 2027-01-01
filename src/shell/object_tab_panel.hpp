@@ -2,6 +2,7 @@
 #include "confirm.hpp"
 #include "object_tab.hpp"
 #include "object_tab_context.hpp"
+#include "object_table.hpp"
 #include "row_table.hpp"
 #include <QAction>
 #include <QSignalBlocker>
@@ -10,6 +11,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace multra {
@@ -22,7 +24,7 @@ namespace multra {
 // selection, formats the cells and leaves the actions right.
 class ObjectTabPanel : public QWidget {
 public:
-    void invalidate() { tab_.invalidate(); }
+    void invalidate() { tab_.invalidate(); if (objects_) objects_->invalidate(); }
     QTableWidget* table() const { return tab_.table; }
     // Clears both selection and current row, signals blocked: table commands must not revive an old target.
     void clearSelection() {
@@ -36,6 +38,7 @@ public:
     std::vector<std::string> selectedIds() const { return tab_.table ? selectedRowIds(tab_.table) : std::vector<std::string>{}; }
     // Selects the row whose id is `id`; false when no row has it.
     bool selectRow(const std::string& id) {
+        if (objects_) return objects_->selectRow(id); // clears a filter that hides it
         for (int r = 0; tab_.table && r < tab_.table->rowCount(); ++r)
             if (rowId(tab_.table, r) == id) { selectOneRow(tab_.table, r); return true; }
         return false;
@@ -47,12 +50,24 @@ protected:
     // D522: this tab's selection follows a canvas selection being cleared (the tabs whose objects the
     // canvas selects; the others keep their row, as before).
     void followCanvasClear() { if (context_.selectionHub) context_.selectionHub->onCleared([this] { clearSelection(); }); }
-    QAction* action(const std::string& key, const std::function<void()>& run) { return actions_[key] = context_.action(key, run); }
+    // A toolbar button takes no focus, so a click on one gives it to the scroll area around the page; the table's keys
+    // (Enter, Delete, P) then did nothing until a row was clicked again (D895).
+    QAction* action(const std::string& key, const std::function<void()>& run) {
+        return actions_[key] = context_.action(key, [this, run] {
+            run();
+            if (auto* at = window()->focusWidget(); tab_.table && tab_.table->isVisible() && at && at->isAncestorOf(tab_.table)) tab_.table->setFocus();
+        });
+    }
     QString text(const std::string& key) const { return context_.text(key); }
     // The tab's table; the panel's own row signals are connected after it, so they see the actions already followed.
     QTableWidget* rowTable(const QString& name, const std::vector<CellKind>& columns) {
         followTable(makeRowTable(this, name, static_cast<int>(columns.size())), columns); return tab_.table;
     }
+    // The tab's table as an ObjectTable (D525), which has its own headers and rows; the panel calls translate() and refresh() on it.
+    ObjectTable* objectTable(const QString& name, ObjectTableModel model) {
+        objects_ = new ObjectTable(this, context_, std::move(model), name); followTable(objects_->table(), {}); return objects_;
+    }
+    void refreshObjects() { objects_->refresh(); updateRowActions(); }
     void followTable(QTableWidget* table, const std::vector<CellKind>& columns) {
         tab_.table = table; columns_ = columns;
         connect(table, &QTableWidget::itemSelectionChanged, this, [this] { updateRowActions(); });
@@ -76,9 +91,14 @@ protected:
         deleteRowOn(tab_.table, delete_);
         updateRowActions(); return delete_;
     }
+    // Several rows are asked for once: Ctrl+A and Delete, which empties a spreadsheet's cells, took a whole table (D891).
+    bool mayDelete(const std::string& key, const std::vector<std::string>& ids) {
+        return ids.size() < 2 || confirm(this, context_.text, key, text("editorDeleteRowsWarning").arg(ids.size()));
+    }
     // The usual delete: each selected object, one Undo step; one refusal leaves them all (D385).
     QAction* deleteEach(const std::string& key, const std::function<void(ProjectDocument&, const std::string& id)>& remove) {
         return deleteAction(key, [this, key, remove](const auto& ids) {
+            if (!mayDelete(key, ids)) return;
             context_.execute(key, [&](auto& d) { for (const auto& id : ids) remove(d, id); }); });
     }
     // deleteEach() for objects that others follow (a route's inputs): one question for all the rows first.
@@ -95,6 +115,7 @@ protected:
     std::function<bool()> rowsEditable_; // unset: always. An installed catalog's rows are read-only.
     ObjectTabContext context_;
     ObjectTab tab_;
+    ObjectTable* objects_{};
     std::map<std::string, QAction*> actions_;
 private:
     std::vector<CellKind> columns_;

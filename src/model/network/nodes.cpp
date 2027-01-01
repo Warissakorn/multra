@@ -16,6 +16,7 @@ std::vector<ValidationIssue> nodeIssues(const Network& n) {
         for (int i = 0; i < std::max(c.fromLaneCount, c.toLaneCount); ++i) ids.insert(connectorPathId(c, i));
     }
     for (const auto& h : n.signalHeads) ids.insert(h.id);
+    for (const auto& d : n.detectors) ids.insert(d.id);
     const auto& row = n.rightOfWay;
     for (const auto& w : row.waitingLines) ids.insert(w.id);
     for (const auto& a : row.conflictAreas) ids.insert(a.id);

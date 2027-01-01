@@ -83,17 +83,17 @@ int main(int argc, char** argv) {
         auto* info = item<QLabel>(w, "editorRunInfo");
         require(info->text().contains("mean delay 31.76"), "Mean delay missing from the run status");
         require(info->text().contains("safety clamps"), "Safety clamps missing from the run status");
-        // D282: the status shows all of its wrapped text in a host the width of the run view, and
+        // D863: the status is one line the width of the run view whatever it says, whole in its tooltip. D282:
         // a Step no longer asks the window to lay itself out again.
         const auto fits = [&] {
             auto* host = info->parentWidget();
-            return info->width() == host->width() && host->height() == info->heightForWidth(host->width()) &&
+            return info->width() == host->width() && host->height() == info->sizeHint().height() && info->toolTip() == info->text() &&
                    info->height() == host->height() && host->width() == w.canvas()->width();
         };
         require(fits(), "The run status is clipped or not as wide as the run view");
         const int wide = info->height();
         w.resize(640, 760); QTest::qWait(30); QApplication::processEvents();
-        require(fits() && info->height() > wide, "A narrower window does not wrap the status onto more lines");
+        require(fits() && info->height() == wide && info->fontMetrics().horizontalAdvance(info->text()) > info->width(), "A status too long for its window moved the canvas");
         w.resize(1360, 860); QTest::qWait(30); QApplication::processEvents();
         struct LayoutRequests : QObject {
             int count{};

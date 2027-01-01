@@ -143,7 +143,7 @@ void EditorCanvas::drawConnectors() {
         road->setData(0,QStringLiteral("road-surface"));road->setData(1,QString::fromStdString(c.id));
         // D200: the narrowest lane the Connector carries at either end decides its markings.
         double narrowest=std::numeric_limits<double>::infinity();
-        const auto widths=connectorLaneWidths(document_->network,preview);
+        const auto& widths=cachedLaneWidths(preview);
         for(const auto* end:{&widths.source,&widths.target})for(double w:*end)if(w>0)narrowest=std::min(narrowest,w);
         double roadWidth=0; // D461: the narrower end's whole width decides the edge
         {double source=0,target=0;for(double w:widths.source)source+=std::max(0.,w);for(double w:widths.target)target+=std::max(0.,w);

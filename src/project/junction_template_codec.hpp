@@ -17,6 +17,7 @@ struct ResolvedJunctionTemplate { JunctionTemplate type; std::string path; };
 std::vector<ResolvedJunctionTemplate> resolveJunctionTemplates(const AuthoringDefinition&,
     const std::filesystem::path& dataDirectory, InputManifest* = nullptr);
 bool usesJunctionFields(const ProjectDocument&);
+bool usesCornerRadius(const ProjectDocument&); // schema 96 (D879)
 bool usesTransitionFields(const ProjectDocument&);
 void rejectTransitionFieldsBefore63(const Json&);
 void rejectJunctionFieldsBefore61(const Json&);

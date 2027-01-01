@@ -10,7 +10,7 @@ give it. The test is relentless: for each item, name what it gives that no sessi
 waits on it. Write the report in Thai; write repository docs in English.
 
 The rules of the sheets stay where they are: [OWNER_SITTING](../../../docs/plans/OWNER_SITTING.md) (words verbatim,
-no verdict by a session, carve-out after 14 days) and [DEV_PIPELINE](../../../docs/plans/DEV_PIPELINE.md) step 7
+no verdict by a session) and [DEV_PIPELINE](../../../docs/plans/DEV_PIPELINE.md) step 7
 (at most five items a round, what Linux cannot see first).
 
 ## Steps

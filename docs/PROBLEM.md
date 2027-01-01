@@ -175,8 +175,8 @@ The gap is narrower than it looks:
   conflict areas, the object model engineers already know, in detail from the prior effort.
 - **Making the published models run together is the other hard part (D493).** Each model is
   documented; their joins are not. Merges, weaving and lateral movement took most of the
-  engine's decisions (ROADMAP M3.2.8a.1, M3.4), a few safety clamps remain, and W99 and
-  motorcycles are not built. This cost is real and is planned for, not assumed away.
+  engine's decisions (ROADMAP M3.2.8a.1, M3.4), a few safety clamps remain, and none
+  of it is calibrated yet (M6). This cost is real and is planned for, not assumed away.
 - **One model for every level is practical.** Aimsun Next holds Micro, Meso and Macro on one
   network database; MULTRA's one network and one demand (D145) is the same structure.
 - **The evaluation layer has to be written either way**, so it is not extra cost here.

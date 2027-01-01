@@ -1,7 +1,10 @@
 #include "signal_head_editor.hpp"
+#include "lane_slots.hpp"
 #include "form_values.hpp"
 #include "../commands/demand_commands.hpp"
+#include "../commands/right_of_way_commands.hpp"
 #include "../editor/ui_design_tokens.hpp"
+#include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
@@ -23,8 +26,12 @@ QString signalLabel(const ProjectDocument& document,const std::function<QString(
     }
     return controller+" \u00b7 "+QString::number(groupNumber)+(group.isEmpty()?QString():" "+group);
 }
-SignalHeadEditor::SignalHeadEditor(QWidget* parent,ObjectTabContext context,std::function<std::string()> newController)
-    : parent_(parent),context_(std::move(context)),newController_(std::move(newController)) {}
+QString headLabel(const ProjectDocument& document,const std::function<QString(const char*)>& text,const NetworkSignalHead& h) {
+    const auto own=signalLabel(document,text,h.controllerId,h.groupNumber,h.programId);
+    return h.permittedGroup?text("editorHeadAlso").arg(own).arg(h.permittedGroup):own;
+}
+SignalHeadEditor::SignalHeadEditor(QWidget* parent,ObjectTabContext context,std::function<std::string()> newController,std::function<PriorityDefaults()> priorityDefaults)
+    : parent_(parent),context_(std::move(context)),newController_(std::move(newController)),priorityDefaults_(std::move(priorityDefaults)) {}
 QString SignalHeadEditor::text(const char* key) const { return context_.text(key); }
 void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacement>& placed) {
     const auto& network=context_.document().network;
@@ -43,25 +50,10 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     auto* form=new QFormLayout(&dialog);form->setContentsMargins(editorDesign::space3,editorDesign::space3,editorDesign::space3,editorDesign::space3);
     form->setHorizontalSpacing(editorDesign::space2);form->setVerticalSpacing(editorDesign::space1);
     auto* lane=new QComboBox(&dialog);lane->setObjectName("editorHeadLane");
-    // Names first, the way the canvas shows them: "Main St · lane 2", never "link-4 / lane-9".
     // The station's upper bound is the chosen lane's own length, so a stop line cannot be typed
     // off the end of the road it holds.
-    const auto addSlot=[&](const QString& label,const std::string& key,const std::string& linkId,const NetworkSignalHead& probe){
-        const auto slot=headSlot(network,probe);
-        lane->addItem(label,QString::fromStdString(key));
-        lane->setItemData(lane->count()-1,QString::fromStdString(linkId),Qt::UserRole+1);
-        lane->setItemData(lane->count()-1,slot?(slot->equation?slot->equation->arcStations.back():polylineLength(slot->geometry)):0.,Qt::UserRole+2);
-    };
-    for(const auto& link:network.links)for(std::size_t i=0;i<link.lanes.size();++i) {
-        NetworkSignalHead probe;probe.lane={link.id,link.lanes[i].id};
-        addSlot(QString::fromStdString(link.name.empty()?link.id:link.name)+" · "+text("editorLaneNumber").arg(i+1),link.lanes[i].id,link.id,probe);
-    }
-    for(const auto& c:network.connectors){const auto paths=connectorPaths(network,c);for(std::size_t i=0;i<paths.size();++i) {
-        NetworkSignalHead probe;probe.connectorId=paths[i].id;
-        addSlot(QString::fromStdString(c.name.empty()?c.id:c.name)+" · "+text("editorPathNumber").arg(i+1),paths[i].id,{},probe);
-    }}
-    if(!value.connectorId.empty())lane->setCurrentIndex(lane->findData(QString::fromStdString(value.connectorId)));
-    if(!value.lane.laneId.empty())lane->setCurrentIndex(lane->findData(QString::fromStdString(value.lane.laneId)));
+    addLaneSlots(lane,network,[this](const char* key){return text(key);});
+    selectLaneSlot(lane,value.lane,value.connectorId);
     // The signal group the head shows (M2.7b): every group of every controller, then any legacy
     // program. "New signal controller..." makes one without leaving the placement.
     auto* program=new QComboBox(&dialog);program->setObjectName("editorHeadSignal");
@@ -84,16 +76,31 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     auto* create=new QPushButton(text("editorNewController"),&dialog);create->setObjectName("editorHeadNewController");
     auto* signalRow=new QWidget(&dialog);auto* signalLayout=new QHBoxLayout(signalRow);signalLayout->setContentsMargins(0,0,0,0);signalLayout->setSpacing(editorDesign::space1);
     signalLayout->addWidget(program,1);signalLayout->addWidget(create);
+    // PERMITTED_TURNS §6 (D869): a second phase of the same controller, and the give-way it needs, in one step.
+    auto* also=new QComboBox(&dialog);also->setObjectName("editorHeadPermitted");also->setToolTip(text("editorHeadPermittedTip"));
+    auto* yield=new QCheckBox(text("editorHeadYields"),&dialog);yield->setObjectName("editorHeadYields");yield->setChecked(true);
+    const auto fillAlso=[&](int selected) {
+        also->clear();also->addItem(text("editorHeadPermittedNone"),0);
+        const auto shown=program->currentData().toString().toStdString();
+        if(const auto& def=context_.document().definition)for(const auto& c:def->signalControllers)if(shown.rfind("c:"+c.id+"#",0)==0)
+            for(const auto& g:c.groups)if(shown!="c:"+c.id+"#"+std::to_string(g.number))also->addItem(label(c.id,g.number,{}),g.number);
+        also->setCurrentIndex(std::max(0,also->findData(selected)));also->setEnabled(also->count()>1);
+    };
     auto* station=new QDoubleSpinBox(&dialog);station->setObjectName("editorHeadPosition");station->setDecimals(3);
     station->setRange(0,10000000);setFormNumber(station,value.position);
     const auto bound=[&]{
-        const double length=lane->currentData(Qt::UserRole+2).toDouble();
+        const double length=chosenLaneSlot(lane).length;
         station->setMaximum(length>0?length:10000000);
     };
     bound();setFormNumber(station,value.position);
     QObject::connect(lane,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,bound);
     form->addRow(text("editorColumnLane"),lane);form->addRow(text("editorSignalGroup"),signalRow);
+    form->addRow(text("editorHeadPermitted"),also);form->addRow(QString(),yield);
     form->addRow(text("editorStopLine"),station);
+    const auto needsYield=[&]{form->setRowVisible(yield,also->currentData().toInt()!=0);};
+    fillAlso(value.permittedGroup);needsYield();
+    QObject::connect(program,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&]{fillAlso(also->currentData().toInt());});
+    QObject::connect(also,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,needsYield);
     auto* buttons=new QDialogButtonBox(QDialogButtonBox::Ok|QDialogButtonBox::Cancel,&dialog);form->addRow(buttons);
     buttons->button(QDialogButtonBox::Ok)->setText(text("editorConfirm"));buttons->button(QDialogButtonBox::Cancel)->setText(text("editorCancel"));
     const auto enable=[&]{buttons->button(QDialogButtonBox::Ok)->setEnabled(lane->count()>0 && program->count()>0);};
@@ -109,17 +116,20 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     });
     validateDialog(dialog,buttons,[&]{
         auto candidate=value;
-        candidate.lane={lane->currentData(Qt::UserRole+1).toString().toStdString(),lane->currentData().toString().toStdString()};
-        candidate.connectorId.clear();
-        if(candidate.lane.linkId.empty()){candidate.connectorId=candidate.lane.laneId;candidate.lane={};}
+        const auto chosenLane=chosenLaneSlot(lane);
+        candidate.lane=chosenLane.lane;candidate.connectorId=chosenLane.connectorId;
         candidate.position=formNumber(station);
-        const double limit=lane->currentData(Qt::UserRole+2).toDouble();
+        const double limit=chosenLane.length;
         if(candidate.position>limit&&candidate.position-limit<0.0005)candidate.position=limit;
         const auto chosen=program->currentData().toString().toStdString();
         candidate.programId.clear();candidate.controllerId.clear();candidate.groupNumber=0;
         if(chosen.rfind("p:",0)==0)candidate.programId=chosen.substr(2);
         else {const auto hash=chosen.rfind('#');candidate.controllerId=chosen.substr(2,hash-2);candidate.groupNumber=std::stoi(chosen.substr(hash+1));}
-        context_.commitChange("editorEditHead",[&](auto& d){putSignalHead(d,candidate);});last_=chosen;
+        candidate.permittedGroup=also->currentData().toInt();
+        context_.commitChange("editorEditHead",[&](auto& d){
+            const auto placedId=putSignalHead(d,candidate);
+            if(candidate.permittedGroup && yield->isChecked())yieldPermittedTurn(d,placedId,priorityDefaults_());
+        });last_=chosen;
     },[this](const char* key){return text(key);});
     dialog.exec();
 }

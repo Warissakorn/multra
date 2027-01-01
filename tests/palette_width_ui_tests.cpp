@@ -41,6 +41,7 @@ int main(int argc, char** argv) {
         require(!iconsOnly->isChecked(), "Widening to 1440 px kept the rail");
         iconsOnly->trigger(); settle();
         require(iconsOnly->isChecked(), "The toggle did not take");
+        require(!w.findChild<QDockWidget*>("editorPaletteDock")->toggleViewAction()->text().isEmpty(), "Icons only left the panel's menu row without a name"); // D888
         w.resize(1600, 800); settle();
         require(iconsOnly->isChecked(), "A resize overrode the person's choice of view");
     } catch (const std::exception& e) { std::cerr << "palette-width-ui: " << e.what() << '\n'; return 1; }

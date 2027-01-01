@@ -1,5 +1,7 @@
 # M6_S1_RUN — M6's first comparable run, kind S1 (D535)
 
+> **Status:** run; M6's verdicts are the re-run of D739 ([m6-rerun](../evidence/m6-rerun.md)).
+
 Contract for the run that compares the engine's queue discharge with S1-a, S1-d and S1-f
 ([m6-benchmark-options](../evidence/m6-benchmark-options.md) §6). The three rows share one project
 and one set of runs. Written before code and before any engine figure is seen; rows MS1–MS7 fail

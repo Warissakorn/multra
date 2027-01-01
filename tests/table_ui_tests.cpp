@@ -76,7 +76,7 @@ int main(int argc,char** argv) {
         auto* connectors=item<QTableWidget>(w,"editorConnectorTable");
         auto* heads=item<QTableWidget>(w,"editorSignalTable");
         auto* problems=item<QTableWidget>(w,"editorProblemTable");
-        const auto tabText=[](QWidget* page){auto* strip=test::objectStrip(page);return strip->tabText(strip->indexOf(page));}; // D709: each group its own dock
+        const auto tabText=[](QWidget* page){auto* strip=test::objectStrip(page);return strip->tabText(strip->indexOf(test::tabPage(strip,page)));}; // D709: each group its own dock
         require(links->rowCount()==0,"Empty document should list no links");
 
         // --- tables follow the document -------------------------------------------------

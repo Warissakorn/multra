@@ -1,6 +1,7 @@
 #include "json.hpp"
 #include "network_fields.hpp"
 #include "node_codec.hpp"
+#include "actuation_codec.hpp"
 #include "behaviour_lane_sharing.hpp"
 #include "../core/validate.hpp"
 #include "../core/w74.hpp"
@@ -81,6 +82,7 @@ Network parseNetwork(const Json& value, int schemaVersion) {
     if(schemaVersion>=14 && present(value,"rightOfWay"))network.rightOfWay=networkCodec::readRightOfWay(value.at("rightOfWay"),schemaVersion);
     network.queueCounters=networkCodec::readQueueCounters(value,schemaVersion);
     network.travelTimeSections=networkCodec::readTravelTimeSections(value,schemaVersion);
+    network.detectors=networkCodec::readDetectors(value,schemaVersion);
     return network;
 }
 PriorityDefaults parsePriorityDefaults(const Json& value) {

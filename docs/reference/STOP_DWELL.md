@@ -3,8 +3,7 @@
 Written 2026-10-17 (D230); implemented the same day (D231,
 [evidence](../evidence/stop-dwell.md)). This is tier B-8 of [BEHAVIOUR_PARAMETERS](BEHAVIOUR_PARAMETERS.md), a
 level-4 key under D216: driver behaviour, local by road. It extends the Stop rule in
-[SIMULATION](SIMULATION.md) (M3.2.5a, D62). Rule 4 applies: nothing here is validated, and no value
-ships (D178).
+[SIMULATION](SIMULATION.md) (M3.2.5a, D62). No value ships (D178).
 
 ## 1. Scope and the owner's choices
 

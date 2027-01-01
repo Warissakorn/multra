@@ -1,15 +1,14 @@
 # Stopping behind a standing vehicle: one stop law with the line
 
+> **Status:** implemented: Q2 for W74 and W99 (D656), and the prototype since [PROTOTYPE_QUEUE](PROTOTYPE_QUEUE.md) (D662).
+
 Written 2026-11-25 (D655). The owner looked at F9 on package #149 (LINE_STOP §9). They found the queue's
 followers crawling without end, and asked whether stopping at a line and stopping behind a car should be alike.
 They chose **A** (this contract), then **B** (a softer, cited stop profile).
 
 This contract follows LINE_STOP's pattern (D651):
 - options are measured before code ([evidence](../evidence/line-queue-options.md));
-- **the owner chooses** (§6);
-- no engine change is committed with it.
-
-Rule 4 applies: nothing here is validated, and the unvalidated marker stays.
+- **the owner chooses** (§6).
 
 ## 1. The problem
 

@@ -1,5 +1,6 @@
 #include "junction_editor_fixture.hpp"
 #include "../src/commands/demand_commands.hpp"
+#include "../src/commands/detector_commands.hpp"
 #include "../src/commands/right_of_way_commands.hpp"
 #include "junction_signal_fixture.hpp"
 #include "transition_fixture.hpp"
@@ -115,6 +116,14 @@ TEST(junctioneditor,jt11_explicit_reapply_keeps_reference_guard) {
         CHECK(issue(preview.issues,"JUNCTION_EDITED",counter));
         test::throws([&]{h.execute("Apply again",[&](auto& d){reapplyJunction(d,node(d).id,catalogs(d));},true);},"JUNCTION_EDITED");CHECK(bytes(h.document())==before);
     }
+}
+TEST(junctioneditor,a_detector_on_generated_ground_refuses_the_rebuild) { // SIGNAL_ACTUATION §10.4 (D854), ACT29
+    History h;h.reset(junctionSignalTest::signalCross(DrivingSide::left,"P1",false,false));apply(h);
+    std::string detector;const auto path=h.document().network.signalHeads[0].connectorId;CHECK(!path.empty());
+    CHECK(h.execute("Detect",[&](auto& d){detector=putDetector(d,{"","",{},path,0,1});}));
+    const auto before=bytes(h.document());
+    CHECK(issue(junctionReapplyPreview(h.document(),node(h.document()).id,catalogs(h.document())).issues,"JUNCTION_EDITED",detector));
+    test::throws([&]{h.execute("Apply again",[&](auto& d){reapplyJunction(d,node(d).id,catalogs(d));},true);},"JUNCTION_EDITED");CHECK(bytes(h.document())==before);
 }
 TEST(junctioneditor,jt11_recipe_timing_and_transition_taper_change_differ_from_drawing) {
     for(const auto side:{DrivingSide::left,DrivingSide::right}) {

@@ -25,11 +25,6 @@ void EditorWindow::buildConflicts() {
         [this] { showObjectPage(conflicts_); }});
     objectDocks_->add(conflicts_, "editorConflictTable");
     canvas_->addAction(conflicts_->cycleAction());
-    // The Run UI says what the solver protects: authored areas only (M3_PLAN §2).
-    runProtection_ = new ReflowLabel(canvasHost_); runProtection_->setObjectName("editorRunProtection");
-    runProtection_->setWordWrap(true); setReflowPolicy(runProtection_,QSizePolicy::Ignored);
-    qobject_cast<QVBoxLayout*>(canvasHost_->layout())->insertWidget(1, runProtection_); // D431: under the run status
-    runProtection_->hide();
     // The Conflict area tool's gestures (M3.2.4b) submit the same commands as the tab.
     canvas_->hooks.conflictPicked = [this](const std::string& id) { conflicts_->select(id); };
     canvas_->hooks.conflictCycled = [this](const std::string& id) { conflicts_->cyclePriority(id); };
@@ -57,7 +52,6 @@ void EditorWindow::buildConflicts() {
 }
 void EditorWindow::translateConflicts() {
     conflicts_->translate();
-    if (runProtection_) runProtection_->setText(text("editorRunProtection"));
 }
 void EditorWindow::showConflicts() { showObjectPage(conflicts_); conflicts_->refresh(); }
 bool EditorWindow::automaticShown() const {

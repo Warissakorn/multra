@@ -5,6 +5,7 @@
 #include <QComboBox>
 #include <QDialog>
 #include <QDockWidget>
+#include <QLineEdit>
 #include <QTableWidget>
 #include <QTest>
 #include <QTimer>
@@ -26,14 +27,14 @@ int dialogsDuring(const std::function<void()>& act) {
     closer.start(); act(); QTest::qWait(400); closer.stop();
     return opened;
 }
-void checkTable(EditorWindow& w, const char* name) {
+void checkTable(EditorWindow& w, const char* name, int column) {
     auto* table = w.findChild<QTableWidget*>(name);
     require(table && table->isVisible() && table->rowCount() > 0, std::string(name) + " is not shown with rows");
     int row = -1; // an authored row: an automatic conflict row opens no dialog
     for (int r = 0; r < table->rowCount() && row < 0; ++r)
         if (!table->item(r, 0)->data(Qt::UserRole).toString().startsWith("auto/")) row = r;
     require(row >= 0, std::string(name) + " has no authored row");
-    const auto centre = table->visualItemRect(table->item(row, 1)).center();
+    const auto centre = table->visualItemRect(table->item(row, column)).center();
     QTest::mouseClick(table->viewport(), Qt::LeftButton, {}, centre); QTest::qWait(30);
     require(table->currentRow() == row, std::string(name) + ": the click did not select the row");
     const int doubled = dialogsDuring([&] { QTest::mouseDClick(table->viewport(), Qt::LeftButton, {}, centre); });
@@ -52,9 +53,15 @@ int main(int argc, char** argv) {
         auto* tool = w.findChild<QComboBox*>("editorTool"); require(tool, "no tool picker");
         // Each tool reveals its own tab (the Conflict area tool its table, the Counter tool its table).
         tool->setCurrentIndex(static_cast<int>(EditorCanvas::Tool::conflict)); QTest::qWait(50);
-        checkTable(w, "editorConflictTable");
+        checkTable(w, "editorConflictTable", 1);
         tool->setCurrentIndex(static_cast<int>(EditorCanvas::Tool::counter)); QTest::qWait(50);
-        checkTable(w, "editorCounterTable");
+        checkTable(w, "editorCounterTable", 2);
+        // The name is edited in its cell (D890): a double click there opens the cell, not the dialog.
+        auto* counters = w.findChild<QTableWidget*>("editorCounterTable");
+        const auto name = counters->visualItemRect(counters->item(0, 1)).center();
+        QTest::mouseClick(counters->viewport(), Qt::LeftButton, {}, name); QTest::qWait(30);
+        const int doubled = dialogsDuring([&] { QTest::mouseDClick(counters->viewport(), Qt::LeftButton, {}, name); });
+        require(doubled == 0 && counters->viewport()->findChild<QLineEdit*>(), "A double click on the name did not edit it");
         std::cout << "row-open-ui passed\n";
     } catch (const std::exception& e) { std::cerr << e.what() << '\n'; return 1; }
     return 0;

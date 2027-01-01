@@ -209,6 +209,8 @@ std::vector<Node> parseNodes(const Json& network, int schema) {
                 (key != "number" || schema < 65))
                 invalid(path + "." + key);
         }
+        if (schema < networkCodec::cornerRadiusVersion && j.contains("junction") && j.at("junction").is_object() && j.at("junction").contains("cornerRadius"))
+            throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", path + ".junction.cornerRadius"}}); // D879
         Node node;
         if (!j.contains("id") || !j.at("id").is_string()) invalid(path + ".id");
         if (!j.contains("name") || !j.at("name").is_string()) invalid(path + ".name");

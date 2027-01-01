@@ -20,11 +20,9 @@ The owner choices are answered
 §10). "Segment" was taken by the engine's `Segment` and its messages, so the owner chose **Street
 segment** (HCM's *urban street segment*), D389; SR is done.
 
-Rule 4 applies: every analysis result keeps the not-validated marker.
-
 ## 1. Why templates, not a builder
 
-- The chain already exists: Street segment → *Find crossings* (STREET_SEGMENTS_IMPLEMENTED §18) → *Coarse values…*
+- The chain already exists: Street segment → *Find crossings* (STREET_SEGMENTS §5) → *Coarse values…*
   (§20) → F4 ([READINESS](READINESS.md) §13). Its one gap for HCM is lanes: F4 shares an in-leg's
   lanes kerb to far (§13.3), so a pocket, an exclusive turn lane or a shared far-through lane
   cannot be stated, and NODE_ANALYSIS lane groups and UTDF's Lanes table need exactly that.
@@ -37,7 +35,7 @@ Rule 4 applies: every analysis result keeps the not-validated marker.
 
 | Need | Existing piece |
 |---|---|
-| Junction places, overpasses, splits | `findCrossings`, `applyCrossings`, `splitStreetSegment` (STREET_SEGMENTS_IMPLEMENTED §18) |
+| Junction places, overpasses, splits | `findCrossings`, `applyCrossings`, `splitStreetSegment` (STREET_SEGMENTS §5) |
 | Major and minor legs | `Node::coarse.major`, else `majorByRank` (§19); `NODE_PRIORITY_UNDETERMINED` otherwise |
 | Leg cuts at the stop line | `nodeLegCuts` (READINESS §13.2) |
 | Connector curve, conflict areas, HCM Ch. 20 ranks, Stop on minor arms | F4 (§13.3–§13.4) |
@@ -134,12 +132,12 @@ full-width when not a pocket; `TK` remains shared. Rows and role shapes share th
   does not erase a recipe. What HCM and UTDF read is the drawing, through
   `approachLayout` (§6). A drawing that no longer matches the template is the advisory
   `SEAM_JUNCTION_DIFFERS`, with explicit *Apply again* (D410, lists edited detail before replacement) and *Detach* (drops
-  `junction`), as `SEAM_LANE_COUNT` offers its two fixes (STREET_SEGMENTS_IMPLEMENTED §21).
+  `junction`), as `SEAM_LANE_COUNT` offers its two fixes (STREET_SEGMENTS §7).
 - **D393 review:** `coarse` and `junction` coexist before detail. Choosing or detaching a template
   does not change the Macro/Meso compile: control, banned turns and stages still come from
   `coarse`. When the J3b fill creates detail, the existing `settleNodes` refine rule clears
   `coarse` in that same Command, with the recipe retained. Undo restores both. The rule refusing
-  coarse values on a Node that already has detail is unchanged (STREET_SEGMENTS_IMPLEMENTED §20).
+  coarse values on a Node that already has detail is unchanged (STREET_SEGMENTS §6).
 
 ## 5. Choosing and applying
 
@@ -155,7 +153,7 @@ full-width when not a pocket; `TK` remains shared. Rows and role shapes share th
   1. **Pockets (D391):** the in-leg ends storage + taper before the intended stop line; a widening
      Connector spans the taper, and a downstream Link carries the full-width lane over the
      storage. The side is far or kerb; Thailand's exclusive left-turn lanes are kerb-side.
-  2. **Cuts** by `nodeLegCuts`.
+  2. **Cuts** by `nodeLegCuts`; a recipe's `cornerRadius` moves them back ([JUNCTION_CORNERS](JUNCTION_CORNERS.md), D879).
   3. **Connectors:** one per (lane row, movement), adjacent rows with the same movement merged into
      one multi-lane Connector; the far turn lands on the out-leg's far lanes, the others from the
      kerb (§13.3's out-end rule). This replaces §13.3's share when a template is present.
@@ -313,7 +311,7 @@ EBL/EBT/EBR, SBL/SBT/SBR and WBL/WBT/WBR. L/R are geometric, independent of driv
 
 ## 7. Transitions: two Street segments end to end with different cross-sections
 
-- **Before J5:** Macro and Meso join free ends within 2 m (STREET_SEGMENTS_IMPLEMENTED §19); Micro gets no
+- **Before J5:** Macro and Meso join free ends within 2 m (STREET_SEGMENTS §9); Micro gets no
   Connector. *Find crossings* lists only places of three legs or more, and the two-leg merge
   (§20) joins only Street segments with the same template.
 - **J5:** *Find crossings* also lists two Street segments meeting end to start whose templates or
@@ -350,7 +348,7 @@ incoming centreline, not the Connector's curved arc length. Re-apply and Undo co
 document. F3 is required; missing taper, inadequate Link/edited-Node space, unmatched directions and
 inapplicable site fields refuse without mutation. One-way matching arms need only their
 incoming taper. Equal-section free ends are not new Transition rows, and the existing
-same-template two-leg lifecycle still merges when a Node becomes eligible (STREET_SEGMENTS_IMPLEMENTED §20). No HCM
+same-template two-leg lifecycle still merges when a Node becomes eligible (STREET_SEGMENTS §6). No HCM
 transition method or UTDF writer is added; existing node analysis keeps its unsignalised refusal.
 
 **J5 review (D407).** A Node from Find crossings that is still `generated` needs no manual polygon

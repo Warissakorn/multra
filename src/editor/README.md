@@ -26,6 +26,7 @@ reads `../commands/connector_commands.hpp` for its previews.
 | `editor_glyph.*` | `EditorIcon` and `paintEditorGlyph`: the 20-unit glyphs behind the shell's toolbar icons and the canvas's tool cursors (D306) | [UI_REDESIGN_AUDIT](../../docs/audits/UI_REDESIGN_AUDIT.md) |
 | `path.hpp` | `nativePath` and `displayPath`: Unicode-safe path conversion | none |
 | `ui_design_tokens.*` | The only place a hex colour literal may appear; read back by `QPalette` role | [UI_REDESIGN_AUDIT](../../docs/audits/UI_REDESIGN_AUDIT.md) |
+| `canvas_detectors.cpp` | Detector zones: preview, placing, sliding and resizing, occupied zones and phase tags in a run (D855) | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `canvas_hud.*` | Screen HUD: scale bar, zoom in px/m, north arrow when the georeference gives one; transparent to the mouse | [MAP_BACKGROUND](../../docs/reference/MAP_BACKGROUND.md) |
 | `canvas_labels.*` | Upright canvas labels with a Base halo, placed per redraw in screen space beside their anchors (D424) | [CANVAS_STYLE](../../docs/plans/CANVAS_STYLE.md) |
 | `canvas_markings.cpp` | Lane markings cut into true-length dashes per display type (D430) | [CANVAS_STYLE](../../docs/plans/CANVAS_STYLE.md) |

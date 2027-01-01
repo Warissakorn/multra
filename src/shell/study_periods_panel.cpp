@@ -36,42 +36,35 @@ double clockSeconds(const QString& text) {
     if (!ok) throw std::runtime_error("editorTableCellInvalid");
     return seconds;
 }
-// D525: one field of a period, changed in place as the dialog would.
-void setPeriodField(ProjectDocument& d, const std::string& id, const std::function<void(StudyPeriod&)>& change) {
-    auto& periods = d.zones.studyPeriods;
-    const auto found = std::find_if(periods.begin(), periods.end(), [&](const auto& p) { return p.id == id; });
-    if (found == periods.end()) return;
-    auto value = *found; change(value); putStudyPeriod(d, value);
-}
 QTime clockTime(double seconds) { return QTime(0, 0).addSecs(static_cast<int>(std::floor(seconds)) % 86400); }
 StudyPeriodsPanel::StudyPeriodsPanel(QWidget* parent, ObjectTabContext context) : ObjectTabPanel(parent, std::move(context)) {
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(0, 0, 0, 0); layout->setSpacing(editorDesign::space1);
     auto* bar = new QToolBar(this); layout->addWidget(bar);
-    table_ = new ObjectTable(this, context_, objectTableModel(ObjectTableSpec<StudyPeriod>{
-        [](const ProjectDocument& d) -> const std::vector<StudyPeriod>& { return d.zones.studyPeriods; },
+    const auto periods = [](const ProjectDocument& d) -> const std::vector<StudyPeriod>& { return d.zones.studyPeriods; };
+    const auto field = [&](std::function<void(StudyPeriod&, const QString&)> set) {
+        return fieldEdit<StudyPeriod>(periods, [](auto& d, StudyPeriod p) { putStudyPeriod(d, std::move(p)); }, std::move(set)); };
+    layout->addWidget(objectTable("editorPeriodTable", objectTableModel(ObjectTableSpec<StudyPeriod>{
+        periods,
         [](const StudyPeriod& p) { return p.id; },
         {{"id", "editorColumnId", CellKind::id, [](const StudyPeriod& p) { return QString::fromStdString(p.id); }},
          {"name", "editorColumnName", CellKind::text, [](const StudyPeriod& p) { return QString::fromStdString(p.name); },
-          [](ProjectDocument& d, const std::string& id, const QString& v) { setPeriodField(d, id, [&](auto& p) { p.name = v.toStdString(); }); },
+          field([](auto& p, const auto& v) { p.name = v.toStdString(); }),
           "editorEditPeriod"},
          {"start", "editorPeriodStart", CellKind::number, [](const StudyPeriod& p) { return clockText(p.start); },
-          [](ProjectDocument& d, const std::string& id, const QString& v) { const auto s = clockSeconds(v); setPeriodField(d, id, [&](auto& p) { p.start = s; }); },
+          field([](auto& p, const auto& v) { p.start = clockSeconds(v); }),
           "editorEditPeriod"},
          {"end", "editorPeriodEnd", CellKind::number, [](const StudyPeriod& p) { return clockText(p.end); },
-          [](ProjectDocument& d, const std::string& id, const QString& v) { const auto s = clockSeconds(v); setPeriodField(d, id, [&](auto& p) { p.end = s; }); },
-          "editorEditPeriod"}}}),
-        "editorPeriodTable");
-    layout->addWidget(table_); followTable(table_->table(), {}); // ObjectTable shows its own rows
+          field([](auto& p, const auto& v) { p.end = clockSeconds(v); }),
+          "editorEditPeriod"}}})));
     bar->addAction(action("editorAddPeriod", [this] { edit({}); }));
     bar->addAction(editAction("editorEditPeriod", [this](const auto& id) { edit(id); }));
     bar->addAction(deleteEach("editorDeletePeriod", [](auto& d, const auto& id) { deleteStudyPeriod(d, id); }));
-    connect(table_->table(), &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
+    connect(tab_.table, &QTableWidget::itemSelectionChanged, this, [this] { context_.selectionChanged(); });
 }
-void StudyPeriodsPanel::translate() { table_->translate(); }
+void StudyPeriodsPanel::translate() { objects_->translate(); }
 void StudyPeriodsPanel::refresh() {
-    table_->refresh();
-    updateRowActions();
+    refreshObjects();
 }
 void StudyPeriodsPanel::edit(const std::string& id) {
     const auto& text = context_.text;
@@ -114,7 +107,7 @@ void StudyPeriodsPanel::edit(const std::string& id) {
     },[&text](const char* key){return text(key);});
     if(dialog.exec()==QDialog::Accepted) {
         context_.show(this);
-        table_->selectRow(created);
+        selectRow(created);
     }
 }
 std::vector<std::pair<std::string, QString>> studyPeriodChoices(const ProjectDocument& document) {

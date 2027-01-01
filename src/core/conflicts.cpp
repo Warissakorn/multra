@@ -49,9 +49,24 @@ double waitingRoom(const Scenario& scenario) {
     }
     return room;
 }
-std::vector<RouteZone> zoneIncidence(const Scenario& scenario, const std::vector<RoutePart>& parts) {
-    std::vector<RouteZone> result;
+ZonesOnSegment zonesOnSegment(const Scenario& scenario) {
+    ZonesOnSegment result;
     for (std::size_t z = 0; z < scenario.conflictZones.size(); ++z)
+        for (const auto role : {ZoneRole::major, ZoneRole::minor})
+            for (const auto& id : sideOf(scenario.conflictZones[z], role).segmentIds) result[id].push_back(z);
+    return result;
+}
+std::vector<RouteZone> zoneIncidence(const Scenario& scenario, const std::vector<RoutePart>& parts) {
+    return zoneIncidence(scenario, parts, zonesOnSegment(scenario));
+}
+std::vector<RouteZone> zoneIncidence(const Scenario& scenario, const std::vector<RoutePart>& parts, const ZonesOnSegment& onSegment) {
+    std::vector<RouteZone> result;
+    std::vector<std::size_t> met; // the zones the route can meet, in the scenario's order
+    for (const auto& part : parts)
+        if (const auto at = onSegment.find(part.segmentId); at != onSegment.end()) met.insert(met.end(), at->second.begin(), at->second.end());
+    std::sort(met.begin(), met.end());
+    met.erase(std::unique(met.begin(), met.end()), met.end());
+    for (const auto z : met)
         for (const auto role : {ZoneRole::major, ZoneRole::minor}) {
             const auto& zone = scenario.conflictZones[z];
             const auto& chain = sideOf(zone, role).segmentIds;
@@ -93,7 +108,16 @@ std::vector<ZoneState> summarizeZones(const Scenario& scenario, const ScenarioIn
 }
 std::vector<ZoneState> summarizeZones(const Scenario& scenario, const ScenarioIndex& index,
                                       const std::vector<Vehicle>& vehicles, const std::vector<VehicleRefs>& refs,
-                                      const std::vector<OccupiedSpan>& spans) {
+                                      const std::vector<OccupiedSpan>& spans, const std::vector<SignalColor>* headColors) {
+    // D869: a red head stops this vehicle before `entry`; one that cannot stop at it goes (as at the head itself).
+    const auto stopsAtRed = [&](std::size_t v, double entry) {
+        return std::any_of(index.routeHeads[refs[v].route].begin(), index.routeHeads[refs[v].route].end(), [&](const auto& at) {
+            const double line = at.partStart + scenario.signalHeads[at.headIndex].position, gap = line - vehicles[v].distance;
+            return gap >= -kPast && line <= entry && (*headColors)[at.headIndex] == SignalColor::red &&
+                   !committed(vehicles[v].speed, std::max(0.0, gap), scenario.vehicleTypes[refs[v].type]);
+        });
+    };
+    const bool seesRed = headColors && !index.zoneSeesRed.empty();
     std::vector<ZoneState> zones(scenario.conflictZones.size());
     if (zones.empty()) return zones;
     for (std::size_t v = 0; v < vehicles.size(); ++v) {
@@ -106,6 +130,7 @@ std::vector<ZoneState> summarizeZones(const Scenario& scenario, const ScenarioIn
                 if (vehicle.distance - rz.waitAt > kPast && rear < rz.exitAt) state.holders.push_back(vehicle.id);
                 continue;
             }
+            if (seesRed && index.zoneSeesRed[rz.zoneIndex] && stopsAtRed(v, rz.entryAt)) continue;
             const double decel = scenario.vehicleTypes[refs[v].type].maxDeceleration;
             blockMajor(state, zone, rz.entryAt - vehicle.distance, rear < rz.exitAt, vehicle.speed, index.yields ? &decel : nullptr);
         }

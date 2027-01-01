@@ -20,12 +20,12 @@ double queuedEquivalent(double opposingFarShare, double opposingArrivals) {
 }
 double modifiedEquivalent(double equivalent, double laneChange) { return (equivalent - 1) * laneChange + 1; }
 PermittedGreen permittedGreen(double windowStart, double windowEnd, double opposingStart, double opposingQueue,
-                              bool opensDisplay, double gapAfterProtected, bool endsDisplay) {
+                              bool opensDisplay, double gapAfterProtected, bool endsDisplay, double extension) {
     PermittedGreen g;
     g.displayed = std::max(0.0, windowEnd - windowStart);
     g.unblockedDisplayed = std::max(0.0, windowEnd - std::max(windowStart, opposingStart + opposingQueue));
     g.startupLost = opensDisplay ? kStartUp : std::clamp(gapAfterProtected + kStartUp - kExtension, 0.0, kStartUp);
-    g.extension = endsDisplay ? kExtension : 0;
+    g.extension = endsDisplay ? extension : 0;
     g.effective = std::max(0.0, g.displayed - g.startupLost + g.extension);           // Eq. 31-94
     g.unblocked = std::min(g.effective, g.unblockedDisplayed + g.extension);           // Eq. 31-95
     return g;

@@ -51,6 +51,9 @@ struct CanvasHooks {
     // pointer and the station on it, where the stop line goes; a drag slides a selected head.
     std::function<void(const HeadPlacement&)> headPlaced;
     std::function<void(const std::string&, double)> headMoved;
+    // M4.1 A3: the Detector tool's zone, and a dragged zone's new edge and length.
+    std::function<void(const NetworkDetector&)> detectorPlaced;
+    std::function<void(const std::string&, double position, double length)> detectorChanged;
     // M3.2.4b: a click picks an area, a click on the highlighted one asks to cycle its priority, a drag
     // slides a waiting line along its path; M3.2.4c: a click on an automatic area asks to author it.
     std::function<void(const std::string&)> conflictPicked, conflictCycled, conflictAuthored;

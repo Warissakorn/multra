@@ -8,7 +8,6 @@ choices on 2026-10-16:
 - delay stays measured against the desired speed (§5).
 
 Rows BA56–BA63, and BA109 (D226), are in [the delivery plan](../plans/DRIVING_BEHAVIOUR.md#3-failure-first-acceptance-rows).
-Rule 4 applies: nothing here is validated, and the marker stays.
 
 ## 1. Scope and sources
 

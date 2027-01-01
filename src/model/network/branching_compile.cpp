@@ -43,6 +43,29 @@ std::vector<BranchingSpan> compiledBranchings(const Network& network, const Runt
                 else { same->firstLength = std::max(same->firstLength, span.firstLength); same->secondLength = std::max(same->secondLength, span.secondLength); }
             }
         }
+    // D892: a Connector leaving a lane before the Link's end, against the lane past the split. The lane may be
+    // cut again within the area's reach, so each piece of it gets its own span, from where it starts.
+    for (const auto& ref : refs) {
+        const auto start = runtimeLocation(network, table, ref, 0);
+        if (!start) continue;
+        const auto from = std::find_if(table.sections.begin(), table.sections.end(), [&](const auto& s) {
+            return s.laneId == ref.fromLaneId && std::find(s.next.begin(), s.next.end(), start->segment) != s.next.end(); });
+        if (from == table.sections.end() || std::next(from) == table.sections.end() || std::next(from)->laneId != from->laneId) continue;
+        const ControlPathRef lane{from->linkId, from->laneId, "", "", ""};
+        double onConnector = 0, past = 0; // the reach on each side, in metres from the split
+        for (const auto& o : classifiedOverlaps(network, ref, lane, &cache)) {
+            if (o.status != SurfaceOverlap::Status::overlap || o.geometryKind != ConflictGeometryKind::branching) continue;
+            const auto mine = reach(ref, o.first.to);
+            const auto its = runtimeLocation(network, table, lane, o.second.to);
+            const auto* on = its ? table.sectionById(its->segment) : nullptr;
+            if (!mine || !on) continue;
+            onConnector = std::max(onConnector, mine->second); past = std::max(past, on->start + its->position - from->end);
+        }
+        for (auto piece = std::next(from); piece != table.sections.end() && piece->laneId == from->laneId; ++piece) {
+            const double at = piece->start - from->end, length = piece->end - piece->start;
+            if (at < past && onConnector > 0) result.push_back({start->segment, onConnector, piece->id, std::min(length, past - at), at});
+        }
+    }
     std::sort(result.begin(), result.end(), [](const auto& a, const auto& b) {
         return std::tie(a.firstSegmentId, a.secondSegmentId) < std::tie(b.firstSegmentId, b.secondSegmentId); });
     return result;

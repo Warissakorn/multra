@@ -1,5 +1,6 @@
 #pragma once
 #include "object_tab_context.hpp"
+#include "properties_section.hpp"
 #include <QWidget>
 #include <functional>
 #include <string>
@@ -19,10 +20,12 @@ public:
     // Rows are built with `row`, the window's labelled field (its label column and translation).
     RoadBehaviourPanel(QWidget* parent, ObjectTabContext, std::function<void(QFormLayout*, const std::string&, QWidget*)> row);
     void refresh();
+    PropertiesSection* section() const { return section_; }
     // The selected Links and Connectors, in selection order.
     std::vector<std::string> selectedRoads() const;
 private:
     ObjectTabContext context_;
+    PropertiesSection* section_{};
     QAction* apply_{};
     QComboBox* type_{};
     QLabel* effective_{};

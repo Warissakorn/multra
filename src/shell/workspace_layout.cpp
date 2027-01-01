@@ -2,12 +2,69 @@
 #include <QDockWidget>
 #include <QMainWindow>
 #include <QLayout>
+#include <QMouseEvent>
+#include <QStyle>
 #include <QTimer>
 #include <QVariant>
 #include <algorithm>
 #include "../editor/ui_design_tokens.hpp"
 namespace multra {
-namespace { constexpr const char* inFrontKey="multraInFront"; }
+namespace {
+constexpr const char* inFrontKey="multraInFront";
+class EdgeDockDrag : public QObject {
+public:
+    explicit EdgeDockDrag(QMainWindow& window):QObject(&window),window_(window) {window.installEventFilter(this);}
+    bool eventFilter(QObject*,QEvent* event) override {
+        if(event->type()==QEvent::MouseButtonPress) {
+            const auto* mouse=static_cast<QMouseEvent*>(event);
+            dock_=nullptr;if(mouse->button()!=Qt::LeftButton || !find(mouse->position().toPoint()))return false;
+            from_=mouse->globalPosition().toPoint().y();height_=dock_->height();return true;
+        }
+        if(!dock_)return false;
+        if(event->type()==QEvent::MouseMove) {
+            const int by=static_cast<QMouseEvent*>(event)->globalPosition().toPoint().y()-from_;
+            resizeDockHeight(window_,other_,dock_,height_+(top_?by:-by));return true;
+        }
+        if(event->type()==QEvent::MouseButtonRelease){dock_=nullptr;return true;}
+        return false;
+    }
+private:
+    bool find(QPoint at) { // the edge dock and the side dock the separator at this point lies between
+        const auto docks=window_.findChildren<QDockWidget*>(QString(),Qt::FindDirectChildrenOnly);
+        const int band=window_.style()->pixelMetric(QStyle::PM_DockWidgetSeparatorExtent,nullptr,&window_);
+        const auto touches=[&](const QDockWidget* d,bool below) { // the point is in the band below or above this dock
+            const auto g=d->geometry();const int gap=below?at.y()-g.bottom():g.top()-at.y();
+            return dockInFront(d) && !d->isFloating() && gap>0 && gap<=band+1;
+        };
+        for(auto* edge:docks) {
+            const auto area=window_.dockWidgetArea(edge);top_=area==Qt::TopDockWidgetArea;
+            if((!top_ && area!=Qt::BottomDockWidgetArea) || !touches(edge,top_) || at.x()<edge->geometry().left() || at.x()>edge->geometry().right())continue;
+            other_=nullptr;
+            for(auto* side:docks) { // the widest side dock beside it, the canvas as a rule
+                const auto where=window_.dockWidgetArea(side);
+                if((where==Qt::LeftDockWidgetArea || where==Qt::RightDockWidgetArea) && touches(side,!top_) && (!other_ || side->width()>other_->width()))other_=side;
+            }
+            if(other_){dock_=edge;return true;}
+        }
+        return false;
+    }
+    QMainWindow& window_;QDockWidget *dock_{},*other_{};int from_{},height_{};bool top_{};
+};
+}
+void dragEdgeDocks(QMainWindow& window) { new EdgeDockDrag(window); }
+void resizeDockHeight(QMainWindow& window,QDockWidget* other,QDockWidget* dock,int height) {
+    const int available=other->height()+dock->height();
+    height=std::clamp(height,1,std::max(1,available-1));
+    // The group docks' own tab row (D709) sits inside the area but outside the dock, so each pass asks for what the last
+    // one fell short by as well (measured: 232, 283, then 333). A near-shut dock ends up to 5 px off: Qt ignores the last step.
+    int request=height;
+    for(int pass=0,still=0;pass<8&&still<2&&std::abs(dock->height()-height)>2;++pass) { // still: as far as the docks go
+        const int before=dock->height();
+        window.resizeDocks({other,dock},{std::max(1,available-request),std::max(1,request)},Qt::Vertical);
+        window.layout()->activate();
+        still=dock->height()==before?still+1:0;request+=height-dock->height();
+    }
+}
 void trackInFront(QDockWidget* dock) {
     if(dock->property(inFrontKey).isValid())return;
     dock->setProperty(inFrontKey,true);
