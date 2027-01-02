@@ -10,6 +10,8 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 - **M5.1's junction table is in** (owner: "ตามแนะนำทั้งหมด เริ่มเขียนโค้ดเลย"; D900–D902, [NODE_REPORT §6](reference/NODE_REPORT.md#6-as-built)). A Node's
   delay starts at the approach's start and its queue at the stop lines, so M2.6's West approach is D in both polygons (C or D before).
   `--report` and *Copy report table* give one table per Node, and M2.6 ships with its Node.
+- **Data for M5.7 found** (owner: "หาข้อมูลมาใช้ได้หรือไม่"; D903): one junction with counts, timing sheet and aerial image, all public, in
+  [studies/spring-hill-kedron](../studies/spring-hill-kedron/README.md). Nothing is drawn yet.
 
 ## 2027-01-01
 

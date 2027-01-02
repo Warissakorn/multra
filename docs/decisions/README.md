@@ -51,6 +51,7 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 
 Newest first; add a line at the top with each row.
 
+- [D903](RECORD.md#d903) — Public data for the M5.7 rehearsal: US 31 × Kedron, Spring Hill
 - [D902](RECORD.md#d902) — M2.6 ships with its Node, warm-up and cool-down
 - [D901](RECORD.md#d901) — The report table: `--report` and *Copy report table*, one function, a batch only
 - [D900](RECORD.md#d900) — A Node turn is timed from the approach's start, a leg's queue counted at its stop lines
