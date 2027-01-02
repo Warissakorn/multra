@@ -9,6 +9,7 @@
 #include "decisions_panel.hpp"
 #include "inputs_panel.hpp"
 #include "routes_panel.hpp"
+#include "../project/load.hpp"
 #include "../project/counted_volumes.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QAction>
@@ -53,7 +54,8 @@ void EditorWindow::buildDemandTables() {
     objectDocks_->add(decisions_,"editorDecisionTable");
     auto* bar=new QToolBar(this); // Head editing acts on the selected signal row.
     // D700: the head dialog, with the controllers tab's dialog as its "new controller".
-    heads_=std::make_shared<SignalHeadEditor>(this,objectTabContext(),[this]{return controllers_->editController();},[this]{return priorityDefaults();});
+    heads_=std::make_shared<SignalHeadEditor>(this,objectTabContext(),[this]{return controllers_->editController();},[this]{return priorityDefaults();},
+        loadTurnOnRedGap(data_));
     bar->addAction(action("editorAddHead",{},[this]{heads_->edit();}));
     bar->addAction(action("editorEditHead",{},[this]{const auto id=selectedRowId(networkTables_->heads());if(!id.empty())heads_->edit(id);}));
     bar->addAction(action("editorDeleteHead",{},[this]{const auto ids=selectedRowIds(networkTables_->heads());

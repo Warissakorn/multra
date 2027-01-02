@@ -11,7 +11,7 @@ Gates are in [ROADMAP](ROADMAP.md); what shipped is in [PROGRESS](PROGRESS.md) a
 
 1. **M5.7 has run on a real junction** ([studies/spring-hill-kedron](../studies/spring-hill-kedron/README.md), D904), drawn by a program because the owner asked not
    to draw. Open: a person drawing one in the editor without help (M2 C1–C2 and the PROBLEM §4 sentence), which only the owner or another engineer can show.
-   **Turn on red** is what it asked for most: without it the right turns' delays are too high.
+   Turn on red, which it asked for, is in ([TURN_ON_RED](reference/TURN_ON_RED.md), D905); the owner has not yet seen its dialog on Windows.
 2. **The report table is not yet pasted into Word by a person,** and package #210 does not have it: the next Windows package does.
 3. **The owner has package #210** ([Windows sheet](plans/OWNER_SITTING_WINDOWS.md#package-for-the-next-sitting)).
 4. **Until the owner chooses,** take work from *Open without the owner* below, one topic at a time.

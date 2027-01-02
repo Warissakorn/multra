@@ -23,7 +23,8 @@ QString headLabel(const ProjectDocument&, const std::function<QString(const char
 // committed (empty when cancelled).
 class SignalHeadEditor {
 public:
-    SignalHeadEditor(QWidget* parent, ObjectTabContext, std::function<std::string()> newController, std::function<PriorityDefaults()>);
+    SignalHeadEditor(QWidget* parent, ObjectTabContext, std::function<std::string()> newController, std::function<PriorityDefaults()>,
+                     double turnOnRedGap); // the gap the dialog first offers: loadTurnOnRedGap
     void edit(const std::string& id = {}, const std::optional<HeadPlacement>& placed = {});
 private:
     QString text(const char* key) const;
@@ -31,6 +32,7 @@ private:
     ObjectTabContext context_;
     std::function<std::string()> newController_;
     std::function<PriorityDefaults()> priorityDefaults_;
+    double turnOnRedGap_;
     std::string last_; // "c:<controller>#<group>" or "p:<program>" the last head took; the next defaults to it
 };
 }

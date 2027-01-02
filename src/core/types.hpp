@@ -133,6 +133,13 @@ struct SignalHead {
     std::string id, segmentId; double position{}; std::string programId;
     std::string permittedProgramId{}; // D869 (PERMITTED_TURNS §2): a second program or phase; green when either is
 };
+// TURN_ON_RED (D905), compiled from a head's `turnOnRed`: the route that follows `path` after the head may pass it on red,
+// after a full stop. `foes` are the places [entry, exit] on other segments where the turn meets other movements.
+struct RedTurnFoe { std::string segmentId; double entry{}, exit{}; bool operator==(const RedTurnFoe&) const = default; };
+struct TurnOnRed {
+    std::string headId; std::vector<std::string> path; double gapTime{}; std::vector<RedTurnFoe> foes;
+    bool operator==(const TurnOnRed&) const = default;
+};
 // A minor approach giving way to a major one, at a point where two segments feed the same place.
 // Vissim's priority rule: a stop line on the minor approach, a conflict marker on the major one,
 // and the two numbers an engineer tunes -- a gap time in seconds and a headway in metres.
@@ -263,6 +270,7 @@ struct Scenario : ScenarioDefinition {
     std::vector<Segment> segments;
     std::vector<SignalHead> signalHeads; std::vector<SpeedDecision> speedDecisions; std::vector<ReducedSpeedArea> reducedSpeedAreas; // B-6 (D223, D225): compiled per lane
     std::vector<Detector> detectors; // M4.1 (SIGNAL_ACTUATION §2): zones on compiled segments
+    std::vector<TurnOnRed> turnsOnRed; // D905: empty when no head lets its turn go on red
     // M3.7 (LATERAL.md §3, D187): compiled only with the lateral switch on; empty otherwise.
     std::vector<SegmentCrossSection> segmentCrossSections; std::optional<DrivingSide> drivingSide;
 };
@@ -272,7 +280,10 @@ struct RoutePart { std::string segmentId; std::size_t segmentIndex{}; double sta
 // canonicalisation; nothing here is derived from vehicle state.
 // A signal head that lies on a route, with the start station of the FIRST route part
 // carrying that head's segment - the part the per-vehicle scan used to search for.
-struct RouteHead { std::size_t headIndex{}; double partStart{}; };
+struct RouteHead {
+    std::size_t headIndex{}; double partStart{};
+    std::size_t redTurn{SIZE_MAX}; // D905: the entry of Scenario::turnsOnRed this route may use at it
+};
 // The same idea for a priority rule: a rule whose yield segment lies on this route, with the start
 // station of the first route part carrying it, so the stop line is a route coordinate.
 struct RouteRule { std::size_t ruleIndex{}; double partStart{}; };
@@ -321,6 +332,8 @@ struct ScenarioIndex {
     struct PermittedHead { std::size_t program{SIZE_MAX}; ActuatedHead phase; bool shown{}; };
     std::vector<PermittedHead> permittedOfHead;      // D869: a head's second program or phase; empty when no head has one
     std::vector<char> zoneSeesRed;                   // D869: per conflict zone, a turn past such a head gives way there; empty likewise
+    struct RouteFoe { std::size_t route{}; double entryAt{}, exitAt{}; };
+    std::vector<std::vector<RouteFoe>> foesOfRedTurn; // D905: parallel to Scenario::turnsOnRed, by route, in route distances
     std::vector<std::vector<RouteDetector>> routeDetectors; // parallel to Scenario::routes; empty likewise
     std::vector<std::size_t> detectorWhole;          // the detector whose clock each uses; empty when none has a delay
     std::vector<std::vector<RouteHead>> routeHeads;  // parallel to Scenario::routes, in signalHeads order

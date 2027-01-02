@@ -14,6 +14,8 @@ struct ScenarioLoadError : std::runtime_error {
     std::string detail;
 };
 // Loads the M0 authoring fixture and all JSON catalogs. This is not an M1 project editor.
+// data/turn-on-red's `gapTime`, s: what the signal head dialog first offers (TURN_ON_RED §3); 0 without the file.
+double loadTurnOnRedGap(const std::filesystem::path& dataDirectory);
 LoadedScenario loadScenario(const std::filesystem::path& file, const std::filesystem::path& dataDirectory);
 std::filesystem::path findDataDirectory(const std::filesystem::path& executable);
 std::uint32_t parseSeed(const std::string& text);

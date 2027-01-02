@@ -72,7 +72,7 @@ file is as it is, is in its contract.
 | `inputs_panel.*` | `InputsPanel`: the Inputs object tab, its rows with the per-lane split, and what a row tells the window; the vehicle input dialog is `inputs_panel_dialog.cpp` | |
 | `decisions_panel.*` | `DecisionsPanel`: the Routing decisions object tab and its rows; the decision dialog is `decisions_panel_dialog.cpp` | |
 | `controllers_panel.*` | `ControllersPanel`: the Signal controllers object tab, its rows and the legacy program dialog; the controller dialog, also the head dialog's "new controller", is `controllers_panel_dialog.cpp` | |
-| `signal_head_editor.*` | `SignalHeadEditor`: the Signal head dialog and the group the last head took; `signalLabel` and `headLabel`, what a head shows in words; a second phase and its giving way | |
+| `signal_head_editor.*` | `SignalHeadEditor`: the Signal head dialog and the group the last head took; `signalLabel` and `headLabel`, what a head shows in words; a turn on red (D905); a second phase and its giving way | |
 | `detectors_panel.*` | `DetectorsPanel`: the Detectors object tab and its dialog, with the phases to tick | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `actuated_form.*` | `ActuatedForm`: the actuated half of the controller dialog | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |
 | `phase_range_view.*` | `PhaseRangeView`: each phase's possible green, drawn to time | [SIGNAL_ACTUATION §11](../../docs/reference/SIGNAL_ACTUATION.md) |

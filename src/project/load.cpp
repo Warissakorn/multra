@@ -141,6 +141,12 @@ ScenarioDefinition resolveCatalogs(const AuthoringDefinition& authored, const st
     }
     return definition;
 }
+double loadTurnOnRedGap(const std::filesystem::path& dataDirectory) {
+    try {
+        const auto defaults = catalog(dataDirectory / "turn-on-red");
+        return defaults.empty() ? 0 : defaults.front().value("gapTime", 0.0);
+    } catch (const std::exception&) { return 0; }
+}
 ScenarioLoadError::ScenarioLoadError(std::filesystem::path path, std::string errorCode, const std::string& text)
     : std::runtime_error(path.string() + ": " + text), file(std::move(path)), code(std::move(errorCode)), detail(text) {}
 LoadedScenario loadScenario(const std::filesystem::path& file, const std::filesystem::path& dataDirectory) {

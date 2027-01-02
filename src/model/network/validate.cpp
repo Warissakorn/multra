@@ -3,6 +3,7 @@
 #include "connector_attachment.hpp"
 #include "right_of_way.hpp"
 #include "travel_time.hpp"
+#include "turn_on_red.hpp"
 #include "nodes.hpp"
 #include "street_segments.hpp"
 #include "coarse_nodes.hpp"
@@ -141,6 +142,7 @@ std::vector<ValidationIssue> validateNetwork(const Network& network) {
         else if (isBlank(head.programId)) add("INVALID_ID", p + ".programId");
         if (head.permittedGroup && (head.permittedGroup < 0 || head.controllerId.empty() || head.permittedGroup == head.groupNumber)) // PERMITTED_TURNS §2
             add("INVALID_PERMITTED_GROUP", p + ".permittedGroup");
+        if (!std::isfinite(head.turnOnRed) || head.turnOnRed < 0 || head.turnOnRed > kMaxTurnOnRedGap) add("INVALID_TURN_ON_RED", p + ".turnOnRed");
         if (!std::isfinite(head.position) || head.position < 0 || (length>=0 && head.position > length))
             add("INVALID_POSITION", p + ".position");
     }

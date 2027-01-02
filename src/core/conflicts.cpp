@@ -1,4 +1,5 @@
 #include "conflicts.hpp"
+#include "turn_on_red.hpp"
 #include "yield_time.hpp"
 #include <algorithm>
 #include <cmath>
@@ -229,7 +230,8 @@ std::vector<ValidationIssue> stopDwellIssues(const DriverBehaviour& b, const std
 }
 std::vector<StopService> refreshStops(const Scenario& scenario, const ScenarioIndex& index,
                                       const std::vector<Vehicle>& vehicles, const std::vector<VehicleRefs>& refs,
-                                      const std::vector<StopService>& previous, std::uint64_t tick) {
+                                      const std::vector<StopService>& previous, std::uint64_t tick,
+                                      const std::vector<SignalColor>* headColors) {
     std::vector<StopService> next;
     auto old = previous.begin();
     for (std::size_t v = 0; v < vehicles.size(); ++v) {
@@ -243,6 +245,8 @@ std::vector<StopService> refreshStops(const Scenario& scenario, const ScenarioIn
             const double at = rr.partStart + scenario.priorityRules[rr.ruleIndex].yieldPosition;
             if (scenario.priorityRules[rr.ruleIndex].stop && at - vehicle.distance >= -kPast && (!line || at < *line)) line = at;
         }
+        if (headColors && !scenario.turnsOnRed.empty()) // D905: a turn on red stops first, as at a Stop line
+            if (const auto red = redTurnLine(scenario, index, vehicle, refs[v], *headColors); red && (!line || *red < *line)) line = red;
         if (!line) continue; // no Stop ahead: passing the last line cleared its service
         if (old != previous.end() && old->vehicleId == vehicle.id && old->line == *line) { next.push_back(*old); continue; }
         const auto& behaviour = scenario.behaviours[refs[v].behaviour];

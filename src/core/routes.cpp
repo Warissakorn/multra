@@ -8,6 +8,7 @@
 #include "lateral.hpp"
 #include "join_anticipation.hpp"
 #include "rule_lookback.hpp"
+#include "turn_on_red.hpp"
 #include "signal_actuation.hpp"
 #include <cstdint>
 
@@ -107,6 +108,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
         for (std::size_t h = 0; h < scenario.signalHeads.size(); ++h)
             for (const auto& part : index.parts[r])
                 if (part.segmentId == scenario.signalHeads[h].segmentId) index.routeHeads[r].push_back({h, part.start});
+    indexTurnsOnRed(scenario, index); // D905
     indexSpeedDecisions(scenario, index); indexSpeedAreas(scenario, index); // B-6 (D223, D225)
     // Rule incidence, resolved once per scenario for the same reason heads are: the per-vehicle
     // loop must not search by id once per tick.
@@ -180,7 +182,7 @@ ScenarioIndex buildScenarioIndex(const Scenario& scenario) {
     for (std::size_t r = 0; r < scenario.routes.size(); ++r) index.routeZones.push_back(zoneIncidence(scenario, index.parts[r], onSegment));
     index.stopZones = std::any_of(scenario.conflictZones.begin(), scenario.conflictZones.end(),
                                   [](const auto& z) { return z.control == ZoneControl::stop; }) ||
-        std::any_of(scenario.priorityRules.begin(), scenario.priorityRules.end(), [](const auto& r) { return r.stop; }); // D615
+        std::any_of(scenario.priorityRules.begin(), scenario.priorityRules.end(), [](const auto& r) { return r.stop; }) || !scenario.turnsOnRed.empty(); // D615, D905
     index.w74 = std::any_of(scenario.behaviours.begin(), scenario.behaviours.end(),
                             [](const auto& b) { return b.w74.has_value(); });
     index.w99 = std::any_of(scenario.behaviours.begin(), scenario.behaviours.end(),

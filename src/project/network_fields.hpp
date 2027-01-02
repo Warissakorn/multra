@@ -96,7 +96,8 @@ inline constexpr int modeChoiceVersion=70,modeNestVersion=71,logsumVersion=76,en
     detectorDelayVersion=93, // D868 (SIGNAL_ACTUATION §13): a detector's `delay`
     permittedGroupVersion=94, // D869 (PERMITTED_TURNS §5): a signal head's `permittedGroup`
     secondMaximumVersion=95, // D870 (SIGNAL_ACTUATION §14): a phase's `secondMaxGreen`, a controller's `secondMaxTimes`
-    cornerRadiusVersion=96; // D879 (JUNCTION_CORNERS): a Node's `junction.cornerRadius`
+    cornerRadiusVersion=96, // D879 (JUNCTION_CORNERS): a Node's `junction.cornerRadius`
+    turnOnRedVersion=97; // D905 (TURN_ON_RED §5): a signal head's `turnOnRed`
 // D636: the root procedures (D484) is refused below 73, even null; a procedure's feedback (D547) below 75,
 // checked after parsing (document.cpp).
 inline constexpr int procedureVersion=73,feedbackVersion=75;

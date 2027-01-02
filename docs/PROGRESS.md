@@ -12,6 +12,8 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
   `--report` and *Copy report table* give one table per Node, and M2.6 ships with its Node.
 - **Data for M5.7 found** (owner: "หาข้อมูลมาใช้ได้หรือไม่"; D903): one junction with counts, timing sheet and aerial image, all public, in
   [studies/spring-hill-kedron](../studies/spring-hill-kedron/README.md). Drawn by a program over the image at the owner's word ("ไม่ต้องวาดเองได้หรือไม่", D904) and run: 27.1 ± 1.5 s, C, in the PM peak.
+- **Turn on red** (owner: "ทำต่อเลย"; D905, [TURN_ON_RED](reference/TURN_ON_RED.md)): a signal head may let its kerb-side turn go after a full stop, into a gap
+  from the HCM; schema 97. At Spring Hill the right turns fall from 16–59 s to 8–37 s and the junction to 24.6 ± 1.4 s.
 
 ## 2027-01-01
 

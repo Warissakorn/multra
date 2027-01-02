@@ -2715,7 +2715,8 @@
         },
         "name": "Southbound signal, lane 1",
         "position": 61.16897214584719,
-        "programId": ""
+        "programId": "",
+        "turnOnRed": 6.9
       },
       {
         "connectorId": "",
@@ -2755,7 +2756,8 @@
         },
         "name": "Northbound signal, lane 1",
         "position": 69.17081602400599,
-        "programId": ""
+        "programId": "",
+        "turnOnRed": 6.2
       },
       {
         "connectorId": "",
@@ -2795,7 +2797,8 @@
         },
         "name": "Westbound signal, lane 1",
         "position": 38.974724454411685,
-        "programId": ""
+        "programId": "",
+        "turnOnRed": 6.2
       },
       {
         "connectorId": "",
@@ -2822,7 +2825,8 @@
         },
         "name": "Eastbound signal, lane 1",
         "position": 47.118334694481184,
-        "programId": ""
+        "programId": "",
+        "turnOnRed": 6.9
       },
       {
         "connectorId": "",
@@ -2855,5 +2859,5 @@
   },
   "nextId": 99,
   "revision": 0,
-  "schemaVersion": 95
+  "schemaVersion": 97
 }

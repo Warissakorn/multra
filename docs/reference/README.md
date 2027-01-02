@@ -71,6 +71,7 @@ Groups: [Engine](#engine-and-car-following) · [Lines and clamps](#stopping-at-l
 | **[SIGNAL_ACTUATION](SIGNAL_ACTUATION.md)** | Detectors, actuated phases, maxima, delay, outputs per phase |
 | [SIGNAL_RINGS](SIGNAL_RINGS.md) | Two rings with a barrier |
 | [PERMITTED_TURNS](PERMITTED_TURNS.md) | A head with a second phase: turns that also wait for a gap |
+| [TURN_ON_RED](TURN_ON_RED.md) | A kerb-side turn that goes on red after a full stop, into a gap |
 | [JUNCTION_SIGNALS](JUNCTION_SIGNALS.md) | Signals from a junction template, NEMA numbers |
 | [AMBER](AMBER.md) · [RED_RUNNING](RED_RUNNING.md) | Stop or go at amber · the share that runs red |
 

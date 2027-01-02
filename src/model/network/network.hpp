@@ -120,8 +120,8 @@ struct NetworkSignalHead {
     std::string id; LaneReference lane; double position{};
     std::string programId, connectorId;
     std::string name; // Vissim's Name. See Link::name.
-    // M2.7b: the signal group the head shows, instead of `programId`. Exactly one of the two.
-    std::string controllerId; int groupNumber{};
+    std::string controllerId; int groupNumber{}; // M2.7b: the signal group shown, instead of `programId`: exactly one of them
+    double turnOnRed{}; // D905, schema 97 (TURN_ON_RED): the gap, s, its kerb-side turn needs to go on red after a stop; 0: it waits
     bool generated{}; int permittedGroup{}; // D325, schema 54: F4 drew it. D869, schema 94: a second group of the controller, 0 for none
     bool operator==(const NetworkSignalHead&) const = default;
 };

@@ -7,6 +7,7 @@
 #include "../editor/ui_design_tokens.hpp"
 #include "../project/macro_run.hpp"
 #include "../model/network/right_of_way.hpp"
+#include "../model/network/turn_on_red.hpp"
 #include "../model/demand/signal_control.hpp"
 #include <set>
 #include <QComboBox>
@@ -76,6 +77,9 @@ void EditorWindow::recheck() {
         if (const auto& def=history_.document().definition) for (const auto& h : n.signalHeads)
             if (const auto crossings=unyieldedCrossings(n,def->signalControllers,h); !crossings.empty())
                 diagnostics_.push_back({"PERMITTED_TURN_CROSSES",h.id,(h.name.empty()?h.id:h.name)+" \u00d7 "+crossings.front().otherHeadId,h.id,DiagnosticSeverity::advisory});
+        // TURN_ON_RED §2 (D905): allowed on red, but no turn to the kerb side leaves past the head.
+        for (const auto& h : n.signalHeads) if (h.turnOnRed>0 && kerbTurns(n,h).empty())
+            diagnostics_.push_back({"TURN_ON_RED_NO_TURN",h.id,h.name.empty()?h.id:h.name,h.id,DiagnosticSeverity::advisory});
     } else diagnostics_.clear();
     readiness_.clear();
     for (auto& r : readiness(history_.document(),data_,level,readinessPeriod_->currentData().toString().toStdString(),&sources))

@@ -52,7 +52,8 @@ constexpr Field signalHeadFields[]={
     {"programId",Kind::text,true},{"connectorId",Kind::text,false,0,0,true},
     {"name",Kind::text,false,0,0,true},{"controllerId",Kind::text,false,0,0,true},
     {"groupNumber",Kind::group,false,0,0,false,0,"controllerId"},
-    {"generated",Kind::generated,false,generatedVersion},{"permittedGroup",Kind::group,false,0,permittedGroupVersion}};
+    {"generated",Kind::generated,false,generatedVersion},{"permittedGroup",Kind::group,false,0,permittedGroupVersion},
+    {"turnOnRed",Kind::number,false,0,turnOnRedVersion}};
 constexpr Field definitionFields[]={
     {"signalPrograms",Kind::programs,true},{"signalControllers",Kind::controllers},
     {"duration",Kind::number,true},{"timeStep",Kind::number,true},

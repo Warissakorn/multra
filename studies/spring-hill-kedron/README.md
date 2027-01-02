@@ -22,18 +22,21 @@ mean ± 95 % interval; HCM letters on it.
 
 | Approach | Left, s | Through, s | Right, s | All, s | LOS | Mean queue, m | Maximum queue, m |
 |---|---|---|---|---|---|---|---|
-| Northbound | 21.5 ± 2.1 (C) | 22.2 ± 1.2 (C) | 15.7 ± 1.1 (B) | 21.2 ± 1.0 | C | 10.8 ± 0.8 | 110.8 ± 8.3 |
-| Southbound | 31.0 ± 3.3 (C) | 19.5 ± 1.1 (B) | 16.1 ± 1.1 (B) | 21.0 ± 1.3 | C | 13.4 ± 1.2 | 111.5 ± 12.3 |
-| Eastbound | 39.2 ± 2.6 (D) | 45.0 ± 3.3 (D) | 58.6 ± 3.8 (E) | 45.3 ± 2.4 | D | 6.9 ± 0.5 | 36.0 ± 5.8 |
-| Westbound | 46.4 ± 6.0 (D) | 50.2 ± 5.2 (D) | 50.8 ± 4.2 (D) | 49.4 ± 4.8 | D | 15.7 ± 2.1 | 90.7 ± 19.0 |
-| Junction | | | | 27.1 ± 1.5 | C | | |
+| Northbound | 21.0 ± 1.7 (C) | 21.6 ± 1.4 (C) | 8.1 ± 0.5 (A) | 19.6 ± 1.3 | B | 10.5 ± 1.1 | 106.0 ± 8.0 |
+| Southbound | 30.0 ± 2.4 (C) | 18.9 ± 1.1 (B) | 10.5 ± 1.0 (B) | 20.0 ± 1.1 | C | 12.8 ± 1.1 | 115.8 ± 12.8 |
+| Eastbound | 38.7 ± 2.1 (D) | 45.2 ± 2.5 (D) | 30.0 ± 4.6 (C) | 39.7 ± 1.8 | D | 6.3 ± 0.5 | 36.6 ± 5.8 |
+| Westbound | 44.7 ± 4.4 (D) | 45.5 ± 4.3 (D) | 36.6 ± 4.1 (D) | 42.0 ± 4.0 | D | 12.9 ± 1.9 | 76.2 ± 12.8 |
+| Junction | | | | 24.6 ± 1.4 | C | | |
+
+The four right turns may go on red ([TURN_ON_RED](../../docs/reference/TURN_ON_RED.md), D905). Before that they waited for green: 15.7, 16.1, 58.6 and 50.8 s
+(north-, south-, east- and westbound), and the junction 27.1 ± 1.5 s (D904).
 
 No vehicle was left waiting or unfinished; 0.4 safety clamps a run.
 
 ## Assumed, not measured
 
-- **No right turn on red.** MULTRA has none (ROADMAP, open); Tennessee drivers may turn. The right turns' delays are too high, the eastbound one (E) above all:
-  its lane has no detector, so it also waits for another vehicle to call the phase.
+- **Right turn on red is allowed everywhere:** no source here says whether a sign forbids it. Gaps 6.9 s onto US 31 south and Kedron Pkwy, 6.2 s onto the
+  others, which drivers are reported to undercut. The westbound right turn shares its lane, so a vehicle going straight on still holds it.
 - **5 % heavy vehicles** (`urban-mixed`); the count has no classes. Speeds are the catalogue's, not the posted ones, which were not found.
 - **Detector zones:** the schematic is not to scale. Read by its lane width: 14 m at the stop line, and a loop 25 m before it on US 31's through lanes.
 - **Lanes, stop lines and pocket lengths** were read off the image by eye, to about a metre; lanes are 3.6 m. Driveways and side streets are not drawn.

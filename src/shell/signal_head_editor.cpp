@@ -3,6 +3,7 @@
 #include "form_values.hpp"
 #include "../commands/demand_commands.hpp"
 #include "../commands/right_of_way_commands.hpp"
+#include "../model/network/turn_on_red.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include <QCheckBox>
 #include <QComboBox>
@@ -28,10 +29,11 @@ QString signalLabel(const ProjectDocument& document,const std::function<QString(
 }
 QString headLabel(const ProjectDocument& document,const std::function<QString(const char*)>& text,const NetworkSignalHead& h) {
     const auto own=signalLabel(document,text,h.controllerId,h.groupNumber,h.programId);
-    return h.permittedGroup?text("editorHeadAlso").arg(own).arg(h.permittedGroup):own;
+    const auto shown=h.permittedGroup?text("editorHeadAlso").arg(own).arg(h.permittedGroup):own;
+    return h.turnOnRed>0?text("editorHeadOnRed").arg(shown):shown;
 }
-SignalHeadEditor::SignalHeadEditor(QWidget* parent,ObjectTabContext context,std::function<std::string()> newController,std::function<PriorityDefaults()> priorityDefaults)
-    : parent_(parent),context_(std::move(context)),newController_(std::move(newController)),priorityDefaults_(std::move(priorityDefaults)) {}
+SignalHeadEditor::SignalHeadEditor(QWidget* parent,ObjectTabContext context,std::function<std::string()> newController,std::function<PriorityDefaults()> priorityDefaults,double turnOnRedGap)
+    : parent_(parent),context_(std::move(context)),newController_(std::move(newController)),priorityDefaults_(std::move(priorityDefaults)),turnOnRedGap_(turnOnRedGap) {}
 QString SignalHeadEditor::text(const char* key) const { return context_.text(key); }
 void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacement>& placed) {
     const auto& network=context_.document().network;
@@ -86,6 +88,11 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
             for(const auto& g:c.groups)if(shown!="c:"+c.id+"#"+std::to_string(g.number))also->addItem(label(c.id,g.number,{}),g.number);
         also->setCurrentIndex(std::max(0,also->findData(selected)));also->setEnabled(also->count()>1);
     };
+    // TURN_ON_RED §6 (D905): the kerb-side turn may go on red after a stop, into a gap of this many seconds.
+    auto* onRed=new QCheckBox(text(network.drivingSide==DrivingSide::left?"editorHeadLeftOnRed":"editorHeadRightOnRed"),&dialog);
+    onRed->setObjectName("editorHeadTurnOnRed");onRed->setToolTip(text("editorHeadTurnOnRedTip"));onRed->setChecked(value.turnOnRed>0);
+    auto* redGap=new QDoubleSpinBox(&dialog);redGap->setObjectName("editorHeadRedGap");redGap->setDecimals(1);redGap->setRange(0.1,kMaxTurnOnRedGap);
+    redGap->setToolTip(text("editorHeadRedGapTip"));setFormNumber(redGap,value.turnOnRed>0?value.turnOnRed:turnOnRedGap_);
     auto* station=new QDoubleSpinBox(&dialog);station->setObjectName("editorHeadPosition");station->setDecimals(3);
     station->setRange(0,10000000);setFormNumber(station,value.position);
     const auto bound=[&]{
@@ -96,7 +103,10 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
     QObject::connect(lane,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,bound);
     form->addRow(text("editorColumnLane"),lane);form->addRow(text("editorSignalGroup"),signalRow);
     form->addRow(text("editorHeadPermitted"),also);form->addRow(QString(),yield);
+    form->addRow(QString(),onRed);form->addRow(text("editorHeadRedGap"),redGap);
     form->addRow(text("editorStopLine"),station);
+    const auto needsGap=[&]{form->setRowVisible(redGap,onRed->isChecked());};needsGap();
+    QObject::connect(onRed,&QCheckBox::toggled,&dialog,needsGap);
     const auto needsYield=[&]{form->setRowVisible(yield,also->currentData().toInt()!=0);};
     fillAlso(value.permittedGroup);needsYield();
     QObject::connect(program,qOverload<int>(&QComboBox::currentIndexChanged),&dialog,[&]{fillAlso(also->currentData().toInt());});
@@ -125,7 +135,7 @@ void SignalHeadEditor::edit(const std::string& id,const std::optional<HeadPlacem
         candidate.programId.clear();candidate.controllerId.clear();candidate.groupNumber=0;
         if(chosen.rfind("p:",0)==0)candidate.programId=chosen.substr(2);
         else {const auto hash=chosen.rfind('#');candidate.controllerId=chosen.substr(2,hash-2);candidate.groupNumber=std::stoi(chosen.substr(hash+1));}
-        candidate.permittedGroup=also->currentData().toInt();
+        candidate.permittedGroup=also->currentData().toInt();candidate.turnOnRed=onRed->isChecked()?formNumber(redGap):0;
         context_.commitChange("editorEditHead",[&](auto& d){
             const auto placedId=putSignalHead(d,candidate);
             if(candidate.permittedGroup && yield->isChecked())yieldPermittedTurn(d,placedId,priorityDefaults_());

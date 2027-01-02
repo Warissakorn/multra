@@ -1,0 +1,5 @@
+{
+  "id": "turn-on-red-default",
+  "gapTime": 6.2,
+  "note": "Seconds. What the signal head dialog first offers as the gap a turn on red needs: the Highway Capacity Manual's base critical headway of a right turn from a minor road onto a two-lane road (6.9 onto a four-lane one). A head carries its own number. Not calibrated. See docs/reference/TURN_ON_RED.md."
+}

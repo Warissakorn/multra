@@ -39,6 +39,7 @@ inline std::vector<Case> cases() {
         field("extra",1,v<7);
         field("generated",true,v<7 || v>=54);field("generated",false,v<7);field("generated",nullptr,v<7);
         field("permittedGroup",2,v>=94);field("permittedGroup",nullptr,false);field("permittedGroup","2",false);field("permittedGroup",1.5,false); // D869
+        field("turnOnRed",6.2,v>=97);field("turnOnRed",0,v>=97);field("turnOnRed",nullptr,false);field("turnOnRed","6.2",false); // D905
         set("/network/signalHeads/0/lane/extra",1,v<7);
         set("/network/signalHeads/0/lane/station",50,v>=5);
         set("/network/signalHeads/0/lane/fraction",0.5,v<5);

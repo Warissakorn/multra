@@ -394,7 +394,7 @@ void secondPhase(const std::filesystem::path& data) {
     const auto id = std::find_if(d.network.signalHeads.begin(), d.network.signalHeads.end(), [](const auto& h) { return h.groupNumber == 1; })->id;
     const auto head = [&] { const auto& all = fake.history.document().network.signalHeads; return *std::find_if(all.begin(), all.end(), [&](const auto& h) { return h.id == id; }); };
     const auto areas = [&] { return fake.history.document().network.rightOfWay.conflictAreas.size(); };
-    SignalHeadEditor editor(nullptr, fake.context(), [] { return std::string{}; }, [] { return PriorityDefaults{3, 7}; });
+    SignalHeadEditor editor(nullptr, fake.context(), [] { return std::string{}; }, [] { return PriorityDefaults{3, 7}; }, 6.2);
     const auto choose = [&](int phase, bool yields, auto look) {
         bool ran = false;
         onDialog("editorHeadDialog", [&](QDialog* dialog) {
@@ -419,6 +419,23 @@ void secondPhase(const std::filesystem::path& data) {
     choose(6, true, [](QDialog*, QComboBox* also, QCheckBox*) { require(also->currentData().toInt() == 6, "The saved second phase is not shown"); });
     require(areas() == 2, "Confirming the head again did not make the areas");
     choose(0, true, [](auto...) {}); require(head().permittedGroup == 0 && areas() == 2, "The second phase was not taken off, or its areas went");
+    // TURN_ON_RED §6 (D905): offered with the gap from the data, kept, shown, and taken off in one Undo each.
+    const auto onRed = [&](bool wanted, double gap) {
+        bool ran = false;
+        onDialog("editorHeadDialog", [&](QDialog* dialog) {
+            auto* box = field<QCheckBox>(dialog, "editorHeadTurnOnRed"); auto* spin = field<QDoubleSpinBox>(dialog, "editorHeadRedGap");
+            require(box->isChecked() == (head().turnOnRed > 0) && spin->isVisible() == box->isChecked(), "The dialog does not show the head's turn on red");
+            require(std::abs(spin->value() - (head().turnOnRed > 0 ? head().turnOnRed : 6.2)) < 1e-9, "The gap does not start at the head's or the data's");
+            box->setChecked(wanted); settle(); require(spin->isVisible() == wanted, "The gap is not shown with the permission alone");
+            if (wanted) spin->setValue(gap);
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Ok)->click();
+        }, ran);
+        editor.edit(id); require(ran, "The head's dialog did not open");
+    };
+    onRed(true, 6.9); require(head().turnOnRed == 6.9, "The turn on red was not kept");
+    require(headLabel(fake.history.document(), [](const char* key) { return QString(key) + " %1 %2"; }, head()).contains("editorHeadOnRed"), "The head does not say it");
+    fake.history.undo(); require(head().turnOnRed == 0, "One Undo does not take the turn on red back");
+    onRed(true, 6.9); onRed(false, 0); require(head().turnOnRed == 0, "The turn on red was not taken off");
     // Problems tells a second phase without giving way.
     auto open = fake.history.document(); open.network.rightOfWay = {}; for (auto& h : open.network.signalHeads) if (h.id == id) h.permittedGroup = 6;
     QTemporaryDir dir; const std::filesystem::path path = dir.filePath("open.json").toStdString();

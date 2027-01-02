@@ -3,6 +3,7 @@
 #include "yield_time.hpp"
 #include "simulation.hpp"
 #include "conflicts.hpp"
+#include "turn_on_red.hpp"
 #include "detail.hpp"
 #include "following.hpp"
 #include "line_stop.hpp"
@@ -200,7 +201,7 @@ SimState stepSimulation(SimState&& state, double dt) {
     // Stop service (M3.2.5), from the same snapshot and only when some zone is a Stop.
     // Kept out of the per-vehicle loop entirely when no zone is a Stop: that loop is the engine's
     // hot path, and a branch per vehicle there measured +1% of stepSimulation.
-    auto service = index.stopZones ? refreshStops(scenario, index, vehicles, refs, startService, startTick)
+    auto service = index.stopZones ? refreshStops(scenario, index, vehicles, refs, startService, startTick, &headColors)
                                    : std::vector<StopService>{};
     std::vector<const StopService*> stopOf(service.empty() ? 0 : vehicles.size(), nullptr);
     for (std::size_t v = 0, s = 0; v < stopOf.size() && s < service.size(); ++v) {
@@ -247,6 +248,8 @@ SimState stepSimulation(SimState&& state, double dt) {
             if (colour == SignalColor::green) continue;
             if (colour == SignalColor::red && !ran.empty() && letThrough(behaviour, type, next.seed, vehicle, headRedElapsed(scenario, index, next.actuated, routeHead.headIndex, startTick, startTime), gap, routeHead.headIndex, next.redReleases)) {
                 released.push_back({vehicle.id, routeHead.headIndex}); if (gap < ran[v].gap) ran[v] = {gap, routeHead.headIndex}; continue; } // RED_RUNNING §3
+            if (colour == SignalColor::red && routeHead.redTurn != SIZE_MAX && stopServed(stopOf, v, routeHead.partStart + head.position, startTick) &&
+                redTurnClear(scenario, index, routeHead.redTurn, vehicles, refs, headColors, vehicle.id)) continue; // TURN_ON_RED §3 (D905)
             // M4.2 (D147, AMBER.md): with an amber deceleration, a driver who cannot stop before the
             // line at it goes on amber, and one who cannot stop at all (the type's maxDeceleration,
             // as at a priority rule) goes on amber or red; equality and a standing vehicle stop.
@@ -297,7 +300,7 @@ SimState stepSimulation(SimState&& state, double dt) {
             const bool goes = committed(vehicle.speed, std::max(0.0, gap), type, behaviour); // B-2 (D219)
             // D615: a Stop on the line is served first, as a Stop zone's is: no gap counts before it.
             const double line = routeRule.partStart + rule.yieldPosition;
-            bool giveWay = rule.stop && !(!stopOf.empty() && stopOf[v] && stopOf[v]->line == line && !restsAtStop(stopOf[v], startTick));
+            bool giveWay = rule.stop && !stopServed(stopOf, v, line, startTick);
             const double needGap = !rule.gapReduction ? rule.gapTime // D618: Aimsun's reduction for this driver
                 : requiredGap(rule.gapTime, rule.gapReduction, behaviour, next.seed, vehicle, static_cast<double>(vehicle.standstillTicks) * scenario.timeStep);
             for (auto i = giveWay ? buckets.start[conflict + 1] : buckets.start[conflict]; i < buckets.start[conflict + 1]; ++i) {

@@ -20,6 +20,7 @@ std::vector<NetworkSignalHead> readSignalHeads(const Json& network,int version) 
             head.groupNumber=static_cast<int>(value(h,Object::signalHead,"groupNumber").get<double>());
         }
         if(h.contains("permittedGroup"))head.permittedGroup=static_cast<int>(value(h,Object::signalHead,"permittedGroup").get<double>());
+        if(h.contains("turnOnRed"))head.turnOnRed=value(h,Object::signalHead,"turnOnRed").get<double>();
         result.push_back(std::move(head));
     }
     return result;

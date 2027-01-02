@@ -219,8 +219,9 @@ more than not-yet-validated.
 ### M3.9 — Intersection behaviour extensions
 
 **Open; carved by D177** (review §3 J).
-- **In:** the share that runs red ([RED_RUNNING](reference/RED_RUNNING.md), D238, D247); no value ships.
-- **Open:** seeded per-driver critical gaps and follow-up times (values from M6), turn on red for marked movements, U-turn slots and median openings, anticipating
+- **In:** the share that runs red ([RED_RUNNING](reference/RED_RUNNING.md), D238, D247); no value ships;
+  turn on red for the kerb-side turn ([TURN_ON_RED](reference/TURN_ON_RED.md), D905).
+- **Open:** seeded per-driver critical gaps and follow-up times (values from M6), U-turn slots and median openings, anticipating
   a turning leader, and an amber probability model beside M4.2's.
 
 **Gate:** contract and failure-first rows per item; legacy random stream untouched.

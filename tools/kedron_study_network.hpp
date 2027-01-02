@@ -171,6 +171,8 @@ inline ProjectDocument kedronStudy(const std::filesystem::path& folder) {
         head.position = polylineLength(laneGeometry(editableLink(d, stop[k]), head.lane.laneId, d.network.drivingSide)) - 1;
         head.groupNumber = turning ? leftPhase[k] : mainPhase[k];
         if (turning) head.permittedGroup = mainPhase[k]; // protected-permitted, page C-4
+        // Right turn on red (D905), into the HCM's gap for the lanes of the road it joins: 6.9 s with two each way, else 6.2 s.
+        else if (i == 0) head.turnOnRed = legs[right[k]].exit == 2 ? 6.9 : 6.2;
         head.name = legs[k].name + (turning ? " left signal" : " signal, lane " + std::to_string(i + 1));
         const auto id = putSignalHead(d, head);
         if (turning) permitted.push_back(id);

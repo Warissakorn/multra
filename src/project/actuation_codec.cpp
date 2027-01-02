@@ -27,8 +27,11 @@ bool usesSecondMaximum(const ProjectDocument& d) {
 bool usesPermittedGroup(const ProjectDocument& d) {
     return std::any_of(d.network.signalHeads.begin(), d.network.signalHeads.end(), [](const auto& x) { return x.permittedGroup != 0; });
 }
+bool usesTurnOnRed(const ProjectDocument& d) {
+    return std::any_of(d.network.signalHeads.begin(), d.network.signalHeads.end(), [](const auto& x) { return x.turnOnRed != 0; });
+}
 void rejectActuationFields(const Json& file, int version) {
-    if (version >= networkCodec::secondMaximumVersion || !file.is_object()) return;
+    if (version >= networkCodec::turnOnRedVersion || !file.is_object()) return;
     const bool actuation = version >= networkCodec::actuationVersion, twoRings = version >= networkCodec::signalRingsVersion;
     const auto refuse = [](const Json& owner, const char* key, const std::string& path) {
         if (owner.is_object() && owner.contains(key)) throw ValidationError({{"EDIT_UNSUPPORTED_FIELD", path + "." + key}});
@@ -37,8 +40,13 @@ void rejectActuationFields(const Json& file, int version) {
         return owner.is_object() && owner.contains(key) && owner.at(key).is_array() ? &owner.at(key) : nullptr;
     };
     if (!actuation && file.contains("network")) refuse(file.at("network"), "detectors", "network");
-    if (const auto* heads = file.contains("network") ? rows(file.at("network"), "signalHeads") : nullptr; heads && version < networkCodec::permittedGroupVersion)
-        for (std::size_t i = 0; i < heads->size(); ++i) refuse((*heads)[i], "permittedGroup", "network.signalHeads[" + std::to_string(i) + "]");
+    if (const auto* heads = file.contains("network") ? rows(file.at("network"), "signalHeads") : nullptr; heads)
+        for (std::size_t i = 0; i < heads->size(); ++i) {
+            const auto path = "network.signalHeads[" + std::to_string(i) + "]";
+            if (version < networkCodec::permittedGroupVersion) refuse((*heads)[i], "permittedGroup", path);
+            refuse((*heads)[i], "turnOnRed", path);
+        }
+    if (version >= networkCodec::secondMaximumVersion) return;
     if (const auto* detectors = file.contains("network") ? rows(file.at("network"), "detectors") : nullptr; detectors && version < networkCodec::detectorDelayVersion)
         for (std::size_t i = 0; i < detectors->size(); ++i) refuse((*detectors)[i], "delay", "network.detectors[" + std::to_string(i) + "]");
     if (!file.contains("definition")) return;

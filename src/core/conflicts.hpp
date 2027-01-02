@@ -108,13 +108,17 @@ bool atStopLine(const Vehicle&, double line, const DriverBehaviour&);
 bool stopMade(const Vehicle&, double line, const DriverBehaviour&); // refreshStops' test: atStopLine, or lever E (D546)
 // Held at rest by its Stop this tick: service began but has not yet run a whole tick at zero.
 inline bool restsAtStop(const StopService* s, std::uint64_t tick) { return s && s->since + s->ticks >= tick; }
+// Vehicle `v` has made its stop at `line`; `stopOf` is empty when no vehicle is at a Stop.
+inline bool stopServed(const std::vector<const StopService*>& stopOf, std::size_t v, double line, std::uint64_t tick) {
+    return !stopOf.empty() && stopOf[v] && stopOf[v]->line == line && !restsAtStop(stopOf[v], tick);
+}
 // B-8 (docs/reference/STOP_DWELL.md, D231): the whole ticks of rest after coming to the line; one without
 // stopDwellTime, as always.
 std::uint64_t stopDwellTicks(const DriverBehaviour&, double timeStep);
 std::vector<ValidationIssue> stopDwellIssues(const DriverBehaviour&, const std::string& path);
 std::vector<StopService> refreshStops(const Scenario&, const ScenarioIndex&, const std::vector<Vehicle>&,
                                       const std::vector<VehicleRefs>&, const std::vector<StopService>& previous,
-                                      std::uint64_t tick);
+                                      std::uint64_t tick, const std::vector<SignalColor>* headColors = nullptr);
 // Phase 2, after every candidate move is known and before any is published. A minor vehicle
 // crossing its waiting line this tick is a request, and it is capped back at the line when:
 //  - a major vehicle's front reaches that zone's area within the same tick (the swept check); or

@@ -21,6 +21,7 @@
 #include "speed_gain.hpp"
 #include "red_running.hpp"
 #include "signal_actuation.hpp"
+#include "turn_on_red.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -472,6 +473,7 @@ std::vector<ValidationIssue> validateScenario(const Scenario& s) {
     for (auto& issue : lateralScenarioIssues(s)) issues.push_back(std::move(issue)); // M3.7, D187
     for (auto& issue : speedDecisionIssues(s)) issues.push_back(std::move(issue)); // B-6, D223
     for (auto& issue : actuationIssues(s)) issues.push_back(std::move(issue)); // M4.1
+    for (auto& issue : turnOnRedIssues(s)) issues.push_back(std::move(issue)); // D905
     for (auto& issue : speedAreaIssues(s)) issues.push_back(std::move(issue)); // B-6 §7, D225
     return issues;
 }
