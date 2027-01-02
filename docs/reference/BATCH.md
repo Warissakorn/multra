@@ -124,7 +124,8 @@ sets `definition.evaluation.cooldown` (seconds, schema 27, written only when abo
 
 ## 6. Editor batch (M5.6, D141)
 
-The editor's Results tab runs the same batch as `--seeds`, for the project open in it.
+The editor's Results tab runs the same batch as `--seeds`, for the project open in it. Its table for a study report, and the CLI's `--report`, are in
+[NODE_REPORT](NODE_REPORT.md).
 
 - **Seeds.** A *Seeds* field beside *Run seeds* takes the CLI's `LIST` (`parseSeedList`), default
   `42-51` (ten seeds, O9). A bad list is refused with the CLI's message before anything runs.

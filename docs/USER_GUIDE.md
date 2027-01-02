@@ -67,6 +67,11 @@ with LOS and HCM analysis* has both: *Analyse* and *Run seeds* there give both t
 
 ## 5. Into the report
 
+With a Node over the junction, *Run seeds* and then *Copy report table* (*Results*, *Nodes*) puts one
+table per junction on the clipboard: approach, movement, vehicles, delay with its 95 % interval, LOS and
+queue, under the seeds, the period and the not-validated line. It pastes into a word processor as a
+table. `multra-cli --project F --seeds 42-51 --report table.html` writes the same table to a file.
+
 *Copy results table* puts the table on the clipboard as text a spreadsheet or a word processor
 accepts; *Export results (CSV)…* writes the same figures under the not-validated line. Quote the seeds, the evaluation period and that line with any number.
 

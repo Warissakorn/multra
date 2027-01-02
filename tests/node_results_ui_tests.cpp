@@ -4,14 +4,18 @@
 #include "../src/editor/ui_design_tokens.hpp"
 #include "../src/project/json.hpp"
 #include "../src/project/los_output.hpp"
+#include "../src/project/node_report.hpp"
+#include "../src/project/run.hpp"
 #include "../src/core/simulation.hpp"
 #include "tab_page_helpers.hpp"
 #include <nlohmann/json.hpp>
 #include <QAction>
 #include <QApplication>
+#include <QClipboard>
 #include <QElapsedTimer>
 #include <QLabel>
 #include <QLineEdit>
+#include <QMimeData>
 #include <QStandardPaths>
 #include <QTabWidget>
 #include <QTableWidget>
@@ -72,6 +76,8 @@ int main(int argc, char** argv) {
         const auto& n = report->nodes[0];
         require(n.legs.size() == 3 && n.turns.size() == 4, "The forcing: 3 legs and 4 turns");
         require(table->rowCount() == 1 + 3 + 4 && table->columnCount() == 10, "A row per Node, leg and turn");
+        auto* copyReport = item<QAction>(w, "editorCopyReport");
+        require(!copyReport->isEnabled(), "A single run has no interval, so no report table");
         require(note->text().startsWith("# Nodes from simulated section delay, not HCM control delay; not validated"), "The marker comes first");
         require(cell(table, 0, 1) == q(n.name) && cell(table, 0, 2) == q(n.controlType.value_or("")), "The Node row");
         require(cell(table, 0, 3) == QString::number(n.vehicles) && cell(table, 0, 4) == figure(n.delay), "The Node's vehicles and delay");
@@ -94,6 +100,17 @@ int main(int argc, char** argv) {
         inner->setCurrentWidget(test::tabPage(inner, table)); QApplication::processEvents();
         const auto& batch = w.batchResult();
         require(batch && batch->report.nodes.size() == 1, "The batch reports one Node");
+        // NR7, NR8 (NODE_REPORT §5): Copy report table carries a formatted table and the same cells as text, the CLI's bytes.
+        require(copyReport->isEnabled(), "The report table can be copied after a batch");
+        copyReport->trigger();
+        {
+            const auto snapshot = compileDocument(document, data);
+            const auto expected = nodeReport(nodeReportNames(snapshot.network), batch->report, batch->runs, exportMarking(document, snapshot.studyArea), snapshot.studyArea);
+            const auto* mime = QGuiApplication::clipboard()->mimeData();
+            require(mime->hasHtml() && mime->html() == q(nodeReportHtml(expected)), "The clipboard's table is the CLI's");
+            require(mime->hasText() && mime->text() == q(nodeReportText(expected)), "The clipboard's text is the same table");
+            require(mime->html().count("<tr>") == 1 + 8, "The forcing: a header, 4 turns, 3 approaches and the junction");
+        }
         const auto& b = batch->report.nodes[0];
         require(table->rowCount() == 8 && table->columnCount() == 11, "The batch rows and columns");
         require(cell(table, 0, 3) == QString::number(b.delay.n) && cell(table, 0, 4) == figure(b.delay.mean) && cell(table, 0, 5) == figure(b.delay.halfWidth95), "The Node's n, mean and CI");
@@ -106,7 +123,7 @@ int main(int argc, char** argv) {
         for (const auto& u : b.turns) means.push_back(u.meanDelay.mean);
         for (int r = 0; r < 8; ++r) require(cell(table, r, 10) == q(losCell(means[static_cast<std::size_t>(r)], b.controlType, batch->report.los)), "A batch row's LOS");
         item<QLineEdit>(w, "editorSeeds")->setText("42"); QApplication::processEvents(); // a changed list ends the batch
-        require(!w.batchResult(), "The batch is discarded");
+        require(!w.batchResult() && !copyReport->isEnabled(), "The batch is discarded, and its report with it");
         require(table->columnCount() == 10, "The tab returns to the single run");
 
         // N21 (S0.8b): a comparison with a busier copy shows every Node, leg and turn difference.

@@ -38,6 +38,8 @@ add_test(NAME cli-batch COMMAND multra-cli --seeds 42-44 --project "${PROJECT_SO
 set_tests_properties(cli-batch PROPERTIES PASS_REGULAR_EXPRESSION "\"halfWidth95\": [0-9]")
 add_test(NAME cli-batch-conflict COMMAND multra-cli --seed 1 --seeds 2-3 --project "${PROJECT_SOURCE_DIR}/data/projects/four-leg-signalised.traffic.json")
 set_tests_properties(cli-batch-conflict PROPERTIES WILL_FAIL TRUE)
+add_test(NAME cli-report COMMAND "${CMAKE_COMMAND}" "-DCLI=$<TARGET_FILE:multra-cli>" "-DDATA=${PROJECT_SOURCE_DIR}/data" "-DTEST_ROOT=${CMAKE_BINARY_DIR}/report-cli-test"
+    -P "${PROJECT_SOURCE_DIR}/tests/report_cli.cmake")
 add_test(NAME cli-compare COMMAND multra-cli --seeds 42-43 --project "${PROJECT_SOURCE_DIR}/data/projects/four-leg-signalised.traffic.json"
     --compare "${PROJECT_SOURCE_DIR}/data/projects/four-leg-signalised.traffic.json")
 set_tests_properties(cli-compare PROPERTIES PASS_REGULAR_EXPRESSION "\"difference\": 0\\.0")

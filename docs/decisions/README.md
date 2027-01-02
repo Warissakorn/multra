@@ -51,6 +51,9 @@ in the [reference docs](../reference/README.md). Example: D107 replaced D106's r
 
 Newest first; add a line at the top with each row.
 
+- [D902](RECORD.md#d902) — M2.6 ships with its Node, warm-up and cool-down
+- [D901](RECORD.md#d901) — The report table: `--report` and *Copy report table*, one function, a batch only
+- [D900](RECORD.md#d900) — A Node turn is timed from the approach's start, a leg's queue counted at its stop lines
 - [D899](RECORD.md#d899) — M5 is next; the junction-table contract: a Node's letter depends on its polygon, options measured
 - [D898](RECORD.md#d898) — a check of package #210: D896 holds; the class stays in view beside its override, a dialog that widened
 - [D897](RECORD.md#d897) — the owner passes the timing-sheet gate: M4 closed, M4.3 carved out

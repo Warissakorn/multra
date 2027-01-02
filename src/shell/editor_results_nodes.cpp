@@ -2,8 +2,12 @@
 #include "editor_batch_state.hpp"
 #include "../editor/ui_design_tokens.hpp"
 #include "../project/los_output.hpp"
+#include "../project/node_report.hpp"
+#include <QClipboard>
+#include <QGuiApplication>
 #include <QHeaderView>
 #include <QLabel>
+#include <QMimeData>
 #include <QTableWidget>
 
 // S0.6 (docs/reference/NODES.md §4, D278): Results -> Nodes, the Node, leg and turn rows of the
@@ -85,6 +89,12 @@ void EditorWindow::refreshResultNodes() {
     QString note = marker;
     if (!runFinished()) note = text("editorResultsPartial").arg(report->time, 0, 'f', 1) + " " + note;
     nodeResultNote_->setText(note);
+}
+void EditorWindow::copyReport() const {
+    const auto report = batches_->nodeReport();
+    auto* data = new QMimeData; // the clipboard takes it
+    data->setHtml(q(nodeReportHtml(report))); data->setText(q(nodeReportText(report)));
+    QGuiApplication::clipboard()->setMimeData(data);
 }
 void EditorWindow::refreshComparedNodes(const QString& marker) {
     auto* t = nodeResultTable_;

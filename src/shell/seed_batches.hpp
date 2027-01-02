@@ -1,6 +1,7 @@
 #pragma once
 #include "../project/comparison_output.hpp"
 #include "../project/export_marking.hpp"
+#include "../project/node_report.hpp"
 #include "../project/run.hpp"
 #include "../project/study_area_run.hpp"
 #include <atomic>
@@ -55,6 +56,10 @@ public:
     bool shown() const { return running() || batch_ || comparison_; } // one table at a time with the single run
     // The CLI's batch or comparison CSV with its export markings; throws EDIT_CSV_UNFINISHED with neither.
     std::string csv() const;
+    // M5.1 R2: the batch's table per Node, as the CLI's --report; throws EDIT_REPORT_UNFINISHED without a
+    // batch and EDIT_REPORT_NO_NODE when no Node was measured.
+    NodeReport nodeReport() const;
+    bool reportable() const; // a finished batch with a measured Node
 private:
     struct Marking { ExportMarking marking; std::optional<StudyAreaProvenance> flows; };
     // `job` runs on the worker, reports runs done through `progress` (false once cancelled) and
@@ -74,6 +79,7 @@ private:
     bool comparing_{};
     std::optional<BatchResult> batch_;
     std::optional<ComparisonResult> comparison_;
+    std::vector<NodeReportNames> batchNames_;
     Marking batchMarking_, baseMarking_, alternativeMarking_;
 };
 }

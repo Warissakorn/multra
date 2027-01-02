@@ -2,6 +2,7 @@
 #include "../project/batch_output.hpp"
 #include "../project/evaluation.hpp"
 #include "../project/parallel_seeds.hpp"
+#include <algorithm>
 #include <stdexcept>
 
 namespace multra {
@@ -17,6 +18,7 @@ SeedBatches::Input SeedBatches::compile(const ProjectDocument& document, const s
 }
 void SeedBatches::startBatch(Input input, std::vector<std::uint32_t> seeds) {
     batchMarking_ = {std::move(input.marking), input.snapshot.studyArea};
+    batchNames_ = nodeReportNames(input.snapshot.network);
     const auto total = seeds.size();
     start(total, false, [this, scenario = std::move(input.snapshot.scenario), spec = std::move(input.spec),
                          seeds = std::move(seeds)](const auto& progress, const auto& cancelled) -> std::function<void()> {
@@ -93,6 +95,14 @@ void SeedBatches::stopAll() {
     for (auto& [generation, worker] : workers_) *worker.cancel = true;
     for (auto& [generation, worker] : workers_) if (worker.thread.joinable()) worker.thread.join();
     workers_.clear();
+}
+bool SeedBatches::reportable() const {
+    return batch_ && std::any_of(batch_->report.nodes.begin(), batch_->report.nodes.end(), [](const auto& n) { return !n.turns.empty(); });
+}
+NodeReport SeedBatches::nodeReport() const {
+    if (!batch_) throw std::runtime_error("EDIT_REPORT_UNFINISHED");
+    if (!reportable()) throw std::runtime_error("EDIT_REPORT_NO_NODE");
+    return multra::nodeReport(batchNames_, batch_->report, batch_->runs, batchMarking_.marking, batchMarking_.flows);
 }
 std::string SeedBatches::csv() const {
     if (batch_) return markedCsv(batchCsv(batch_->report, batch_->runs), batchMarking_.marking, batchMarking_.flows);

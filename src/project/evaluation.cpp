@@ -183,7 +183,9 @@ EvaluationSpec evaluationSpec(const ProjectDocument& document, const RunSnapshot
         for (const auto& at : locateSectionLine(network, table, section.end)) s.end.push_back({at.segment, at.position});
         spec.sections.push_back(std::move(s));
     }
-    spec.nodes = nodeSpecs(network, table); // S0.3 (D264)
+    std::map<std::string, CounterLine> headLines;
+    for (const auto& h : snapshot.scenario.signalHeads) headLines[h.id] = {h.segmentId, h.position};
+    spec.nodes = nodeSpecs(network, table, headLines); // S0.3 (D264)
     // M5.5 (D134): the pack is read only when a letter can be given, so other projects' input
     // manifests are unchanged.
     if (std::any_of(spec.sections.begin(), spec.sections.end(), [](const auto& s) { return s.controlType.has_value(); }) ||

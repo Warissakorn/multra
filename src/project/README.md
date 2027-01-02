@@ -90,6 +90,7 @@ keeps its schema and bytes.
 | `parallel_seeds.*` | `runSeedsParallel`: the runner's seeds on worker threads; the runner stays thread-free | [BATCH](../../docs/reference/BATCH.md) |
 | `los_output.*` | The LOS pack loader and LOS cells | [LOS](../../docs/reference/LOS.md) |
 | `signal_output.*` | The phases of actuated controllers in the run and batch JSON and CSV (D856) | [SIGNAL_ACTUATION §12](../../docs/reference/SIGNAL_ACTUATION.md) |
+| `node_report.*` | A batch's table per Node for a study report, as HTML and as text; the CLI's `--report` and the editor's *Copy report table* | [NODE_REPORT §6](../../docs/reference/NODE_REPORT.md) |
 | `node_output.*` | Each Node's turns, legs and conflicts as evaluation specs, and their rows | [NODES §4](../../docs/reference/NODES.md) |
 | `macro_input.*` | What a Macro run reads from a document | [MACRO_NETWORK §3-§6](../../docs/reference/MACRO_NETWORK.md) |
 | `macro_run.*` | One Macro run of a named period, shared by the CLI and the editor; `runNamedMacro` runs a saved definition without changing the document | [MACRO_NETWORK §7, §9](../../docs/reference/MACRO_NETWORK.md) |

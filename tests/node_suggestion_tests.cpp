@@ -40,8 +40,10 @@ TEST(nodesuggest, n18_the_t_junction_gets_one_unsignalised_node) { // N18
     CHECK(m.control == SectionControl::unsignalised && m.conflicts.size() == 3);
 }
 TEST(nodesuggest, n18_the_study_template_gets_one_node) { // N18
-    const auto d = shipped("m2.6-study-template.traffic.json");
-    CHECK(d.network.connectors.size() == 20);
+    auto d = shipped("m2.6-study-template.traffic.json");
+    CHECK(d.network.connectors.size() == 20 && d.network.nodes.size() == 1);
+    CHECK(nodeSuggestions(d.network).empty()); // the file ships with its Node (NODE_REPORT R3)
+    d.network.nodes.clear();
     const auto s = nodeSuggestions(d.network);
     CHECK(s.size() == 1);
     const auto m = nodeMembership(d.network, s[0]);

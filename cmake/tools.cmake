@@ -1,6 +1,6 @@
 # Tool executables (D630): the CLI, the schema dump, benchmarks, fixture builders and evidence sweeps.
 # None is a test; the ones a test runs are added to `check` in cmake/cli_tests.cmake.
-add_executable(multra-cli tools/run_simulation.cpp tools/four_step_cli.cpp tools/dynamic_assignment_cli.cpp tools/consistency_cli.cpp)
+add_executable(multra-cli tools/run_simulation.cpp tools/batch_cli.cpp tools/four_step_cli.cpp tools/dynamic_assignment_cli.cpp tools/consistency_cli.cpp)
 target_link_libraries(multra-cli PRIVATE multra_project multra_options)
 target_include_directories(multra-cli PRIVATE ${CMAKE_BINARY_DIR}/generated)
 add_dependencies(multra-cli multra-build-info)

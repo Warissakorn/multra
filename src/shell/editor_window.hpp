@@ -302,6 +302,7 @@ public:
     void exportResults(const QString& file) const;
     // The same text as tab-separated values on the clipboard (M5.6); throws when Export would.
     void copyResults() const;
+    void copyReport() const; // M5.1 R2 (NODE_REPORT §6): the batch's table per Node, formatted and as text
     std::string singleRunCsv() const;
     std::string resultsCsv() const; // what Export writes; throws EDIT_CSV_UNFINISHED without a finished run, batch or comparison
     // D714: the Results tab on show when it exports its own CSV, else null (the window exports).

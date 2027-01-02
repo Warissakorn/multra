@@ -2,10 +2,11 @@
 #include "batch_output.hpp"
 #include "csv_format.hpp"
 #include "los_output.hpp"
-#include "../model/network/node_membership.hpp"
+#include "../model/network/node_measurement.hpp"
 #include "../model/network/polygon.hpp"
 #include "../model/network/travel_time.hpp"
 #include <nlohmann/json.hpp>
+#include <algorithm>
 #include <ostream>
 
 namespace multra {
@@ -25,23 +26,35 @@ Json common(const std::string& name, const std::optional<std::string>& type, con
     return j;
 }
 }
-std::vector<NodeSpec> nodeSpecs(const Network& network, const RuntimeSections& table) {
+std::vector<NodeSpec> nodeSpecs(const Network& network, const RuntimeSections& table, const std::map<std::string, CounterLine>& headLines) {
     std::vector<NodeSpec> specs;
+    std::vector<NodeMembership> memberships; // an invalid polygon's is empty, so its place is kept
+    for (const auto& node : network.nodes) memberships.push_back(nodeMembership(network, node));
     const auto lines = [&](const std::string& link, double station) {
         std::vector<CounterLine> result;
         for (const auto& at : locateSectionLine(network, table, {link, station})) result.push_back({at.segment, at.position});
         return result;
     };
-    for (const auto& node : network.nodes) {
+    const auto queueLines = [&](const NodeLeg& leg, const NodeLegMeasure& measure) {
+        std::vector<CounterLine> result;
+        for (const auto& id : measure.signalHeads) if (const auto h = headLines.find(id); h != headLines.end()) result.push_back(h->second);
+        for (const auto& w : network.rightOfWay.waitingLines)
+            if (std::find(measure.waitingLines.begin(), measure.waitingLines.end(), w.id) != measure.waitingLines.end())
+                if (const auto at = locateControlPoint(network, table, w.point)) result.push_back({at->segment, at->position});
+        return result.empty() ? lines(leg.linkId, leg.station) : result;
+    };
+    for (std::size_t k = 0; k < network.nodes.size(); ++k) {
+        const auto& node = network.nodes[k];
         if (!simplePolygon(node.polygon)) continue;
-        const auto m = nodeMembership(network, node);
+        const auto& m = memberships[k];
+        const auto measures = nodeLegMeasures(network, memberships, k);
         NodeSpec spec{node.name.empty() ? node.id : node.name, {}, {}, {}, {}, m.issues};
         if (m.control) spec.controlType = sectionControlName(*m.control);
-        for (const auto& leg : m.inLegs) spec.legs.push_back({leg.name, lines(leg.linkId, leg.station)});
+        for (std::size_t i = 0; i < m.inLegs.size(); ++i) spec.legs.push_back({m.inLegs[i].name, queueLines(m.inLegs[i], measures[i])});
         for (const auto& turn : m.turns) {
             const auto& in = m.inLegs[turn.in];
             const auto& out = m.outLegs[turn.out];
-            spec.turns.push_back({{turn.name, lines(in.linkId, 0.0), lines(out.linkId, out.station), spec.controlType, in.name}, turn.in});
+            spec.turns.push_back({{turn.name, lines(measures[turn.in].start.linkId, measures[turn.in].start.station), lines(out.linkId, out.station), spec.controlType, in.name}, turn.in});
         }
         for (const auto& c : m.conflicts)
             spec.conflicts.push_back({c.conflictAreaId, m.turns[c.first].name, m.turns[c.second].name,

@@ -1,4 +1,5 @@
 #include "test.hpp"
+#include "../src/commands/connector_commands.hpp"
 #include "../src/commands/network_commands.hpp"
 #include "../src/commands/node_commands.hpp"
 #include "../src/eval/los.hpp"
@@ -83,11 +84,15 @@ TEST(nodeevaluation, n13_a_turn_runs_from_its_in_leg_start_to_its_out_leg_crossi
 }
 TEST(nodeevaluation, n14_a_free_flowing_turn_has_no_delay) { // N14
     // Vehicles enter from rest, so a turn whose in-leg starts at a source carries the start-up loss
-    // (about 3 s on the T-junction's major roads, D264). Split the eastbound Link 100 m in, so the
-    // in-leg starts where a lone vehicle already runs at its desired speed.
+    // (about 3 s on the T-junction's major roads, D264). Split the eastbound Link 100 m in and let an
+    // empty road join there, so the approach (D900) starts where a lone vehicle already runs at its desired speed.
     auto d = shipped("t-junction-priority.traffic.json");
     d.network.rightOfWay = {}; d.network.queueCounters = {}; // they name the unsplit Link; one stream needs none
     const auto downstream = splitLink(d, "link-1", 100);
+    const auto link = [&](const std::string& id) { return *std::find_if(d.network.links.begin(), d.network.links.end(), [&](const auto& l) { return l.id == id; }); };
+    const auto joined = link(downstream); const auto start = joined.geometry.front();
+    const auto side = addLink(d, {{start.x - 60, start.y + 40}, {start.x - 20, start.y + 15}}, 1, 3.5);
+    addConnectorRange(d, {side, link(side).lanes.at(0).id}, {downstream, joined.lanes.at(0).id}, 1, 1);
     putNode(d, box(-25, -18, 25, 8));
     auto& inputs = d.definition->inputs;
     const auto through = std::find_if(inputs.begin(), inputs.end(), [](const auto& i) { return i.id == "input-24"; }); // the eastbound input (ids renumbered by D594)
@@ -131,11 +136,11 @@ TEST(nodeevaluation, n16_leg_queue_letters_and_csv_marker) { // N16
     auto d = withNode("four-leg-signalised.traffic.json", box(-25, -25, 25, 25));
     const auto m = nodeMembership(d.network, d.network.nodes.front());
     CHECK(m.inLegs.size() == 4);
-    // A hand-placed counter at the same line as the first leg's: every lane at its crossing.
+    // A hand-placed counter at the first leg's stop line: every head on its Link (D900).
     const auto& leg = m.inLegs.front();
-    const auto link = std::find_if(d.network.links.begin(), d.network.links.end(), [&](const auto& l) { return l.id == leg.linkId; });
     AuthoredQueueCounter hand{"queue-900", "Hand", {}};
-    for (const auto& lane : link->lanes) hand.lines.push_back({"", ControlPoint{{leg.linkId, lane.id, "", "", ""}, leg.station}});
+    for (const auto& h : d.network.signalHeads) if (h.lane.linkId == leg.linkId) hand.lines.push_back({h.id, std::nullopt});
+    CHECK(!hand.lines.empty());
     d.network.queueCounters.push_back(hand);
     const auto r = run(d);
     const auto counted = std::find_if(r.queues.begin(), r.queues.end(), [](const auto& q) { return q.name == "Hand"; });

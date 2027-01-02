@@ -298,8 +298,9 @@ rehearsal, and the M5 gate.
 
 - **In:** Nodes as evaluation objects, S0 of M8–M12 ([NODES](reference/NODES.md), D259–D265, D278, D288–D290): membership, per-turn,
   leg and Node delay, queues and letters in run, batch and comparison outputs, Suggest nodes, Results → Nodes. S0.4 moved to S3 (D272).
-- **Open:** the junction table ([NODE_REPORT](reference/NODE_REPORT.md), D899): a Node's delay and queue that do not depend on its polygon, and a report
-  table; waits on the owner's choices.
+- **In:** the junction table ([NODE_REPORT](reference/NODE_REPORT.md), D899–D902): a Node's delay and queue that do not depend on its polygon, and a
+  report table from the CLI and the editor.
+- **Open:** results on the canvas, only if the rehearsal (M5.7) asks for them.
 - **Moved out:** transit stops, crosswalks and multimodal behaviour to *Later* (D143, R8); parking to M8 (D145).
 
 **Gate:** event-accounting and known analytical scenarios, reference cleanup and multi-run output checks. Completed-trip delay stays

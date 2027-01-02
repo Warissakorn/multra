@@ -12,6 +12,10 @@
 // Committed as data/projects/m2.6-study-template.traffic.json; regenerate with
 // multra-m26-study, never by hand. `m26study` fails when the file and this builder differ.
 #include "four_leg_network.hpp"
+#include "../src/commands/demand_commands.hpp"
+#include "../src/commands/node_commands.hpp"
+#include <algorithm>
+#include <optional>
 #include <stdexcept>
 
 namespace multra::fixture {
@@ -69,6 +73,14 @@ inline ProjectDocument m26StudyTemplate() {
         putInput(d, input);
     }
     changeRunSettings(d, intervals * period, 0.1);
+    // M5.1 R3 (docs/reference/NODE_REPORT.md): the junction's Node, and a new project's warm-up and cool-down, so a
+    // batch of the file as shipped gives a letter per movement. Last, so no other object's id moves.
+    for (const auto& id : suggestNodes(d)) {
+        auto node = *std::find_if(d.network.nodes.begin(), d.network.nodes.end(), [&](const auto& n) { return n.id == id; });
+        node.name = "Junction"; node.generated = false;
+        putNode(d, node);
+    }
+    changeEvaluationPeriod(d, 900, std::nullopt, 900);
     return d;
 }
 }

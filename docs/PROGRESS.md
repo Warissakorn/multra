@@ -5,6 +5,12 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
 
 ---
 
+## 2027-01-02
+
+- **M5.1's junction table is in** (owner: "ตามแนะนำทั้งหมด เริ่มเขียนโค้ดเลย"; D900–D902, [NODE_REPORT §6](reference/NODE_REPORT.md#6-as-built)). A Node's
+  delay starts at the approach's start and its queue at the stop lines, so M2.6's West approach is D in both polygons (C or D before).
+  `--report` and *Copy report table* give one table per Node, and M2.6 ships with its Node.
+
 ## 2027-01-01
 
 - **The owner chose M5** ("เริ่ม M5 ตามแนะนำ"). The contract of what is left of M5.1 is written with its options measured (D899,

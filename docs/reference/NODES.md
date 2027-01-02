@@ -86,12 +86,12 @@ without a crossing cuts nothing.
 ## 4. Micro node evaluation
 
 - **One section per turn** (`nodeSpecs`, `src/project/node_output.*`, `src/eval/nodes.hpp`): an automatic travel-time section
-  ([TRAVEL_TIME_SECTIONS](TRAVEL_TIME_SECTIONS.md) §2) from the **start of the in-leg Link** (owner, D260) to the out-leg's boundary crossing. A vehicle counts when it
+  ([TRAVEL_TIME_SECTIONS](TRAVEL_TIME_SECTIONS.md) §2) from the **start of the approach** (owner, D900, in place of D260's in-leg Link; [NODE_REPORT §6](NODE_REPORT.md#6-as-built)) to the out-leg's boundary crossing. A vehicle counts when it
   crosses both lines. Delay is travel time minus free-flow time over the same path.
-- **The window includes start-up from rest:** vehicles enter the network from rest, so an in-leg that starts at a source carries that loss (about 3 s on the
-  T-junction). A study that wants only junction delay splits its approach Link, or draws it from upstream of the source (D264).
+- **The window includes start-up from rest:** vehicles enter the network from rest, so an approach that starts at a source carries that loss (about 3 s on the
+  T-junction). A study that wants only junction delay draws a travel-time section past that start-up (D264); splitting the approach Link no longer does it (D900).
 - **Rows:** **turn** (vehicles, mean delay, unfinished); **leg** (its turns weighted by vehicles, plus mean and maximum queue from an automatic counter at the
-  in-leg's crossing); **Node** (every turn weighted the same way). A group with no vehicle has no delay.
+  leg's stop lines, or at its crossing when it has none, D900); **Node** (every turn weighted the same way). A group with no vehicle has no delay.
 - **Letters:** a Node with a control type gives each row an LOS letter through `losLetter`, labelled as [LOS](LOS.md) §4. A batch letters the mean over seeds.
 - **Output,** only when a Node exists, so every other output keeps its bytes:
   - JSON `nodes[]`: `{name, controlType, vehicles, delay, unfinished, los, legs[], turns[], conflicts[], issues[]}`; a leg adds `queueMean` and `queueMax`, a turn
@@ -100,7 +100,7 @@ without a crossing cuts nothing.
 - **Comparison** (`compareBatches`, [BATCH](BATCH.md) §7): Nodes match by name, then their in-legs and turns by name within them; unmatched names are listed, never
   dropped. It gives the differences of delay per Node, leg and turn, and of mean queue per leg. A difference has no letter.
 - **Results → Nodes** (`src/shell/editor_results_nodes.cpp`): one table in the CSV's order for a single run, a batch or a comparison, with the marker first in its note; the
-  note also says what is missing (no Node, no run, an unfinished run) and names unmatched rows.
+  note also says what is missing (no Node, no run, an unfinished run) and names unmatched rows. *Copy report table* there copies a batch's table per Node ([NODE_REPORT](NODE_REPORT.md)).
 - **Cost:** with one Node, +40 % instructions on the four-leg (12 turns) and +26 % on the T-junction, in the section accumulator; none without a Node.
 
 ## 5. Coarse values and lifecycle
@@ -152,10 +152,10 @@ Each row first asserts that its forcing worked. ctest: `nodes` (N1–N4), `node-
 | N10 | A polygon with no turn | `NODE_NO_TURN` |
 | N11 | Editing the network (split, delete, reverse a Link) | Membership follows; no Node field changes |
 | N12 | No Node | Single-run and batch JSON/CSV byte-identical |
-| N13 | A turn's section | Start at the in-leg's start (§4), end at the out-leg's boundary crossing; a vehicle counts only after both lines |
+| N13 | A turn's section | Start at the approach's start (§4), end at the out-leg's boundary crossing; a vehicle counts only after both lines |
 | N14 | A free-flowing turn (lone vehicles, no conflict), its in-leg starting downstream of the source (D264) | Delay ≤ 0.1 s; at a source the same vehicles show the start-up loss |
 | N15 | Leg and Node rows | Vehicle-weighted means equal a hand computation over the turn rows; a group with no vehicle has no delay |
-| N16 | Queue and letters | Leg queue equals a hand-placed counter at the same line; letters from `losLetter` with the Node's type; the CSV marker line |
+| N16 | Queue and letters | Leg queue equals a hand-placed counter at the same stop lines; letters from `losLetter` with the Node's type; the CSV marker line |
 | N17 | Batch | `{n, mean, sd, halfWidth95}` per row; the same seeds give the same bytes |
 | N18 | Suggest nodes | One `generated` polygon per junction (§6) not already covered by a Node, whose membership has no issue on the shipped junctions; overlapping hulls merge, apart junctions do not; one Undo step |
 | N19 | The T-junction with Suggest nodes, one finished run | 1 + 5 + 4 rows equal to `runReport()->nodes`; the queue cells only on legs; the LOS as `losCell`; the marker first |

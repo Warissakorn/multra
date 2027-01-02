@@ -136,7 +136,10 @@ void EditorWindow::buildResults() {
     dischargeTable_=resultTable(page,"editorDischargeTable",8); tab(dischargeNote_,"editorDischargeNote","editorResultsTabDischarge")->addWidget(dischargeTable_,1);
     clampTable_=resultTable(page,"editorClampTable",5); tab(clampNote_,"editorClampNote","editorResultsTabClamps")->addWidget(clampTable_,1);
     lotTable_=resultTable(page,"editorLotTable",10); tab(lotNote_,"editorLotNote","editorResultsTabLots")->addWidget(lotTable_,1); // M8.6b
-    nodeResultTable_=resultTable(page,"editorNodeResultTable",10); tab(nodeResultNote_,"editorNodeResultsNote","editorResultsTabNodes")->addWidget(nodeResultTable_,1); // S0.6
+    nodeResultTable_=resultTable(page,"editorNodeResultTable",10); auto* nodesBox=tab(nodeResultNote_,"editorNodeResultsNote","editorResultsTabNodes"); nodesBox->addWidget(nodeResultTable_,1); // S0.6
+    localBar(nodesBox,"editorNodeResultsToolbar")->addAction(action("editorCopyReport",QKeySequence(),[this]{ // M5.1 R2
+        try{copyReport();}catch(const std::exception& e){showError(e);}
+    }));
     signalPhaseTable_=resultTable(page,"editorSignalPhaseTable",10); tab(signalPhaseNote_,"editorSignalPhaseNote","editorResultsTabSignals")->addWidget(signalPhaseTable_,1); // M4.1 A4
     macro_=std::make_unique<MacroPanel>(objectTabContext(),MacroHooks{[this]()->const std::string&{return projectSha();},[this]{return macroSideStale();},
         [this]{error_->clear();},[this]{refreshRun();},[this]{

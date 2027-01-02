@@ -393,6 +393,9 @@ Answered 2026-10-14 and moved out: B7 and B10 ([D158](../decisions/RECORD-D001-D
     *Session's recommendation:* (a). Both keys must come together (BA289); 14 m uses the paper's own desired speed
     rather than a speed the session picks. The lab probe with these values: all arrive, no overlap, clamps fall.
     *Owner:* **"ตามแนะนำ", 2026-12-03: (a) (D761).** Closed: both keys are in the preset.
+64. **The junction table of M5** (listed 2027-01-01, D899). Choices 1–5 of [NODE_REPORT §3](../reference/NODE_REPORT.md#3-the-owners-choices), (a)
+   recommended throughout: delay from the approach's start, queue at the stop line, no percentile queue now, a formatted report table, results on the
+   canvas after M5.7. *Owner:* **"ตามแนะนำทั้งหมด เริ่มเขียนโค้ดเลย"** (2027-01-02): (a) on all five, D900–D902.
 
 ## C–I — on the Windows machine
 

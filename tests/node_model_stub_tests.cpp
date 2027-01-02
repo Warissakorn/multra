@@ -7,7 +7,7 @@ using namespace multra;
 namespace {
 ProjectDocument shipped(DrivingSide side) {
     std::ifstream f(test::root()/"data/projects/m2.6-study-template.traffic.json");Json j;f>>j;
-    auto d=parseDocument(j);
+    auto d=parseDocument(j);d.network.nodes.clear(); // the file ships with its Node; this test suggests one on each side
     if(side==DrivingSide::right) {
         for(auto& l:d.network.links)for(auto& p:l.geometry)p.y=-p.y;
         for(auto& c:d.network.connectors)for(auto& p:c.geometry)p.y=-p.y;

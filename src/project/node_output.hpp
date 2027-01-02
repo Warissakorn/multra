@@ -9,10 +9,11 @@
 #include <iosfwd>
 
 namespace multra {
-// One spec per Node with a valid polygon, in Node order. A turn's section runs from its in-leg Link's
-// start (owner choice 1a) to the out-leg's boundary crossing; a leg's queue lines are on every lane
-// of its in-leg at the crossing (choice 2a). A refused Node has its issues and no turn or leg.
-std::vector<NodeSpec> nodeSpecs(const Network&, const RuntimeSections&);
+// One spec per Node with a valid polygon, in Node order. A turn's section runs from its
+// approach's start to the out-leg's boundary crossing; a leg's queue lines are its stop lines, else its
+// lanes at the crossing (node_measurement, D900). `headLines` is where the compiled scenario stops
+// traffic for each head. A refused Node has its issues and no turn or leg.
+std::vector<NodeSpec> nodeSpecs(const Network&, const RuntimeSections&, const std::map<std::string, CounterLine>& headLines);
 void addNodesJson(Json&, const MovementReport&);
 void writeNodesCsv(std::ostream&, const MovementReport&);
 void addBatchNodesJson(Json&, const BatchReport&);

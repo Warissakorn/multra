@@ -275,6 +275,7 @@ void EditorWindow::refreshRun(){
         :runFinished()||batches_->batch().has_value()||batches_->comparison().has_value();
     for(const char* key:{"editorExportResults","editorCopyResults"})
         if(const auto e=actions_.find(key);e!=actions_.end())e->second->setEnabled(exportable);
+    if(const auto e=actions_.find("editorCopyReport");e!=actions_.end())e->second->setEnabled(batches_->reportable()); // M5.1 R2
     for(const char* key:{"editorRunSeeds","editorCompareSeeds"})
         if(const auto e=actions_.find(key);e!=actions_.end())e->second->setEnabled(!batchRunning());
     if(const auto e=actions_.find("editorCancelSeeds");e!=actions_.end())e->second->setEnabled(batchRunning());
