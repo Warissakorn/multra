@@ -34,7 +34,7 @@ machine are in [part 2](OWNER_SITTING_WINDOWS.md), with the package to use and t
 4. **The M2.6 template** (listed 2026-09-25). `data/projects/m2.6-study-template.traffic.json`
    has placeholder volumes, a guessed timing-to-approach mapping and no aerial image. Supply the
    real study's counts, timing sheet and image for M5.7 (A3)? *Session note (2027-01-02):* a public
-   junction with all three is in [studies/spring-hill-kedron](../../studies/spring-hill-kedron/README.md) (D903); use it, or your own? *Owner:*
+   junction with all three is in [studies/spring-hill-kedron](../../studies/spring-hill-kedron/README.md) (D903), drawn by a program at your word (D904). Your own study is still wanted for a Thai junction. *Owner:*
 
 22. **Hosts for later sources** (listed 2026-10-22). The papers item 22 asked for are in (D297, D298). Only this is left:
    allow `lirias.kuleuven.be` (and `sciencedirect.com` if possible) under the environment's Network access → Allowed

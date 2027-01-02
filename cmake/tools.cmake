@@ -37,6 +37,8 @@ target_link_libraries(multra-m26-study PRIVATE multra_commands multra_options)
 target_precompile_headers(multra-m26-study REUSE_FROM multra-four-leg-fixture)
 add_executable(multra-count-study tools/count_study.cpp)
 target_link_libraries(multra-count-study PRIVATE multra_commands multra_options)
+add_executable(multra-kedron-study tools/kedron_study.cpp)
+target_link_libraries(multra-kedron-study PRIVATE multra_commands multra_options)
 include(cmake/right_of_way_fixtures.cmake) # the T-junction and the priority-rule lab
 # The M3.2.7b diagnostic sweep: archived evidence, not a test, so not part of `check`.
 add_executable(multra-t-junction-sweep tools/t_junction_sweep.cpp)

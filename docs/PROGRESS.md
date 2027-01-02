@@ -11,7 +11,7 @@ Newest entry at the top: a few lines a day, linking what holds the detail. The r
   delay starts at the approach's start and its queue at the stop lines, so M2.6's West approach is D in both polygons (C or D before).
   `--report` and *Copy report table* give one table per Node, and M2.6 ships with its Node.
 - **Data for M5.7 found** (owner: "หาข้อมูลมาใช้ได้หรือไม่"; D903): one junction with counts, timing sheet and aerial image, all public, in
-  [studies/spring-hill-kedron](../studies/spring-hill-kedron/README.md). Nothing is drawn yet.
+  [studies/spring-hill-kedron](../studies/spring-hill-kedron/README.md). Drawn by a program over the image at the owner's word ("ไม่ต้องวาดเองได้หรือไม่", D904) and run: 27.1 ± 1.5 s, C, in the PM peak.
 
 ## 2027-01-01
 
